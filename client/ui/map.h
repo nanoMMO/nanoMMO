@@ -117,12 +117,14 @@ class LandMap {
   std::string crossing_;
   Crossing crossing_at_;
   std::vector<uint32_t> party_;
+  Place land_middle_;
   float half_ = 0.0f;
   int land_ = 0;
   int zoom_ = 1;
   float bottom_ = 0.0f;
   float wide_ = 1.0f;
-  Place middle_{};
+  /// Of the view on the full map.
+  Place middle_;
   std::optional<Place> pin_;
   bool share_ = false;
   Marked marked_;

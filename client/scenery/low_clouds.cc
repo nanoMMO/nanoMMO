@@ -84,8 +84,9 @@ std::vector<LowClouds::Spot> LowClouds::Spots(const Terrain& terrain) {
         2.0f * PI * (static_cast<float>(i) + roll(1, -0.3f, 0.3f)) / kClouds;
     const float away =
         kClear + kDrift + 0.6f * spot.length + roll(2, 0.0f, 70.0f);
-    spot.at = {away * std::cos(turn), roll(3, kLowest, kHighest),
-               away * std::sin(turn)};
+    const Place at = terrain.InWorld(
+        {.x = away * std::cos(turn), .z = away * std::sin(turn)});
+    spot.at = {at.x, roll(3, kLowest, kHighest), at.z};
     // Near the way of Sky::kWind.
     const float lies = 0.38f + roll(4, -0.5f, 0.5f);
     spot.along = {std::cos(lies), std::sin(lies)};

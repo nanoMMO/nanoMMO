@@ -402,10 +402,10 @@ Position Bags::PlaceNear(Position around) {
     const float angle = turn + static_cast<float>(place) * kGoldenAngle;
     const float out = kApart * std::sqrt(static_cast<float>(place) + 1.0f);
     at = around;
-    Walk(scene_.terrain(), at,
-         InsideEdge(scene_.terrain(), around.x + std::cos(angle) * out),
-         InsideEdge(scene_.terrain(), around.z + std::sin(angle) * out),
-         &scene_.built());
+    const Position to =
+        InsideEdge(scene_.terrain(), around.x + std::cos(angle) * out,
+                   around.z + std::sin(angle) * out);
+    Walk(scene_.terrain(), at, to.x, to.z, &scene_.built());
     const bool free =
         std::ranges::none_of(drops_.all(), [&at](const auto& drop) {
           const Position& other = drop.second.at;

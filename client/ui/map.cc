@@ -32,7 +32,7 @@ looks::ChartView ChartOf(const MapView& view, ImVec2 min, ImVec2 max) {
           .max = max};
 }
 
-void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
+void DrawSquare(ImDrawList* draw, ImTextureID texture, Place middle, float half,
                 const MapView& view, ImVec2 min, ImVec2 max) {
   const float c = std::cos(view.turn);
   const float s = std::sin(view.turn);
@@ -41,7 +41,8 @@ void DrawSquare(ImDrawList* draw, ImTextureID texture, float half,
     const float down = (at.y - view.origin.y) / view.scale;
     const float x = view.centre.x + across * c - down * s;
     const float z = view.centre.z + across * s + down * c;
-    return ImVec2{(x + half) / (2.0f * half), (z + half) / (2.0f * half)};
+    return ImVec2{(x - middle.x + half) / (2.0f * half),
+                  (z - middle.z + half) / (2.0f * half)};
   };
   const ImVec2 right{max.x, min.y};
   const ImVec2 left{min.x, max.y};
@@ -70,6 +71,7 @@ looks::ChartMarks LandMap::MarksOf(uint32_t target,
           .party = party_,
           .level = level_,
           .town = town_.empty() ? "" : TownName(town_),
+          .town_at = land_middle_,
           .town_radius = town_radius_,
           .crossing = crossing_.empty() ? "" : CrossingName(crossing_),
           .crossing_at = crossing_at_,
@@ -83,9 +85,10 @@ void LandMap::Build(const Terrain& terrain, int land,
   crossing_ = entry.crossing().name();
   crossing_at_ = terrain.shape().crossing;
   land_ = land;
+  land_middle_ = terrain.middle();
   half_ = terrain.half_size();
   wide_ = 1.0f;
-  middle_ = {};
+  middle_ = land_middle_;
   if (sheet_.id != 0) {
     UnloadRenderTexture(sheet_);
   }
@@ -131,8 +134,8 @@ void LandMap::Follow(const Terrain& terrain,
 
 void LandMap::DrawSheets(ImDrawList* draw, const MapView& view, ImVec2 min,
                          ImVec2 max) const {
-  DrawSquare(draw, static_cast<ImTextureID>(sheet_.texture.id), half_, view,
-             min, max);
+  DrawSquare(draw, static_cast<ImTextureID>(sheet_.texture.id), land_middle_,
+             half_, view, min, max);
   if (castles_.empty()) {
     return;
   }
@@ -216,8 +219,9 @@ bool LandMap::DrawMinimap(const std::vector<Figure>& figures, uint32_t target,
 
 void LandMap::KeepOnLand() {
   const float room = half_ - half_ / wide_;
-  middle_ = {.x = std::clamp(middle_.x, -room, room),
-             .z = std::clamp(middle_.z, -room, room)};
+  middle_ = {
+      .x = std::clamp(middle_.x, land_middle_.x - room, land_middle_.x + room),
+      .z = std::clamp(middle_.z, land_middle_.z - room, land_middle_.z + room)};
 }
 
 void LandMap::Zoom(float by, ImVec2 at, ImVec2 origin, float across) {

@@ -49,7 +49,8 @@ GrownTree GrowFull(uint32_t seed, float metres, const world::Broadleaf& kind) {
 
 }  // namespace
 
-std::vector<Raised> CourtTrees(const world::Land& own, Color tint) {
+std::vector<Raised> CourtTrees(const world::Land& own, Place middle,
+                               Color tint) {
   std::vector<Raised> trees;
   if (!own.has_castle()) {
     return trees;
@@ -59,7 +60,8 @@ std::vector<Raised> CourtTrees(const world::Land& own, Color tint) {
     if (fitting.kind != castle::Fitting::TREE) {
       continue;
     }
-    const Vector3 foot{fitting.x, fitting.y + TreeRing::kSoil, fitting.z};
+    const Vector3 foot{middle.x + fitting.x, fitting.y + TreeRing::kSoil,
+                       middle.z + fitting.z};
     GrownTree grown = GrowFull(TreeSeed({.x = fitting.x, .z = fitting.z}),
                                fitting.height, kind);
     const Matrix transform = TreeTransformAt(foot, 0.0f, fitting.height);

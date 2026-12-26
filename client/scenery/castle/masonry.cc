@@ -108,6 +108,14 @@ Vector3 Masonry::At(int corner) const {
           positions_[3 * corner + 2]};
 }
 
+void Masonry::Move(Vector3 by) {
+  for (std::size_t k = 0; k + 2 < positions_.size(); k += 3) {
+    positions_[k] += by.x;
+    positions_[k + 1] += by.y;
+    positions_[k + 2] += by.z;
+  }
+}
+
 Vector3 Masonry::NormalAt(int corner) const {
   return {normals_[3 * corner], normals_[3 * corner + 1],
           normals_[3 * corner + 2]};

@@ -116,13 +116,14 @@ bool Viewer::Find(std::string_view name) {
 void Viewer::FindPlace() {
   terrain_ =
       Terrain(kSeed + Lands()[land_].seed, ShapeOf(content_.world, land_));
-  place_ = {};
+  place_ = terrain_.middle();
   const int rings = static_cast<int>(terrain_.edge() / kRing);
   for (int ring = kFirst; ring < rings; ++ring) {
     const float out = static_cast<float>(ring) * kRing;
     for (int way = 0; way < 24; ++way) {
       const float angle = kTurn * static_cast<float>(way) / 24.0f;
-      const Place at{out * std::sin(angle), out * std::cos(angle)};
+      const Place at = terrain_.InWorld(
+          {.x = out * std::sin(angle), .z = out * std::cos(angle)});
       if (Open(terrain_, at)) {
         place_ = at;
         return;

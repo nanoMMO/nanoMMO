@@ -105,19 +105,19 @@ Vector3 GroundNormal(const Terrain& terrain, int i, int j) {
 
 Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
                         float up) {
+  const auto [x, z] = terrain.Local(at.x, at.z);
   const float shade =
-      1.0f + 0.04f * Fractal(terrain.seed() + 77, at.x / 9.0f, at.z / 9.0f, 2);
+      1.0f + 0.04f * Fractal(terrain.seed() + 77, x / 9.0f, z / 9.0f, 2);
   return Vary(GroundColor(look, BeltHeight(terrain, at.y), up), shade);
 }
 
 void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
                const Paved& paved, int left, int top, int cells,
                const Courts* courts) {
-  const float half_size = terrain.half_size();
+  const Place from = terrain.corner();
   const int last = terrain.cells();
   const auto corner = [&](int i, int j) {
-    const float x = i * Terrain::kCell - half_size;
-    const float z = j * Terrain::kCell - half_size;
+    const auto [x, z] = terrain.CornerAt(i, j);
     const float y = UnderColumns(terrain, x, z, terrain.Corner(i, j));
     return Vector3{x, y - SunkFor(paved, x, z), z};
   };
@@ -141,8 +141,8 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
   for (int j = top; j < std::min(top + cells, last); ++j) {
     for (int i = left; i < std::min(left + cells, last); ++i) {
       if (courts != nullptr &&
-          courts->Cover((i + 0.5f) * Terrain::kCell - half_size,
-                        (j + 0.5f) * Terrain::kCell - half_size)) {
+          courts->Cover(from.x + (i + 0.5f) * Terrain::kCell,
+                        from.z + (j + 0.5f) * Terrain::kCell)) {
         continue;
       }
       face({{{i, j}, {i + 1, j + 1}, {i + 1, j}}},
@@ -160,18 +160,17 @@ Soil::Soil(const Terrain& terrain, const GroundPaint& paint, const Paved& paved,
   ups_.reserve(static_cast<std::size_t>(across_) * across_);
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
-      colors_.push_back(
-          Trodden(paint.At(i, j), earth,
-                  paved.Inside(i * Terrain::kCell - terrain.half_size(),
-                               j * Terrain::kCell - terrain.half_size())));
+      const auto [x, z] = terrain.CornerAt(i, j);
+      colors_.push_back(Trodden(paint.At(i, j), earth, paved.Inside(x, z)));
       ups_.push_back(GroundNormal(terrain, i, j));
     }
   }
 }
 
 Soil::Ground Soil::At(float x, float z) const {
-  const float across = (x + terrain_.half_size()) / Terrain::kCell;
-  const float down = (z + terrain_.half_size()) / Terrain::kCell;
+  const Place from = terrain_.corner();
+  const float across = (x - from.x) / Terrain::kCell;
+  const float down = (z - from.z) / Terrain::kCell;
   const int i =
       std::clamp(static_cast<int>(std::floor(across)), 0, across_ - 2);
   const int j = std::clamp(static_cast<int>(std::floor(down)), 0, across_ - 2);

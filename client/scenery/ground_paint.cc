@@ -44,11 +44,10 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look)
         colors_.push_back(LevelColor(look));
         continue;
       }
-      const Vector3 at{i * Terrain::kCell - terrain.half_size(),
-                       terrain.Corner(i, j),
-                       j * Terrain::kCell - terrain.half_size()};
-      colors_.push_back(
-          PatchyGroundColor(terrain, look, at, GroundNormal(terrain, i, j).y));
+      const auto [x, z] = terrain.CornerAt(i, j);
+      colors_.push_back(PatchyGroundColor(terrain, look,
+                                          {x, terrain.Corner(i, j), z},
+                                          GroundNormal(terrain, i, j).y));
     }
   }
 }
@@ -80,15 +79,16 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
       if (height < -1.0f || terrain.OutAt(i, j) > kPastEdge) {
         continue;
       }
-      const float x = i * Terrain::kCell - terrain.half_size();
-      const float z = j * Terrain::kCell - terrain.half_size();
+      const auto [x, z] = terrain.CornerAt(i, j);
+      const LocalPlace own = terrain.Local(x, z);
       Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
       const float grassy =
           GrassShare(height, GroundNormal(terrain, i, j).y, look.belts);
       color = Toward(color, soil, floor.soil_share() * grassy);
       if (floor.patches_share() > 0.0f) {
-        const float patch = Fractal(terrain.seed() + 5601, x / floor.patch(),
-                                    z / floor.patch(), 3);
+        const float patch =
+            Fractal(terrain.seed() + 5601, own.x / floor.patch(),
+                    own.z / floor.patch(), 3);
         color = Toward(color, patches,
                        floor.patches_share() *
                            (1.0f - SnowShare(height, look.belts)) *
@@ -96,8 +96,9 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
       }
       if (floor.woods_share() > 0.0f) {
         const float shaded = 1.0f - Ramp(survey.ToTree(x, z), 0.8f, 4.5f);
-        const float uneven = 0.75f + 0.5f * Fractal(terrain.seed() + 5602,
-                                                    x / 6.0f, z / 6.0f, 2);
+        const float uneven =
+            0.75f + 0.5f * Fractal(terrain.seed() + 5602, own.x / 6.0f,
+                                   own.z / 6.0f, 2);
         color = Toward(
             color, woods,
             std::min(floor.woods_share() * shaded * grassy * uneven, 1.0f));
@@ -124,9 +125,8 @@ void GroundPaint::AddRock(const Terrain& terrain,
   for (int j = 0; j < across_; ++j) {
     for (int i = 0; i < across_; ++i) {
       Color& color = colors_[static_cast<std::size_t>(j) * across_ + i];
-      color = BesideColumns(terrain, canyons,
-                            i * Terrain::kCell - terrain.half_size(),
-                            j * Terrain::kCell - terrain.half_size(), color);
+      const auto [x, z] = terrain.CornerAt(i, j);
+      color = BesideColumns(terrain, canyons, x, z, color);
     }
   }
 }

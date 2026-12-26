@@ -68,18 +68,19 @@ void EachFace(const Mesh& mesh, Visit visit) {
 
 std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
                                 std::span<const Mesh> meshes, int across) {
-  const float half = terrain.half_size();
-  const float spot = 2.0f * half / static_cast<float>(across);
-  const auto middle = [&](int i) {
-    return (static_cast<float>(i) + 0.5f) * spot - half;
+  const Place from = terrain.corner();
+  const float spot = 2.0f * terrain.half_size() / static_cast<float>(across);
+  const auto middle = [&](int i, int j) {
+    return Place{.x = from.x + (static_cast<float>(i) + 0.5f) * spot,
+                 .z = from.z + (static_cast<float>(j) + 0.5f) * spot};
   };
   std::vector<GroundSpot> spots(across * across);
   std::vector<float> round(spots.size());
   for (int j = 0; j < across; ++j) {
     for (int i = 0; i < across; ++i) {
       const int k = j * across + i;
-      spots[k].height =
-          std::max(terrain.Height(middle(i), middle(j)), Terrain::kSeaLevel);
+      const auto [x, z] = middle(i, j);
+      spots[k].height = std::max(terrain.Height(x, z), Terrain::kSeaLevel);
       round[k] = spots[k].height;
     }
   }
@@ -100,8 +101,8 @@ std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
           const float t = static_cast<float>(v) / static_cast<float>(steps);
           const Vector3 at =
               a + Vector3Scale(b - a, s) + Vector3Scale(c - a, t);
-          const int i = static_cast<int>(std::floor((at.x + half) / spot));
-          const int j = static_cast<int>(std::floor((at.z + half) / spot));
+          const int i = static_cast<int>(std::floor((at.x - from.x) / spot));
+          const int j = static_cast<int>(std::floor((at.z - from.z) / spot));
           if (i < 0 || i >= across || j < 0 || j >= across) {
             continue;
           }
@@ -128,8 +129,8 @@ std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
       spots[k].covered = std::clamp(covered[k], 0.0f, 1.0f);
       spots[k].hollow =
           std::clamp((round[k] - spots[k].height) / kDeep, 0.0f, 1.0f);
-      const float x = middle(i);
-      const float z = middle(j);
+      const Place at = middle(i, j);
+      const auto [x, z] = terrain.Local(at.x, at.z);
       const float pools =
           0.5f + 0.33f * Noise(terrain.seed() + 811, x / 3.6f, z / 3.6f) +
           0.17f * Noise(terrain.seed() + 812, x / 1.7f, z / 1.7f);
@@ -209,7 +210,8 @@ std::vector<PointLight> WindowLights(std::span<const Mesh> meshes) {
 }
 
 GroundMap::GroundMap(const Terrain& terrain, std::span<const Mesh> meshes)
-    : half_size_(terrain.half_size()) {
+    : half_size_(terrain.half_size()),
+      middle_{terrain.middle().x, terrain.middle().z} {
   std::vector<uint16_t> pixels;
   pixels.reserve(static_cast<std::size_t>(4) * kSpots * kSpots);
   for (const GroundSpot& spot : SpotsOf(terrain, meshes, kSpots)) {
@@ -241,6 +243,8 @@ void GroundMap::Shade(Shader shader) const {
                  SHADER_UNIFORM_INT);
   SetShaderValue(shader, GetShaderLocation(shader, "landHalf"), &half_size_,
                  SHADER_UNIFORM_FLOAT);
+  SetShaderValue(shader, GetShaderLocation(shader, "landMiddle"), &middle_,
+                 SHADER_UNIFORM_VEC2);
 }
 
 }  // namespace nanommo

@@ -51,7 +51,8 @@ struct Built {
 /// For a body with a radius of 0.4 m.
 bool Blocks(const Built& built, float x, float z);
 
-Coordinate InsideEdge(const Terrain& terrain, Coordinate coordinate);
+/// The closest place that is inside the walkable area.
+Position InsideEdge(const Terrain& terrain, Coordinate x, Coordinate z);
 
 /// Moves with collision, sliding along obstacles. Updates the storey. Goes into
 /// water up to `deepest`.

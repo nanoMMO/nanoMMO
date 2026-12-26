@@ -51,8 +51,8 @@ class Survey {
 
   template <typename T>
   T At(const std::vector<T>& map, float x, float z) const {
-    const int i = std::clamp(static_cast<int>(x + half_size_), 0, side_ - 1);
-    const int j = std::clamp(static_cast<int>(z + half_size_), 0, side_ - 1);
+    const int i = std::clamp(static_cast<int>(x - corner_.x), 0, side_ - 1);
+    const int j = std::clamp(static_cast<int>(z - corner_.z), 0, side_ - 1);
     return map[static_cast<std::size_t>(j) * side_ + i];
   }
   float Meters(const std::vector<uint8_t>& map, float x, float z) const {
@@ -63,7 +63,7 @@ class Survey {
   static bool Nearer(uint8_t& kept, float meters);
   void Take(float x, float z, float reach);
 
-  float half_size_ = 0.0f;
+  Place corner_;
   int side_ = 0;
   std::vector<uint8_t> taken_;
   std::vector<uint8_t> tree_;

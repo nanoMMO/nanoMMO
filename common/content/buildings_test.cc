@@ -81,6 +81,11 @@ bool Reaches(nanommo::Paths& paths, nanommo::Place from, nanommo::Place to,
   return false;
 }
 
+nanommo::HouseFront Front(const nanommo::world::Building& filled) {
+  return nanommo::FrontOf(
+      filled, nanommo::QuirksOf(filled, {.x = filled.x(), .z = filled.z()}));
+}
+
 }  // namespace
 
 TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
@@ -125,8 +130,7 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
 TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   nanommo::world::World world = World();
   Only(world, "x: 8 z: 8 facing: 90 house { width: 6 depth: 2 }");
-  const float door =
-      nanommo::FrontOf(nanommo::Filled(Town(world).buildings(0))).door;
+  const float door = Front(nanommo::Filled(Town(world).buildings(0))).door;
   Add(world, "gatehouse { way: SOUTH }");
   const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
   ASSERT_EQ(shape.buildings.size(),
@@ -209,7 +213,7 @@ TEST(Buildings, AShopsWindowStandsBesideItsDoor) {
     shop.mutable_house()->set_shopfront(true);
     shop.mutable_house()->set_width(4.2f);
     shop.mutable_house()->set_seed(seed);
-    const nanommo::HouseFront front = nanommo::FrontOf(nanommo::Filled(shop));
+    const nanommo::HouseFront front = Front(nanommo::Filled(shop));
     EXPECT_GT(front.bay_width, 1.0f);
     EXPECT_GE(std::abs(front.bay - front.door),
               (front.bay_width + nanommo::HouseFront::kDoor) / 2.0f)
@@ -302,7 +306,7 @@ TEST(Buildings, PlayersWalkUpToEachDoorInTheFile) {
     const float yaw = building.facing() * std::numbers::pi_v<float> / 180.0f;
     const float ahead =
         house.depth() / 2.0f + nanommo::HouseFront::kStoopOut + 0.8f;
-    const float across = nanommo::FrontOf(building).door;
+    const float across = Front(building).door;
     const nanommo::Place door = {
         building.x() + across * std::cos(yaw) + ahead * std::sin(yaw),
         building.z() + across * std::sin(yaw) - ahead * std::cos(yaw)};

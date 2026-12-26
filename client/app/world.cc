@@ -181,7 +181,7 @@ void App::Arrive(Link& connection) {
         world.land() < Lands().size() ? static_cast<int>(world.land()) : 0);
     arrived_ = true;
     renderer_.set_gates();
-    windows_.land_map.Build(terrain, land_, content_.world.lands(land_));
+    windows_.land_map.Build(terrain, land_, own_land_);
     std::cout << "nanommo client: in the " << Lands()[land_].name << '\n';
     arrival_due_ = true;
     turn_due_ = true;
@@ -211,6 +211,7 @@ const Terrain& App::Settle(uint32_t seed, int land) {
   land_ = land;
   const Terrain& terrain =
       terrain_.emplace(seed, ShapeOf(content_.world, land_));
+  own_land_ = LandAt(content_.world.lands(land_), terrain.middle());
   renderer_.set_terrain(terrain, land_);
   return terrain;
 }
@@ -470,8 +471,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   sounds_.Hear(renderer_, terrain, land_, now_.here, camera_.camera(),
                renderer_.shown_sky());
   if (!glass_.idle()) {
-    const world::Terminal& own =
-        content_.world.lands(land_).terminals(glass_.terminal());
+    const world::Terminal& own = own_land_.terminals(glass_.terminal());
     sounds_.Hum(glass_.lit(),
                 std::hypot(own.x() - now_.here.x, own.z() - now_.here.z));
   }
@@ -507,8 +507,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
     now_.pointing = Pointing::kMonster;
   } else if (now_.pointed_drop) {
     now_.pointing = Pointing::kItem;
-  } else if (const std::optional<int> glass = PickTerminal(
-                 terrain, content_.world.lands(land_), ray, now_.here)) {
+  } else if (const std::optional<int> glass =
+                 PickTerminal(terrain, own_land_, ray, now_.here)) {
     now_.pointing = Pointing::kTerminal;
     now_.terminal = *glass;
   }
@@ -602,7 +602,7 @@ bool App::InReach(const Figure& target) const {
 }
 
 void App::Touch(int terminal) {
-  const world::Terminal& own = content_.world.lands(land_).terminals(terminal);
+  const world::Terminal& own = own_land_.terminals(terminal);
   glass_.Touch(terminal, {own.x(), own.z()});
 }
 

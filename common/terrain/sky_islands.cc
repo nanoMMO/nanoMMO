@@ -51,7 +51,7 @@ Place Forward(float turn) {
 
 }  // namespace
 
-SkyIslands::SkyIslands(const IslandShape& shape)
+SkyIslands::SkyIslands(const IslandShape& shape, Place middle)
     : islands_(shape.sky_islands),
       lowest_(std::numeric_limits<float>::max()),
       highest_(std::numeric_limits<float>::lowest()) {
@@ -138,7 +138,8 @@ SkyIslands::SkyIslands(const IslandShape& shape)
                            .yaw = 2.0f * std::numbers::pi_v<float> * roll(3),
                            .scale = shape.trees.size.smallest +
                                     shape.trees.size.spread * roll(4),
-                           .wild = PickWild(shape.wild, roll(5))});
+                           .wild = PickWild(shape.wild, roll(5)),
+                           .seed = TreeSeed({.x = x, .z = z})});
           continue;
         }
         const float big = roll(7);
@@ -190,7 +191,25 @@ SkyIslands::SkyIslands(const IslandShape& shape)
   ground_ = std::make_unique<const Terrain>(
       shape.sky_islands.empty() ? 0u : islands_.front().seed,
       std::move(channels), std::move(corners), std::move(outs),
-      std::move(trees), std::move(rocks));
+      std::move(trees), std::move(rocks), middle);
+  // All of it was around (0, 0) up to here.
+  const auto move = [middle](Place& at) {
+    at.x += middle.x;
+    at.z += middle.z;
+  };
+  for (SkyIsland& island : islands_) {
+    island.x += middle.x;
+    island.z += middle.z;
+  }
+  for (std::vector<SkySpur>& spurs : spurs_) {
+    for (SkySpur& spur : spurs) {
+      move(spur.at);
+    }
+  }
+  for (SkyStream& stream : streams_) {
+    std::ranges::for_each(stream.route, move);
+    move(stream.lip);
+  }
 }
 
 int SkyIslands::At(float x, float z) const {
@@ -353,28 +372,29 @@ std::vector<StoreyPlan> PlansOf(const SkyIslands& sky, const Terrain& land) {
   // From the edge to the rock. Whoever falls past the edge keeps clear of it.
   constexpr float kRim = 0.6f;
   const Terrain& ground = sky.ground();
-  const float half = ground.half_size();
+  const Place corner = ground.corner();
   std::vector<StoreyPlan> plans;
   for (int k = 0; k < std::ssize(sky.islands()); ++k) {
     const SkyIsland& island = sky.islands()[k];
     // Corners of the grid around the island, with room for the cells that the
     // edge crosses.
     const auto first = [&](float middle) {
-      return std::max(
-          static_cast<int>((middle - island.reach() + half) / kCell) - 1, 0);
+      return std::max(static_cast<int>((middle - island.reach()) / kCell) - 1,
+                      0);
     };
     const auto last = [&](float middle) {
-      return std::min(
-          static_cast<int>((middle + island.reach() + half) / kCell) + 2,
-          ground.cells());
+      return std::min(static_cast<int>((middle + island.reach()) / kCell) + 2,
+                      ground.cells());
     };
-    const int left = first(island.x);
-    const int top = first(island.z);
-    HeightField field{.x0 = static_cast<float>(left) * kCell - half,
-                      .z0 = static_cast<float>(top) * kCell - half,
+    const Place from_corner{.x = island.x - corner.x, .z = island.z - corner.z};
+    const int left = first(from_corner.x);
+    const int top = first(from_corner.z);
+    const Place northwest = ground.CornerAt(left, top);
+    HeightField field{.x0 = northwest.x,
+                      .z0 = northwest.z,
                       .cell = kCell,
-                      .across = last(island.x) - left + 1,
-                      .down = last(island.z) - top + 1};
+                      .across = last(from_corner.x) - left + 1,
+                      .down = last(from_corner.z) - top + 1};
     std::vector<std::optional<float>> bottoms;
     for (int j = 0; j < field.down; ++j) {
       for (int i = 0; i < field.across; ++i) {

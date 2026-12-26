@@ -122,6 +122,28 @@ height. Its five to seven roots are thinner than those of a broad-leaved tree, r
 part less often. The server goes by the tree's place and size alone, which keep players a trunk's width
 from a fir as from a broad-leaved tree.
 
+## A land's middle
+
+`Terrain` takes a `middle`, which is the place in the world where the (0, 0) of its land lies. The lands
+are all at (0, 0) today. Two types in `common/terrain/terrain.h` keep the two kinds of place apart.
+
+| Type | Meters from | What has it |
+|---|---|---|
+| `Place` | The (0, 0) of the world | All that `Terrain` stores and answers, players and monsters, the scenes and the shaders |
+| `LocalPlace` | The middle of a land | Noise, the shape that `ShapeOf` gives, the world file |
+
+- `Terrain::InWorld` and `Terrain::Local` turn one into the other, and `LandAt` in
+  `common/content/world.h` moves all the places of a land's content at once.
+- A terrain is made around (0, 0) and then moved, which gives the same island at each middle. The
+  positions differ by the rounding of a float, up to 0.06 mm at 512 m. The model of a castle is made
+  the same way, since a wall that is cut into stretches could otherwise get one more or one less.
+- A middle is a whole number of cells from the world's (0, 0), since the sea is drawn on whole cells.
+- What grows or is built differently from one place to the next takes its dice from the place in the
+  land, as `Tree::seed`, `Rock::seed` and `QuirksOf` do. The bits of a float change with a move, which
+  is why a tree keeps the seed that it was planted with.
+- The tests in `middle_test.cc`, of the terrain, the server and the client, compare a land with the
+  same land a tile away.
+
 ## Dunes
 
 `DuneHeight` in `common/terrain/terrain.cc` adds rows of sand dunes to the hills of a land with a `dunes`

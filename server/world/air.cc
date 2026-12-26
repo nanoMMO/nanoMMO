@@ -190,10 +190,9 @@ bool StepsOff(const Terrain& terrain, Position at, float along_x,
   if (!terrain.OnSkyIsland(at)) {
     return false;
   }
-  const Coordinate x = InsideEdge(terrain, at.x + along_x);
-  const Coordinate z = InsideEdge(terrain, at.z + along_z);
+  const Position to = InsideEdge(terrain, at.x + along_x, at.z + along_z);
   const float level = terrain.Level(at);
-  const std::optional<Room> room = terrain.RoomAt(at.storey, x, z, level);
+  const std::optional<Room> room = terrain.RoomAt(at.storey, to.x, to.z, level);
   return room && room->under < level - Storeys::kStep;
 }
 
@@ -246,9 +245,9 @@ float Fly(const Terrain& terrain, Position& at, Air& air, const Flight& flight,
       }
     }
     const Position before = at;
+    const Position to = InsideEdge(terrain, at.x + across.x, at.z + across.z);
     Slide(
-        at, InsideEdge(terrain, at.x + across.x),
-        InsideEdge(terrain, at.z + across.z),
+        at, to.x, to.z,
         [&room_at](Position from, Coordinate x,
                    Coordinate z) -> std::optional<int> {
           const std::optional<Room> there = room_at(from.storey, x, z);

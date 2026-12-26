@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -83,7 +84,8 @@ float IsletHeight(uint32_t seed, float x, float z, float half_size,
 }
 
 // Noise sampled on a circle, which makes the edge continuous.
-float TownEdgeOf(uint32_t seed, const Town& town, float x, float z) {
+float TownEdgeOf(uint32_t seed, const Town& town, LocalPlace at) {
+  const auto [x, z] = at;
   const float from_middle = std::sqrt(x * x + z * z);
   if (town.radius <= 0.0f || from_middle < 1e-3f) {
     return town.radius;
@@ -173,7 +175,8 @@ bool InFallsWay(const IslandShape& shape, float x, float z) {
 }
 
 // Signed distance to the crag's edge, negative on top.
-float OutOfCrag(uint32_t seed, const Crag& crag, float x, float z) {
+float OutOfCrag(uint32_t seed, const Crag& crag, LocalPlace at) {
+  const auto [x, z] = at;
   const float across =
       std::max(std::abs(x - crag.x) - crag.half_x + crag.corner, 0.0f);
   const float down =
@@ -186,7 +189,7 @@ float OutOfCrag(uint32_t seed, const Crag& crag, float x, float z) {
 // Two steep sections with a ledge between, placed by noise.
 float CragHeight(uint32_t seed, const Crag& crag, float x, float z,
                  float land) {
-  const float out = OutOfCrag(seed, crag, x, z);
+  const float out = OutOfCrag(seed, crag, {.x = x, .z = z});
   if (out <= 0.0f) {
     return crag.top;
   }
@@ -211,7 +214,8 @@ struct Cut {
   float even = 0.0f;
 };
 
-Cut CutAt(uint32_t seed, const Canyons& canyons, float x, float z) {
+Cut CutAt(uint32_t seed, const Canyons& canyons, LocalPlace at) {
+  const auto [x, z] = at;
   float ragged = std::numeric_limits<float>::max();
   float even = ragged;
   for (const Canyons::Court& court : canyons.courts) {
@@ -233,7 +237,7 @@ constexpr float kPlateauFalls = 26.0f;
 
 float CanyonHeight(uint32_t seed, const Canyons& canyons, float x, float z,
                    float land) {
-  const auto [out, even] = CutAt(seed, canyons, x, z);
+  const auto [out, even] = CutAt(seed, canyons, {.x = x, .z = z});
   // Rubble along the walls. The even courts are level.
   const float floor =
       canyons.floor +
@@ -373,7 +377,7 @@ float IslandHeight(uint32_t seed, float x, float z, float half_size,
   if (shape.town.radius > 0.0f && from_middle > 1e-3f) {
     // Bank under the town wall, lower at the gates.
     const Town& town = shape.town;
-    const float edge = TownEdgeOf(seed, town, x, z);
+    const float edge = TownEdgeOf(seed, town, {.x = x, .z = z});
     const float across = from_middle - edge;
     const float out_x = x / from_middle;
     const float out_z = z / from_middle;
@@ -461,11 +465,12 @@ bool Built(uint32_t seed, const IslandShape& shape, float x, float z) {
     return true;
   }
   if (shape.crag.top > 0.0f &&
-      OutOfCrag(seed, shape.crag, x, z) < shape.crag.cliff) {
+      OutOfCrag(seed, shape.crag, {.x = x, .z = z}) < shape.crag.cliff) {
     return true;
   }
   if (!shape.canyons.empty() &&
-      CutAt(seed, shape.canyons, x, z).out < kPlateau + kPlateauFalls) {
+      CutAt(seed, shape.canyons, {.x = x, .z = z}).out <
+          kPlateau + kPlateauFalls) {
     return true;
   }
   return std::ranges::any_of(shape.pads, [x, z](const Pad& pad) {
@@ -484,7 +489,7 @@ bool OnCliff(uint32_t seed, const IslandShape& shape, float x, float z) {
   constexpr float kFromEdge = 2.5f;
   constexpr float kInTheLake = 3.0f;
   constexpr float kWayOver = 9.0f;
-  const float out = OutOfCrag(seed, shape.crag, x, z);
+  const float out = OutOfCrag(seed, shape.crag, {.x = x, .z = z});
   return out > kFromEdge && out < shape.crag.cliff + kInTheLake &&
          std::ranges::none_of(shape.pads, [&](const Pad& pad) {
            return std::abs(x - pad.x) < kWayOver && z > shape.crag.z;
@@ -573,16 +578,75 @@ float HighestUnder(const Terrain& terrain, const Footprint& footprint) {
   return highest;
 }
 
-}  // namespace
-
-std::pair<float, float> LakeMiddle(uint32_t seed, const Lake& lake) {
-  const float angle = LakeAngle(seed);
-  return {lake.out * std::cos(angle), lake.out * std::sin(angle)};
+template <typename Part>
+void MoveEach(std::vector<Part>& parts, Place by) {
+  for (Part& part : parts) {
+    part.x += by.x;
+    part.z += by.z;
+  }
 }
 
-float NaturalHeight(uint32_t seed, const IslandShape& shape, float x, float z) {
+void MoveEach(std::vector<Bridge>& bridges, Place by) {
+  for (Bridge& bridge : bridges) {
+    bridge.from_x += by.x;
+    bridge.from_z += by.z;
+    bridge.to_x += by.x;
+    bridge.to_z += by.z;
+  }
+}
+
+// The town, the lake and the old wood stay, since they have a distance from the
+// middle in place of a place.
+void Move(IslandShape& shape, Place by) {
+  shape.cone_x += by.x;
+  shape.cone_z += by.z;
+  for (Channel& channel : shape.channels) {
+    MoveEach(channel.route, by);
+  }
+  MoveEach(shape.falls, by);
+  MoveEach(shape.sky_islands, by);
+  shape.crag.x += by.x;
+  shape.crag.z += by.z;
+  for (Canyons::Way& way : shape.canyons.ways) {
+    MoveEach(way.through, by);
+  }
+  for (Canyons::Court& court : shape.canyons.courts) {
+    court.middle.x += by.x;
+    court.middle.z += by.z;
+  }
+  MoveEach(shape.pads, by);
+  shape.crossing.x += by.x;
+  shape.crossing.z += by.z;
+  for (StoreyPlan& plan : shape.storeys) {
+    Move(plan, by.x, by.z);
+  }
+  MoveEach(shape.bridges, by);
+  MoveEach(shape.rooms, by);
+  for (Footprint& building : shape.buildings) {
+    // The others are relative to a gate.
+    if (building.way < 0) {
+      building.x += by.x;
+      building.z += by.z;
+    }
+  }
+  MoveEach(shape.terminals, by);
+}
+
+}  // namespace
+
+uint32_t TreeSeed(LocalPlace at) {
+  return (std::bit_cast<uint32_t>(at.x) * 73856093u) ^
+         (std::bit_cast<uint32_t>(at.z) * 19349663u);
+}
+
+LocalPlace LakeMiddle(uint32_t seed, const Lake& lake) {
+  const float angle = LakeAngle(seed);
+  return {.x = lake.out * std::cos(angle), .z = lake.out * std::sin(angle)};
+}
+
+float NaturalHeight(uint32_t seed, const IslandShape& shape, LocalPlace at) {
   constexpr float kHalf = kIslandCells * Terrain::kCell / 2.0f;
-  return IslandHeight(seed, x, z, kHalf, shape);
+  return IslandHeight(seed, at.x, at.z, kHalf, shape);
 }
 
 Terrain::Terrain()
@@ -625,15 +689,18 @@ int PickWild(const std::vector<uint32_t>& weights, float roll) {
   return static_cast<int>(weights.size()) - 1;
 }
 
-Terrain::Terrain(uint32_t seed, const IslandShape& shape)
+// All up to MoveTo() is around (0, 0).
+Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
     : seed_(seed),
       shape_(shape),
+      local_crag_(shape.crag),
+      local_canyons_(shape.canyons),
       cells_(kIslandCells),
       corners_((kIslandCells + 1) * (kIslandCells + 1)) {
   if (shape.old_wood.across > 0.0f) {
     const float angle = LakeAngle(seed) + std::numbers::pi_v<float>;
-    wood_x_ = shape.old_wood.out * std::cos(angle);
-    wood_z_ = shape.old_wood.out * std::sin(angle);
+    wood_ = {.x = shape.old_wood.out * std::cos(angle),
+             .z = shape.old_wood.out * std::sin(angle)};
     wood_reach_ = shape.old_wood.across / 2.0f;
   }
   const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
@@ -687,20 +754,24 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape)
     plans.push_back(PlanOf(room, ground));
     rooms_.push_back(room);
   }
+  Plant();
+  Scatter();
+  MoveTo(middle);
+  for (StoreyPlan& plan : plans) {
+    Move(plan, middle.x, middle.z);
+  }
   if (!shape.sky_islands.empty()) {
-    sky_ = std::make_shared<const SkyIslands>(shape_);
+    sky_ = std::make_shared<const SkyIslands>(shape, middle);
     std::ranges::move(PlansOf(*sky_, *this), std::back_inserter(plans));
   }
   if (!plans.empty()) {
     storeys_ = std::make_shared<const Storeys>(std::move(plans));
   }
-  Plant();
-  Scatter();
 }
 
 Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
                  std::vector<float> corners, std::vector<float> out,
-                 std::vector<Tree> trees, std::vector<Rock> rocks)
+                 std::vector<Tree> trees, std::vector<Rock> rocks, Place middle)
     : seed_(seed),
       cells_(kIslandCells),
       corners_(std::move(corners)),
@@ -721,6 +792,17 @@ Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
   rock_squares_ = tree_squares_;
   boulder_in_.assign(rock_squares_ * rock_squares_, -1);
   IndexBoulders();
+  MoveTo(middle);
+}
+
+void Terrain::MoveTo(Place middle) {
+  Move(shape_, middle);
+  MoveEach(bridges_, middle);
+  MoveEach(rooms_, middle);
+  MoveEach(footprints_, middle);
+  MoveEach(trees_, middle);
+  MoveEach(rocks_, middle);
+  middle_ = middle;
 }
 
 void Terrain::Resolve(Bridge& bridge) {
@@ -811,7 +893,7 @@ void Terrain::Plant() {
       }
       const TreeSizes& sizes = shape_.trees;
       const bool old = wood_reach_ == 0.0f ||
-                       std::hypot(x - wood_x_, z - wood_z_) < wood_reach_;
+                       std::hypot(x - wood_.x, z - wood_.z) < wood_reach_;
       const float giants =
           wood_reach_ > 0.0f ? shape_.old_wood.giants : sizes.giants;
       const float tall = wood_reach_ > 0.0f ? shape_.old_wood.tall : sizes.tall;
@@ -823,7 +905,7 @@ void Terrain::Plant() {
         scale = sizes.tall_size.smallest + sizes.tall_size.spread * roll(6);
       }
       const bool in_wood = wood_reach_ > 0.0f &&
-                           std::hypot(x - wood_x_, z - wood_z_) < wood_reach_ &&
+                           std::hypot(x - wood_.x, z - wood_.z) < wood_reach_ &&
                            !shape_.old_wood.wild.empty();
       const std::vector<uint32_t>& wild =
           in_wood ? shape_.old_wood.wild : shape_.wild;
@@ -835,7 +917,8 @@ void Terrain::Plant() {
                         .z = z,
                         .yaw = 2.0f * std::numbers::pi_v<float> * roll(3),
                         .scale = scale,
-                        .wild = species},
+                        .wild = species,
+                        .seed = TreeSeed({.x = x, .z = z})},
                        j * tree_squares_ + i});
     }
   }
@@ -1081,8 +1164,9 @@ float Terrain::Height(float x, float z) const {
 float Terrain::Between(const std::vector<float>& corners, float x,
                        float z) const {
   const Grid<const float> at(corners.data(), cells_ + 1, cells_ + 1);
-  const float across = (x + half_size()) / kCell;
-  const float down = (z + half_size()) / kCell;
+  const Place from = corner();
+  const float across = (x - from.x) / kCell;
+  const float down = (z - from.z) / kCell;
   const int i = std::clamp(static_cast<int>(std::floor(across)), 0, cells_ - 1);
   const int j = std::clamp(static_cast<int>(std::floor(down)), 0, cells_ - 1);
   const float u = std::clamp(across - i, 0.0f, 1.0f);
@@ -1132,9 +1216,9 @@ bool Terrain::Passable(float x, float z, float deepest, float level) const {
 
 bool Terrain::Free(float x, float z, float ground, float deepest,
                    float level) const {
-  if (std::abs(x) > edge() || std::abs(z) > edge() || !HasGround(x, z) ||
-      ground < kSeaLevel - deepest || InATree(x, z) || OnABoulder(x, z) ||
-      OnAFootprint(x, z, false) || AtATerminal(x, z)) {
+  if (!OnTheGrid(x, z) || !HasGround(x, z) || ground < kSeaLevel - deepest ||
+      InATree(x, z) || OnABoulder(x, z) || OnAFootprint(x, z, false) ||
+      AtATerminal(x, z)) {
     return false;
   }
   // The foot of the cliff is under water, which a swimmer reaches.
@@ -1193,7 +1277,7 @@ bool Terrain::Carry(float x, float z, float level, Room& room) const {
     }
     return true;
   };
-  if (std::abs(x) <= footprints_reach_ && std::abs(z) <= footprints_reach_) {
+  if (ByAFootprint(x, z)) {
     for (std::size_t k = 0; k < footprints_.size(); ++k) {
       const Footprint& footprint = footprints_[k];
       if (footprint.hollow) {
@@ -1241,11 +1325,12 @@ bool Terrain::Carry(float x, float z, float level, Room& room) const {
     // Of the battlements above the wall.
     constexpr float kMerlons = 1.0f;
     const Town& town = shape_.town;
-    const float out = std::sqrt(x * x + z * z);
+    const LocalPlace at = Local(x, z);
+    const float out = std::sqrt(at.x * at.x + at.z * at.z);
     const float middle = TownEdge(x, z) + (town.wall_out - town.wall_in) / 2.0f;
     const float way = std::copysign(1.0f / out, out - middle);
     return passes(Height(x, z) + town.wall_height + kMerlons, false, 0.0f,
-                  x * way, z * way);
+                  at.x * way, at.z * way);
   }
   return true;
 }
@@ -1280,7 +1365,7 @@ std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
     }
     room = *found;
   }
-  if (std::abs(x) > edge() || std::abs(z) > edge() || !HasGround(x, z) ||
+  if (!OnTheGrid(x, z) || !HasGround(x, z) ||
       (deep ? shape_.liquid.floats <= 0.0f : OnTheCliff(x, z)) ||
       !Carry(x, z, level, room)) {
     return std::nullopt;
@@ -1289,13 +1374,13 @@ std::optional<Room> Terrain::RoomAt(int storey, Coordinate to_x,
 }
 
 float Terrain::FromCrag(float x, float z) const {
-  return shape_.crag.top > 0.0f ? OutOfCrag(seed_, shape_.crag, x, z)
+  return local_crag_.top > 0.0f ? OutOfCrag(seed_, local_crag_, Local(x, z))
                                 : std::numeric_limits<float>::infinity();
 }
 
 float Terrain::FromCanyons(float x, float z) const {
-  return shape_.canyons.empty() ? -std::numeric_limits<float>::infinity()
-                                : CutAt(seed_, shape_.canyons, x, z).out;
+  return local_canyons_.empty() ? -std::numeric_limits<float>::infinity()
+                                : CutAt(seed_, local_canyons_, Local(x, z)).out;
 }
 
 bool Terrain::OnTheCliff(float x, float z) const {
@@ -1501,15 +1586,16 @@ bool Terrain::InTheWall(float x, float z) const {
   if (town.wall_in <= 0.0f && town.wall_out <= 0.0f) {
     return false;
   }
-  const float from_middle = std::hypot(x, z);
+  const float from_middle = FromMiddle(x, z);
   const float edge = TownEdge(x, z);
   if (from_middle < edge - town.wall_in || from_middle > edge + town.wall_out) {
     return false;
   }
-  // The gates are on the x and z axes.
+  // The gates are on the land's x and z axes.
   const float half = town.way_in / 2.0f;
-  const bool north_south = std::abs(z) >= std::abs(x);
-  return std::abs(north_south ? x : z) >= half;
+  const LocalPlace at = Local(x, z);
+  const bool north_south = std::abs(at.z) >= std::abs(at.x);
+  return std::abs(north_south ? at.x : at.z) >= half;
 }
 
 float Terrain::LowestFlight(float x, float z) const {
@@ -1517,7 +1603,7 @@ float Terrain::LowestFlight(float x, float z) const {
   if (town() <= 0.0f) {
     return -std::numeric_limits<float>::infinity();
   }
-  const float outside = std::hypot(x, z) - TownEdge(x, z);
+  const float outside = FromMiddle(x, z) - TownEdge(x, z);
   if (outside >= flight.town_slope) {
     return -std::numeric_limits<float>::infinity();
   }
@@ -1532,8 +1618,15 @@ Place Terrain::WayIn(int way) const {
       std::numbers::pi_v<float> / 2.0f * static_cast<float>(way % 4);
   const float out_x = std::sin(yaw);
   const float out_z = -std::cos(yaw);
-  const float edge = TownEdge(out_x, out_z);
-  return {.x = edge * out_x, .z = edge * out_z};
+  const float edge = TownEdgeOf(seed_, shape_.town, {.x = out_x, .z = out_z});
+  return InWorld({.x = edge * out_x, .z = edge * out_z});
+}
+
+Place Terrain::WallAt(float angle) const {
+  const float x = std::cos(angle);
+  const float z = std::sin(angle);
+  const float edge = TownEdgeOf(seed_, shape_.town, {.x = x, .z = z});
+  return InWorld({.x = edge * x, .z = edge * z});
 }
 
 bool Terrain::InABuilding(float x, float z) const {
@@ -1541,7 +1634,7 @@ bool Terrain::InABuilding(float x, float z) const {
 }
 
 bool Terrain::OnAFootprint(float x, float z, bool hollow) const {
-  if (std::abs(x) > footprints_reach_ || std::abs(z) > footprints_reach_) {
+  if (!ByAFootprint(x, z)) {
     return false;
   }
   return std::ranges::any_of(footprints_, [&](const Footprint& footprint) {
@@ -1550,7 +1643,7 @@ bool Terrain::OnAFootprint(float x, float z, bool hollow) const {
 }
 
 int Terrain::RoomWith(float x, float z, float grow) const {
-  if (std::abs(x) > footprints_reach_ || std::abs(z) > footprints_reach_) {
+  if (!ByAFootprint(x, z)) {
     return -1;
   }
   for (std::size_t k = 0; k < rooms_.size(); ++k) {
@@ -1570,8 +1663,9 @@ const Terminal* Terrain::TerminalAt(float x, float z) const {
 }
 
 const Tree* Terrain::TreeAt(float x, float z) const {
-  const int i = static_cast<int>(std::floor((x + half_size()) / kTreeSpacing));
-  const int j = static_cast<int>(std::floor((z + half_size()) / kTreeSpacing));
+  const Place from = corner();
+  const int i = static_cast<int>(std::floor((x - from.x) / kTreeSpacing));
+  const int j = static_cast<int>(std::floor((z - from.z) / kTreeSpacing));
   const Grid<const int> squares(tree_in_.data(), tree_squares_, tree_squares_);
   // A trunk in a neighboring square can overlap.
   for (int down = std::max(j - 1, 0);
@@ -1593,8 +1687,9 @@ const Rock* Terrain::BoulderAt(float x, float z) const {
     return nullptr;
   }
   const float spacing = shape_.rocks.spacing;
-  const int i = static_cast<int>(std::floor((x + half_size()) / spacing));
-  const int j = static_cast<int>(std::floor((z + half_size()) / spacing));
+  const Place from = corner();
+  const int i = static_cast<int>(std::floor((x - from.x) / spacing));
+  const int j = static_cast<int>(std::floor((z - from.z) / spacing));
   const Grid<const int> squares(boulder_in_.data(), rock_squares_,
                                 rock_squares_);
   // A boulder's radius is under 2 m, which reaches the neighboring squares.
@@ -1619,8 +1714,9 @@ const Rock* Terrain::BoulderAt(float x, float z) const {
 }
 
 bool Terrain::NearATrunk(float x, float z, float room) const {
-  const int i = static_cast<int>(std::floor((x + half_size()) / kTreeSpacing));
-  const int j = static_cast<int>(std::floor((z + half_size()) / kTreeSpacing));
+  const Place from = corner();
+  const int i = static_cast<int>(std::floor((x - from.x) / kTreeSpacing));
+  const int j = static_cast<int>(std::floor((z - from.z) / kTreeSpacing));
   const Grid<const int> squares(tree_in_.data(), tree_squares_, tree_squares_);
   // Two squares, for the combined reach of a boulder and a giant's trunk.
   for (int down = std::max(j - 2, 0);
@@ -1643,7 +1739,7 @@ bool Terrain::NearATrunk(float x, float z, float room) const {
 }
 
 float Terrain::TownEdge(float x, float z) const {
-  return TownEdgeOf(seed_, shape_.town, x, z);
+  return TownEdgeOf(seed_, shape_.town, Local(x, z));
 }
 
 }  // namespace nanommo

@@ -540,8 +540,9 @@ class Builder {
       const Place at = axes.At(across, out);
       return FrameAt({at.x, terrain_.Height(at.x, at.z), at.z}, axes.yaw);
     };
-    const uint32_t seed = Hash(seed_, static_cast<int32_t>(gate.x()),
-                               static_cast<int32_t>(gate.z()));
+    const LocalPlace own = terrain_.Local(gate.x(), gate.z());
+    const uint32_t seed =
+        Hash(seed_, static_cast<int32_t>(own.x), static_cast<int32_t>(own.z));
     if (gate.has_basalt()) {
       Raise(gate.basalt(), frame, seed);
     } else if (gate.has_ruin()) {

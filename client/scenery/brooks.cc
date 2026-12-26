@@ -91,11 +91,11 @@ class Way {
   static constexpr float kRoad = 4.0f;
 
   int At(Place place) const {
-    const auto square = [this](float at) {
-      return std::clamp(static_cast<int>(at + terrain_.half_size()), 0,
-                        side_ - 1);
+    const Place corner = terrain_.corner();
+    const auto square = [this](float past) {
+      return std::clamp(static_cast<int>(past), 0, side_ - 1);
     };
-    return square(place.z) * side_ + square(place.x);
+    return square(place.z - corner.z) * side_ + square(place.x - corner.x);
   }
 
   // The nearest free square within a few meters, or the place's own.
@@ -125,8 +125,9 @@ class Way {
   Vector2 Middle(int at) const {
     const int column = at % side_;
     const int row = at / side_;
-    return {static_cast<float>(column) + 0.5f - terrain_.half_size(),
-            static_cast<float>(row) + 0.5f - terrain_.half_size()};
+    const Place corner = terrain_.corner();
+    return {corner.x + static_cast<float>(column) + 0.5f,
+            corner.z + static_cast<float>(row) + 0.5f};
   }
 
   float Cost(Vector2 from, float height, Vector2 to) const {
@@ -140,8 +141,9 @@ class Way {
     // 0 straight down the slope, 1 along it.
     const float across =
         steep > 1e-3f ? 1.0f + std::min(rise / (steep * length), 0.0f) : 0.0f;
+    const auto [x, z] = terrain_.Local(to.x, to.y);
     float cost =
-        1.0f + 0.5f * Noise(terrain_.seed() + 6101, to.x / 7.0f, to.y / 7.0f);
+        1.0f + 0.5f * Noise(terrain_.seed() + 6101, x / 7.0f, z / 7.0f);
     cost += kAcross * across * std::min(steep / 0.2f, 1.0f);
     if (survey_.ToRoad(to.x, to.y) < 0.5f) {
       cost += kRoad;
@@ -186,15 +188,15 @@ void Wind(std::vector<Vector2>& steps, const Terrain& terrain,
   constexpr float kSwings = 1.1f;
   constexpr float kEach = 4.5f;
   const std::vector<Vector2> straight = steps;
+  const float own = terrain.Local(steps.front().x, steps.front().y).x;
   float swing = 0.0f;
   for (std::size_t k = 1; k + 1 < steps.size(); ++k) {
     const float along = kStep * static_cast<float>(k);
     const float left = kStep * static_cast<float>(steps.size() - 1 - k);
     const Vector2 way =
         Vector2Normalize(Vector2Subtract(straight[k + 1], straight[k - 1]));
-    const float wanted =
-        kSwings * std::min({along / 5.0f, left / 5.0f, 1.0f}) *
-        Noise(terrain.seed() + 6104, along / kEach, straight.front().x);
+    const float wanted = kSwings * std::min({along / 5.0f, left / 5.0f, 1.0f}) *
+                         Noise(terrain.seed() + 6104, along / kEach, own);
     const Vector2 to{straight[k].x - wanted * way.y,
                      straight[k].y + wanted * way.x};
     const bool room =
@@ -255,6 +257,7 @@ std::vector<Brook> BrooksOf(const Terrain& terrain, const Survey& survey) {
     }
     std::vector<Vector2> middles = Even(Rounded(found));
     Wind(middles, terrain, survey);
+    const float own = terrain.Local(middles.front().x, middles.front().y).x;
     Brook brook;
     brook.steps.resize(middles.size());
     for (std::size_t k = 0; k < middles.size(); ++k) {
@@ -268,7 +271,7 @@ std::vector<Brook> BrooksOf(const Terrain& terrain, const Survey& survey) {
       const float grown = std::min(along / 40.0f, 1.0f);
       for (const float hand : {-1.0f, 1.0f}) {
         float& bank = hand < 0.0f ? step.left : step.right;
-        const float ragged = 40.0f * hand + middles.front().x;
+        const float ragged = 40.0f * hand + own;
         bank = std::lerp(kNarrow, kWide, grown) +
                0.24f * Noise(terrain.seed() + 6102, along / 2.6f, ragged) +
                0.1f * Noise(terrain.seed() + 6105, along / 0.9f, ragged);

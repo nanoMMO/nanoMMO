@@ -30,7 +30,8 @@ struct CastlePart {
 /// A castle's meshes and lights, made from the plan its walkers go by.
 class Castle {
  public:
-  Castle(const castle::Castle& castle, const Look& look);
+  /// `castle` is as the content has it, around the middle of its land.
+  Castle(const castle::Castle& castle, Place middle, const Look& look);
   /// `courts` is the height of the ground around it.
   Castle(CastleModel model, const castle::Look& look, float courts);
   ~Castle();

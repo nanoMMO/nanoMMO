@@ -56,7 +56,7 @@ class Mason {
   Mason(const Placed& placed, float snow, BuiltParts& parts)
       : fountain_(placed.building.fountain()),
         placed_(placed),
-        seed_(QuirksOf(placed.building)),
+        seed_(placed.quirks),
         snow_(snow),
         stone_(ColorOf(fountain_.stone())),
         moss_(ColorOf(fountain_.moss())),

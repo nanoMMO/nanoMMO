@@ -1131,7 +1131,7 @@ absl::Status CheckBridges(const world::Land& land) {
   }
   const IslandShape shape = ShapeFrom(land);
   const auto ground = [&](float x, float z) {
-    return NaturalHeight(kWorldSeed + land.seed(), shape, x, z);
+    return NaturalHeight(kWorldSeed + land.seed(), shape, {.x = x, .z = z});
   };
   const float town = land.town().radius() * (1.0f + land.town().bulge());
   for (std::size_t k = 0; k < bridges.size(); ++k) {
@@ -1301,6 +1301,61 @@ world::Land LandOf(const world::World& world, int land) {
                         : Merged(world.defaults(), world.lands(land));
   Named(world, own);
   return own;
+}
+
+world::Land LandAt(world::Land land, Place middle) {
+  const auto move = [middle](auto& at) {
+    at.set_x(at.x() + middle.x);
+    at.set_z(at.z() + middle.z);
+  };
+  const auto move_all = [&move](auto& places) {
+    std::ranges::for_each(places, move);
+  };
+  if (land.has_volcano()) {
+    move(*land.mutable_volcano());
+  }
+  if (land.has_town()) {
+    world::Town& town = *land.mutable_town();
+    move_all(*town.mutable_campfires());
+    move_all(*town.mutable_buildings());
+    if (town.has_paving()) {
+      for (world::Lane& lane : *town.mutable_paving()->mutable_lanes()) {
+        move_all(*lane.mutable_route());
+      }
+      move_all(*town.mutable_paving()->mutable_squares());
+    }
+    for (world::Garland& garland : *town.mutable_garlands()) {
+      move(*garland.mutable_from());
+      move(*garland.mutable_to());
+    }
+  }
+  move_all(*land.mutable_gates());
+  for (world::Channel& channel : *land.mutable_channels()) {
+    move_all(*channel.mutable_route());
+  }
+  move_all(*land.mutable_falls());
+  move_all(*land.mutable_pastures());
+  for (world::Road& road : *land.mutable_roads()) {
+    move_all(*road.mutable_through());
+  }
+  move_all(*land.mutable_landmarks());
+  if (land.has_crossing()) {
+    move(*land.mutable_crossing());
+    move_all(*land.mutable_crossing()->mutable_signposts());
+  }
+  move_all(*land.mutable_terminals());
+  move_all(*land.mutable_sky_islands());
+  if (land.has_castle()) {
+    // The rest of its plan is from its center.
+    move(*land.mutable_castle());
+  }
+  if (land.has_canyons()) {
+    for (world::Canyons::Way& way : *land.mutable_canyons()->mutable_ways()) {
+      move_all(*way.mutable_through());
+    }
+    move_all(*land.mutable_canyons()->mutable_courts());
+  }
+  return land;
 }
 
 IslandShape ShapeOf(const world::World& world, int land) {

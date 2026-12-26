@@ -79,7 +79,8 @@ class Grass {
   Meadow meadow_;
   std::function<float(float, float)> lift_;
   uint32_t seed_ = 0;
-  float half_size_ = 0.0f;
+  /// The northwest one of the land.
+  Vector2 corner_{};
   float tallest_ = 0.0f;
   Tread trodden_;
   Shader shader_{};

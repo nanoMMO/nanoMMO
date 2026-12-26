@@ -29,8 +29,6 @@ inline constexpr float kWildClear = 10.0f;
 GrownTree GrowTree(uint32_t seed, float metres = kTreeHeight,
                    const world::Broadleaf& kind = {}, float clear = kWildClear);
 
-uint32_t TreeSeed(const Tree& tree);
-
 /// The yaw is in radians, and `metres` is the height the model was grown for.
 Matrix TreeTransformAt(Vector3 foot, float yaw, float metres);
 

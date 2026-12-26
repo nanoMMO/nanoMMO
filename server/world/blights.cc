@@ -83,7 +83,8 @@ float Blights::FromRoads(Place at) const {
 }
 
 bool Blights::Fits(const Terrain& terrain, Place at, float radius) const {
-  if (std::max(std::abs(at.x), std::abs(at.z)) > terrain.edge() - radius ||
+  const LocalPlace own = terrain.Local(at.x, at.z);
+  if (std::max(std::abs(own.x), std::abs(own.z)) > terrain.edge() - radius ||
       !terrain.Walkable(at.x, at.z)) {
     return false;
   }
@@ -107,7 +108,7 @@ bool Blights::Fits(const Terrain& terrain, Place at, float radius) const {
   }
   const corruption::Distances& clear = ground_.clear();
   if (terrain.town() > 0.0f &&
-      std::hypot(at.x, at.z) <
+      terrain.FromMiddle(at.x, at.z) <
           terrain.TownEdge(at.x, at.z) + clear.town() + radius) {
     return false;
   }
@@ -209,11 +210,11 @@ void Blights::Step(std::chrono::nanoseconds time, const Terrain& terrain,
   }
   // One place per step, until one fits.
   std::uniform_real_distribution<float> across(-terrain.edge(), terrain.edge());
-  const float x = across(random);
-  const float z = across(random);
+  const LocalPlace own{.x = across(random), .z = across(random)};
+  const Place at = terrain.InWorld(own);
   const float radius = Pick(ground_.radius(), random);
-  if (Fits(terrain, {.x = x, .z = z}, radius)) {
-    Raise({.x = x, .z = z}, radius, random);
+  if (Fits(terrain, at, radius)) {
+    Raise(at, radius, random);
     rest_.reset();
   }
 }

@@ -1,6 +1,7 @@
 #ifndef NANOMMO_CLIENT_SCENERY_ROADS_H_
 #define NANOMMO_CLIENT_SCENERY_ROADS_H_
 
+#include <cstdint>
 #include <vector>
 
 #include <raylib.h>
@@ -27,6 +28,7 @@ struct Lantern {
   Vector3 flame{};
   /// The way its arm reaches, over the road.
   Vector2 arm{};
+  uint32_t seed = 0;
 };
 
 /// Where the ground is free and dry, beside the roads of a land.

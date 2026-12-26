@@ -157,8 +157,9 @@ class Mason {
     if (Roll(kSeed, i, 7) < 0.5f - 0.6f * edge + 0.3f * frayed) {
       own = ColorLerp(own, {104, 122, 74, 255}, 0.45f);
     }
+    const LocalPlace place = terrain_.Local(middle.x, middle.y);
     if (snow_ > 0.0f &&
-        Noise(kSeed + 5, 0.55f * middle.x, 0.55f * middle.y) >
+        Noise(kSeed + 5, 0.55f * place.x, 0.55f * place.z) >
             1.15f - 1.1f * snow_ + 0.55f * std::min(edge, 2.2f) &&
         Roll(kSeed, i, 8) < 0.8f) {
       own = Shade(kSnowWhite, 0.9f + 0.08f * Roll(kSeed, i, 9));

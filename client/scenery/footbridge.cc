@@ -58,6 +58,11 @@ Color Grained(Color color) {
   return color;
 }
 
+uint32_t SeedOf(const Terrain& terrain, const Bridge& bridge) {
+  const auto [x, z] = terrain.Local(bridge.from_x, bridge.from_z);
+  return Hash(7101, static_cast<int32_t>(x), static_cast<int32_t>(z));
+}
+
 // The end that has its lantern on the right looks from the start.
 float LanternSide(bool far_end) { return far_end ? 1.0f : -1.0f; }
 
@@ -72,8 +77,7 @@ class Builder {
         built_(built),
         length_(bridge.length()),
         half_(bridge.width / 2.0f),
-        seed_(Hash(7101, static_cast<int32_t>(bridge.from_x),
-                   static_cast<int32_t>(bridge.from_z))),
+        seed_(SeedOf(terrain, bridge)),
         wood_(ColorOf(given.wood(), kPlainWood)) {
     const auto [x, z] = bridge.At(length_ / 2.0f, 0.0f);
     built.at = {x, bridge.Height(length_ / 2.0f), z};

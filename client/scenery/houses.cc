@@ -75,9 +75,8 @@ class HouseBuilder {
   HouseBuilder(const Placed& placed, float snow, BuiltParts& parts)
       : placed_(placed),
         house_(placed.building.house()),
-        front_(FrontOf(placed.building)),
-        carpenter_(placed.frame, QuirksOf(placed.building), house_.crooked(),
-                   snow, parts),
+        front_(FrontOf(placed.building, placed.quirks)),
+        carpenter_(placed.frame, placed.quirks, house_.crooked(), snow, parts),
         parts_(parts),
         walls_(ColorOf(house_.walls())),
         beams_(ColorOf(house_.beams(), kWood)),
@@ -1355,8 +1354,7 @@ class ClockTowerBuilder {
         tower_(placed.building.clock_tower()),
         parts_(parts),
         clocks_(clocks),
-        carpenter_(placed.frame, QuirksOf(placed.building), tower_.crooked(),
-                   snow, parts),
+        carpenter_(placed.frame, placed.quirks, tower_.crooked(), snow, parts),
         stone_(ColorOf(tower_.stone())),
         walls_(ColorOf(tower_.walls())),
         beams_(ColorOf(tower_.beams(), kWood)),
@@ -1845,8 +1843,8 @@ BuiltParts BuildClockTower(const Placed& placed, float snow,
 std::vector<Bulk> BulksOfClockTower(const Placed& placed) {
   const world::ClockTower& tower = placed.building.clock_tower();
   BuiltParts none;
-  const Carpenter carpenter(placed.frame, QuirksOf(placed.building),
-                            tower.crooked(), 0.0f, none);
+  const Carpenter carpenter(placed.frame, placed.quirks, tower.crooked(), 0.0f,
+                            none);
   const float w = tower.width() / 2.0f;
   const float d = tower.depth() / 2.0f;
   const float height = tower.height();

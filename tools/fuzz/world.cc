@@ -130,8 +130,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
     }
   }
   for (const auto& [id, player] : world.players()) {
-    ABSL_CHECK(player.x == nanommo::InsideEdge(*island, player.x));
-    ABSL_CHECK(player.z == nanommo::InsideEdge(*island, player.z));
+    const nanommo::Position inside =
+        nanommo::InsideEdge(*island, player.x, player.z);
+    ABSL_CHECK(player.x == inside.x);
+    ABSL_CHECK(player.z == inside.z);
     ABSL_CHECK_GE(player.health, 0);
     ABSL_CHECK_LE(player.health, nanommo::MaxHealthOf(player));
     for (const auto& [slot, stack] : player.inventory.items().bag()) {

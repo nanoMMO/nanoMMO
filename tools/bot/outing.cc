@@ -95,18 +95,19 @@ Sights SightsOf(const world::Land& land, const Terrain& terrain) {
   }
   const Lake& lake = terrain.shape().lake;
   const OldWood& wood = terrain.shape().old_wood;
-  const auto [lake_x, lake_z] = LakeMiddle(terrain.seed(), lake);
+  const LocalPlace water = LakeMiddle(terrain.seed(), lake);
   if (lake.across > 0.0f) {
-    sights.grounds.push_back({.middle = {.x = lake_x, .z = lake_z},
+    sights.grounds.push_back({.middle = terrain.InWorld(water),
                               .inner = lake.across / 2.0f + kShore,
                               .outer = lake.across / 2.0f + kInland});
   }
   if (wood.across > 0.0f) {
     // Across the land from the lake.
-    const float angle = std::atan2(lake_z, lake_x) + kTurn / 2.0f;
-    sights.grounds.push_back({.middle = {.x = wood.out * std::cos(angle),
-                                         .z = wood.out * std::sin(angle)},
-                              .outer = kDeepInTheWood * wood.across / 2.0f});
+    const float angle = std::atan2(water.z, water.x) + kTurn / 2.0f;
+    sights.grounds.push_back(
+        {.middle = terrain.InWorld({.x = wood.out * std::cos(angle),
+                                    .z = wood.out * std::sin(angle)}),
+         .outer = kDeepInTheWood * wood.across / 2.0f});
   }
   if (sights.grounds.empty()) {
     sights.grounds.push_back({.outer = kOutside});

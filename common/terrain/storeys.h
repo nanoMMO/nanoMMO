@@ -135,6 +135,9 @@ struct StoreyPlan {
   bool cutaway = false;
 };
 
+/// Moves all of a plan's places by meters.
+void Move(StoreyPlan& plan, float x, float z);
+
 /// Levels of the soles that a body in the air can have at a place. Meters above
 /// the sea.
 ///

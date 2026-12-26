@@ -36,8 +36,11 @@ void World::Join(uint32_t id, Player player) {
   player.fishing.reset();
   // Afloat in the water. The saved position can be blocked if the terrain seed
   // has changed.
-  SetDown(player,
-          Beside(scene_.terrain().Placed(At(player)).value_or(Position{})));
+  const Terrain& terrain = scene_.terrain();
+  SetDown(
+      player,
+      Beside(
+          terrain.Placed(At(player)).value_or(PositionOf(terrain.middle()))));
   // Revision 0 is a new character, which gets the starting items.
   const ItemTable& items = scene_.content().items;
   if (player.inventory.revision() == 0) {
@@ -86,10 +89,11 @@ void World::Respawn(uint32_t id) {
       player.respawn > std::chrono::nanoseconds::zero()) {
     return;
   }
+  const Place middle = scene_.terrain().middle();
   const Place back =
       Lands()[player.land].battle && scene_.built().walls.empty()
-          ? BaseOf(scene_.content().campus, player.faction).value_or(Place{})
-          : Place{};
+          ? BaseOf(scene_.content().campus, player.faction).value_or(middle)
+          : middle;
   SetDown(player, PositionOf(back));
   player.motion = Motion::kIdle;
   player.health = MaxHealthOf(player);

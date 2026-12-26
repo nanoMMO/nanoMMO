@@ -30,6 +30,7 @@ nanommo::Placed Placed(const std::string& text) {
                          .frame = {.origin = {3.0f, 1.0f, -2.0f}},
                          .foot = -0.4f};
   const nanommo::world::Building& filled = placed.building;
+  placed.quirks = nanommo::QuirksOf(filled, {});
   placed.half_x = (filled.has_house() ? filled.house().width()
                                       : filled.clock_tower().width()) /
                   2.0f;
@@ -114,6 +115,7 @@ TEST(Houses, CloseEachSolid) {
       nanommo::Placed placed = Placed(kind);
       if (placed.building.has_house()) {
         placed.building.mutable_house()->set_seed(seed);
+        placed.quirks = seed;
       }
       const nanommo::BuiltParts parts = Build(placed, 0.6f);
       ASSERT_GT(parts.solid.size(), 100u) << kind;
@@ -212,6 +214,7 @@ TEST(Houses, LightALampOrTwoInTheRoomThatPlayersWalkInto) {
     }
     for (const uint32_t seed : {3u, 4u, 5u, 6u}) {
       placed.building.mutable_house()->set_seed(seed);
+      placed.quirks = seed;
       const nanommo::BuiltParts parts = Build(placed, 0.0f);
       const auto lamps = std::ranges::count_if(
           parts.lights, [](const nanommo::StillLight& light) {

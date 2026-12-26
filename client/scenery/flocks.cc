@@ -57,10 +57,10 @@ std::vector<Vector2> Homes(const Terrain& terrain, const Survey& survey,
     const auto across = static_cast<int>(2.0f * half / kSpacing);
     for (int j = 0; j < across; ++j) {
       for (int i = 0; i < across; ++i) {
-        const float x =
-            (static_cast<float>(i) + Roll(seed, i, j)) * kSpacing - half;
-        const float z =
-            (static_cast<float>(j) + Roll(seed + 1, i, j)) * kSpacing - half;
+        const auto [x, z] = terrain.InWorld(
+            {.x = (static_cast<float>(i) + Roll(seed, i, j)) * kSpacing - half,
+             .z = (static_cast<float>(j) + Roll(seed + 1, i, j)) * kSpacing -
+                  half});
         const float height = terrain.Height(x, z);
         if (height < kind.lowest() || height > kind.highest()) {
           continue;
@@ -103,9 +103,10 @@ Flocks::Flocks(const Terrain& terrain, const Survey& survey,
     const uint32_t seed = Hash(terrain.seed() + 6007u, k, 1);
     for (const Vector2 home :
          Homes(terrain, survey, planted, biome, kind, seed)) {
+      const auto [x, z] = terrain.Local(home.x, home.y);
       const uint32_t own =
-          Hash(seed, static_cast<int32_t>(std::lround(8.0f * home.x)),
-               static_cast<int32_t>(std::lround(8.0f * home.y)));
+          Hash(seed, static_cast<int32_t>(std::lround(8.0f * x)),
+               static_cast<int32_t>(std::lround(8.0f * z)));
       Flock flock{.kind = k,
                   .home = home,
                   .seed = own,

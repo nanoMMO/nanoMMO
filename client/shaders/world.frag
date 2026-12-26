@@ -77,6 +77,7 @@ uniform vec3 glowPlace;
 // in a hollow it is. landHalf is 0 without a land.
 uniform highp sampler2D groundMap;
 uniform float landHalf;
+uniform vec2 landMiddle;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform vec3 zenith;
@@ -469,7 +470,8 @@ void main() {
   vec4 spot = vec4(0.0, 0.0, -1000.0, 0.0);
   float over = 1000.0;
   if (landHalf > 0.0) {
-    spot = texture(groundMap, world.xz / (2.0 * landHalf) + 0.5);
+    spot = texture(groundMap,
+                   (world.xz - landMiddle) / (2.0 * landHalf) + 0.5);
     over = max(world.y - spot.b, 0.0);
   }
   // Eyes used to a lamp see little of the moon beside it.

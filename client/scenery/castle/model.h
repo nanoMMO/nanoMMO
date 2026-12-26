@@ -9,6 +9,7 @@
 #include "client/scenery/castle/parts.h"
 #include "common/content/castle.pb.h"
 #include "common/terrain/storeys.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -31,8 +32,12 @@ struct CastleModel {
   std::vector<BoundingBox> rooms;
 };
 
+/// The castle and its storeys are around the middle of their land.
 CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                     const Look& look);
+
+/// To where the middle of its land is in the world.
+void Move(CastleModel& model, Place middle);
 
 }  // namespace nanommo
 

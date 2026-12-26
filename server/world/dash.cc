@@ -110,12 +110,12 @@ void DashAlong(const Terrain& terrain, Position& at, Air& air, float seconds,
     if (!aloft) {
       step *= SpeedAt(terrain, at, true, pace) / pace.run;
     }
-    const Coordinate to_x = InsideEdge(terrain, at.x + along_x * step);
-    const Coordinate to_z = InsideEdge(terrain, at.z + along_z * step);
+    const Position to =
+        InsideEdge(terrain, at.x + along_x * step, at.z + along_z * step);
     if (aloft) {
-      Across(terrain, at, air, to_x, to_z, built);
+      Across(terrain, at, air, to.x, to.z, built);
     } else {
-      Walk(terrain, at, to_x, to_z, built);
+      Walk(terrain, at, to.x, to.z, built);
     }
   }
   if (terrain.Swims(at)) {

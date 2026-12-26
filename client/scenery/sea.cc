@@ -67,8 +67,8 @@ float SwellAt(const Terrain& terrain, const Liquid& liquid, int i, int j,
   };
   constexpr std::array<Way, 3> kWaves = {
       {{{1.0f, 0.35f}, 1.0f}, {{-0.45f, 1.0f}, 0.71f}, {{0.6f, -0.8f}, 0.53f}}};
-  const Vector2 at{i * Terrain::kCell - terrain.half_size(),
-                   j * Terrain::kCell - terrain.half_size()};
+  const Place corner = terrain.CornerAt(i, j);
+  const Vector2 at{corner.x, corner.z};
   float wave = 0.0f;
   for (const Way& one : kWaves) {
     const float k = 2.0f * PI / (liquid.wavelength * one.length);
@@ -141,10 +141,9 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
 
 std::vector<BoundingBox> Waters(const Terrain& terrain) {
   std::vector<BoundingBox> waters;
-  const float half = terrain.half_size();
-  const auto add = [&waters](float left, float top, float right, float bottom) {
-    waters.push_back({.min = {left, Terrain::kSeaLevel, top},
-                      .max = {right, Terrain::kSeaLevel, bottom}});
+  const auto add = [&waters](Place northwest, Place southeast) {
+    waters.push_back({.min = {northwest.x, Terrain::kSeaLevel, northwest.z},
+                      .max = {southeast.x, Terrain::kSeaLevel, southeast.z}});
   };
   for (int top = 0; top < terrain.cells(); top += kChunkCells) {
     for (int left = 0; left < terrain.cells(); left += kChunkCells) {
@@ -165,23 +164,27 @@ std::vector<BoundingBox> Waters(const Terrain& terrain) {
         }
       }
       if (west < east && north < south) {
-        add(west * Terrain::kCell - half, north * Terrain::kCell - half,
-            east * Terrain::kCell - half, south * Terrain::kCell - half);
+        add(terrain.CornerAt(west, north), terrain.CornerAt(east, south));
       }
     }
   }
+  const float half = terrain.half_size();
   const float out = half + kReach;
-  add(-out, -out, out, -half);
-  add(-out, half, out, out);
-  add(-out, -half, -half, half);
-  add(half, -half, out, half);
+  const auto around = [&](LocalPlace northwest, LocalPlace southeast) {
+    add(terrain.InWorld(northwest), terrain.InWorld(southeast));
+  };
+  around({-out, -out}, {out, -half});
+  around({-out, half}, {out, out});
+  around({-out, -half}, {-half, half});
+  around({half, -half}, {out, half});
   return waters;
 }
 
 Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
                 float seconds) {
-  const float across = (x + terrain.half_size()) / Terrain::kCell;
-  const float along = (z + terrain.half_size()) / Terrain::kCell;
+  const Place corner = terrain.corner();
+  const float across = (x - corner.x) / Terrain::kCell;
+  const float along = (z - corner.z) / Terrain::kCell;
   const int i = static_cast<int>(std::floor(across));
   const int j = static_cast<int>(std::floor(along));
   const float u = across - static_cast<float>(i);
@@ -264,8 +267,8 @@ Sea::Sea(const Terrain& terrain, const Look& look)
     rim_->materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
   }
   shader_.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader_, "ground");
-  const float half_size = terrain.half_size();
-  Set(shader_, "halfSize", &half_size, SHADER_UNIFORM_FLOAT);
+  const Vector2 northwest{terrain.corner().x, terrain.corner().z};
+  Set(shader_, "northwest", &northwest, SHADER_UNIFORM_VEC2);
   Set(shader_, "cell", &Terrain::kCell, SHADER_UNIFORM_FLOAT);
 }
 

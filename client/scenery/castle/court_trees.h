@@ -7,6 +7,7 @@
 
 #include "client/scenery/carpentry.h"
 #include "common/content/world.pb.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 
@@ -23,7 +24,9 @@ inline constexpr float kCourtClear = 4.0f;
 
 /// The trees of a castle's plan, of the first broad-leaved species that grows
 /// wild on the land, in the land's tint. Empty for a land without a castle.
-std::vector<Raised> CourtTrees(const world::Land& own, Color tint);
+/// `own` is from LandOf(), with its (0, 0) at `middle` in the world.
+std::vector<Raised> CourtTrees(const world::Land& own, Place middle,
+                               Color tint);
 
 }  // namespace nanommo
 

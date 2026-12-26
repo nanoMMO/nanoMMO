@@ -82,11 +82,18 @@ BoundingBox Joined(const BoundingBox& a, const BoundingBox& b) {
   return {Vector3Min(a.min, b.min), Vector3Max(a.max, b.max)};
 }
 
+CastleModel ModelAt(const castle::Castle& castle, Place middle,
+                    const Look& look) {
+  CastleModel model = ModelOf(castle, Storeys({PlanOf(castle).walk}), look);
+  Move(model, middle);
+  return model;
+}
+
 }  // namespace
 
-Castle::Castle(const castle::Castle& castle, const Look& look)
-    : Castle(ModelOf(castle, Storeys({PlanOf(castle).walk}), look),
-             castle.look(), castle.crag().height()) {}
+Castle::Castle(const castle::Castle& castle, Place middle, const Look& look)
+    : Castle(ModelAt(castle, middle, look), castle.look(),
+             castle.crag().height()) {}
 
 Castle::Castle(CastleModel model, const castle::Look& look, float courts)
     : shader_(LoadGlslFiles("castle.vert", "castle.frag")),

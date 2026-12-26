@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <set>
 #include <utility>
@@ -85,6 +86,41 @@ Box BoxOf(const Cover& cover) {
 }
 
 }  // namespace
+
+void Move(StoreyPlan& plan, float x, float z) {
+  const auto move = [x, z](float& at_x, float& at_z) {
+    at_x += x;
+    at_z += z;
+  };
+  for (Floor& floor : plan.floors) {
+    move(floor.x0, floor.z0);
+    move(floor.x1, floor.z1);
+    move(floor.middle_x, floor.middle_z);
+    for (auto& [at_x, at_z] : floor.outline) {
+      move(at_x, at_z);
+    }
+    if (floor.field != nullptr) {
+      HeightField field = *floor.field;
+      move(field.x0, field.z0);
+      floor.field = std::make_shared<const HeightField>(std::move(field));
+    }
+  }
+  for (Obstacle& solid : plan.solids) {
+    move(solid.x, solid.z);
+  }
+  for (Doorway& doorway : plan.doorways) {
+    move(doorway.x, doorway.z);
+  }
+  for (Cover& cover : plan.covers) {
+    move(cover.x, cover.z);
+  }
+  for (auto& [at_x, at_z] : plan.ways_in) {
+    move(at_x, at_z);
+  }
+  if (plan.lattice) {
+    move(plan.lattice->x, plan.lattice->z);
+  }
+}
 
 float TurnOf(float x, float z) {
   const float across = std::abs(x);

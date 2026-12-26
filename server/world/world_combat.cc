@@ -290,11 +290,10 @@ bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
                      std::chrono::duration<float>(kPushTime);
   const float eased = 1.0f - (1.0f - done) * (1.0f - done);
   Position at = At(monster);
-  Prowl(scene_.terrain(), at,
-        InsideEdge(scene_.terrain(),
-                   monster.pushed_from_x + monster.push_x * eased),
-        InsideEdge(scene_.terrain(),
-                   monster.pushed_from_z + monster.push_z * eased),
+  const Position to = InsideEdge(
+      scene_.terrain(), monster.pushed_from_x + monster.push_x * eased,
+      monster.pushed_from_z + monster.push_z * eased);
+  Prowl(scene_.terrain(), at, to.x, to.z,
         DeepestFor(monster, scene_.terrain()));
   MoveTo(monster, at);
   return true;

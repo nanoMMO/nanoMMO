@@ -48,7 +48,7 @@ bool ByTheTown(const Terrain& terrain, float x, float z) {
   if (terrain.town() <= 0.0f) {
     return false;
   }
-  if (std::hypot(x, z) < terrain.TownEdge(x, z) + kHomeFromTheWall) {
+  if (terrain.FromMiddle(x, z) < terrain.TownEdge(x, z) + kHomeFromTheWall) {
     return true;
   }
   for (int way = 0; way < 4; ++way) {
@@ -71,10 +71,11 @@ void PickTarget(Monster& monster, const Terrain& terrain,
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   const float angle = 2.0f * std::numbers::pi_v<float> * unit(random);
   const float distance = monster.wander * std::sqrt(unit(random));
-  monster.target_x =
-      InsideEdge(terrain, monster.home_x + distance * std::sin(angle));
-  monster.target_z =
-      InsideEdge(terrain, monster.home_z + distance * std::cos(angle));
+  const Position target =
+      InsideEdge(terrain, monster.home_x + distance * std::sin(angle),
+                 monster.home_z + distance * std::cos(angle));
+  monster.target_x = target.x;
+  monster.target_z = target.z;
 }
 
 // The target, or near floors above the ground the next corner of the path to
@@ -173,8 +174,9 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
 void SpawnMonsters(World& land, int index, const MonsterTable& table) {
   for (const monsters::Spawn& spawn : table.spawns) {
     if (LandNamed(spawn.land()) == index) {
-      land.Spawn(MonsterOf(table.kinds.at(spawn.kind()), spawn.x(), spawn.z(),
-                           spawn.storey()));
+      const Place at = land.terrain().InWorld({.x = spawn.x(), .z = spawn.z()});
+      land.Spawn(
+          MonsterOf(table.kinds.at(spawn.kind()), at.x, at.z, spawn.storey()));
     }
   }
   // Interleave the kinds over one list, since Camps() depends on the seed
@@ -223,12 +225,13 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
   };
   for (int tries = 0; tries < kTriesEach * count && std::ssize(camps) < count;
        ++tries) {
-    const float x = place(random);
-    const float z = place(random);
+    const LocalPlace own{.x = place(random), .z = place(random)};
+    const auto [x, z] = terrain.InWorld(own);
     const float height = terrain.Height(x, z);
-    if (std::hypot(x, z) >= kCampsFromTheMiddle && height >= kLowestCamp &&
-        height <= kHighestCamp && terrain.Walkable(x, z) &&
-        !terrain.Guarded(x, z) && !by_the_town(x, z) && spaced(x, z)) {
+    if (std::hypot(own.x, own.z) >= kCampsFromTheMiddle &&
+        height >= kLowestCamp && height <= kHighestCamp &&
+        terrain.Walkable(x, z) && !terrain.Guarded(x, z) &&
+        !by_the_town(x, z) && spaced(x, z)) {
       camps.emplace_back(x, z);
     }
   }

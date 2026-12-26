@@ -984,6 +984,7 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
   for (int k = 0; k < town.buildings_size(); ++k) {
     Placed building{.building = Filled(town.buildings(k)), .index = k};
     const world::Building& filled = building.building;
+    building.quirks = QuirksOf(filled, terrain.Local(filled.x(), filled.z()));
     float yaw = filled.facing() * kDegree;
     Vector3 at = {filled.x(), 0.0f, filled.z()};
     bool on_the_street = false;
@@ -1133,10 +1134,8 @@ std::vector<Bulk> WallBulks(const Terrain& terrain) {
   const int count = static_cast<int>(2.0f * kPi * terrain.town() / kLength);
   const float turn = 2.0f * kPi / static_cast<float>(count);
   const auto on_wall = [&](float angle) {
-    const float x = std::cos(angle);
-    const float z = std::sin(angle);
-    const float edge = terrain.TownEdge(x, z);
-    return Vector3{edge * x, terrain.Height(edge * x, edge * z), edge * z};
+    const Place at = terrain.WallAt(angle);
+    return Vector3{at.x, terrain.Height(at.x, at.z), at.z};
   };
   for (int k = 0; k < count; ++k) {
     const float angle = turn * static_cast<float>(k);
