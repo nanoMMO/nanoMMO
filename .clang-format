@@ -6,7 +6,7 @@ IncludeCategories:
   - Regex: '^<(raylib|raymath|rlgl|rlImGui|imgui|imgui_internal|imgui_impl_raylib|httplib|sodium|mysql|mysqld_error|errmsg|meshoptimizer|hiredis|android_native_app_glue|jni|emscripten|windows|winsock2)\.h>$'
     Priority: 3
     SortPriority: 3
-  - Regex: '^<(openssl|mujoco|gtest|gmock|fuzzer|android|emscripten)/'
+  - Regex: '^<(openssl|mujoco|GLFW|gtest|gmock|fuzzer|android|emscripten)/'
     Priority: 3
     SortPriority: 3
   # Jolt.h has to come before the other Jolt headers.
