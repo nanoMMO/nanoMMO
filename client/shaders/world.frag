@@ -26,7 +26,9 @@ in vec3 rest;
 #define dissolve traits.y
 #define rimmed traits.z
 #define stone traits.w
+#define matte washed.w
 #else
+const float matte = 0.0;
 uniform vec4 colDiffuse;
 // From 0 to 1, for cut stone.
 uniform float stone;
@@ -504,7 +506,7 @@ void main() {
       local, facing,
       min(min(shade, dimmed),
           Indoors(work, face, world, lightSpace, shadowStrength)),
-      0.0, kind);
+      0.0, matte, kind);
 #else
   kind = grown > 0.5 ? kClimbed : kind;
   if (leaves && snowed.a > 0.0) {
@@ -518,7 +520,7 @@ void main() {
   }
   vec3 lit = FlatSurface(mass, lamped, aglow, world, local, facing,
                          min(shade, dimmed),
-                         rooted ? 0.0 : massed.a - through, kind);
+                         rooted ? 0.0 : massed.a - through, matte, kind);
 #endif
   if (underwater > 0.0) {
     lit *= 1.0 + OnBed(facing.y);

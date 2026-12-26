@@ -63,13 +63,17 @@ float FlatPatch(vec2 at) {
          0.085 * (1.0 - smoothstep(0.52, 0.54, broad));
 }
 
+// How light a creature's color gets.
+const float kMostMatte = 0.86;
+
 // `own` is the surface's color unlit, as it is among its neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
-// leave of the sun there, and `sheen` is 1 on hair and under 0 on paper, by the
-// light it lets through.
+// leave of the sun there, `sheen` is 1 on hair and under 0 on paper, by the
+// light it lets through, and `dulled` is what a figure's edge of light loses.
 vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
-                 vec3 facing, float sunny, float sheen, float kind) {
+                 vec3 facing, float sunny, float sheen, float dulled,
+                 float kind) {
   vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
@@ -156,6 +160,11 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
                 shade);
     }
   }
+  if (dulled > 0.0) {
+    // Under what blooms, which leaves pale bone and shell without a halo.
+    float most = max(light.r, max(light.g, light.b));
+    light *= mix(1.0, min(1.0, kMostMatte / max(most, 1e-3)), dulled);
+  }
   shade = mix(shade, light, max(-sheen, 0.0));
   float open = smoothstep(0.42, 0.58, sunny);
   float tone = smoothstep(-0.012, 0.012, form) * open;
@@ -179,7 +188,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 anchor,
         0.0, 0.3, dot(facing, normalize(sun + vec3(0.0, 0.5, 0.0))));
     float rim = smoothstep(0.0, 0.03, edge - mix(0.8, 0.6, against)) * side;
     vec3 bright = light * 1.3 + 0.1 * styleLight;
-    shown = mix(shown, bright, rim * open);
+    shown = mix(shown, bright, rim * open * (1.0 - dulled));
     // A band of light round the hair, with a ragged edge.
     if (sheen > 0.5) {
       float turn = atan(facing.z, facing.x);
