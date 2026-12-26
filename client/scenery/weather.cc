@@ -476,6 +476,9 @@ void Weather::set_land(const Terrain& terrain, int land) {
   spray_ = sea.edge;
   molten_ = sea.plate > 0.0f;
   plunges_.clear();
+}
+
+void Weather::Clear() {
   bursts_.clear();
   hearts_.clear();
 }

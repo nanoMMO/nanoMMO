@@ -7,6 +7,7 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/territory.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -42,6 +43,9 @@ class LowClouds {
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
             float aloft) const;
 
+  /// Leaves out the clouds over another land.
+  void set_territory(const Territory& territory) { territory_ = territory; }
+
   Shader shader() const { return shader_; }
 
  private:
@@ -54,6 +58,7 @@ class LowClouds {
 
   Shader shader_;
   std::vector<Cloud> clouds_;
+  Territory territory_;
 };
 
 }  // namespace nanommo

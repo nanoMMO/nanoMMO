@@ -115,6 +115,18 @@ TEST_F(KnotsTest, HangOneOverEachGateInTheColorOfTheLandItLeadsTo) {
   EXPECT_EQ(knots_->Lights(1.0f).size(), knots_->all().size());
 }
 
+TEST_F(KnotsTest, HangInOneLandBesideThoseOfAnother) {
+  constexpr int kAshlands = 1;
+  const std::size_t before = knots_->all().size();
+  const auto gates =
+      std::ranges::count(nanommo::Gates(), kAshlands, &nanommo::Gate::land);
+  ASSERT_GT(gates, 0);
+  knots_->Hang(*terrain_, kAshlands);
+  EXPECT_EQ(knots_->all().size(), before + gates);
+  knots_->Clear();
+  EXPECT_TRUE(knots_->all().empty());
+}
+
 TEST_F(KnotsTest, RageAsAPlayerComesNear) {
   const nanommo::Knot& knot = knots_->all().front();
   const float before = knot.phase;

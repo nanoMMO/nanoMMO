@@ -114,7 +114,7 @@ off, a dark pane stands in each doorway in their place.
   where a point light costs a loop. A stair tower that bulges into a room gets the light of that room on
   the part inside it (`BakeWithin`).
 - Figures indoors, with their blades and cloaks, get less of the sky and the sun, and warmth from the
-  torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/renderer.cc`). The torches
+  torches round the player (`Castle::Torchlit`, `Indoors` in `client/render/land_scene.cc`). The torches
   shine on them from their own sides on top of that, by way of the `GlowMap`
   ([Post-processing](shaders.md#post-processing)).
 - The glow map is seen from above and would light one floor by the torches of another. While the player is

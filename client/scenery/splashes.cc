@@ -90,13 +90,15 @@ float Splashes::Roll() {
   return static_cast<float>(x >> 8) * (1.0f / 16777216.0f);
 }
 
-void Splashes::Follow(const std::vector<Figure>& figures) {
+void Splashes::Follow(const std::vector<Figure>& figures,
+                      const Territory& territory) {
   const float step = clock_ - std::exchange(followed_, clock_);
   for (auto& [who, swimmer] : swimmers_) {
     swimmer.seen = false;
   }
   for (const Figure& figure : figures) {
     if (figure.tower || figure.dissolve > 0.0f ||
+        !territory.Has(figure.position.x, figure.position.z) ||
         (figure.depth <= 0.0f && figure.wet <= 0.0f &&
          figure.charred <= 0.0f)) {
       continue;

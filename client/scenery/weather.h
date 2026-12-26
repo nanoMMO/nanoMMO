@@ -81,7 +81,10 @@ class Weather {
 
   void Reshade();
 
+  /// Keeps what Scatter() and Heart() have sent off.
   void set_land(const Terrain& terrain, int land);
+  /// Removes it.
+  void Clear();
   void set_falls(std::vector<Plunge> plunges) { plunges_ = std::move(plunges); }
 
   /// Where water leaves a roof in the rain, and which way.

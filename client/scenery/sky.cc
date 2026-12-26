@@ -260,10 +260,18 @@ void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
   constexpr float kIslandShade = 0.72f;
   std::array<Vector4, kIslands> places{};
   std::array<Vector4, kIslands> ways{};
-  const int count =
-      static_cast<int>(std::min<std::size_t>(islands_.size(), kIslands));
+  // The closest, if several lands have more.
+  std::vector<SkyIsland> closest = islands_;
+  if (closest.size() > kIslands) {
+    std::ranges::partial_sort(closest, closest.begin() + kIslands, {},
+                              [&at](const SkyIsland& island) {
+                                return std::hypot(island.x - at.x,
+                                                  island.z - at.z);
+                              });
+  }
+  const int count = static_cast<int>(std::min(closest.size(), kIslands));
   for (int k = 0; k < count; ++k) {
-    const SkyIsland& island = islands_[k];
+    const SkyIsland& island = closest[k];
     const float turn = 2.0f * PI * island.facing;
     places[k] = {island.x, island.z, island.height - kWaist * island.deep,
                  0.5f * island.across};

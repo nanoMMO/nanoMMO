@@ -58,9 +58,37 @@ float Unit(uint32_t h) {
   return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
 }
 
+float Smooth(float share) {
+  share = std::clamp(share, 0.0f, 1.0f);
+  return share * share * (3.0f - 2.0f * share);
+}
+
+// From 0 on a border to 1 from kStills meters on.
+float SwellBy(const Territory& border, Vector2 at) {
+  const float away = std::min({at.x - border.west, border.east - at.x,
+                               at.y - border.north, border.south - at.y});
+  return Smooth(away / kStills);
+}
+
+// The bottom at a corner of the ground's cells, or past them. See sea.vert.
+float BottomAt(const Terrain& terrain, int i, int j) {
+  constexpr float kSinks = 4.0f;
+  constexpr float kOpen = -12.0f;
+  const int cells = terrain.cells();
+  const float bottom =
+      terrain.Corner(std::clamp(i, 0, cells), std::clamp(j, 0, cells));
+  if (terrain.shape().join.empty()) {
+    return bottom;
+  }
+  const float past =
+      static_cast<float>(std::max({-i, i - cells, -j, j - cells})) *
+      Terrain::kCell;
+  return std::lerp(bottom, kOpen, Smooth(past / kSinks));
+}
+
 // At a corner of the ground's cells, where the sea has its corners too.
 float SwellAt(const Terrain& terrain, const Liquid& liquid, int i, int j,
-              float seconds) {
+              float seconds, const Territory& territory) {
   struct Way {
     Vector2 way;
     float length;
@@ -76,12 +104,9 @@ float SwellAt(const Terrain& terrain, const Liquid& liquid, int i, int j,
                      seconds * liquid.pace * std::sqrt(9.8f * k)) /
             3.0f;
   }
-  const float under =
-      Terrain::kSeaLevel - terrain.Corner(std::clamp(i, 0, terrain.cells()),
-                                          std::clamp(j, 0, terrain.cells()));
-  const float deep = std::clamp(under / 2.5f, 0.0f, 1.0f);
-  return liquid.height *
-         std::lerp(0.25f, 1.0f, deep * deep * (3.0f - 2.0f * deep)) * wave;
+  const float under = Terrain::kSeaLevel - BottomAt(terrain, i, j);
+  return liquid.height * std::lerp(0.25f, 1.0f, Smooth(under / 2.5f)) *
+         SwellBy(territory, at) * wave;
 }
 
 // Flat squares from kReach to kWideReach, larger further out.
@@ -181,7 +206,7 @@ std::vector<BoundingBox> Waters(const Terrain& terrain) {
 }
 
 Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
-                float seconds) {
+                float seconds, const Territory& territory) {
   const Place corner = terrain.corner();
   const float across = (x - corner.x) / Terrain::kCell;
   const float along = (z - corner.z) / Terrain::kCell;
@@ -189,12 +214,14 @@ Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
   const int j = static_cast<int>(std::floor(along));
   const float u = across - static_cast<float>(i);
   const float v = along - static_cast<float>(j);
-  const float near = SwellAt(terrain, liquid, i, j, seconds);
-  const float far = SwellAt(terrain, liquid, i + 1, j + 1, seconds);
+  const auto swell = [&](int right, int down) {
+    return SwellAt(terrain, liquid, i + right, j + down, seconds, territory);
+  };
+  const float near = swell(0, 0);
+  const float far = swell(1, 1);
   // Over the one of the cell's two triangles that it's in.
   const bool right = u > v;
-  const float side = right ? SwellAt(terrain, liquid, i + 1, j, seconds)
-                           : SwellAt(terrain, liquid, i, j + 1, seconds);
+  const float side = right ? swell(1, 0) : swell(0, 1);
   const float by_x = right ? side - near : far - side;
   const float by_z = right ? far - side : side - near;
   return {by_x / Terrain::kCell, near + by_x * u + by_z * v,
@@ -206,7 +233,7 @@ Sea::Sea(const Terrain& terrain, const Look& look)
       haze_(look.sea.haze),
       seam_glow_(look.sea.seam_glow),
       mirrors_(look.sea.glint > 0.0f && look.sea.plate <= 0.0f),
-      waters_(Waters(terrain)) {
+      all_waters_(Waters(terrain)) {
   // On the ground's cells, which gives each pixel the right depth of water.
   const int cells = static_cast<int>(2.0f * kReach / Terrain::kCell);
   const auto corner = [](int i, int j) {
@@ -226,9 +253,7 @@ Sea::Sea(const Terrain& terrain, const Look& look)
   constexpr int kShadows = ShadowMap::kSlot;
   Set(shader_, "shadowMap", &kShadows, SHADER_UNIFORM_INT);
   if (terrain.sky() != nullptr) {
-    rim_ = LoadModelFromMesh(RimMesh());
-    rim_->materials[0].shader = shader_;
-    FreeCopies(&rim_->meshes[0]);
+    AddRim();
   }
 
   const Liquid& liquid = look.sea;
@@ -263,13 +288,14 @@ Sea::Sea(const Terrain& terrain, const Look& look)
                                   .mipmaps = 1,
                                   .format = PIXELFORMAT_UNCOMPRESSED_R32});
   model_.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
-  if (rim_) {
-    rim_->materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
-  }
   shader_.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader_, "ground");
   const Vector2 northwest{terrain.corner().x, terrain.corner().z};
   Set(shader_, "northwest", &northwest, SHADER_UNIFORM_VEC2);
   Set(shader_, "cell", &Terrain::kCell, SHADER_UNIFORM_FLOAT);
+  Set(shader_, "stills", &kStills, SHADER_UNIFORM_FLOAT);
+  const int joined = terrain.shape().join.empty() ? 0 : 1;
+  Set(shader_, "joined", &joined, SHADER_UNIFORM_INT);
+  set_territory({}, false);
 }
 
 // UnloadModel leaves the model's shader and textures alone.
@@ -280,6 +306,31 @@ Sea::~Sea() {
   }
   UnloadTexture(ground_);
   UnloadShader(shader_);
+}
+
+void Sea::AddRim() {
+  rim_ = LoadModelFromMesh(RimMesh());
+  rim_->materials[0].shader = shader_;
+  FreeCopies(&rim_->meshes[0]);
+}
+
+void Sea::set_territory(const Territory& territory, bool wide) {
+  if (wide && !rim_) {
+    AddRim();
+  }
+  const Vector4 borders{territory.west, territory.north, territory.east,
+                        territory.south};
+  Set(shader_, "territory", &borders, SHADER_UNIFORM_VEC4);
+  waters_.clear();
+  for (BoundingBox water : all_waters_) {
+    water.min.x = std::max(water.min.x, territory.west);
+    water.min.z = std::max(water.min.z, territory.north);
+    water.max.x = std::min(water.max.x, territory.east);
+    water.max.z = std::min(water.max.z, territory.south);
+    if (water.min.x < water.max.x && water.min.z < water.max.z) {
+      waters_.push_back(water);
+    }
+  }
 }
 
 void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
@@ -352,7 +403,9 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   }
   DrawMesh(model_.meshes[0], model_.materials[0], place);
   if (wide) {
-    DrawMesh(rim_->meshes[0], rim_->materials[0], place);
+    Material material = rim_->materials[0];
+    material.maps = model_.materials[0].maps;
+    DrawMesh(rim_->meshes[0], material, place);
   }
   if (underwater) {
     rlEnableBackfaceCulling();

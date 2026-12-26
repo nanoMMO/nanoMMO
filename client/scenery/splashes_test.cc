@@ -10,6 +10,7 @@
 
 #include "client/figures/animator.h"
 #include "client/platform/window.h"
+#include "client/scenery/territory.h"
 #include "client/scenery/wake.h"
 
 namespace {
@@ -34,10 +35,11 @@ class SplashesTest : public testing::Test {
     window_.reset();
   }
 
-  int Shown(Swim swim, float strokes = 0.0f) {
+  int Shown(Swim swim, float strokes = 0.0f,
+            const nanommo::Territory& territory = {}) {
     const nanommo::Figure figure{
         .id = 7, .depth = 1.3f, .swim = swim, .strokes = strokes};
-    splashes_->Follow({figure});
+    splashes_->Follow({figure}, territory);
     splashes_->Update(0.05f, kFlat);
     return splashes_->triangles();
   }
@@ -57,6 +59,12 @@ TEST_F(SplashesTest, ComeFromADiveAndAreGoneSoonAfter) {
     splashes_->Update(0.1f, kFlat);
   }
   EXPECT_EQ(splashes_->triangles(), 0);
+}
+
+TEST_F(SplashesTest, LeaveOutTheSwimmersOfAnotherLand) {
+  constexpr nanommo::Territory kBeside{.north = 1.0f};
+  Shown(Swim::kSurface, 0.0f, kBeside);
+  EXPECT_EQ(Shown(Swim::kUnder, 0.0f, kBeside), 0);
 }
 
 TEST_F(SplashesTest, DropsFallFromTheWetUntilTheyDry) {

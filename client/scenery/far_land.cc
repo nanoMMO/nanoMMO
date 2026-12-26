@@ -116,6 +116,9 @@ std::vector<float> ShadeUnder(const Terrain& terrain,
   std::vector<float> left(across * across, 1.0f);
   for (const Chunk& chunk : chunks) {
     for (const Chunk::Sketch& sketch : chunk.sketches) {
+      if (!sketch.shades || sketch.faces.empty()) {
+        continue;
+      }
       const BoundingBox box = BoxOf(sketch.faces);
       const Vector3 middle = Vector3Lerp(box.min, box.max, 0.5f);
       const float reach =
@@ -228,7 +231,7 @@ FarLand::FarLand(const Terrain& terrain, const Soil& soil,
         }
         for (const Chunk::Sketch& sketch : chunk.sketches) {
           AddSmooth(mesh, sketch.faces);
-          if (sketch.girth > 0.0f) {
+          if (sketch.girth > 0.0f && !sketch.faces.empty()) {
             AddTrunk(mesh, sketch);
           }
           if (mesh.corners() > kFull) {

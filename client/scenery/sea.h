@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/territory.h"
 #include "client/scenery/wake.h"
 #include "common/terrain/terrain.h"
 
@@ -33,12 +34,25 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
 /// Where the land's ground is under the sea, and the open sea round it.
 std::vector<BoundingBox> Waters(const Terrain& terrain);
 
+/// Meters from a border with another land over which the waves go down to the
+/// still height, where the two seas meet.
+inline constexpr float kStills = 12.0f;
+
 /// How high the waves lift the water over its still height at a place, in y,
 /// and how much it slopes toward x and z. sea.vert has the same waves.
 Vector3 WaterAt(const Terrain& terrain, const Liquid& liquid, float x, float z,
-                float seconds);
+                float seconds, const Territory& territory = {});
 
-/// The sea around a land, in the land's look.
+/// The sea around a land, in the land's look. Its grid follows the camera and
+/// ends at the borders of the land's territory, where the grid of the next sea
+/// starts.
+///
+/// ```
+///       o---o---o---o===|       corners past a border move onto it, and
+///       |   |   |   |   |       their cells have no area
+///       o---o---o---o===|
+///            eye        border
+/// ```
 class Sea {
  public:
   Sea(const Terrain& terrain, const Look& look);
@@ -46,6 +60,9 @@ class Sea {
 
   Sea(const Sea&) = delete;
   Sea& operator=(const Sea&) = delete;
+
+  /// `wide` adds the sea up to the horizon, for the view from above.
+  void set_territory(const Territory& territory, bool wide);
 
   /// Also draws into the heat framebuffer, unless that's 0. The reflection is
   /// a texture of what the camera sees in still water, or 0 for the sky alone.
@@ -66,14 +83,18 @@ class Sea {
   int triangles() const { return model_.meshes[0].triangleCount; }
 
  private:
+  void AddRim();
+
   Shader shader_;
   float haze_ = 0.0f;
   float seam_glow_ = 0.0f;
   bool mirrors_ = false;
+  /// Those of the land, and the part of them in its territory.
+  std::vector<BoundingBox> all_waters_;
   std::vector<BoundingBox> waters_;
   Model model_;
-  /// Around model_, for the view from above. Without a mesh on a land that has
-  /// no floating islands.
+  /// Around model_, for the view from above. Of a land with floating islands,
+  /// and of its neighbors.
   std::optional<Model> rim_;
   Texture2D ground_{};
 };

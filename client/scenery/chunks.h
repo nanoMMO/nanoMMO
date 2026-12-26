@@ -41,18 +41,20 @@ struct Chunk {
   };
   /// What FarLand keeps of a tree or a boulder.
   struct Sketch {
-    /// Leaves without a trunk, or a whole boulder.
+    /// Leaves without a trunk, or a whole boulder or bare tree.
     std::vector<Face> faces;
     Vector3 foot{};
     /// Radius of the trunk. 0 without one.
     float girth = 0.0f;
     Color bark = BROWN;
+    /// Bare trees leave the ground under them as it is.
+    bool shades = true;
   };
   Model model;
   /// How many triangles at the front are bark, for bark.vert.
   int bark = 0;
   BoundingBox box;
-  /// Empty in a land without floating islands.
+  /// Empty in a land without a FarLand.
   std::vector<Sketch> sketches;
   /// Has buildings, a wall or a landmark on it.
   bool built = false;
@@ -106,13 +108,14 @@ struct Scenery {
 };
 
 /// The land's chunks, with what its entry in the world file puts on it.
+/// `sketched` fills Chunk::sketches for a FarLand.
 Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const GroundPaint& paint, const world::Land& own, int land,
                    const world::Biome& biome, std::span<const Planted> plants,
                    const std::vector<Placed>& placed,
                    const std::vector<Raised>& town,
                    std::span<const Brook> brooks, const Lamplight& lamplight,
-                   Shader shader);
+                   Shader shader, bool sketched);
 
 /// Frees the meshes' copies in RAM, which GroundMap and WindowLights() read.
 void FreeCopies(std::vector<Chunk>& chunks);

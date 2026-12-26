@@ -9,6 +9,8 @@
 
 #include "client/platform/window.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/territory.h"
+#include "common/content/continent.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
 
@@ -74,6 +76,44 @@ TEST(Sea, ShowsWhatStandsOverItUpsideDown) {
   EXPECT_TRUE(sea.Shows({{-0.5f, 0.0f, 19.5f}, {0.5f, 2.0f, 20.5f}}, eye));
   EXPECT_FALSE(sea.Shows({{-0.5f, 0.0f, 2.5f}, {0.5f, 2.0f, 3.5f}}, eye));
   EXPECT_FALSE(sea.Shows({{-0.5f, -3.0f, 19.5f}, {0.5f, -1.0f, 20.5f}}, eye));
+}
+
+TEST(WaterAt, GoesDownToTheStillHeightAtABorder) {
+  const nanommo::IslandShape shape =
+      nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT));
+  const nanommo::Terrain home(1, shape);
+  const nanommo::Terrain next(2, shape, {.x = 0.0f, .z = 512.0f});
+  const nanommo::Liquid liquid = nanommo::LookOf(0).sea;
+  const nanommo::Territory north{.south = 256.0f};
+  const nanommo::Territory south{.north = 256.0f};
+  float highest = 0.0f;
+  for (float x = -200.0f; x <= 200.0f; x += 7.0f) {
+    const auto at = [&](float z, const nanommo::Territory& territory) {
+      return nanommo::WaterAt(home, liquid, x, z, 5.0f, territory);
+    };
+    EXPECT_FLOAT_EQ(at(256.0f, north).y, 0.0f);
+    EXPECT_FLOAT_EQ(nanommo::WaterAt(next, liquid, x, 256.0f, 5.0f, south).y,
+                    0.0f);
+    const float inland = 256.0f - nanommo::kStills - 2.0f;
+    EXPECT_EQ(at(inland, north).y, at(inland, {}).y);
+    highest = std::max(highest, at(256.0f, {}).y);
+  }
+  EXPECT_GT(highest, 0.05f);
+}
+
+TEST(WaterAt, IsTheOpenSeasPastTheEndOfADyke) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain joined(1, nanommo::JoinedShapeOf(world, 0));
+  const nanommo::Terrain alone(1, nanommo::PlainShape(world));
+  ASSERT_GT(joined.Corner(joined.cells(), joined.cells()), 0.0f);
+  const nanommo::Liquid liquid = nanommo::LookOf(0).sea;
+  float highest = 0.0f;
+  for (float x = 262.0f; x <= 360.0f; x += 7.0f) {
+    const float wave = nanommo::WaterAt(joined, liquid, x, 256.0f, 5.0f).y;
+    EXPECT_EQ(wave, nanommo::WaterAt(alone, liquid, x, 256.0f, 5.0f).y);
+    highest = std::max(highest, wave);
+  }
+  EXPECT_GT(highest, 0.05f);
 }
 
 TEST(Waters, AreTheOpenSeaAndTheLandsOwn) {

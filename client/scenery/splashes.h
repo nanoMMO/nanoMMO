@@ -12,6 +12,7 @@
 #include "client/figures/animator.h"
 #include "client/render/live_mesh.h"
 #include "client/scenery/atmosphere.h"
+#include "client/scenery/territory.h"
 
 namespace nanommo {
 
@@ -32,8 +33,10 @@ class Splashes {
   Splashes(const Liquid& liquid, bool lava, Shader shader);
 
   /// Splashes where a figure starts to swim, dives, comes up or kicks. Divers
-  /// leave bubbles, wet figures drip and burning ones throw embers.
-  void Follow(const std::vector<Figure>& figures);
+  /// leave bubbles, wet figures drip and burning ones throw embers. Those
+  /// outside of the territory are in another land's water.
+  void Follow(const std::vector<Figure>& figures,
+              const Territory& territory = {});
 
   /// Height of the waves at a place, in meters.
   using Surface = std::function<float(float x, float z)>;

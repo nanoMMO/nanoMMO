@@ -8,6 +8,7 @@
 
 #include "client/figures/animator.h"
 #include "client/render/live_mesh.h"
+#include "client/scenery/territory.h"
 
 namespace nanommo {
 
@@ -24,10 +25,11 @@ class Blaze {
  public:
   explicit Blaze(Shader shader);
 
-  /// `surface` is the height of the waves at a place, in meters.
+  /// `surface` is the height of the waves at a place, in meters. Figures
+  /// outside of the territory have their flames in another land.
   void Update(const std::vector<Figure>& figures, const Camera3D& camera,
               const std::function<float(float x, float z)>& surface,
-              float seconds);
+              float seconds, const Territory& territory = {});
 
   void Draw() const { mesh_.Draw(); }
 

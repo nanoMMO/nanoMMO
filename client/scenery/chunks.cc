@@ -140,6 +140,12 @@ Chunk::Sketch SketchOf(const std::vector<Face>& tree, Vector3 foot, float girth,
       barked = true;
     }
   }
+  if (sketch.faces.empty()) {
+    sketch = {.faces = tree, .foot = foot, .shades = false};
+    for (Face& face : sketch.faces) {
+      face.color = ColorTint(face.color, tint);
+    }
+  }
   return sketch;
 }
 
@@ -212,10 +218,11 @@ struct Square {
 class ChunkBuilder {
  public:
   ChunkBuilder(const Terrain& terrain, const Look& look,
-               const GroundPaint& paint, const world::Land& own)
+               const GroundPaint& paint, const world::Land& own, bool sketched)
       : terrain_(terrain),
         look_(look),
         own_(own),
+        sketched_(sketched),
         across_((terrain.cells() + kChunkCells - 1) / kChunkCells),
         squares_(static_cast<std::size_t>(across_) * across_),
         paved_(own),
@@ -622,7 +629,7 @@ class ChunkBuilder {
     const Vector3 at{planted.x, 0.0f, planted.z};
     const Bed bed(at, butt);
     bed.AddTo(square.marks, soil_);
-    if (Far()) {
+    if (sketched_) {
       square.sketches.push_back(SketchOf(grown, at, butt.girth, look_.trees));
     }
     const int first = square.land.size();
@@ -634,9 +641,6 @@ class ChunkBuilder {
     Blend(square.land, first, at, butt, bed, soil_);
     crowns_.push_back({.square = index, .leaves = std::move(grown)});
   }
-
-  // A land that's seen from its floating islands keeps sketches for FarLand.
-  bool Far() const { return terrain_.sky() != nullptr; }
 
   void AddRock(const Rock& rock, const Stones& colours) {
     // Not on a cliff, where there's no earth to press down.
@@ -655,7 +659,7 @@ class ChunkBuilder {
     const std::vector<Face> stone = GrowRock(rock.seed, rock.size, colours);
     const Matrix lies = RockTransform(rock, terrain_);
     AddFaces(square.land, stone, lies, WHITE);
-    if (Far() && rock.size >= Terrain::kBoulder) {
+    if (sketched_ && rock.size >= Terrain::kBoulder) {
       Chunk::Sketch& sketch = square.sketches.emplace_back();
       for (const Face& face : stone) {
         sketch.faces.push_back({.a = Vector3Transform(face.a, lies),
@@ -737,6 +741,8 @@ class ChunkBuilder {
   const Terrain& terrain_;
   const Look& look_;
   const world::Land& own_;
+  // For FarLand.
+  bool sketched_;
   // Squares along a side of the land.
   int across_;
   std::vector<Square> squares_;
@@ -782,8 +788,8 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const std::vector<Placed>& placed,
                    const std::vector<Raised>& town,
                    std::span<const Brook> brooks, const Lamplight& lamplight,
-                   Shader shader) {
-  ChunkBuilder builder(terrain, look, paint, own);
+                   Shader shader, bool sketched) {
+  ChunkBuilder builder(terrain, look, paint, own, sketched);
   // The bark comes first in a mesh, as its places on the limbs are in a buffer
   // that ends with it.
   builder.AddTrees();

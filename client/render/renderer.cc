@@ -25,22 +25,14 @@
 #include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
-#include "client/render/rock_cut.h"
 #include "client/render/scene.h"
-#include "client/scenery/brooks.h"
-#include "client/scenery/buildings.h"
-#include "client/scenery/canyon_fires.h"
-#include "client/scenery/canyons.h"
-#include "client/scenery/castle/court_trees.h"
-#include "client/scenery/doors.h"
-#include "client/scenery/footbridge.h"
-#include "client/scenery/fountain.h"
+#include "client/scenery/chunks.h"
+#include "client/scenery/far_land.h"
 #include "client/scenery/gate.h"
-#include "client/scenery/ground.h"
-#include "client/scenery/landmarks.h"
+#include "client/scenery/sea.h"
 #include "client/scenery/sky.h"
-#include "client/scenery/stone_wall.h"
 #include "client/scenery/towers.h"
+#include "client/scenery/underwater.h"
 #include "common/content/text.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
@@ -84,14 +76,10 @@ constexpr float kDropReach = 0.7f;
 // Meters. The nearest drops alone cast shadows.
 constexpr float kDropsFar = 45.0f;
 constexpr float kDropShades = 9.0f;
-constexpr float kFallReach = 12.0f;
 // Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
 // Meters. Props and figures beyond this have no reflection.
 constexpr float kMirrored = 40.0f;
-/// Meters. Draw distance of small castle details, in the view and in shadows.
-constexpr float kCastleFine = 95.0f;
-constexpr float kCastleShadesFine = 30.0f;
 // Meters below the water level, which leaves room for wave troughs.
 constexpr float kDip = 0.12f;
 // Fog distance multiplier in the reflection.
@@ -148,27 +136,6 @@ constexpr float kBarrelBelow = 0.07f;
 // With wings, whose feathers the cloak lies on.
 constexpr float kWingedBarrel = 0.8f;
 constexpr float kWingedBelow = 0.02f;
-
-// Draw distance of fine town details in meters.
-#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
-constexpr float kFineFar = 24.0f;
-#else
-constexpr float kFineFar = 46.0f;
-#endif
-// Of the rooms behind the windows. The panes are clear up close, and opaque
-// where those that stand in for them take over.
-constexpr float kRoomsFar = 0.8f * kFineFar;
-constexpr float kClearTo = 0.35f * kFineFar;
-constexpr float kPane = 0.3f;
-constexpr float kFireReach = 15.0f;
-constexpr float kTownFireReach = 6.5f;
-
-PointLight FireLight(Vector3 fire, bool in_town) {
-  const float shine = in_town ? 1.6f : 2.2f;
-  return {.at = Vector3Add(fire, {0.0f, 0.7f, 0.0f}),
-          .color = {shine, 0.42f * shine, 0.12f * shine},
-          .reach = in_town ? kTownFireReach : kFireReach};
-}
 
 void DrawShadow(const Terrain& terrain, Vector3 at, float radius,
                 unsigned char darkness) {
@@ -264,77 +231,14 @@ Atmosphere Unfogged(Atmosphere atmosphere) {
   return atmosphere;
 }
 
-// For floating islands, which have their outlines against the sky.
-Atmosphere AboveLand(Atmosphere atmosphere) {
-  constexpr float kClearer = 3.2f;
-  atmosphere.fog_near *= kClearer;
-  atmosphere.fog_far *= kClearer;
-  return atmosphere;
+const LandScene& Dereferenced(const std::unique_ptr<LandScene>& scene) {
+  return *scene;
 }
 
-Vector3 LightFrom(const Atmosphere& atmosphere) {
-  const std::array<float, 3> from =
-      atmosphere.light_from.value_or(atmosphere.sun);
-  return Vector3Normalize({from[0], from[1], from[2]});
-}
-
-void SetFog(Shader shader, const Atmosphere& atmosphere) {
-  SetShaderValue(shader, GetShaderLocation(shader, "fogColor"),
-                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "fogNear"),
-                 &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "fogFar"),
-                 &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-}
-
-void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
-  SetFog(shader, atmosphere);
-  SetShaderValue(shader, GetShaderLocation(shader, "zenith"),
-                 atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "raining"),
-                 &atmosphere.raining, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "snowed"),
-                 atmosphere.snowed.data(), SHADER_UNIFORM_VEC4);
-  SetShaderValue(shader, GetShaderLocation(shader, "sun"),
-                 atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
-  const Vector3 from = LightFrom(atmosphere);
-  SetShaderValue(shader, GetShaderLocation(shader, "lightFrom"), &from,
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "sunlight"),
-                 atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "ambient"),
-                 atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "wetness"),
-                 &atmosphere.wetness, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "skyTint"),
-                 atmosphere.sky_tint.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "groundTint"),
-                 atmosphere.ground_tint.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "bounce"),
-                 atmosphere.bounce.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "haze"), &atmosphere.haze,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "hazeHeight"),
-                 &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
-                 atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "lamplight"),
-                 &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
-}
-
-// Dims the light on figures inside a castle. Both parameters are in [0, 1].
-Atmosphere Indoors(Atmosphere atmosphere, float indoors, float torchlit) {
-  constexpr float kAmbient = 0.42f;
-  constexpr float kSun = 0.15f;
-  constexpr std::array<float, 3> kTorches{0.66f, 0.43f, 0.26f};
-  for (size_t c = 0; c < atmosphere.ambient.size(); ++c) {
-    atmosphere.ambient[c] *= std::lerp(1.0f, kAmbient, indoors);
-    atmosphere.ambient[c] += indoors * torchlit * kTorches[c];
-  }
-  for (float& light : atmosphere.sunlight) {
-    light *= std::lerp(1.0f, kSun, indoors);
-  }
-  return atmosphere;
+// Whether something at a place is in the territory of a land. Without a land,
+// it stands anywhere.
+bool Stands(const LandScene* land, Vector3 at) {
+  return land == nullptr || land->Has(at);
 }
 
 // Whether the figure or a detached limb is partly dissolved.
@@ -345,118 +249,14 @@ bool Crumbles(const Figure& figure) {
          });
 }
 
-// Constant value for meshes without the tangent attribute. Drawing with the
-// array enabled leaves it undefined.
-void ResetExtras() {
-  constexpr std::array<float, 4> kNone{};
-  rlSetVertexAttributeDefault(RL_DEFAULT_SHADER_ATTRIB_LOCATION_TANGENT,
-                              kNone.data(), RL_SHADER_ATTRIB_VEC4, 4);
-}
-
-// Draws parts of a mesh again, with the state left by DrawMesh().
-void DrawRanges(const Mesh& mesh, const Shader& shader,
-                std::span<const std::pair<int, int>> ranges) {
-  rlEnableShader(shader.id);
-  rlActiveTextureSlot(0);
-  rlEnableTexture(rlGetTextureIdDefault());
-  rlEnableVertexArray(mesh.vaoId);
-  for (const auto& [first, count] : ranges) {
-    rlDrawVertexArray(3 * first, 3 * count);
-  }
-  rlDisableVertexArray();
-  rlDisableTexture();
-  rlDisableShader();
-}
-
-// Whether bark.vert reads the mesh's places on limbs or (0, 0). Their buffer
-// ends with the bark, and WebGL draws nothing if a shader reads past an end.
-void ReadPlaces(const Mesh& mesh, bool reads) {
-  constexpr int kPlace = RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD;
-  if (mesh.vboId[kPlace] == 0) {
-    return;
-  }
-  rlEnableVertexArray(mesh.vaoId);
-  if (reads) {
-    rlEnableVertexAttribute(kPlace);
-  } else {
-    rlDisableVertexAttribute(kPlace);
-  }
-  rlDisableVertexArray();
-}
-
-// Disables blending in its scope, which allows early depth rejection.
-class Solid {
- public:
-  Solid() {
-    rlDrawRenderBatchActive();
-    rlDisableColorBlend();
-  }
-  ~Solid() {
-    rlDrawRenderBatchActive();
-    rlEnableColorBlend();
-  }
-
-  Solid(const Solid&) = delete;
-  Solid& operator=(const Solid&) = delete;
-};
-
-// Whether draws in its scope write the alpha channel, a mask that marks grass
-// for the outlines. Transparent draws keep it. The sea writes it, which removes
-// outlines below water.
-class Mask {
- public:
-  explicit Mask(bool written) : written_(written) { Set(written_); }
-  ~Mask() { Set(!written_); }
-
-  Mask(const Mask&) = delete;
-  Mask& operator=(const Mask&) = delete;
-
- private:
-  static void Set(bool written) {
-    rlDrawRenderBatchActive();
-    rlColorMask(true, true, true, written);
-  }
-
-  bool written_;
-};
-
-// Runs from `from` up to `to` without those that are gone, as the first
-// triangle and the count.
-std::vector<std::pair<int, int>> Without(
-    int from, int to, std::vector<std::pair<int, int>> gone) {
-  std::ranges::sort(gone);
-  std::vector<std::pair<int, int>> kept;
-  for (const auto& [first, count] : gone) {
-    if (first >= to) {
-      break;
-    }
-    if (first > from) {
-      kept.push_back({from, first - from});
-    }
-    from = std::max(from, first + count);
-  }
-  if (from < to) {
-    kept.push_back({from, to - from});
-  }
-  return kept;
-}
-
-// `eye` as BehindWall() has it.
-std::vector<std::pair<int, int>> HiddenFaces(const Chunk& chunk, Vector4 eye) {
-  std::vector<std::pair<int, int>> hidden;
-  for (const Chunk::WallFace& face : chunk.wall) {
-    if (BehindWall(face.at, face.out, eye)) {
-      hidden.push_back({face.first, face.count});
-    }
-  }
-  return hidden;
-}
-
-std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures) {
+// Those in the territory of a land.
+std::vector<Ablaze> Ablazes(const std::vector<Figure>& figures,
+                            const Territory& territory = {}) {
   constexpr float kPlayerTall = 1.8f;
   std::vector<Ablaze> ablaze;
   for (const Figure& figure : figures) {
-    if (figure.burning && figure.dissolve < 1.0f) {
+    if (figure.burning && figure.dissolve < 1.0f &&
+        territory.Has(figure.position.x, figure.position.z)) {
       ablaze.push_back(
           {.at = figure.position,
            .tall = figure.height > 0.0f ? figure.height : kPlayerTall,
@@ -554,7 +354,6 @@ void Renderer::UseShaders() {
   for (Model* model : {&cube_, &disc_, &spire_, &rock_, &crystal_}) {
     model->materials[0].shader = cube_shader_;
   }
-  ragged_at_ = GetShaderLocation(cube_shader_, "ragged");
   for (const Shader& shader :
        {cube_shader_, character_shader_, bark_shader_, parting_shader_}) {
     shadow_map_->Shade(shader, 0.0f);
@@ -607,8 +406,17 @@ void Renderer::Reshade(const Content& content) {
   Reload(content);
   const bool gated = !knots_->all().empty();
   knots_ = std::make_unique<Knots>();
-  if (terrain_) {
-    set_terrain(*terrain_, land_);
+  std::vector<std::pair<Terrain, int>> lands;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    lands.emplace_back(scene->terrain(), scene->land());
+  }
+  for (std::size_t k = 0; k < lands.size(); ++k) {
+    const auto& [terrain, land] = lands[k];
+    if (k == 0) {
+      set_terrain(terrain, land);
+    } else {
+      Add(Build(terrain, land));
+    }
   }
   if (gated) {
     set_gates();
@@ -707,7 +515,7 @@ std::unique_ptr<Characters> Renderer::LooksOf(const Content& content,
 
 // UnloadModel() keeps the shader, since models can share it.
 Renderer::~Renderer() {
-  UnloadTerrain();
+  scenes_.clear();
   UnloadModel(cube_);
   UnloadModel(disc_);
   UnloadModel(spire_);
@@ -730,208 +538,108 @@ Renderer::~Renderer() {
 }
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
-  set_terrain(terrain, land, LookOf(land));
-}
-
-void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const auto built = [this](std::string_view part) {
     if (progress_) {
       progress_(part);
     }
   };
-  UnloadTerrain();
+  scenes_.clear();
+  followed_ = nullptr;
   Empty();
-  terrain_ = terrain;
-  if (terrain.sky() != nullptr) {
-    terrain_->set_drift(
-        std::vector<float>(terrain.sky()->islands().size(), 0.0f));
-  }
   built("the last land");
-  land_ = land;
-  atmosphere_ = look.atmosphere;
-  weather_->set_land(*terrain_, land);
-  limbs_.set_land(*terrain_);
-  const Vector4 ember = ColorNormalize(GetColor(BiomeOf(land).flakes().edge()));
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
-                   SHADER_UNIFORM_VEC3);
+  Add(Build(terrain, land));
+  built("lights and movers");
+}
+
+std::unique_ptr<LandScene> Renderer::Build(const Terrain& terrain, int land,
+                                           bool aloft) const {
+  return std::make_unique<LandScene>(
+      terrain, land,
+      LandScene::Sources{.world = world_,
+                         .clockwork = clockwork_,
+                         .rig = rig_,
+                         .bodies = monster_bodies_},
+      cube_shader_, aloft, progress_);
+}
+
+void Renderer::Add(std::unique_ptr<LandScene> scene) {
+  const LandScene& added = *scene;
+  for (const Shader& shader : added.ShadowedShaders()) {
+    shadow_map_->Shade(shader, 0.0f);
   }
-  const world::Land local = LandOf(world_, land);
-  const world::Land own = LandAt(local, terrain.middle());
-  Survey survey(terrain, own, land);
-  const std::vector<Brook> brooks = BrooksOf(terrain, survey);
-  survey.Add(brooks);
-  GroundPaint paint(terrain, look, BiomeOf(land), survey);
-  if (own.has_canyons()) {
-    paint.AddRock(terrain, own.canyons());
+  if (scenes_.empty()) {
+    atmosphere_ = added.look().atmosphere;
+    cloud_seed_ = added.terrain().seed();
+    weather_->Clear();
   }
-  built("ground colors");
-  if (!BiomeOf(land).plants().empty()) {
-    undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
-                                                 own.town());
+  scenes_.push_back(std::move(scene));
+  ShareOut();
+  FollowLand();
+  if (gated_) {
+    HangGates(added);
   }
-  const std::span<const Planted> planted =
-      undergrowth_ ? std::span(undergrowth_->plants())
-                   : std::span<const Planted>();
-  built("undergrowth");
-  const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
-  Townscape town = RaiseTown(terrain, placed, own.town());
-  std::vector<HungDoor> doors;
-  std::vector<StillLight> still;
-  for (const Raised& piece : town.pieces) {
-    std::ranges::copy(piece.parts.lights, std::back_inserter(still));
-    std::ranges::copy(piece.parts.doors, std::back_inserter(doors));
+}
+
+void Renderer::Remove(int land) {
+  if (followed_ != nullptr && followed_->land() == land) {
+    followed_ = nullptr;
   }
-  const Lamplight lamplight(town.pieces, still);
-  if (own.has_canyons()) {
-    std::ranges::move(StrongholdFlags(terrain, own.canyons()),
-                      std::back_inserter(town.movers));
-  }
-  doors_ = std::make_unique<Doors>(std::move(doors), lamplight, cube_shader_);
-  CrossingScene crossing = RaiseCrossing(terrain, own);
-  std::ranges::move(crossing.pieces, std::back_inserter(town.pieces));
-  std::ranges::move(CourtTrees(local, terrain.middle(), look.trees),
-                    std::back_inserter(town.pieces));
-  flames_ = std::move(crossing.flames);
-  if (own.has_canyons()) {
-    std::ranges::move(
-        FireFlames(FiresOf(terrain, own.canyons()), own.canyons().fires()),
-        std::back_inserter(flames_));
-  }
-  flame_lights_ = FlameLights(flames_);
-  built("buildings");
-  Scenery scenery =
-      LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
-                 placed, town.pieces, brooks, lamplight, cube_shader_);
-  chunks_ = std::move(scenery.chunks);
-  trunks_ = std::move(scenery.trunks);
-  built("chunks");
-  std::vector<Mesh> meshes;
-  meshes.reserve(chunks_.size());
-  for (const Chunk& chunk : chunks_) {
-    meshes.push_back(chunk.model.meshes[0]);
-  }
-  ground_map_ = std::make_unique<GroundMap>(terrain, meshes);
-  window_lights_ = WindowLights(meshes);
-  // Town windows are among the static lights already.
-  std::erase_if(window_lights_, [&](const PointLight& light) {
-    return lamplight.Touches({light.at, light.at});
+  std::erase_if(scenes_, [land](const std::unique_ptr<LandScene>& scene) {
+    return scene->land() == land;
   });
-  FreeCopies(chunks_);
-  built("ground map");
-  panes_ = std::make_unique<Panes>(terrain, own);
-  if (local.has_castle()) {
-    castle_ = std::make_unique<Castle>(local.castle(), terrain.middle(), look);
-    std::vector<Ray> spouts;
-    spouts.reserve(castle_->spouts().size());
-    for (const Spout& spout : castle_->spouts()) {
-      spouts.push_back({spout.at, spout.way});
-    }
-    weather_->set_spouts(std::move(spouts));
-    shadow_map_->Shade(castle_->shader(), 0.0f);
+  ShareOut();
+  FollowLand();
+  if (gated_) {
+    set_gates();
   }
-  built("castle");
-  sea_ = std::make_unique<Sea>(terrain, look);
-  thrown_ = std::make_unique<Splashes>(look.sea, own.liquid().has_burn(),
-                                       cube_shader_);
-  blaze_ = std::make_unique<Blaze>(cube_shader_);
-  shadow_map_->Shade(sea_->shader(), 0.0f);
-  falls_ = std::make_unique<Falls>(terrain, look, brooks);
-  shadow_map_->Shade(falls_->shader(), 0.0f);
-  if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
-    spills_ = std::make_unique<Spills>(water, look.sea);
-  }
-  fountains_.clear();
-  for (const Placed& building : placed) {
-    if (building.building.has_fountain()) {
-      fountains_.push_back(
-          building.frame.At(0.0f, building.building.fountain().rim(), 0.0f));
-    }
-  }
-  weather_->set_falls(falls_->plunges());
-  fall_light_.reset();
-  if (look.sea.seam_glow > 0.0f) {
-    const Vector4 seam = ColorNormalize(look.sea.seam);
-    fall_light_ = {seam.x * 2.4f, seam.y * 2.4f, seam.z * 2.4f};
-  }
-  fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
-  lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
-  built("water");
-  if (terrain_->sky() != nullptr) {
-    sky_land_ = std::make_unique<SkyLand>(*terrain_->sky(), look, own,
-                                          BiomeOf(land), cube_shader_);
-    far_land_ = std::make_unique<FarLand>(
-        terrain, Soil(terrain, paint, Paved(own), EarthOf(look)), chunks_,
-        cube_shader_);
-    for (Chunk& chunk : chunks_) {
-      chunk.sketches = {};
-    }
-    low_clouds_ = std::make_unique<LowClouds>(terrain);
-  }
-  built("floating islands");
-  sky_dome_->Gather(terrain.seed(), terrain.shape().sky_islands);
-  if (const world::Turf& turf = BiomeOf(land).turf(); turf.cover() > 0.0f) {
-    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land, brooks);
-  }
-  built("grass");
-  if (!BiomeOf(land).flyers().empty()) {
-    flocks_ = std::make_unique<Flocks>(terrain, survey, planted, BiomeOf(land),
-                                       cube_shader_);
-  }
-  lanterns_ = RoadLanterns(terrain, own);
-  std::ranges::copy(BridgeLanterns(terrain, own),
-                    std::back_inserter(lanterns_));
-  lighthouses_.clear();
-  for (const world::Landmark& landmark : own.landmarks()) {
-    if (landmark.has_lighthouse()) {
-      lighthouses_.push_back(
-          {.at = LampOf(terrain, landmark),
-           .light = ColorOf(landmark.lighthouse().light(), 255)});
-    }
-  }
-  campfires_ = CampfireSpots(terrain, own.town());
-  stones_ = CampfireCubes(campfires_);
-  bulks_ = BulksOf(terrain, placed);
-  std::ranges::copy(WallBulks(terrain), std::back_inserter(bulks_));
-  std::ranges::copy(crossing.bulks, std::back_inserter(bulks_));
-  land_bulks_ = bulks_.size();
+}
+
+void Renderer::ShareOut() {
+  std::vector<Territory> tiles;
   std::vector<Sight> sights;
-  town_lights_.clear();
-  for (const StillLight& light : still) {
-    if (light.walls_alone) {
-      continue;
-    }
-    sights.push_back(lamplight.SightFrom(light.at, light.reach));
-    constexpr float kGlow = 1.3f;
-    const float glow = kGlow * light.strength;
-    town_lights_.push_back({.at = light.at,
-                            .color = {glow, 0.62f * glow, 0.28f * glow},
-                            .reach = light.reach,
-                            .painted = true,
-                            .sight = static_cast<int>(sights.size())});
+  std::vector<SkyIsland> islands;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    const Terrain& terrain = scene->terrain();
+    tiles.push_back(SquareOf(terrain));
+    scene->set_first_sight(static_cast<int>(sights.size()));
+    std::ranges::copy(scene->sights(), std::back_inserter(sights));
+    std::ranges::copy(terrain.shape().sky_islands, std::back_inserter(islands));
   }
-  fires_.clear();
-  for (const Vector3& fire : campfires_) {
-    // Dimmer in a town, which has other lights. Benches block part of it.
-    const bool in_town = lamplight.Touches({fire, fire});
-    PointLight light = FireLight(fire, in_town);
-    if (in_town) {
-      sights.push_back(lamplight.SightFrom(Vector3Add(fire, {0.0f, 1.3f, 0.0f}),
-                                           light.reach));
-      light.sight = static_cast<int>(sights.size());
-    }
-    fires_.push_back(light);
+  const std::vector<Territory> territories = Divide(tiles);
+  for (std::size_t k = 0; k < scenes_.size(); ++k) {
+    scenes_[k]->set_territory(territories[k], !islands.empty());
   }
   glow_map_->set_sights(sights);
-  chimneys_ = std::move(town.chimneys);
-  movers_ = std::make_unique<Movers>(std::move(town.movers), cube_shader_);
-  std::vector<Placed> machines = placed;
-  if (own.has_castle()) {
-    std::ranges::move(AutomatonsOf(own.castle()), std::back_inserter(machines));
+  sky_dome_->Gather(cloud_seed_, std::move(islands));
+}
+
+void Renderer::FollowLand() {
+  const LandScene* here = Here();
+  if (here == nullptr || here == followed_) {
+    return;
   }
-  automatons_ =
-      std::make_unique<Automatons>(clockwork_, rig_, monster_bodies_, machines);
-  built("lights and movers");
+  followed_ = here;
+  weather_->set_land(here->terrain(), here->land());
+  weather_->set_falls(here->plunges());
+  weather_->set_spouts(here->spouts());
+  limbs_.set_land(here->terrain());
+}
+
+LandScene* Renderer::SceneAt(float x, float z) const {
+  const auto found = std::ranges::find_if(
+      scenes_, [&](const std::unique_ptr<LandScene>& scene) {
+        return scene->territory().Has(x, z);
+      });
+  if (found != scenes_.end()) {
+    return found->get();
+  }
+  // Past all numbers that Territory has.
+  return scenes_.empty() ? nullptr : scenes_.front().get();
+}
+
+const Terrain* Renderer::TerrainAt(float x, float z) const {
+  const LandScene* scene = SceneAt(x, z);
+  return scene != nullptr ? &scene->terrain() : nullptr;
 }
 
 void Renderer::Empty() {
@@ -946,22 +654,46 @@ void Renderer::Empty() {
   new_land_ = true;
   wake_ = Wake{};
   blend_.Reset();
+  gated_ = false;
 }
 
 std::vector<Playing> Renderer::playing() const {
   std::vector<Playing> playing;
-  if (automatons_) {
-    playing = automatons_->playing();
-  }
-  for (const Vector3& fountain : fountains_) {
-    playing.push_back({.name = "fountain", .at = fountain, .seconds = clock_});
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->Play(clock_, playing);
   }
   return playing;
 }
 
-const std::vector<Plunge>& Renderer::plunges() const {
-  static const std::vector<Plunge> kNone;
-  return falls_ ? falls_->plunges() : kNone;
+std::vector<Plunge> Renderer::plunges() const {
+  std::vector<Plunge> plunges;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    std::ranges::copy(scene->plunges(), std::back_inserter(plunges));
+  }
+  return plunges;
+}
+
+std::vector<Vector3> Renderer::campfires() const {
+  std::vector<Vector3> campfires;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    std::ranges::copy(scene->campfires(), std::back_inserter(campfires));
+  }
+  return campfires;
+}
+
+const std::vector<Bulk>& Renderer::bulks() const {
+  static const std::vector<Bulk> kNone;
+  const LandScene* here = Here();
+  return here != nullptr ? here->bulks() : kNone;
+}
+
+int Renderer::inside() const {
+  const LandScene* here = Here();
+  return here != nullptr ? here->inside() : -1;
+}
+
+bool Renderer::has_hall() const {
+  return std::ranges::any_of(scenes_, &LandScene::has_hall, Dereferenced);
 }
 
 void Renderer::set_figures(std::vector<Figure> figures) {
@@ -996,16 +728,17 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       if (figure.leap.down <= 0.0f && figure.position.y < Terrain::kSeaLevel) {
         const float hard = std::lerp(kSmallSplash, 1.0f, figure.leap.impact);
         wake_.Splash(figure.position.x, figure.position.z, hard, clock_);
-        if (thrown_ && figure.swim == Swim::kNone) {
-          thrown_->Throw(figure.position, 0.6f * hard);
+        LandScene* land = SceneAt(figure.position.x, figure.position.z);
+        if (land != nullptr && figure.swim == Swim::kNone) {
+          land->Splash(figure.position, 0.6f * hard);
         }
       }
     }
   }
-  if (falls_ && clock_ - splashed_ >= kSplashing) {
+  if (!scenes_.empty() && clock_ - splashed_ >= kSplashing) {
     splashed_ = clock_;
     ++splashes_;
-    for (const Plunge& plunge : falls_->plunges()) {
+    for (const Plunge& plunge : plunges()) {
       if (plunge.at.y > Terrain::kSeaLevel) {
         continue;
       }
@@ -1017,17 +750,15 @@ void Renderer::set_figures(std::vector<Figure> figures) {
       wake_.Splash(at.x, at.z, 0.45f, clock_);
     }
   }
-  if (thrown_) {
-    thrown_->Follow(figures);
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->FollowSwimmers(figures);
   }
-  if (terrain_) {
-    Float(*terrain_, figures);
-  }
+  Float(figures);
   wake_.Settle(clock_, camera_.position.x, camera_.position.z);
-  if (terrain_) {
-    for (Figure& figure : figures) {
-      figure.position.y += LiftAt(figure.position);
-      figure.slope = SlopeUnder(figure, *terrain_) + figure.leap.tilt;
+  for (Figure& figure : figures) {
+    if (const LandScene* land = SceneAt(figure.position.x, figure.position.z)) {
+      figure.position.y += land->LiftAt(figure.position);
+      figure.slope = SlopeUnder(figure, land->terrain()) + figure.leap.tilt;
     }
   }
   mounts_.clear();
@@ -1039,14 +770,13 @@ void Renderer::set_figures(std::vector<Figure> figures) {
   figures_ = std::move(figures);
 }
 
-void Renderer::Float(const Terrain& terrain,
-                     std::vector<Figure>& figures) const {
-  const Liquid sea = LookOf(land_).sea;
+void Renderer::Float(std::vector<Figure>& figures) const {
   for (Figure& figure : figures) {
-    if (figure.afloat > 0.0f) {
+    const Vector3& at = figure.position;
+    const LandScene* land = SceneAt(at.x, at.z);
+    if (land != nullptr && figure.afloat > 0.0f) {
       const float share = figure.afloat * std::exp(1.5f * figure.elevation);
-      const Vector3& at = figure.position;
-      const Vector3 wave = WaterAt(terrain, sea, at.x, at.z, clock_);
+      const Vector3 wave = land->WaterAt(at.x, at.z, clock_);
       figure.water = {wave.x, wave.y - wave.x * at.x - wave.z * at.z, wave.z};
       figure.position.y += share * wave.y;
     }
@@ -1189,11 +919,12 @@ void Renderer::set_telegraphs(std::map<uint32_t, Telegraph> telegraphs) {
     }
     const float reach =
         skill.shape() == monsters::CONE ? skill.size() / 2.0f : 0.0f;
+    const Terrain* terrain = TerrainAt(telegraph.at.x, telegraph.at.z);
     const Vector3 middle = {telegraph.at.x + reach * std::sin(telegraph.yaw),
-                            terrain_
-                                ? terrain_->Height({.x = telegraph.at.x,
-                                                    .z = telegraph.at.z,
-                                                    .storey = telegraph.storey})
+                            terrain != nullptr
+                                ? terrain->Height({.x = telegraph.at.x,
+                                                   .z = telegraph.at.z,
+                                                   .storey = telegraph.storey})
                                 : 0.0f,
                             telegraph.at.z + reach * std::cos(telegraph.yaw)};
     weather_->Scatter(middle, 0.45f * skill.size(), 0.6f,
@@ -1277,10 +1008,21 @@ void Renderer::Scatter(const Figure& figure) {
 }
 
 void Renderer::set_gates() {
-  if (terrain_) {
-    cubes_ = GateCubes(*terrain_, land_);
-    knots_->Hang(*terrain_, land_);
+  if (scenes_.empty()) {
+    return;
   }
+  cubes_.clear();
+  knots_->Clear();
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    HangGates(*scene);
+  }
+  gated_ = true;
+}
+
+void Renderer::HangGates(const LandScene& scene) {
+  std::ranges::move(GateCubes(scene.terrain(), scene.land()),
+                    std::back_inserter(cubes_));
+  knots_->Hang(scene.terrain(), scene.land());
 }
 
 void Renderer::set_swallowed(bool swallowed) {
@@ -1329,13 +1071,17 @@ void Renderer::AnimateFigures(float seconds) {
   held_poses_.Apply(figures_, seconds);
   for (const auto& [at, reach] : fx_->TakeShocks()) {
     // Ripples on water, particles on land.
-    if (terrain_ && terrain_->Height(at.x, at.z) < Terrain::kSeaLevel + 0.3f) {
+    const Terrain* terrain = TerrainAt(at.x, at.z);
+    if (terrain != nullptr &&
+        terrain->Height(at.x, at.z) < Terrain::kSeaLevel + 0.3f) {
       wake_.Splash(at.x, at.z, std::min(0.2f * reach, 1.0f), clock_);
     } else {
       weather_->Scatter(at, 0.4f * reach, 0.5f);
     }
   }
-  spiders_.Update(figures_, seconds, terrain_ ? &*terrain_ : nullptr);
+  const LandScene* here = Here();
+  spiders_.Update(figures_, seconds,
+                  here != nullptr ? &here->terrain() : nullptr);
   limbs_.Update(
       figures_,
       [this](const Figure& figure, int bone) {
@@ -1445,11 +1191,11 @@ void Renderer::SendHearts(Pet& pet) {
 }
 
 float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {
-  if (!terrain_) {
-    return 0.0f;
-  }
   const auto depth = [this, &owner](Vector3 at) {
-    return terrain_->Depth({.x = at.x, .z = at.z, .storey = owner.storey});
+    const Terrain* terrain = TerrainAt(at.x, at.z);
+    return terrain != nullptr
+               ? terrain->Depth({.x = at.x, .z = at.z, .storey = owner.storey})
+               : 0.0f;
   };
   return std::max(depth(owner.position),
                   depth(pet.item != 0 ? pet.figure.position : HeelOf(owner)));
@@ -1457,14 +1203,14 @@ float Renderer::DepthBy(const Figure& owner, const Pet& pet) const {
 
 void Renderer::Follow(Figure& pet, const Figure& owner, float seconds) const {
   Heel(pet, owner, seconds);
-  pet.position.y = owner.position.y;
-  if (terrain_ && (owner.riding || owner.elevation > 0.0f ||
-                   owner.position.y <= terrain_->HeightUnder(owner.position.x,
-                                                             owner.position.y,
-                                                             owner.position.z) +
-                                           kOnTheGround)) {
-    pet.position.y =
-        terrain_->HeightUnder(pet.position.x, owner.position.y, pet.position.z);
+  const Vector3& at = owner.position;
+  pet.position.y = at.y;
+  const Terrain* ground = TerrainAt(at.x, at.z);
+  const Terrain* own = TerrainAt(pet.position.x, pet.position.z);
+  if (ground != nullptr &&
+      (owner.riding || owner.elevation > 0.0f ||
+       at.y <= ground->HeightUnder(at.x, at.y, at.z) + kOnTheGround)) {
+    pet.position.y = own->HeightUnder(pet.position.x, at.y, pet.position.z);
   }
   pet.position.y += HopAfter(owner.leap);
 }
@@ -1493,35 +1239,6 @@ void Renderer::ComeAndGo(float seconds) {
                 [](const Figure& figure) { return figure.dissolve >= 1.0f; });
 }
 
-void Renderer::FollowIndoors(float seconds) {
-  // Smoothed over about half a second.
-  const std::optional<Vector2> storey = castle_->StoreyAt(camera_.target);
-  const float inside = storey ? 1.0f : 0.0f;
-  const float share = 1.0f - std::exp(-6.0f * seconds);
-  if (storey) {
-    storey_ = indoors_ < 0.05f ? *storey : Vector2Lerp(storey_, *storey, share);
-  }
-  indoors_ += (inside - indoors_) * share;
-  torchlit_ += (castle_->Torchlit(camera_.target) - torchlit_) * share;
-}
-
-void Renderer::AnimateWater(float seconds) {
-  if (thrown_ && terrain_) {
-    const auto surface = [this, sea = LookOf(land_).sea](float x, float z) {
-      return Terrain::kSeaLevel + WaterAt(*terrain_, sea, x, z, clock_).y;
-    };
-    thrown_->Update(seconds, surface);
-    blaze_->Update(figures_, camera_, surface, seconds);
-  }
-  if (fish_ && terrain_) {
-    fish_->Update(seconds, *terrain_, camera_.position, figures_);
-  }
-  if (lilies_ && terrain_) {
-    lilies_->Update(seconds, clock_, *terrain_, camera_.position, figures_,
-                    wake_.ripples());
-  }
-}
-
 void Renderer::UpdateWeather(float seconds) {
   if (sky_) {
     blend_.Update(seconds, *sky_);
@@ -1536,7 +1253,7 @@ void Renderer::UpdateWeather(float seconds) {
   shown_ = std::move(shown);
 }
 
-void Renderer::MoveDoors(float seconds) {
+std::vector<Passer> Renderer::Passers() const {
   std::vector<Passer> passers;
   for (const Figure& figure : figures_) {
     if (figure.to != protocol::MOTION_DEAD) {
@@ -1546,47 +1263,43 @@ void Renderer::MoveDoors(float seconds) {
                     (!figure.npc || figure.to == protocol::MOTION_WALK)});
     }
   }
-  doors_->Update(passers, seconds);
+  return passers;
 }
 
 void Renderer::AnimateScenery(float seconds) {
-  if (doors_) {
-    MoveDoors(seconds);
-  }
-  if (movers_) {
-    movers_->Update(seconds, {shown_.wind_x(), shown_.wind_z()}, shown_.day());
-  }
-  if (automatons_) {
-    automatons_->Update(wall_clock_.value_or(clock_), shown_.day(),
-                        camera_.position);
-  }
   cloaks_->Update(figures_, *characters_, saddles_, camera_,
                   {shown_.wind_x(), 0, shown_.wind_z()}, seconds);
-  if (grass_) {
-    grass_->Update(seconds, {shown_.wind_x(), shown_.wind_z()},
-                   {camera_.target.x, camera_.target.z}, Feet());
+  if (scenes_.empty()) {
+    return;
   }
-  if (terrain_) {
-    blight_.Update(seconds, *terrain_, blighted_,
-                   [this, &terrain = *terrain_](float x, float z) {
-                     return GroundUnder(terrain, x, z);
-                   });
-  }
-  if (undergrowth_) {
-    undergrowth_->Update(seconds, {shown_.wind_x(), shown_.wind_z()});
-  }
-  if (sky_land_ && terrain_) {
-    sky_land_->Update(seconds, {shown_.wind_x(), shown_.wind_z()},
-                      {camera_.target.x, camera_.target.z}, Feet());
-    terrain_->set_drift(sky_land_->Lifts());
+  const std::vector<Passer> passers = Passers();
+  const std::vector<Foot> feet = Feet();
+  const LandScene::Motion motion{.seconds = seconds,
+                                 .wall_clock = wall_clock_.value_or(clock_),
+                                 .wind = {shown_.wind_x(), shown_.wind_z()},
+                                 .day = shown_.day(),
+                                 .camera = camera_,
+                                 .passers = passers,
+                                 .feet = feet,
+                                 .blighted = blighted_};
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->Animate(motion);
   }
 }
 
+float Renderer::DarknessIn(int land) const {
+  return sky_ && showing_.day_night && BiomeOf(land).has_night()
+             ? Darkness(shown_.day())
+             : 0.0f;
+}
+
 void Renderer::UpdateAtmosphere(float seconds) {
-  const Look look = LookOf(land_);
+  const LandScene* here = Here();
+  const int land = here != nullptr ? here->land() : 0;
+  const world::Biome& biome = BiomeOf(land);
   atmosphere_ =
-      sky_ ? AtmosphereUnder(land_, blend_.coming(), showing_, blend_.going())
-           : look.atmosphere;
+      sky_ ? AtmosphereUnder(land, blend_.coming(), showing_, blend_.going())
+           : LookOf(land).atmosphere;
   atmosphere_.wetness = weather_->wetness();
   // Wall clock, as for the server's days.
   atmosphere_.moon_phase =
@@ -1596,53 +1309,34 @@ void Renderer::UpdateAtmosphere(float seconds) {
   if (adjust_) {
     adjust_(atmosphere_);
   }
-  const bool turns =
-      sky_.has_value() && showing_.day_night && BiomeOf(land_).has_night();
-  const float dark = turns ? Darkness(shown_.day()) : 0.0f;
-  Paint(atmosphere_, BiomeOf(land_), dark);
-  if (flocks_ && terrain_) {
-    flocks_->Update(seconds, *terrain_, camera_.position, dark, figures_);
+  const float dark = DarknessIn(land);
+  Paint(atmosphere_, biome, dark);
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->AnimateFlocks(seconds, camera_.position, DarknessIn(scene->land()),
+                         figures_);
   }
   if (!soft_light_) {
     atmosphere_.haze = 0.0f;
-  } else if (look.sea.emission > 0.0f) {
-    constexpr float kSeaGlow = 0.5f;
-    const float glow = kSeaGlow * look.sea.emission;
-    atmosphere_.sea_glow = {
-        glow * static_cast<float>(look.sea.shallow.r) / 255.0f,
-        glow * static_cast<float>(look.sea.shallow.g) / 255.0f,
-        glow * static_cast<float>(look.sea.shallow.b) / 255.0f};
   }
-  const world::Biome& biome = BiomeOf(land_);
-  if (biome.has_winter()) {
-    const Color snow = GetColor(biome.winter().snow());
-    atmosphere_.snowed = {static_cast<float>(snow.r) / 255.0f,
-                          static_cast<float>(snow.g) / 255.0f,
-                          static_cast<float>(snow.b) / 255.0f,
-                          biome.winter().crowns()};
+  if (here != nullptr) {
+    TakeAir(*here, atmosphere_);
   }
   const bool rainy = showing_.weather && !biome.has_winter() &&
                      (shown_.weather() == protocol::WEATHER_RAIN ||
                       shown_.weather() == protocol::WEATHER_STORM);
   atmosphere_.raining = rainy ? shown_.strength() : 0.0f;
-  if (turns && atmosphere_.moon <= 0.0f) {
+  if (sky_ && showing_.day_night && biome.has_night() &&
+      atmosphere_.moon <= 0.0f) {
     atmosphere_.rainbow =
         Rainbow(atmosphere_.wetness, atmosphere_.raining, atmosphere_.sun[1]);
   }
 }
 
 void Renderer::Animate(float seconds) {
-  if (follows_) {
-    fades_.Update(camera_, trunks_, seconds);
-  } else {
-    fades_.Clear();
+  FollowLand();
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->Follow(camera_, follows_, seconds);
   }
-  if (follows_ && terrain_) {
-    cut_.Update(camera_.target, camera_.position, *terrain_, seconds);
-  } else {
-    cut_.Clear();
-  }
-  FindCut();
   wires_.Update(seconds);
   AnimateFigures(seconds);
   MovePets(seconds);
@@ -1652,32 +1346,15 @@ void Renderer::Animate(float seconds) {
   });
   ComeAndGo(seconds);
   clock_ += seconds;
-  if (castle_) {
-    FollowIndoors(seconds);
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->FollowIndoors(camera_.target, seconds);
+    scene->AnimateWater(seconds, clock_, camera_, figures_, wake_.ripples());
   }
-  AnimateWater(seconds);
   UpdateWeather(seconds);
   AnimateScenery(seconds);
   UpdateAtmosphere(seconds);
   Strike();
   fireworks_->Shine(camera_.target, atmosphere_);
-}
-
-Color Renderer::GroundUnder(const Terrain& terrain, float x, float z) const {
-  constexpr float kApart = 0.5f;
-  const Vector3 up = Vector3Normalize(
-      {terrain.Height(x - kApart, z) - terrain.Height(x + kApart, z),
-       2.0f * kApart,
-       terrain.Height(x, z - kApart) - terrain.Height(x, z + kApart)});
-  const Color bare = PatchyGroundColor(terrain, LookOf(land_),
-                                       {x, terrain.Height(x, z), z}, up.y);
-  const world::Turf& turf = BiomeOf(land_).turf();
-  if (!grass_ || turf.tips().empty()) {
-    return bare;
-  }
-  constexpr float kTurf = 0.7f;
-  return ColorLerp(bare, GetColor(turf.tips(0)),
-                   kTurf * grass_->meadow().At(x, z).cover);
 }
 
 void Renderer::Strike() {
@@ -1700,467 +1377,45 @@ void Renderer::Strike() {
 }
 
 void Renderer::set_lit_pane(int terminal, float share) {
-  if (panes_) {
-    panes_->Light(terminal, share);
+  if (LandScene* here = Here()) {
+    here->set_lit_pane(terminal, share);
   }
 }
 
-std::vector<Shader> Renderer::WorldShaders() const {
+std::vector<Shader> Renderer::SharedShaders() const {
   std::vector<Shader> shaders = {cube_shader_, character_shader_};
-  if (castle_) {
-    shaders.push_back(castle_->shader());
-  }
-  if (terrain_) {
+  if (!scenes_.empty()) {
     shaders.push_back(bark_shader_);
   }
-  if (!parting_.empty() || !gone_.empty()) {
+  if (std::ranges::any_of(scenes_, &LandScene::parts, Dereferenced)) {
     shaders.push_back(parting_shader_);
   }
   return shaders;
 }
 
+std::vector<Shader> Renderer::WorldShaders() const {
+  std::vector<Shader> shaders = SharedShaders();
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (scene->castle() != nullptr) {
+      shaders.push_back(scene->castle()->shader());
+    }
+  }
+  return shaders;
+}
+
 void Renderer::set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks) {
-  if (!hall && !hall_) {
+  LandScene* here = Here();
+  if (here == nullptr) {
     return;
   }
-  hall_ = hall != nullptr;
-  castle_ = std::move(hall);
-  if (castle_) {
-    shadow_map_->Shade(castle_->shader(), 0.0f);
+  if (hall) {
+    shadow_map_->Shade(hall->shader(), 0.0f);
   }
-  indoors_ = hall_ ? 1.0f : 0.0f;
-  bulks_.resize(land_bulks_);
-  std::ranges::move(bulks, std::back_inserter(bulks_));
-}
-
-void Renderer::UnloadTerrain() {
-  blight_.Forget();
-  panes_.reset();
-  parting_.clear();
-  gone_.clear();
-  windowed_.clear();
-  cut_.Clear();
-  cuttable_.clear();
-  cuttable_room_ = -1;
-  doors_.reset();
-  UnloadChunks(chunks_);
-  trunks_.clear();
-  fades_.Clear();
-  castle_.reset();
-  hall_ = false;
-  weather_->set_spouts({});
-  sea_.reset();
-  thrown_.reset();
-  blaze_.reset();
-  falls_.reset();
-  spills_.reset();
-  fish_.reset();
-  flocks_.reset();
-  lilies_.reset();
-  grass_.reset();
-  undergrowth_.reset();
-  sky_land_.reset();
-  far_land_.reset();
-  low_clouds_.reset();
-  movers_.reset();
-  automatons_.reset();
-  fountains_.clear();
-}
-
-void Renderer::DrawStill(const Model& model) const {
-  DrawMesh(model.meshes[0], model.materials[0], MatrixIdentity());
-  ResetExtras();
-}
-
-void Renderer::Part(const Camera3D& camera) const {
-  parting_.clear();
-  gives_.reset();
-  gone_.clear();
-  thin_.clear();
-  if (!follows_ || !parts_.land) {
-    return;
-  }
-  CutRock(camera);
-  for (const Cuttable& own : cuttable_) {
-    if (cut_.Left(own.stand.part) < 1.0f) {
-      gone_[own.model].emplace_back(own.stand.first, own.stand.count);
-    }
-  }
-  gives_.emplace(camera);
-  const std::vector<int> fading = fades_.fading();
-  const auto part = [&](const Model& model,
-                        const std::vector<Chunk::Stand>& stands) {
-    std::vector<Chunk::Stand> giving;
-    std::ranges::copy_if(stands, std::back_inserter(giving),
-                         [&](const Chunk::Stand& stand) {
-                           if (stand.room >= 0 && stand.room == cut_.room() &&
-                               cut_.Left(stand.part) < 1.0f) {
-                             return false;
-                           }
-                           return std::ranges::contains(fading, stand.trunk) ||
-                                  gives_->Reaches(stand.box, stand.built);
-                         });
-    if (!giving.empty()) {
-      parting_[&model] = std::move(giving);
-    }
-  };
-  for (const Chunk& chunk : chunks_) {
-    const bool fades = std::ranges::any_of(fading, [&](int trunk) {
-      const Vector3& foot = trunks_[trunk].foot;
-      return foot.x >= chunk.box.min.x && foot.x <= chunk.box.max.x &&
-             foot.z >= chunk.box.min.z && foot.z <= chunk.box.max.z;
-    });
-    if (!fades && !gives_->Reaches(chunk.box, false)) {
-      continue;
-    }
-    part(chunk.model, chunk.stands);
-    if (chunk.trim) {
-      part(*chunk.trim, chunk.trims);
-    }
-    for (const Chunk::Patch& patch : chunk.fine) {
-      part(patch.model, patch.stands);
-      if (!patch.rooms) {
-        continue;
-      }
-      const Model& rooms = patch.rooms->model;
-      part(rooms, patch.rooms->stands);
-      // Panes are blended, not drawn in dots.
-      if (const auto giving = parting_.find(&rooms); giving != parting_.end()) {
-        std::erase_if(giving->second, [&](const Chunk::Stand& stand) {
-          if (stand.first < patch.rooms->glass) {
-            return false;
-          }
-          gone_[&rooms].emplace_back(stand.first, stand.count);
-          return true;
-        });
-        if (giving->second.empty()) {
-          parting_.erase(giving);
-        }
-      }
-    }
-  }
-}
-
-void Renderer::CutRock(const Camera3D& camera) const {
-  // Meters from the camera.
-  constexpr float kNear = 18.0f;
-  if (!terrain_) {
-    return;
-  }
-  const RockCut cut(*terrain_, camera.position, camera.target);
-  if (!cut.cuts()) {
-    return;
-  }
-  for (const Chunk& chunk : chunks_) {
-    if (chunk.rocks.empty() ||
-        Vector3Distance(camera.position,
-                        Vector3Clamp(camera.position, chunk.box.min,
-                                     chunk.box.max)) > kNear) {
-      continue;
-    }
-    for (const Chunk::Stand& rock : chunk.rocks) {
-      const Vector3 middle = Vector3Lerp(rock.box.min, rock.box.max, 0.5f);
-      const int left =
-          static_cast<int>(std::lround(kShares * cut.Left(middle.x, middle.z)));
-      if (left == kShares) {
-        continue;
-      }
-      gone_[&chunk.model].emplace_back(rock.first, rock.count);
-      if (left > 0) {
-        thin_[left][&chunk.model].emplace_back(rock.first, rock.count);
-      }
-    }
-  }
-}
-
-void Renderer::FindCut() {
-  if (cuttable_room_ == cut_.room()) {
-    return;
-  }
-  cuttable_room_ = cut_.room();
-  cuttable_.clear();
-  if (cuttable_room_ < 0) {
-    return;
-  }
-  const auto find = [&](const Model& model,
-                        const std::vector<Chunk::Stand>& stands,
-                        int glass = std::numeric_limits<int>::max()) {
-    for (const Chunk::Stand& stand : stands) {
-      if (stand.room == cuttable_room_) {
-        cuttable_.push_back(
-            {.model = &model, .stand = stand, .glass = stand.first >= glass});
-      }
-    }
-  };
-  for (const Chunk& chunk : chunks_) {
-    find(chunk.model, chunk.stands);
-    if (chunk.trim) {
-      find(*chunk.trim, chunk.trims);
-    }
-    for (const Chunk::Patch& patch : chunk.fine) {
-      find(patch.model, patch.stands);
-      if (patch.rooms) {
-        find(patch.rooms->model, patch.rooms->stands, patch.rooms->glass);
-      }
-    }
-  }
-}
-
-bool Renderer::CutAway(Vector3 at) const {
-  // Meters past the inner walls, and over the floor.
-  constexpr float kReach = 0.9f;
-  constexpr float kOver = 1.0f;
-  if (!terrain_ || cut_.room() < 0 || cut_.Left(HousePart::kShell) > 0.5f) {
-    return false;
-  }
-  const HouseRoom& room = terrain_->rooms()[cut_.room()];
-  return at.y > room.level + kOver && room.Has(at.x, at.z, kReach);
-}
-
-bool Renderer::Cuts(const Model& model) const {
-  return std::ranges::any_of(
-      cuttable_, [&](const Cuttable& own) { return own.model == &model; });
-}
-
-std::vector<Renderer::Run> Renderer::Kept(const Model& model, int from, int to,
-                                          std::vector<Run> hidden) const {
-  const auto parting = parting_.find(&model);
-  if (parting != parting_.end()) {
-    for (const Chunk::Stand& stand : parting->second) {
-      hidden.push_back({stand.first, stand.count});
-    }
-  }
-  if (const auto gone = gone_.find(&model); gone != gone_.end()) {
-    std::ranges::copy(gone->second, std::back_inserter(hidden));
-  }
-  return Without(from, to, std::move(hidden));
-}
-
-void Renderer::DrawWhole(const Model& model, int from,
-                         const std::vector<Run>& hidden) const {
-  DrawRuns(model, Kept(model, from, model.meshes[0].triangleCount, hidden));
-}
-
-void Renderer::DrawRuns(const Model& model, std::span<const Run> runs) const {
-  if (runs.size() == 1 &&
-      runs.front() == Run{0, model.meshes[0].triangleCount}) {
-    DrawStill(model);
-    return;
-  }
-  Mesh none = model.meshes[0];
-  none.vertexCount = 0;
-  DrawMesh(none, model.materials[0], MatrixIdentity());
-  DrawRanges(none, cube_shader_, runs);
-  ResetExtras();
-}
-
-void Renderer::DrawBark(
-    std::span<const std::pair<float, const Chunk*>> standing) const {
-  bool ready = false;
-  for (const auto& [away, chunk] : standing) {
-    const std::vector<std::pair<int, int>> kept =
-        Kept(chunk->model, 0, chunk->bark);
-    if (kept.empty()) {
-      continue;
-    }
-    if (!ready) {
-      // Sets the uniforms, which the chunks share.
-      Material material = chunk->model.materials[0];
-      material.shader = bark_shader_;
-      Mesh none = chunk->model.meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      ready = true;
-    }
-    DrawRanges(chunk->model.meshes[0], bark_shader_, kept);
-    work_.draws += static_cast<int>(kept.size());
-  }
-  ResetExtras();
-}
-
-void Renderer::DrawParting(std::span<const Model* const> models) const {
-  const std::vector<int> fading = fades_.fading();
-  constexpr float kWhole = 1.0f;
-  SetShaderValue(parting_shader_,
-                 GetShaderLocation(parting_shader_, "trunkLeft"), &kWhole,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(parting_shader_, GetShaderLocation(parting_shader_, "cutLeft"),
-                 &kWhole, SHADER_UNIFORM_FLOAT);
-  const auto draw = [&](bool built, bool bark) {
-    for (const Model* model : models) {
-      std::vector<std::pair<int, int>> ranges;
-      for (const Chunk::Stand& stand : parting_.at(model)) {
-        if (stand.built != built || (stand.trunk >= 0) != bark ||
-            std::ranges::contains(fading, stand.trunk)) {
-          continue;
-        }
-        if (!ranges.empty() &&
-            ranges.back().first + ranges.back().second == stand.first) {
-          ranges.back().second += stand.count;
-        } else {
-          ranges.push_back({stand.first, stand.count});
-        }
-      }
-      if (ranges.empty()) {
-        continue;
-      }
-      Material material = model->materials[0];
-      material.shader = parting_shader_;
-      Mesh none = model->meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      ReadPlaces(none, bark);
-      DrawRanges(none, parting_shader_, ranges);
-      ReadPlaces(none, true);
-      work_.draws += static_cast<int>(ranges.size());
-    }
-  };
-  if (models.empty() || !gives_) {
-    return;
-  }
-  for (const bool built : {false, true}) {
-    gives_->Shade(parting_shader_, built);
-    draw(built, false);
-    draw(built, true);
-  }
-  ResetExtras();
-}
-
-void Renderer::DrawCut() const {
-  if (gone_.empty() || !gives_) {
-    return;
-  }
-  gives_->Shade(parting_shader_, true);
-  constexpr float kWhole = 1.0f;
-  SetShaderValue(parting_shader_,
-                 GetShaderLocation(parting_shader_, "trunkLeft"), &kWhole,
-                 SHADER_UNIFORM_FLOAT);
-  const auto draw =
-      [this](float left, const std::map<const Model*, std::vector<Run>>& runs) {
-        SetShaderValue(parting_shader_,
-                       GetShaderLocation(parting_shader_, "cutLeft"), &left,
-                       SHADER_UNIFORM_FLOAT);
-        for (const auto& [model, ranges] : runs) {
-          Material material = model->materials[0];
-          material.shader = parting_shader_;
-          Mesh none = model->meshes[0];
-          none.vertexCount = 0;
-          DrawMesh(none, material, MatrixIdentity());
-          DrawRanges(none, parting_shader_, ranges);
-          work_.draws += static_cast<int>(ranges.size());
-        }
-      };
-  for (int k = 0; k < kHouseParts; ++k) {
-    const auto part = static_cast<HousePart>(k);
-    const float left = cut_.Left(part);
-    if (left <= 0.0f || left >= 1.0f) {
-      continue;
-    }
-    std::map<const Model*, std::vector<Run>> runs;
-    for (const Cuttable& own : cuttable_) {
-      if (own.stand.part == part && !own.glass) {
-        runs[own.model].emplace_back(own.stand.first, own.stand.count);
-      }
-    }
-    draw(left, runs);
-  }
-  for (const auto& [left, runs] : thin_) {
-    draw(static_cast<float>(left) / kShares, runs);
-  }
-  ResetExtras();
-}
-
-void Renderer::DrawGlass() const {
-  if (windowed_.empty()) {
-    return;
-  }
-  rlDisableDepthMask();
-  BeginBlendMode(BLEND_ALPHA);
-  for (const Chunk::Patch::Rooms* rooms : std::views::reverse(windowed_)) {
-    const Model& model = rooms->model;
-    const std::vector<Run> kept =
-        Kept(model, rooms->glass, model.meshes[0].triangleCount);
-    if (kept.empty()) {
-      continue;
-    }
-    const float away = Vector3Distance(
-        camera_.position,
-        Vector3Clamp(camera_.position, rooms->box.min, rooms->box.max));
-    const float dim =
-        Clamp((away - kClearTo) / (kRoomsFar - kClearTo), 0.0f, 1.0f);
-    Color& tint = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color;
-    tint.a = static_cast<unsigned char>(std::lround(
-        255.0f * std::lerp(kPane, 1.0f, dim * dim * (3.0f - 2.0f * dim))));
-    DrawRuns(model, kept);
-    tint.a = 255;
-    for (const auto& [first, count] : kept) {
-      Count(1, count);
-    }
-  }
-  EndBlendMode();
-  rlEnableDepthMask();
-}
-
-void Renderer::DrawFaded() const {
-  const std::vector<int> fading = fades_.fading();
-  if (fading.empty() || !gives_) {
-    return;
-  }
-  const auto draw = [&](const Shader& shader, int trunk) {
-    for (const auto& [model, stands] : parting_) {
-      std::vector<std::pair<int, int>> ranges;
-      for (const Chunk::Stand& stand : stands) {
-        if (stand.trunk == trunk) {
-          ranges.push_back({stand.first, stand.count});
-        }
-      }
-      if (ranges.empty()) {
-        continue;
-      }
-      Material material = model->materials[0];
-      material.shader = shader;
-      Mesh none = model->meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      DrawRanges(none, shader, ranges);
-      work_.draws += static_cast<int>(ranges.size());
-    }
-  };
-  const bool layered = faded_depth_.Begin();
-  if (layered) {
-    for (const int trunk : fading) {
-      draw(cube_shader_, trunk);
-    }
-    faded_depth_.End();
-    faded_depth_.Shade(parting_shader_);
-    rlDisableDepthMask();
-    // The marks of what's behind fade with it, and its lines in finish.glsl.
-    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
-                              RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
-    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
-  }
-  gives_->Shade(parting_shader_, false);
-  for (const int trunk : fading) {
-    const float left = layered ? fades_.Left(trunk) : 1.0f;
-    SetShaderValue(parting_shader_,
-                   GetShaderLocation(parting_shader_, "trunkLeft"), &left,
-                   SHADER_UNIFORM_FLOAT);
-    draw(parting_shader_, trunk);
-  }
-  rlSetBlendMode(RL_BLEND_ALPHA);
-  rlEnableDepthMask();
-  ResetExtras();
-}
-
-void Renderer::DrawCounted(const Mesh& mesh, const Material& material,
-                           const Matrix& transform) const {
-  DrawMesh(mesh, material, transform);
-  ++work_.draws;
-  work_.triangles += mesh.triangleCount;
+  here->set_hall(std::move(hall), std::move(bulks));
 }
 
 float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
-  if (!shadows_ || !terrain_ || !shadow_map_->ready()) {
+  if (!shadows_ || scenes_.empty() || !shadow_map_->ready()) {
     return 0.0f;
   }
   const std::array<float, 3>& sun = atmosphere.sun;
@@ -2175,82 +1430,107 @@ float Renderer::ShadowStrength(const Atmosphere& atmosphere) const {
   return rise * rise * (3.0f - 2.0f * rise);
 }
 
-void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
+std::vector<LandScene*> Renderer::Nearest() const {
+  std::vector<std::pair<float, LandScene*>> lands;
+  lands.reserve(scenes_.size());
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    const Territory tile = SquareOf(scene->terrain());
+    const Vector3& eye = camera_.position;
+    lands.emplace_back(
+        std::hypot(eye.x - std::clamp(eye.x, tile.west, tile.east),
+                   eye.z - std::clamp(eye.z, tile.north, tile.south)),
+        scene.get());
+  }
+  std::ranges::stable_sort(lands, {}, &std::pair<float, LandScene*>::first);
+  std::vector<LandScene*> nearest;
+  nearest.reserve(lands.size());
+  std::ranges::copy(lands | std::views::values, std::back_inserter(nearest));
+  return nearest;
+}
+
+void Renderer::TakeAir(const LandScene& land, Atmosphere& air) const {
+  air.snowed = land.snowed();
+  air.sea_glow =
+      soft_light_ ? land.sea_glow() : std::array<float, 3>{0.0f, 0.0f, 0.0f};
+}
+
+RenderFrame Renderer::Over(const LandScene& land,
+                           const RenderFrame& frame) const {
+  RenderFrame over = frame;
+  if (&land != Here() && !frame.underwater) {
+    TakeAir(land, over.atmosphere);
+    TakeAir(land, over.seen);
+  }
+  return over;
+}
+
+void Renderer::ShadeLand(Shader shader, const LandScene& land,
+                         const Atmosphere& air) {
+  land.ground_map().Shade(shader);
+  SetShaderValue(shader, GetShaderLocation(shader, "snowed"), air.snowed.data(),
+                 SHADER_UNIFORM_VEC4);
+  SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
+                 air.sea_glow.data(), SHADER_UNIFORM_VEC3);
+}
+
+RenderFrame Renderer::Enter(const LandScene& land,
+                            const RenderFrame& frame) const {
+  RenderFrame over = Over(land, frame);
+  if (entered_ == &land) {
+    return over;
+  }
+  entered_ = &land;
+  land.ground_map().Bind();
+  for (const Shader& shader : SharedShaders()) {
+    ShadeLand(shader, land, over.seen);
+  }
+  const Vector4 ember =
+      ColorNormalize(GetColor(BiomeOf(land.land()).flakes().edge()));
+  for (const Shader& shader : {cube_shader_, character_shader_}) {
+    SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
+                   SHADER_UNIFORM_VEC3);
+  }
+  return over;
+}
+
+void Renderer::ForLands(
+    const RenderFrame& frame,
+    const std::function<void(LandScene&, const RenderFrame&)>& draw,
+    Order order) const {
+  std::vector<LandScene*> lands = Nearest();
+  if (order == Order::kFarFirst) {
+    std::ranges::reverse(lands);
+  }
+  for (LandScene* land : lands) {
+    draw(*land, Enter(*land, frame));
+  }
+}
+
+void Renderer::ForPlaces(
+    const RenderFrame& frame,
+    const std::function<void(const LandScene*, const RenderFrame&)>& draw)
+    const {
+  if (scenes_.empty()) {
+    draw(nullptr, frame);
+    return;
+  }
+  ForLands(frame, [&](const LandScene& land, const RenderFrame& over) {
+    draw(&land, over);
+  });
+}
+
+void Renderer::DrawShadowMap(const RenderFrame& frame) const {
   ShadowMap& map = *shadow_map_;
+  const Atmosphere& air = frame.atmosphere;
   // The camera without shake, which keeps the shadows stable.
-  map.Begin(camera_, atmosphere.light_from.value_or(atmosphere.sun));
-  const std::array<float, 3> toward =
-      ShadowSun(atmosphere.light_from.value_or(atmosphere.sun));
-  const Vector4 sun = {toward[0], toward[1], toward[2], 0.0f};
-  // Hills outside the view can cast into it.
-  for (const Chunk& chunk : chunks_) {
-    if (parts_.land && InSight(chunk.box, camera_.position, map.light(),
-                               std::numeric_limits<float>::max())) {
-      DrawRuns(chunk.model, Without(0, chunk.model.meshes[0].triangleCount,
-                                    HiddenFaces(chunk, sun)));
-      ++work_.shadow_draws;
-    }
-  }
-  if (sky_land_ && parts_.land) {
-    // Those above the player shade the land by Sky::CastShade().
-    for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
-      const SkyLand::Island& island = sky_land_->islands()[k];
-      if (camera_.target.y > island.box.min.y &&
-          InSight(island.box, camera_.position, map.light(),
-                  std::numeric_limits<float>::max())) {
-        DrawMesh(island.model.meshes[0], island.model.materials[0],
-                 MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
-        ++work_.shadow_draws;
-      }
-    }
-    ResetExtras();
-  }
-  if (castle_ && parts_.land) {
-    // Skips glass and flames.
-    const int casting = GetShaderLocation(castle_->shader(), "casting");
-    constexpr float kOn = 1.0f;
-    constexpr float kOff = 0.0f;
-    SetShaderValue(castle_->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
-    castle_->Draw(
-        camera_.target, kCastleShadesFine,
-        [&](const BoundingBox& box) {
-          return InSight(box, camera_.position, map.light(),
-                         std::numeric_limits<float>::max());
-        },
-        [this](const Mesh& mesh, const Material& material) {
-          DrawMesh(mesh, material, MatrixIdentity());
-          ++work_.shadow_draws;
-        });
-    SetShaderValue(castle_->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
-  }
-  if (parts_.land && !blight_.empty()) {
-    work_.shadow_draws += blight_.Draw(cell_shaders_[1], [&](const auto& box) {
-      return InSight(box, camera_.position, map.light(),
-                     std::numeric_limits<float>::max());
-    }) > 0;
+  map.Begin(camera_, air.light_from.value_or(air.sun));
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->DrawShadows(frame);
   }
   if (parts_.props) {
     work_.shadow_draws += DrawCubes(
         depth_shader_,
         [&map](Vector3 at, float reach) { return map.Covers(at, reach); });
-  }
-  if (parts_.water && fish_ && fish_->triangles() > 0) {
-    fish_->Draw();
-    ++work_.shadow_draws;
-  }
-  if (parts_.water && lilies_ && lilies_->triangles() > 0) {
-    lilies_->Draw();
-    ++work_.shadow_draws;
-  }
-  if (parts_.land && doors_ && doors_->triangles() > 0) {
-    doors_->Draw();
-    ++work_.shadow_draws;
-  }
-  if (parts_.props && movers_ && movers_->triangles() > 0) {
-    movers_->Draw();
-    ++work_.shadow_draws;
-  }
-  if (parts_.props) {
     work_.shadow_draws +=
         drop_models_
             ->Draw(drops_,
@@ -2259,14 +1539,6 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
                             Vector3Distance(at, camera_.target) < kDropShades;
                    })
             .draws;
-    if (automatons_) {
-      work_.shadow_draws += automatons_
-                                ->Draw(depth_shader_,
-                                       [&](Vector3 at, float reach) {
-                                         return map.Covers(at, reach);
-                                       })
-                                .calls;
-    }
   }
   if (parts_.effects) {
     fx_->DrawSolid(Billows::Pass::kShadow);
@@ -2280,115 +1552,98 @@ void Renderer::DrawShadowMap(const Atmosphere& atmosphere) const {
   map.End();
 }
 
-bool Renderer::DrawReflections(const Camera3D& camera,
-                               const Atmosphere& atmosphere) const {
+bool Renderer::DrawReflections(const RenderFrame& frame) const {
+  const Camera3D& camera = frame.camera;
+  std::vector<const Sea*> seas;
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (scene->sea().mirrors()) {
+      seas.push_back(&scene->sea());
+    }
+  }
   // The water is too far down for them from above.
-  if (!reflections_on_ || !parts_.water || !terrain_ || !sea_ ||
-      Aloft() > 0.5f || !sea_->mirrors() ||
+  if (!reflections_on_ || !parts_.water || seas.empty() || frame.aloft > 0.5f ||
       camera.position.y <= Terrain::kSeaLevel) {
     return false;
   }
-  Atmosphere mistier = atmosphere;
-  mistier.fog_near *= kMistier;
-  mistier.fog_far *= kMistier;
-  const Camera3D under = Mirrored(camera, Terrain::kSeaLevel);
-  BeginMode3D(under);
+  LandScene::Mirror mirror{.camera = Mirrored(camera, Terrain::kSeaLevel),
+                           .atmosphere = frame.atmosphere};
+  mirror.atmosphere.fog_near *= kMistier;
+  mirror.atmosphere.fog_far *= kMistier;
+  const Vector3& under = mirror.camera.position;
+  BeginMode3D(mirror.camera);
   const Matrix view_projection =
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
   // The water plane is the same for both cameras.
-  if (!sea_->InView(under.position, view_projection, atmosphere.fog_far) ||
-      !reflections_->Begin()) {
+  std::erase_if(seas, [&](const Sea* sea) {
+    return !sea->InView(under, view_projection, frame.atmosphere.fog_far);
+  });
+  if (seas.empty() || !reflections_->Begin()) {
     EndMode3D();
     return false;
   }
-  const auto mirror = [this](const Vector3& eye, const Atmosphere& air) {
+  const auto look = [this](const Vector3& eye, const Atmosphere& air) {
     for (const Shader& shader : WorldShaders()) {
       SetFog(shader, air);
       SetShaderValue(shader, GetShaderLocation(shader, "eye"), &eye,
                      SHADER_UNIFORM_VEC3);
     }
   };
-  const auto shown = [&](const BoundingBox& box, float farthest) {
-    return InSight(box, under.position, view_projection, farthest) &&
-           sea_->Shows(box, camera.position);
+  mirror.shows = [&](const BoundingBox& box, float farthest) {
+    return InSight(box, under, view_projection, farthest) &&
+           std::ranges::any_of(seas, [&](const Sea* sea) {
+             return sea->Shows(box, camera.position);
+           });
   };
-  const auto close = [&](Vector3 at, float reach) {
+  mirror.shows_near = [&](Vector3 at, float reach) {
     const Vector3 room{reach, reach, reach};
-    return shown({Vector3Subtract(at, room), Vector3Add(at, room)}, kMirrored);
+    return mirror.shows({Vector3Subtract(at, room), Vector3Add(at, room)},
+                        kMirrored);
   };
-  mirror(under.position, parts_.fog ? mistier : Unfogged(mistier));
+  look(under, parts_.fog ? mirror.atmosphere : Unfogged(mirror.atmosphere));
   Clear();
-  auto solid = std::make_optional<Solid>();
+  auto solid = std::make_optional<Unblended>();
   if (parts_.sky) {
-    sky_dome_->Draw(under, atmosphere, clock_);
+    sky_dome_->Draw(mirror.camera, frame.atmosphere, clock_);
   }
   // The clipped projection would cut the sky dome.
   const Matrix whole = rlGetMatrixProjection();
   rlSetMatrixProjection(
       CutBelow(whole, rlGetMatrixModelview(), Terrain::kSeaLevel - kDip));
-  for (const Chunk& chunk : chunks_) {
-    if (parts_.land && shown(chunk.box, mistier.fog_far)) {
-      DrawStill(chunk.model);
-      ++work_.reflected_draws;
-      if (chunk.trim) {
-        DrawStill(*chunk.trim);
-        ++work_.reflected_draws;
-      }
-    }
-  }
-  if (castle_ && parts_.land) {
-    castle_->Draw(
-        under.position, 0.0f,
-        [&](const BoundingBox& box) { return shown(box, mistier.fog_far); },
-        [this](const Mesh& mesh, const Material& material) {
-          DrawMesh(mesh, material, MatrixIdentity());
-          ++work_.reflected_draws;
-        });
-  }
+  ForLands(frame, [&](LandScene& land, const RenderFrame& over) {
+    land.DrawMirrored(over, mirror);
+  });
   solid.reset();
-  if (parts_.props) {
-    work_.reflected_draws += DrawCubes(character_shader_, close);
-    if (automatons_) {
+  ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
+    const auto shown = [&](Vector3 at, float reach) {
+      return Stands(land, at) && mirror.shows_near(at, reach);
+    };
+    if (parts_.props) {
+      work_.reflected_draws += DrawCubes(character_shader_, shown);
       work_.reflected_draws +=
-          automatons_->Draw(character_shader_, close).calls;
+          land->DrawAutomatons(character_shader_, mirror.shows_near).calls;
     }
-  }
-  if (parts_.figures) {
-    work_.reflected_draws +=
-        DrawBodies(character_shader_, false, [&](const Figure& figure) {
-          return close(figure.position, kFigureReach);
-        });
-  }
+    if (parts_.figures) {
+      work_.reflected_draws +=
+          DrawBodies(character_shader_, false, [&](const Figure& figure) {
+            return shown(figure.position, kFigureReach);
+          });
+    }
+  });
   if (parts_.effects) {
     fx_->DrawSolid(Billows::Pass::kReflection);
   }
-  if (parts_.land && doors_ && doors_->triangles() > 0) {
-    doors_->Draw();
-    ++work_.reflected_draws;
-  }
-  if (parts_.props && movers_ && movers_->triangles() > 0) {
-    movers_->Draw();
-    ++work_.reflected_draws;
-  }
-  if (falls_ && std::ranges::any_of(falls_->plunges(), [&](const Plunge& in) {
-        return close(in.at, kFallReach);
-      })) {
-    falls_->Draw(under, mistier, clock_);
-    ++work_.reflected_draws;
-  }
-  if (parts_.effects &&
-      std::ranges::any_of(campfires_, [&](const Vector3& fire) {
-        return close(fire, kFigureReach);
-      })) {
-    DrawCampfires(campfires_, *terrain_, under, mistier, shown_,
-                  weather_->wetness(), clock_);
-  }
+  ForLands(
+      frame,
+      [&](LandScene& land, const RenderFrame& over) {
+        land.DrawMirroredDetails(over, mirror, shown_, weather_->wetness());
+      },
+      Order::kFarFirst);
   if (parts_.effects) {
-    fireworks_->Draw(atmosphere);
+    fireworks_->Draw(frame.atmosphere);
   }
   reflections_->End();
   EndMode3D();
-  mirror(camera_.position, parts_.fog ? atmosphere : Unfogged(atmosphere));
+  look(camera_.position, frame.seen);
   return true;
 }
 
@@ -2450,8 +1705,9 @@ std::vector<Foot> Renderer::Feet() const {
   for (const Figure& figure : figures_) {
     for (const Loose& loose : figure.loose) {
       const Vector3& at = loose.where.at;
-      if (loose.dissolve < 1.0f && terrain_ &&
-          at.y - terrain_->Height(at.x, at.z) < kLimbLies * figure.height) {
+      const Terrain* terrain = TerrainAt(at.x, at.z);
+      if (loose.dissolve < 1.0f && terrain != nullptr &&
+          at.y - terrain->Height(at.x, at.z) < kLimbLies * figure.height) {
         feet.push_back({.at = {at.x, at.z},
                         .radius = kLimbNest * figure.height,
                         .weight = kUnderLoot});
@@ -2479,85 +1735,23 @@ std::vector<Foot> Renderer::Feet() const {
   return feet;
 }
 
-void Renderer::DrawGrass(Grass& grass, const Blight& blight,
-                         const Frame& frame) const {
-  const Shader shader = grass.shader();
-  SetAtmosphere(shader, frame.seen);
-  glow_map_->Shade(shader);
-  ground_map_->Shade(shader);
-  sky_dome_->Shade(shader, frame.atmosphere);
-  shadow_map_->Shade(shader, frame.strength);
-  blight.Shade(shader);
-  grass.Draw(frame.camera, frame.view_projection, frame.atmosphere,
-             grass_detail_);
-  Count(grass.draws(), grass.triangles());
-}
-
-void Renderer::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
-                          const Blight& blight, const Frame& frame) const {
-  const Shader shader = undergrowth.shader();
-  SetAtmosphere(shader, frame.seen);
-  glow_map_->Shade(shader);
-  ground_map_->Shade(shader);
-  sky_dome_->Shade(shader, frame.atmosphere);
-  shadow_map_->Shade(shader, frame.strength);
-  undergrowth.Draw(frame.camera, frame.view_projection, frame.atmosphere,
-                   grass != nullptr ? &grass->tread() : nullptr, blight,
-                   grass_detail_);
-  Count(undergrowth.draws(), undergrowth.triangles());
-}
-
 float Renderer::Aloft() const {
-  if (!far_land_ || !terrain_) {
+  const Vector3& eye = camera_.position;
+  const Terrain* below = TerrainAt(eye.x, eye.z);
+  if (below == nullptr ||
+      std::ranges::none_of(scenes_, &LandScene::has_islands, Dereferenced)) {
     return 0.0f;
   }
   // Meters. The part of a hill above this counts as height, which keeps the fog
   // steady for a camera that flies over the land.
   constexpr float kHighGround = 10.0f;
-  const Vector3& eye = camera_.position;
-  return AloftAt(eye.y - std::clamp(terrain_->Height(eye.x, eye.z),
+  return AloftAt(eye.y - std::clamp(below->Height(eye.x, eye.z),
                                     Terrain::kSeaLevel, kHighGround));
 }
 
-std::vector<std::pair<float, const Chunk*>> Renderer::DrawFarLand(
-    const Frame& frame) const {
-  // Meters.
-  constexpr float kDetailFar = 125.0f;
-  const auto away = [&](const BoundingBox& box) {
-    return Vector3Distance(camera_.position,
-                           Vector3Clamp(camera_.position, box.min, box.max));
-  };
-  std::vector<bool> coarse(chunks_.size());
-  if (frame.aloft > 0.0f) {
-    for (const FarLand::Sector& sector : far_land_->sectors()) {
-      if (away(sector.box) < kDetailFar) {
-        continue;
-      }
-      for (const int nth : sector.chunks) {
-        coarse[nth] = true;
-      }
-      if (InView(frame, sector.box)) {
-        for (const Model& model : sector.models) {
-          DrawCounted(model.meshes[0], model.materials[0], MatrixIdentity());
-        }
-      }
-    }
-    ResetExtras();
-  }
-  std::vector<std::pair<float, const Chunk*>> standing;
-  for (std::size_t i = 0; i < chunks_.size(); ++i) {
-    const Chunk& chunk = chunks_[i];
-    if (!coarse[i] && InView(frame, chunk.box)) {
-      standing.emplace_back(away(chunk.box), &chunk);
-    }
-  }
-  std::ranges::stable_sort(standing, {},
-                           &std::pair<float, const Chunk*>::first);
-  return standing;
-}
-
 float Renderer::LiftAt(Vector3 at) const {
-  return sky_land_ ? sky_land_->Carry(at) : 0.0f;
+  const LandScene* land = SceneAt(at.x, at.z);
+  return land != nullptr ? land->LiftAt(at) : 0.0f;
 }
 
 void Renderer::set_drops(std::vector<LyingDrop> drops) {
@@ -2567,105 +1761,14 @@ void Renderer::set_drops(std::vector<LyingDrop> drops) {
   }
 }
 
-void Renderer::DrawIslands(const Frame& frame) const {
-  const Atmosphere above = AboveLand(frame.seen);
-  const std::array<Shader, 2> shaders = {bark_shader_, cube_shader_};
-  for (const Shader& shader : shaders) {
-    SetFog(shader, above);
-  }
-  std::vector<std::pair<float, int>> nearest;
-  for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
-    const BoundingBox& box = sky_land_->islands()[k].box;
-    if (InSight(box, camera_.position, frame.view_projection, above.fog_far)) {
-      nearest.emplace_back(
-          Vector3Distance(camera_.position,
-                          Vector3Clamp(camera_.position, box.min, box.max)),
-          k);
-    }
-  }
-  std::ranges::sort(nearest);
-  for (const auto& [away, k] : nearest) {
-    const SkyLand::Island& island = sky_land_->islands()[k];
-    const Mesh& mesh = island.model.meshes[0];
-    const std::array<std::pair<int, int>, 2> parts = {
-        {{0, island.bark}, {island.bark, island.triangles - island.bark}}};
-    for (std::size_t part = 0; part < parts.size(); ++part) {
-      if (parts[part].second == 0) {
-        continue;
-      }
-      Material material = island.model.materials[0];
-      material.shader = shaders[part];
-      Mesh none = mesh;
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
-      DrawRanges(mesh, material.shader, {&parts[part], 1});
-      ++work_.draws;
-      work_.triangles += parts[part].second;
-    }
-  }
-  ResetExtras();
-  for (const Shader& shader : shaders) {
-    SetFog(shader, frame.seen);
-  }
-}
-
 std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   std::vector<PointLight> lights = lamps_;
-  if (!soft_light_ || !terrain_) {
+  const LandScene* here = Here();
+  if (!soft_light_ || here == nullptr) {
     return lights;
   }
-  for (std::size_t i = 0; i < fires_.size(); ++i) {
-    const float flicker =
-        (1.0f + 0.11f * std::sin(clock_ * 9.0f + static_cast<float>(i) * 2.1f) +
-         0.07f * std::sin(clock_ * 23.0f + static_cast<float>(i)));
-    for (float& channel : lights.emplace_back(fires_[i]).color) {
-      channel *= flicker;
-    }
-  }
-  if (atmosphere.lamplight > 0.0f) {
-    for (PointLight light : town_lights_) {
-      for (float& channel : light.color) {
-        channel *= atmosphere.lamplight;
-      }
-      lights.push_back(light);
-    }
-    for (std::size_t i = 0; i < flame_lights_.size(); ++i) {
-      const float flicker =
-          atmosphere.lamplight *
-          (1.0f +
-           0.03f * std::sin(clock_ * 3.0f + 2.4f * static_cast<float>(i)));
-      for (float& channel : lights.emplace_back(flame_lights_[i]).color) {
-        channel *= flicker;
-      }
-    }
-    const float flame = 1.7f * atmosphere.lamplight;
-    for (const Lantern& lantern : lanterns_) {
-      lights.push_back({.at = lantern.flame,
-                        .color = {flame, 0.6f * flame, 0.24f * flame},
-                        .reach = 11.0f});
-    }
-  }
-  if (undergrowth_) {
-    constexpr std::size_t kPlantLights = 48;
-    for (const PlantLight& light :
-         NearestLights(undergrowth_->lights(), camera_.target, kPlantLights)) {
-      const Vector4 color = ColorNormalize(light.color);
-      const float shine = 0.55f * light.glow *
-                          (1.0f + 0.1f * std::sin(clock_ * 7.0f + light.at.x) +
-                           0.06f * std::sin(clock_ * 17.0f + light.at.z));
-      lights.push_back(
-          {.at = light.at,
-           .color = {shine * color.x, shine * color.y, shine * color.z},
-           .reach = light.reach});
-    }
-  }
-  if (atmosphere.lamplight > 0.0f) {
-    for (PointLight light : window_lights_) {
-      for (float& channel : light.color) {
-        channel *= 0.42f * atmosphere.lamplight;
-      }
-      lights.push_back(light);
-    }
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->Lights(atmosphere, camera_.target, clock_, lights);
   }
   std::ranges::copy(knots_->Lights(atmosphere.lamplight),
                     std::back_inserter(lights));
@@ -2675,31 +1778,41 @@ std::vector<PointLight> Renderer::Lights(const Atmosphere& atmosphere) const {
   for (const Ablaze& body : Ablazes(figures_)) {
     const float flicker = 1.5f + 0.3f * std::sin(clock_ * 11.0f + body.at.x) *
                                      std::sin(clock_ * 3.7f + body.at.z);
+    const Terrain& terrain = *TerrainAt(body.at.x, body.at.z);
     lights.push_back(
         {.at = {body.at.x,
-                std::max(terrain_->HeightUnder(body.at.x, body.at.y, body.at.z),
+                std::max(terrain.HeightUnder(body.at.x, body.at.y, body.at.z),
                          body.at.y) +
                     0.6f * body.tall,
                 body.at.z},
          .color = {flicker, 0.48f * flicker, 0.16f * flicker},
          .reach = 6.0f});
   }
-  if (fall_light_ && falls_) {
-    for (const Plunge& plunge : falls_->plunges()) {
-      lights.push_back({.at = Vector3Add(plunge.at, {0.0f, 1.5f, 0.0f}),
-                        .color = *fall_light_,
-                        .reach = 12.0f});
-    }
-  }
   weather_->Lights(camera_, atmosphere, lights);
-  fireworks_->Lights(*terrain_, lights);
-  fx_->Lights(camera_, *terrain_, lights);
+  fireworks_->Lights(here->terrain(), lights);
+  fx_->Lights(camera_, here->terrain(), lights);
   return lights;
 }
 
-Renderer::Frame Renderer::StartFrame() const {
-  Frame frame;
-  frame.aloft = Aloft();
+RenderFrame Renderer::StartFrame() const {
+  RenderFrame frame{.steady = camera_,
+                    .follows = follows_,
+                    .aloft = Aloft(),
+                    .heat = heat_,
+                    .clock = clock_,
+                    .grass = grass_detail_,
+                    .parts = parts_,
+                    .shading = {.surface = cube_shader_,
+                                .bark = bark_shader_,
+                                .parting = parting_shader_,
+                                .instanced = character_shader_,
+                                .instanced_depth = depth_shader_,
+                                .cells = cell_shaders_[1],
+                                .slats = cell_shaders_[2],
+                                .shadows = shadow_map_.get(),
+                                .glow = glow_map_.get(),
+                                .sky = sky_dome_.get()},
+                    .work = &work_};
   // Meters. Steps of the depth buffer at 200 m are 5 cm with the first and 1 cm
   // with the second.
   constexpr double kNearAloft = 0.25;
@@ -2708,32 +1821,38 @@ Renderer::Frame Renderer::StartFrame() const {
   const auto aloft = static_cast<double>(frame.aloft);
   rlSetClipPlanes(std::lerp(RL_CULL_DISTANCE_NEAR, kNearAloft, aloft),
                   std::lerp(RL_CULL_DISTANCE_FAR, kFarAloft, aloft));
-  const Liquid sea = LookOf(land_).sea;
-  const float down = terrain_ && sea_ && parts_.water
-                         ? Submerged(*terrain_, sea, camera_.position, clock_)
-                         : 0.0f;
+  const Vector3& eye = camera_.position;
+  const LandScene* around = SceneAt(eye.x, eye.z);
+  const float down =
+      around != nullptr && parts_.water
+          ? Submerged(around->terrain(), around->look().sea, eye, clock_)
+          : 0.0f;
   frame.underwater = down > 0.0f;
   const Atmosphere air =
       AirAloft(StyledAir(Lifted(atmosphere_, clear_)), frame.aloft);
-  frame.atmosphere = frame.underwater ? Underwater(air, sea, down) : air;
+  frame.atmosphere =
+      frame.underwater ? Underwater(air, around->look().sea, down) : air;
   frame.seen = parts_.fog ? frame.atmosphere : Unfogged(frame.atmosphere);
   frame.strength = ShadowStrength(frame.atmosphere);
   GatherEffects(frame.atmosphere);
   frame.camera = ShakenCamera();
-  Part(frame.camera);
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->Part(frame);
+  }
   Gather();
   return frame;
 }
 
 void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
-  if (!terrain_) {
+  const LandScene* here = Here();
+  if (here == nullptr) {
     return;
   }
   GatherEffects(*fx_,
-                {.terrain = *terrain_,
+                {.terrain = here->terrain(),
                  .characters = *characters_,
                  .atmosphere = atmosphere,
-                 .look = LookOf(land_),
+                 .look = here->look(),
                  .wind = {shown_.wind_x(), shown_.wind_z()}},
                 camera_);
   fireworks_->Gather(camera_);
@@ -2763,34 +1882,13 @@ Camera3D Renderer::ShakenCamera() const {
 }
 
 std::vector<Shader> Renderer::FrameShaders() const {
-  std::vector<Shader> shaders = WorldShaders();
+  std::vector<Shader> shaders = SharedShaders();
   shaders.push_back(sky_dome_->dome_shader());
   shaders.push_back(sky_dome_->cloud_shader());
-  if (grass_) {
-    shaders.push_back(grass_->shader());
-  }
-  if (undergrowth_) {
-    shaders.push_back(undergrowth_->shader());
-  }
-  if (sky_land_ && sky_land_->grass() != nullptr) {
-    shaders.push_back(sky_land_->grass()->shader());
-  }
-  if (sky_land_ && sky_land_->undergrowth() != nullptr) {
-    shaders.push_back(sky_land_->undergrowth()->shader());
-  }
-  if (low_clouds_) {
-    shaders.push_back(low_clouds_->shader());
-  }
-  if (sea_) {
-    shaders.push_back(sea_->shader());
-    shaders.push_back(submerged_shader_);
-  }
-  if (falls_) {
-    shaders.push_back(falls_->shader());
-  }
+  shaders.push_back(submerged_shader_);
   shaders.insert(shaders.end(), cell_shaders_.begin(), cell_shaders_.end());
-  if (spills_) {
-    shaders.push_back(spills_->shader());
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    std::ranges::copy(scene->Shaders(), std::back_inserter(shaders));
   }
   if (!knots_->all().empty() || !tower_magic_.knots().empty()) {
     shaders.push_back(knots_->shader());
@@ -2798,7 +1896,7 @@ std::vector<Shader> Renderer::FrameShaders() const {
   return shaders;
 }
 
-void Renderer::ShadeFrame(const Frame& frame) const {
+void Renderer::ShadeFrame(const RenderFrame& frame) const {
   const std::vector<Shader> world = WorldShaders();
   for (const Shader& shader : world) {
     SetAtmosphere(shader, frame.seen);
@@ -2820,9 +1918,6 @@ void Renderer::ShadeFrame(const Frame& frame) const {
   const float below = frame.underwater ? LightUnder(frame.atmosphere) : 0.0f;
   for (const Shader& shader : world) {
     glow_map_->Shade(shader);
-    if (ground_map_) {
-      ground_map_->Shade(shader);
-    }
     SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
                    SHADER_UNIFORM_FLOAT);
     SetShaderValue(shader, GetShaderLocation(shader, "underwater"), &below,
@@ -2838,278 +1933,133 @@ void Renderer::ShadeFrame(const Frame& frame) const {
     SetShaderValue(shader, GetShaderLocation(shader, "swing"), &swing,
                    SHADER_UNIFORM_VEC2);
   }
-  if (castle_) {
+  const LandScene* here = Here();
+  if (here == nullptr) {
+    return;
+  }
+  if (here->castle() != nullptr) {
     // Castle walls have baked light, figures don't.
-    SetAtmosphere(character_shader_, Indoors(frame.seen, indoors_, torchlit_));
+    SetAtmosphere(character_shader_, here->Indoors(frame.seen));
   }
-  if (terrain_) {
-    ShadeByClouds(frame, world);
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    if (scene->castle() != nullptr) {
+      ShadeLand(scene->castle()->shader(), *scene, Over(*scene, frame).seen);
+    }
   }
+  Enter(*here, frame);
+  ShadeByClouds(frame, world);
 }
 
-void Renderer::CastLights(const Frame& frame) const {
+void Renderer::CastLights(const RenderFrame& frame) const {
   std::vector<PointLight> lights;
   if (!frame.underwater) {
     lights = Lights(frame.atmosphere);
   }
-  if (castle_ && soft_light_) {
-    castle_->Lights(camera_.target, indoors_, storey_,
-                    frame.atmosphere.lamplight, clock_, lights);
+  if (soft_light_) {
+    for (const std::unique_ptr<LandScene>& scene : scenes_) {
+      scene->CastleLights(frame.atmosphere, camera_.target, clock_, lights);
+    }
   }
   glow_map_->Cast(camera_, lights);
-  if (ground_map_) {
-    ground_map_->Bind();
-  }
 }
 
-void Renderer::ShadeByClouds(const Frame& frame,
+void Renderer::ShadeByClouds(const RenderFrame& frame,
                              std::span<const Shader> shaders) const {
   sky_dome_->CastShade(frame.camera, frame.atmosphere, clock_);
   for (const Shader& shader : shaders) {
     sky_dome_->Shade(shader, frame.atmosphere);
   }
   // No cloud shadow under a roof.
-  if (castle_ && indoors_ > 0.5f) {
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    const Castle* castle = scene->castle();
+    if (castle == nullptr || scene->indoors() <= 0.5f) {
+      continue;
+    }
     constexpr float kNone = 0.0f;
-    for (const Shader& shader : {character_shader_, castle_->shader()}) {
+    for (const Shader& shader : {character_shader_, castle->shader()}) {
       SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNone,
                      SHADER_UNIFORM_FLOAT);
     }
   }
 }
 
-bool Renderer::InView(const Frame& frame, const BoundingBox& box) const {
-  return InSight(box, camera_.position, frame.view_projection,
-                 frame.atmosphere.fog_far);
+bool Renderer::HasCastle() const {
+  return std::ranges::any_of(
+      scenes_, [](const auto& scene) { return scene->castle() != nullptr; });
 }
 
-bool Renderer::InView(const Frame& frame, Vector3 at, float reach) {
-  const Vector3 room{reach, reach, reach};
-  return InSight({Vector3Subtract(at, room), Vector3Add(at, room)},
-                 frame.camera.position, frame.view_projection,
-                 std::numeric_limits<float>::max());
-}
-
-void Renderer::Count(int draws, int triangles) const {
-  work_.draws += draws;
-  work_.triangles += triangles;
-}
-
-void Renderer::DrawVegetation(const Frame& frame) const {
-  if (!parts_.grass) {
-    return;
-  }
-  if (grass_) {
-    DrawGrass(*grass_, blight_, frame);
-  }
-  if (undergrowth_) {
-    DrawPlants(*undergrowth_, grass_.get(), blight_, frame);
-  }
-  if (sky_land_) {
-    // The patches of the land don't reach the islands over them.
-    const Blight none;
-    if (Grass* grass = sky_land_->grass()) {
-      DrawGrass(*grass, none, frame);
-    }
-    if (Undergrowth* undergrowth = sky_land_->undergrowth()) {
-      DrawPlants(*undergrowth, sky_land_->grass(), none, frame);
-    }
-  }
-}
-
-void Renderer::DrawLand(const Frame& frame) const {
-  if (sky_land_ && parts_.land) {
-    DrawIslands(frame);
-  }
-  const std::vector<const Model*> giving = DrawChunks(frame);
-  if (parts_.land) {
-    if (castle_) {
-      castle_->Draw(
-          camera_.position, kCastleFine,
-          [&](const BoundingBox& box) { return InView(frame, box); },
-          [this](const Mesh& mesh, const Material& material) {
-            DrawCounted(mesh, material, MatrixIdentity());
-          });
-    }
-    const auto shown = [&](const BoundingBox& box) {
-      return InView(frame, box);
-    };
-    if (!blight_.empty()) {
-      const int triangles = blight_.Draw(cell_shaders_[1], shown);
-      Count(triangles > 0 ? 1 : 0, triangles);
-    }
-    if (panes_) {
-      work_.draws += panes_->Draw(cell_shaders_[1], clock_, shown);
-    }
-  }
-  if (low_clouds_ && parts_.sky) {
-    low_clouds_->Draw(frame.camera, frame.seen, clock_, frame.aloft);
-  }
-  // Last, since `discard` turns off early depth tests.
-  DrawParting(giving);
-  DrawCut();
-}
-
-std::vector<const Model*> Renderer::DrawChunks(const Frame& frame) const {
-  const std::vector<std::pair<float, const Chunk*>> standing =
-      parts_.land ? DrawFarLand(frame)
-                  : std::vector<std::pair<float, const Chunk*>>();
-  std::vector<const Model*> giving;
-  windowed_.clear();
-  DrawBark(standing);
-  const auto still = [&](const Model& model, int from = 0,
-                         const std::vector<Run>& hidden = {}) {
-    DrawWhole(model, from, hidden);
-    if (parting_.contains(&model)) {
-      giving.push_back(&model);
-    }
-    Count(1, model.meshes[0].triangleCount);
-    for (const auto& [first, count] : hidden) {
-      work_.triangles -= count;
-    }
-  };
-  for (const auto& [away, chunk] : standing) {
-    std::vector<Run> panes;
-    for (const Chunk::Patch& patch : chunk->fine) {
-      const bool cut = Cuts(patch.model);
-      if (InSight(patch.box, camera_.position, frame.view_projection,
-                  cut ? frame.atmosphere.fog_far : kFineFar)) {
-        still(patch.model);
-      }
-      if (patch.rooms &&
-          InSight(patch.rooms->box, camera_.position, frame.view_projection,
-                  cut ? frame.atmosphere.fog_far : kRoomsFar)) {
-        windowed_.push_back(&*patch.rooms);
-        panes.push_back(patch.panes);
-      }
-    }
-    for (const Chunk::Sign& sign : chunk->signs) {
-      const bool cut = sign.room >= 0 && sign.room == cut_.room() &&
-                       cut_.Left(HousePart::kShell) < 0.5f;
-      if (!cut && InView(frame, sign.box) &&
-          !Hides(sign.box, camera_.position, camera_.target)) {
-        still(sign.model);
-      }
-    }
-    if (chunk->trim) {
-      still(*chunk->trim, 0, panes);
-    }
-    still(chunk->model, chunk->bark,
-          HiddenFaces(*chunk, {camera_.position.x, camera_.position.y,
-                               camera_.position.z, 1.0f}));
-  }
-  DrawRooms(giving);
-  if (doors_ && parts_.land && doors_->triangles() > 0) {
-    doors_->Draw();
-    Count(1, doors_->triangles());
-  }
-  return giving;
-}
-
-void Renderer::DrawRooms(std::vector<const Model*>& giving) const {
-  // After the walls, which hide most of them.
-  for (const Chunk::Patch::Rooms* rooms : windowed_) {
-    const Model& model = rooms->model;
-    DrawRuns(model, Kept(model, 0, rooms->glass));
-    if (parting_.contains(&model)) {
-      giving.push_back(&model);
-    }
-    Count(1, rooms->glass);
-  }
-}
-
-void Renderer::DrawMarks(const Frame& frame) const {
-  rlDisableDepthMask();
-  const auto fray = [this](float share) {
-    SetShaderValue(cube_shader_, ragged_at_, &share, SHADER_UNIFORM_FLOAT);
-  };
-  fray(1.0f);
-  for (const Chunk& chunk : chunks_) {
-    if (parts_.land && chunk.marks && InView(frame, chunk.box)) {
-      DrawCounted(chunk.marks->meshes[0], chunk.marks->materials[0],
-                  MatrixIdentity());
-    }
-  }
-  fray(0.0f);
-  rlDrawRenderBatchActive();
-  rlEnableDepthMask();
-}
-
-void Renderer::DrawProps(const Frame& frame) const {
-  if (castle_) {
+void Renderer::DrawProps(const RenderFrame& frame) const {
+  if (HasCastle()) {
     SetAtmosphere(character_shader_, frame.seen);
+    entered_ = nullptr;
   }
-  const auto in_view = [&](Vector3 at, float reach) {
-    return InView(frame, at, reach);
-  };
+  ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
+    DrawCubes(character_shader_, [&](Vector3 at, float reach) {
+      return Stands(land, at) && frame.InView(at, reach);
+    });
+  });
   const auto magic_in_view = [&](const BoundingBox& box) {
-    return InView(frame, box);
+    return frame.InView(box);
   };
-  DrawCubes(character_shader_, in_view);
   const int knots = knots_->Draw(camera_, frame.seen, follows_, magic_in_view) +
                     knots_->Draw(tower_magic_.knots(), camera_, frame.seen,
                                  false, magic_in_view);
-  Count(knots, knots * knots_->triangles());
-  if (automatons_) {
+  frame.Count(knots, knots * knots_->triangles());
+  ForLands(frame, [&](const LandScene& land, const RenderFrame&) {
     const Instances::Drawn figures =
-        automatons_->Draw(character_shader_, [&](Vector3 at, float reach) {
-          return in_view(at, reach) && !CutAway(at);
+        land.DrawAutomatons(character_shader_, [&](Vector3 at, float reach) {
+          return frame.InView(at, reach) && !land.CutAway(at);
         });
-    Count(figures.calls, figures.triangles);
-  }
+    frame.Count(figures.calls, figures.triangles);
+  });
   if (flag_) {
+    if (const LandScene* land = SceneAt(flag_->x, flag_->z)) {
+      Enter(*land, frame);
+    }
     DrawModelEx(spire_, {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
                 {0.0f, 1.0f, 0.0f}, 0.0f, kPole, kFlag);
   }
 }
 
-void Renderer::DrawFigures(const Frame& frame) const {
-  if (castle_) {
-    SetAtmosphere(character_shader_, Indoors(frame.seen, indoors_, torchlit_));
-  }
+void Renderer::DrawFigures(const RenderFrame& frame) const {
   // Hide the player if the camera is inside the head.
-  const bool shown =
+  const bool head_shown =
       Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
-  work_.draws +=
-      DrawBodies(character_shader_, false, [&](const Figure& figure) {
-        if (figure.you && !shown) {
-          return false;
-        }
-        return figure.tower ||
-               InView(frame, figure.position,
-                      std::max(kFigureReach, 1.5f * figure.height));
-      });
-}
-
-void Renderer::DrawDrops(const Frame& frame) const {
-  const auto shown = [&](Vector3 at) {
-    return Vector3Distance(at, camera_.position) < kDropsFar &&
-           InView(frame, at, kDropReach);
-  };
-  for (const DropModels::Work& work :
-       {drop_models_->Draw(drops_, shown),
-        drop_models_->DrawGlints(drops_, frame.camera, shown)}) {
-    Count(work.draws, work.triangles);
-  }
-}
-
-void Renderer::DrawLiveMeshes() const {
-  const auto draw = [this](bool part, const auto& mesh) {
-    if (part && mesh && mesh->triangles() > 0) {
-      mesh->Draw();
-      Count(1, mesh->triangles());
+  const bool castled = HasCastle();
+  ForPlaces(frame, [&](const LandScene* land, const RenderFrame& over) {
+    if (castled) {
+      SetAtmosphere(character_shader_, land->castle() != nullptr
+                                           ? land->Indoors(over.seen)
+                                           : over.seen);
     }
-  };
-  draw(parts_.water, fish_);
-  draw(parts_.water, thrown_);
-  draw(parts_.effects, blaze_);
-  draw(parts_.props, flocks_);
-  draw(parts_.water, lilies_);
-  draw(parts_.props, movers_);
+    work_.draws +=
+        DrawBodies(character_shader_, false, [&](const Figure& figure) {
+          if ((figure.you && !head_shown) || !Stands(land, figure.position)) {
+            return false;
+          }
+          return figure.tower ||
+                 frame.InView(figure.position,
+                              std::max(kFigureReach, 1.5f * figure.height));
+        });
+  });
 }
 
-void Renderer::DrawGroundMarks(const Frame& frame,
-                               const Terrain& terrain) const {
+void Renderer::DrawDrops(const RenderFrame& frame) const {
+  ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
+    const auto shown = [&](Vector3 at) {
+      return Stands(land, at) &&
+             Vector3Distance(at, camera_.position) < kDropsFar &&
+             frame.InView(at, kDropReach);
+    };
+    for (const DropModels::Work& work :
+         {drop_models_->Draw(drops_, shown),
+          drop_models_->DrawGlints(drops_, frame.camera, shown)}) {
+      frame.Count(work.draws, work.triangles);
+    }
+  });
+}
+
+void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
   rlDisableDepthMask();
   BeginBlendMode(BLEND_ALPHA);
   if (parts_.figures) {
@@ -3117,41 +2067,42 @@ void Renderer::DrawGroundMarks(const Frame& frame,
         std::lerp(kShadowDarkness, kContactDarkness, frame.strength));
     for (const std::vector<Figure>* figures : {&figures_, &leaving_}) {
       for (const Figure& figure : *figures) {
+        const Vector3& at = figure.position;
         DrawShadow(
-            terrain, figure.position, kShadowRadius,
+            *TerrainAt(at.x, at.z), at, kShadowRadius,
             static_cast<unsigned char>(darkness * (1.0f - figure.dissolve)));
       }
     }
   }
   if (parts_.effects) {
     for (const auto& [telegraph, landed] : impacts_) {
-      DrawImpact(terrain, telegraph, (clock_ - landed) / kImpactTime);
+      DrawImpact(*TerrainAt(telegraph.at.x, telegraph.at.z), telegraph,
+                 (clock_ - landed) / kImpactTime);
     }
   }
   if (flag_ && parts_.props) {
+    const Terrain& terrain = *TerrainAt(flag_->x, flag_->z);
     DrawRing(terrain, *flag_, kRingInner, kRingOuter, kFlag);
     DrawRing(terrain, *flag_, Duels::kFlagReach - 0.2f, Duels::kFlagReach,
              kFlagEdge);
   }
   // Flush the batch before the depth mask changes.
   rlDrawRenderBatchActive();
-  if (parts_.land) {
-    work_.draws += blight_.DrawFog(
-        cell_shaders_[2],
-        [&](const BoundingBox& box) { return InView(frame, box); });
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    scene->DrawBlightFog(frame);
   }
   EndBlendMode();
   rlEnableDepthMask();
 }
 
-void Renderer::DrawSea(const Frame& frame) const {
-  if (sea_ && parts_.water) {
-    const Mask mask(true);
-    glow_map_->Shade(sea_->shader());
-    shadow_map_->Shade(sea_->shader(), frame.strength);
-    sea_->Draw(camera_, frame.seen, clock_, heat_, wake_.ripples(),
-               frame.reflected ? reflections_->texture() : 0, frame.underwater);
-    Count(1, sea_->triangles());
+void Renderer::DrawSea(const RenderFrame& frame) const {
+  if (parts_.water) {
+    ForLands(
+        frame,
+        [this](const LandScene& land, const RenderFrame& over) {
+          land.DrawSea(over, wake_.ripples());
+        },
+        Order::kFarFirst);
   }
   if (frame.underwater) {
     rlDisableDepthMask();
@@ -3159,51 +2110,14 @@ void Renderer::DrawSea(const Frame& frame) const {
     DrawShafts(frame.camera, frame.atmosphere, clock_);
     EndBlendMode();
     rlEnableDepthMask();
-  } else if (sea_ && parts_.water && parts_.figures) {
-    DrawSubmerged(frame);
-  }
-}
-
-void Renderer::DrawLighthouses(const Frame& frame) const {
-  if (!parts_.effects) {
-    return;
-  }
-  for (const Lamp& lamp : lighthouses_) {
-    const float away = Vector3Distance(lamp.at, camera_.position);
-    const float strength =
-        frame.atmosphere.lamplight *
-        std::clamp(1.2f - away / (1.6f * frame.atmosphere.fog_far), 0.0f, 1.0f);
-    if (strength > 0.0f) {
-      constexpr float kRound = 0.35f;
-      DrawBeams(lamp.at, kRound * clock_, lamp.light, strength,
-                camera_.position);
-      ++work_.draws;
+  } else if (parts_.water && parts_.figures) {
+    for (const std::unique_ptr<LandScene>& scene : scenes_) {
+      DrawSubmerged(*scene, frame);
     }
   }
 }
 
-void Renderer::DrawFallingWater(const Frame& frame) const {
-  if (!parts_.water) {
-    return;
-  }
-  if (falls_) {
-    shadow_map_->Shade(falls_->shader(), frame.strength);
-    falls_->Draw(camera_, frame.seen, clock_);
-    if (sky_land_) {
-      work_.draws += falls_->DrawSky(camera_, AboveLand(frame.seen), clock_,
-                                     sky_land_->Lifts());
-    }
-    Count(1, falls_->triangles());
-  }
-  if (spills_) {
-    const Mask mask(true);
-    glow_map_->Shade(spills_->shader());
-    spills_->Draw(camera_, frame.seen, clock_);
-    Count(1, spills_->triangles());
-  }
-}
-
-void Renderer::DrawWeather(const Frame& frame) const {
+void Renderer::DrawWeather(const RenderFrame& frame) const {
   if (!parts_.weather || frame.underwater) {
     return;
   }
@@ -3213,45 +2127,52 @@ void Renderer::DrawWeather(const Frame& frame) const {
                      : RainStrokes::kFlat);
 }
 
-void Renderer::DrawEffects(const Frame& frame) const {
+void Renderer::DrawEffects(const RenderFrame& frame) const {
   if (!parts_.effects) {
     return;
   }
   if (!frame.underwater) {
     fireworks_->Draw(frame.atmosphere);
-    Count(1, fireworks_->triangles());
+    frame.Count(1, fireworks_->triangles());
   }
-  if (terrain_) {
-    DrawCampfires(campfires_, *terrain_, frame.camera, frame.atmosphere, shown_,
-                  weather_->wetness(), clock_);
-    DrawFlames(flames_, frame.camera, frame.atmosphere, clock_);
-    std::vector<Chimney> smoking = chimneys_;
-    std::erase_if(smoking, [this](const Chimney& chimney) {
-      return CutAway(chimney.at);
-    });
-    DrawChimneys(smoking, frame.camera, frame.atmosphere, shown_, clock_);
-    DrawAblaze(Ablazes(figures_), *terrain_, frame.camera, clock_);
+  ForLands(
+      frame,
+      [this](const LandScene& land, const RenderFrame& over) {
+        land.DrawFires(over, shown_, weather_->wetness());
+        DrawAblaze(Ablazes(figures_, land.territory()), land.terrain(),
+                   over.camera, clock_);
+      },
+      Order::kFarFirst);
+  const LandScene* here = Here();
+  if (here != nullptr) {
+    Enter(*here, frame);
   }
   fx_->DrawGhosts(*characters_, character_shader_);
-  if (terrain_) {
+  if (here != nullptr) {
     fx_->DrawLight(frame.atmosphere);
     // The alpha of a distortion is its kind, read by combine.frag.
-    const Mask mask(true);
+    const AlphaMask mask(true);
     fx_->DrawBends(heat_);
     work_.triangles += fx_->triangles();
   }
 }
 
-void Renderer::DrawOpaque(const Frame& frame) const {
+void Renderer::DrawOpaque(const RenderFrame& frame) const {
+  const auto each = [&](void (LandScene::*draw)(const RenderFrame&)) {
+    ForLands(frame, [draw](LandScene& land, const RenderFrame& over) {
+      (land.*draw)(over);
+    });
+  };
   {
-    const Solid solid;
-    if (terrain_ && parts_.sky && !frame.underwater) {
+    const Unblended solid;
+    if (!scenes_.empty() && parts_.sky && !frame.underwater) {
       sky_dome_->Draw(frame.camera, frame.atmosphere, clock_);
     }
-    DrawVegetation(frame);
-    DrawLand(frame);
+    each(&LandScene::DrawVegetation);
+    each(&LandScene::DrawLand);
+    each(&LandScene::DrawParted);
   }
-  DrawMarks(frame);
+  each(&LandScene::DrawMarks);
   if (parts_.props) {
     DrawProps(frame);
   }
@@ -3261,27 +2182,33 @@ void Renderer::DrawOpaque(const Frame& frame) const {
   if (parts_.props) {
     DrawDrops(frame);
   }
-  if (terrain_ && parts_.effects) {
+  if (!scenes_.empty() && parts_.effects) {
     fx_->DrawSolid();
   }
-  const Solid solid;
-  DrawLiveMeshes();
+  const Unblended solid;
+  each(&LandScene::DrawLiveMeshes);
 }
 
-void Renderer::DrawTransparent(const Frame& frame) const {
-  const Mask mask(false);
-  if (terrain_) {
-    DrawGroundMarks(frame, *terrain_);
+void Renderer::DrawTransparent(const RenderFrame& frame) const {
+  const AlphaMask mask(false);
+  if (scenes_.empty()) {
+    DrawWeather(frame);
+    DrawEffects(frame);
+    return;
   }
+  const auto each =
+      [&](const std::function<void(LandScene&, const RenderFrame&)>& draw) {
+        ForLands(frame, draw, Order::kFarFirst);
+      };
+  DrawGroundMarks(frame);
   DrawSea(frame);
-  DrawLighthouses(frame);
+  each(&LandScene::DrawLighthouses);
   // After the sea, which covers their lower ends.
-  DrawFallingWater(frame);
-  DrawGlass();
-  {
-    const Mask faded(true);
-    DrawFaded();
-  }
+  each(&LandScene::DrawFallingWater);
+  each(&LandScene::DrawGlass);
+  each([this](LandScene& land, const RenderFrame& over) {
+    land.DrawFaded(over, faded_depth_);
+  });
   DrawWeather(frame);
   DrawEffects(frame);
 }
@@ -3289,9 +2216,10 @@ void Renderer::DrawTransparent(const Frame& frame) const {
 void Renderer::Draw() const {
   work_ = {};
   const Tally before = DrawnSoFar();
-  Frame frame = StartFrame();
+  entered_ = nullptr;
+  RenderFrame frame = StartFrame();
   if (frame.strength > 0.0f) {
-    DrawShadowMap(frame.atmosphere);
+    DrawShadowMap(frame);
   }
   // Flush raylib's batch for correct counts.
   rlDrawRenderBatchActive();
@@ -3305,7 +2233,7 @@ void Renderer::Draw() const {
   ShadeFrame(frame);
   rlDrawRenderBatchActive();
   const Tally unmirrored = DrawnSoFar();
-  frame.reflected = DrawReflections(frame.camera, frame.atmosphere);
+  frame.reflection = DrawReflections(frame) ? reflections_->texture() : 0;
   rlDrawRenderBatchActive();
   work_.mirror = DrawnSoFar() - unmirrored;
   BeginMode3D(frame.camera);
@@ -3536,8 +2464,10 @@ void Renderer::AddCube(const Cube& cube, float dissolve,
 void Renderer::AddFigure(const Figure& figure, Instances& into,
                          Instances* cells) const {
   if (figure.tower) {
+    const LandScene* land = SceneAt(figure.position.x, figure.position.z);
     const Color stone = tower_look_.stone() != 0 ? GetColor(tower_look_.stone())
-                                                 : LookOf(land_).rock;
+                        : land != nullptr        ? land->look().rock
+                                                 : LookOf(0).rock;
     for (const Cube& cube : TowerCubes(figure, stone, tower_look_.cut())) {
       AddCube(cube, figure.dissolve, into);
     }
@@ -3613,7 +2543,11 @@ void Renderer::Gather() const {
   cubes_drawn_.Clear();
   cubes_added_.clear();
   textured_.clear();
-  for (const std::vector<Cube>* cubes : {&cubes_, &stones_}) {
+  std::vector<const std::vector<Cube>*> added = {&cubes_};
+  for (const std::unique_ptr<LandScene>& scene : scenes_) {
+    added.push_back(&scene->stones());
+  }
+  for (const std::vector<Cube>* cubes : added) {
     for (const Cube& cube : *cubes) {
       if (cube.texture.id != 0) {
         textured_.push_back(&cube);
@@ -3724,13 +2658,15 @@ int Renderer::DrawBodies(
   return drawn;
 }
 
-void Renderer::DrawSubmerged(const Frame& frame) const {
-  if (std::ranges::none_of(figures_, [](const Figure& figure) {
-        return figure.swim != Swim::kNone;
-      })) {
+void Renderer::DrawSubmerged(const LandScene& land,
+                             const RenderFrame& frame) const {
+  const auto swims = [&land](const Figure& figure) {
+    return figure.swim != Swim::kNone && land.Has(figure.position);
+  };
+  if (std::ranges::none_of(figures_, swims)) {
     return;
   }
-  const Liquid sea = LookOf(land_).sea;
+  const Liquid& sea = land.look().sea;
   const Vector4 deep = ColorNormalize(sea.deep);
   const auto set = [this](const char* name, const void* value, int type) {
     SetShaderValue(submerged_shader_,
@@ -3751,9 +2687,9 @@ void Renderer::DrawSubmerged(const Frame& frame) const {
       [&](int group) {
         const Body& body = bodies_[group];
         const Figure& figure = *body.figure;
-        return body.seen && figure.swim != Swim::kNone &&
-               InView(frame, figure.position,
-                      std::max(kFigureReach, 1.5f * figure.height));
+        return body.seen && swims(figure) &&
+               frame.InView(figure.position,
+                            std::max(kFigureReach, 1.5f * figure.height));
       },
       Instances::Blending::kCallers);
   EndBlendMode();

@@ -160,6 +160,9 @@ void LowClouds::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   Set(shader_, "fadeNear", 0.25f * atmosphere.fog_far);
   Set(shader_, "fadeFar", atmosphere.fog_far);
   for (const Cloud& cloud : clouds_) {
+    if (!territory_.Has(cloud.spot.at.x, cloud.spot.at.z)) {
+      continue;
+    }
     // Radians a second.
     constexpr float kPace = 0.03f;
     // Smaller around the camera as it passes their height.
