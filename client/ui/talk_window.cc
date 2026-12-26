@@ -13,10 +13,10 @@
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
-#include "client/platform/text_field.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/pages.h"
+#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/content/quests.h"
 
@@ -154,8 +154,8 @@ std::optional<protocol::Input> TalkWindow::BuildStory(uint32_t npc,
     focus_ = false;
   }
   ImGui::SetNextItemWidth(-FLT_MIN);
-  const bool entered = TextField("##words", Tr("dragon, castle, gold"), words_,
-                                 ImGuiInputTextFlags_EnterReturnsTrue);
+  const bool entered = TextBox("##words", Tr("dragon, castle, gold"), words_,
+                               ImGuiInputTextFlags_EnterReturnsTrue);
   const bool asked = GameButton("Tell me a story", -1.0f, true);
   std::optional<protocol::Input> talk;
   if ((entered || asked) && words_[0] != '\0') {

@@ -27,13 +27,13 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
-#include "client/platform/text_field.h"
 #include "client/render/login_scene.h"
 #include "client/render/scene.h"
 #include "client/ui/logo.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/safe_area.h"
+#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/protocol/limits.h"
 #include "common/protocol/version.h"
@@ -209,28 +209,17 @@ int ArrowPressed() {
 
 bool Field(const char* id, const char* hint, std::span<char> text, bool wrong,
            ImGuiInputTextFlags flags = 0) {
-  for (const ImGuiCol color :
-       {ImGuiCol_NavCursor, ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered,
-        ImGuiCol_FrameBgActive}) {
-    ImGui::PushStyleColor(color, IM_COL32_BLACK_TRANS);
-  }
   ImGui::PushStyleColor(ImGuiCol_Text, kChalk);
   ImGui::PushStyleColor(ImGuiCol_TextDisabled, kLink);
-  ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
-  ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                      {Ui(2.0f), Ui(Tight() ? 7.0f : 10.0f)});
   ImGui::PushFont(GetFonts().text, kText);
   ImGui::SetNextItemWidth(WidthLeft());
   const bool done =
-      TextField(id, hint, text, flags | ImGuiInputTextFlags_EnterReturnsTrue);
-  const bool lit = ImGui::IsItemActive() || Focused();
-  const ImVec2 min = ImGui::GetItemRectMin();
-  const ImVec2 max = ImGui::GetItemRectMax();
-  looks::Rule(ImGui::GetWindowDrawList(), min.x, max.x, max.y - Ui(2.0f), 820,
-              wrong ? kWrong : (lit ? kOchre : kDust));
+      TextBox(id, hint, text, flags | ImGuiInputTextFlags_EnterReturnsTrue,
+              {.ground = Faded(kPeat, 0.72f),
+               .edge = wrong ? kWrong : Faded(kDust, 0.7f),
+               .padding = Tight() ? 8.0f : 16.0f});
   ImGui::PopFont();
-  ImGui::PopStyleVar(2);
-  ImGui::PopStyleColor(6);
+  ImGui::PopStyleColor(2);
   return done;
 }
 

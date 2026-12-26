@@ -32,7 +32,6 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
-#include "client/platform/text_field.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/events_window.h"
 #include "client/ui/looks/carve.h"
@@ -40,6 +39,7 @@
 #include "client/ui/looks/fight.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/strips.h"
+#include "client/ui/text_box.h"
 #include "client/ui/theme.h"
 #include "common/content/items.h"
 #include "common/protocol/positions.h"
@@ -1191,26 +1191,24 @@ std::optional<std::string> ChatWindow::BuildField(const Box& place, bool bare,
     ImGui::SetKeyboardFocusHere();
     focus_ = false;
   }
-  const ImVec2 field{place.min.x, place.max.y - ImGui::GetFrameHeight()};
-  ImDrawList* draw = ImGui::GetWindowDrawList();
-  draw->PushClipRectFullScreen();
-  if (!bare || typing_[0] != '\0') {
-    looks::Rule(draw, place.min.x + Ui(8.0f), place.max.x - Ui(8.0f), field.y,
-                521, looks::kWaiting);
-  }
-  draw->PopClipRect();
-  ImGui::SetCursorScreenPos(field);
-  ImGui::SetNextItemWidth(place.max.x - place.min.x);
-  ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32_BLACK_TRANS);
-  ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32_BLACK_TRANS);
-  ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32_BLACK_TRANS);
-  ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+  // Hidden while the chat isn't in use, except on a phone, which taps it.
+  const float shown = !bare || typing_[0] != '\0' ? 1.0f
+                      : TouchScreen()             ? 0.5f
+                                                  : 0.0f;
+  const TextBoxLook look{.ground = Faded(looks::kPeat, 0.9f * shown),
+                         .edge = Faded(looks::kDust, 0.6f * shown),
+                         .padding = 8.0f};
+  const float margin = Ui(10.0f);
+  ImGui::SetCursorScreenPos(
+      {place.min.x + margin, place.max.y - TextBoxHeight(look) - margin});
+  // Clear of the grip in the corner.
+  ImGui::SetNextItemWidth(place.max.x - place.min.x - 2.0f * margin - Ui(8.0f));
   const bool entered =
-      TextField("##say", TouchScreen() ? Tr("Say something") : "", typing_,
-                ImGuiInputTextFlags_EnterReturnsTrue |
-                    ImGuiInputTextFlags_CallbackHistory |
-                    ImGuiInputTextFlags_CallbackCompletion,
-                &ChatWindow::Keys, this);
+      TextBox("##say", TouchScreen() ? Tr("Say something") : "", typing_,
+              ImGuiInputTextFlags_EnterReturnsTrue |
+                  ImGuiInputTextFlags_CallbackHistory |
+                  ImGuiInputTextFlags_CallbackCompletion,
+              look, &ChatWindow::Keys, this);
   typing_here_ = ImGui::IsItemActive() || typing_[0] != '\0';
   if (to_end_ && ImGui::IsItemActive()) {
     if (ImGuiInputTextState* state =
@@ -1219,8 +1217,6 @@ std::optional<std::string> ChatWindow::BuildField(const Box& place, bool bare,
     }
     to_end_ = false;
   }
-  ImGui::PopStyleVar();
-  ImGui::PopStyleColor(3);
   if (!entered || typing_[0] == '\0') {
     return std::nullopt;
   }
