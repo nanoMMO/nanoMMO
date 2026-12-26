@@ -591,6 +591,7 @@ items {
     }
     length: 2.2
     grip: 0.1667
+    raise: 15
   }
 }
 # --8<-- [start:spear]

@@ -190,7 +190,11 @@ shafts are bars of rings, as the sword's grip is.
   which the stance turns down. A sword, an axe and a mace lean 20 degrees down, as the first sword
   did, a polearm rises 25 degrees, which puts its head by the player's shoulder and its butt behind
   the heels, and a staff rises 70 degrees to stand upright, held two fifths of the way up so that
-  its foot clears the ground.
+  its foot clears the ground. The Greatsword rises 15 degrees, since at 20 degrees down its 2.2 m went into the
+  ground with the swing of the arm.
+
+![A player walks with the Greatsword drawn, its point well over the ground](screens/greatsword.webp)
+
 - `glow` on a sword, a polearm, an axe or a mace lights the faces in the edge's colour, which
   `ForgeGlow` splits from the rest by their colour, and the client draws them with that much
   emission on top of the light, as it draws a staff's gem, so that the bloom spreads them. A mace
