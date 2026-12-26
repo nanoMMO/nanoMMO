@@ -25,13 +25,15 @@ who answers from a question, "Join a party?", with Join or Not now. `/leave` tak
 | Field | Message | What it holds |
 |---|---|---|
 | `party` (48) | `Input` | A `PartyAction`, either `invite` with a name, `accept`, `decline` or `leave`, sent once |
-| `party` (37) | `World` | A `Party`, its members leader first, each a `PartyMember` with id, name, level, health and most health, and `invited_by` while the player is in none and someone asked |
+| `party` (37) | `World` | A `Party`, its members leader first, each a `PartyMember` with id, name, level, health, most health and place, and `invited_by` while the player is in none and someone asked |
 
 Party actions take from the bucket of duels, three at once and then one a second, since an invitation
 puts a question on the screen of another player, as a duel does. After the tick,
 `PartyService::SendNews` serializes a party once and sends it over TCP to its players when it changed,
 and to a player new to it, on ticks with news and on one tick in four otherwise (`kPartyEvery`), which
-sends health five times a second at most. A player who left, was asked or whose invitation ran out
+sends health five times a second at most. The place of a member is their land and the whole meter they are
+at, read once a second (`kPlacesEvery`), which the [maps](interface.md#the-map-and-the-minimap) of the
+others show. A player who left, was asked or whose invitation ran out
 gets a separate `Party`, empty apart from `invited_by`. Offline, a party action gets a notice that
 a party takes another player.
 

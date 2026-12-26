@@ -73,7 +73,9 @@ class LandMap {
 
   void set_pin(std::optional<Place> pin) { pin_ = pin; }
 
-  void set_party(std::vector<uint32_t> party) { party_ = std::move(party); }
+  void set_party(std::vector<looks::Comrade> party) {
+    party_ = std::move(party);
+  }
 
   bool TakeShare() { return std::exchange(share_, false); }
   void set_zoom(int zoom);
@@ -116,7 +118,7 @@ class LandMap {
   float town_radius_ = 0.0f;
   std::string crossing_;
   Crossing crossing_at_;
-  std::vector<uint32_t> party_;
+  std::vector<looks::Comrade> party_;
   Place land_middle_;
   float half_ = 0.0f;
   int land_ = 0;
