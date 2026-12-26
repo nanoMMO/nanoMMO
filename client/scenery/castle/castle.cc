@@ -13,6 +13,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/triangles.h"
 #include "client/scenery/castle/model.h"
 #include "common/content/castle.h"
 #include "common/terrain/noise.h"
@@ -136,6 +137,9 @@ void Castle::Keep(const CastleModel::Part& made) {
   }
   if (works.shut.triangles() > 0) {
     part.shut = works.shut.Upload();
+  }
+  for (Mesh* mesh : {&part.main, &part.fine, &part.shut}) {
+    FreeCopies(mesh);
   }
   parts_.push_back(part);
 }

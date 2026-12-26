@@ -9,6 +9,7 @@
 #include <rlgl.h>
 
 #include "client/render/glsl.h"
+#include "client/render/triangles.h"
 #include "client/scenery/shapes.h"
 
 namespace nanommo {
@@ -99,6 +100,7 @@ class Grids {
     mesh.tangents = Copied(corners_);
     mesh.indices = Copied(indices_);
     UploadMesh(&mesh, false);
+    FreeCopies(&mesh);
     return LoadModelFromMesh(mesh);
   }
 

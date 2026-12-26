@@ -52,6 +52,11 @@ float TintRounded(float packed, Color tint);
 /// within kCrease, for the styles. Skips indexed meshes.
 void RoundNormals(Mesh* mesh);
 
+/// Frees the copies in RAM that UploadMesh() leaves, for a mesh whose corners
+/// aren't read again. Keeps the indices, since DrawMesh() goes by them. Not for
+/// a mesh in Instances, which goes by the other pointers.
+void FreeCopies(Mesh* mesh);
+
 /// Mesh builder without shared vertices, which gives flat shading.
 class Triangles {
  public:

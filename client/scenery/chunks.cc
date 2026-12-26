@@ -263,9 +263,11 @@ class ChunkBuilder {
   }
 
   void AddCrowns() {
-    for (const auto& [square, leaves] : crowns_) {
-      Stand(squares_[square].land, squares_[square].stands, leaves,
-            MatrixIdentity(), look_.trees);
+    for (Crown& crown : crowns_) {
+      Square& square = squares_[crown.square];
+      Stand(square.land, square.stands, crown.leaves, MatrixIdentity(),
+            look_.trees);
+      crown.leaves = {};
     }
   }
 
@@ -481,7 +483,8 @@ class ChunkBuilder {
     }
   }
 
-  // Moves what the builder has into models on the GPU.
+  // Moves what the builder has into models on the GPU. Lets go of a square as
+  // soon as it's there, since the squares take as much memory as the models.
   Scenery Load(const std::vector<Raised>& town, const Lamplight& lamplight,
                Shader shader) {
     std::vector<Chunk> chunks;
@@ -495,10 +498,11 @@ class ChunkBuilder {
           lamplight.Paint(square.land, {.walls = true});
           lamplight.Paint(square.trim);
         }
-        chunks.push_back(LoadChunk(square, shader));
+        chunks.push_back(LoadChunk(std::exchange(square, {}), shader));
       }
     }
-    for (auto& [cell, fine] : fines_) {
+    for (auto& [cell, given] : fines_) {
+      Fine fine = std::exchange(given, {});
       if (fine.triangles.size() == 0) {
         continue;
       }
@@ -682,7 +686,7 @@ class ChunkBuilder {
     return model;
   }
 
-  static Chunk LoadChunk(Square& square, Shader shader) {
+  static Chunk LoadChunk(Square square, Shader shader) {
     const Mesh mesh = square.land.Upload();
     Chunk chunk{.model = ModelWith(mesh, shader),
                 .bark = square.bark,
@@ -747,6 +751,28 @@ class ChunkBuilder {
   std::map<std::pair<int, int>, Fine> fines_;
 };
 
+template <typename Visit>
+void EachModel(const std::vector<Chunk>& chunks, const Visit& visit) {
+  for (const Chunk& chunk : chunks) {
+    visit(chunk.model);
+    if (chunk.marks) {
+      visit(*chunk.marks);
+    }
+    if (chunk.trim) {
+      visit(*chunk.trim);
+    }
+    for (const Chunk::Patch& patch : chunk.fine) {
+      visit(patch.model);
+      if (patch.rooms) {
+        visit(patch.rooms->model);
+      }
+    }
+    for (const Chunk::Sign& sign : chunk.signs) {
+      visit(sign.model);
+    }
+  }
+}
+
 }  // namespace
 
 Scenery LoadChunks(const Terrain& terrain, const Look& look,
@@ -778,25 +804,12 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
   return builder.Load(town, lamplight, shader);
 }
 
+void FreeCopies(std::vector<Chunk>& chunks) {
+  EachModel(chunks, [](const Model& model) { FreeCopies(&model.meshes[0]); });
+}
+
 void UnloadChunks(std::vector<Chunk>& chunks) {
-  for (Chunk& chunk : chunks) {
-    UnloadModel(chunk.model);
-    if (chunk.marks) {
-      UnloadModel(*chunk.marks);
-    }
-    if (chunk.trim) {
-      UnloadModel(*chunk.trim);
-    }
-    for (const Chunk::Patch& patch : chunk.fine) {
-      UnloadModel(patch.model);
-      if (patch.rooms) {
-        UnloadModel(patch.rooms->model);
-      }
-    }
-    for (const Chunk::Sign& sign : chunk.signs) {
-      UnloadModel(sign.model);
-    }
-  }
+  EachModel(chunks, [](const Model& model) { UnloadModel(model); });
   chunks.clear();
 }
 

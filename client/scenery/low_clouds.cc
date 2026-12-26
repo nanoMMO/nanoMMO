@@ -12,6 +12,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/shared_mesh.h"
+#include "client/render/triangles.h"
 #include "client/scenery/shapes.h"
 
 namespace nanommo {
@@ -124,6 +125,7 @@ LowClouds::LowClouds(const Terrain& terrain)
     }
     cloud.model = LoadModelFromMesh(mesh.Upload());
     cloud.model.materials[0].shader = shader_;
+    FreeCopies(&cloud.model.meshes[0]);
     clouds_.push_back(cloud);
   }
 }

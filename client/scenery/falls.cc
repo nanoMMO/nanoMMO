@@ -12,6 +12,7 @@
 
 #include "client/render/glsl.h"
 #include "client/render/steps.h"
+#include "client/render/triangles.h"
 
 namespace nanommo {
 
@@ -233,6 +234,7 @@ class Sheets {
     mesh.tangents = Copied(corners_);
     mesh.indices = Copied(indices_);
     UploadMesh(&mesh, false);
+    FreeCopies(&mesh);
     Model model = LoadModelFromMesh(mesh);
     model.materials[0].shader = shader;
     return model;

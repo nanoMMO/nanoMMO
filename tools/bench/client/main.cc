@@ -5,6 +5,7 @@
 #include <iostream>
 #include <memory>
 #include <numbers>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -19,14 +20,49 @@
 #include "client/scenery/atmosphere.h"
 #include "common/content/content.h"
 #include "common/terrain/terrain.h"
+#include "tools/bench/client/lands.h"
+
+namespace {
+
+// What each land costs, in a hidden window.
+int MeasureLands(int argc, char* argv[]) {
+  int runs = 5;
+  uint32_t seed = 1;
+  if ((argc > 2 && !absl::SimpleAtoi(argv[2], &runs)) || runs < 1 ||
+      (argc > 3 && !absl::SimpleAtoi(argv[3], &seed))) {
+    std::cerr << "usage: nanommo_client_bench lands [runs] [seed]\n";
+    return 1;
+  }
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("nanoMMO bench", 1280, 720,
+                              nanommo::Window::Visibility::kHidden);
+  if (!window.ok()) {
+    std::cerr << "nanommo client bench: " << window.status() << "\n";
+    return 1;
+  }
+  const absl::StatusOr<nanommo::Content> content =
+      nanommo::ReadContent(nanommo::ContentFolder());
+  if (!content.ok()) {
+    std::cerr << "nanommo client bench: " << content.status() << "\n";
+    return 1;
+  }
+  nanommo::MeasureLands(*content, seed, runs);
+  return 0;
+}
+
+}  // namespace
 
 // Fixed camera path around the island, without a frame rate limit.
 int main(int argc, char* argv[]) {
+  if (argc > 1 && std::string_view(argv[1]) == "lands") {
+    return MeasureLands(argc, argv);
+  }
   int frames = 1200;
   uint32_t seed = 1;
   if ((argc > 1 && !absl::SimpleAtoi(argv[1], &frames)) || frames < 1 ||
       (argc > 2 && !absl::SimpleAtoi(argv[2], &seed))) {
-    std::cerr << "usage: nanommo_client_bench [frames] [seed] [results.json]\n";
+    std::cerr << "usage: nanommo_client_bench [frames] [seed] [results.json]\n"
+                 "       nanommo_client_bench lands [runs] [seed]\n";
     return 1;
   }
   absl::StatusOr<std::unique_ptr<nanommo::Window>> window =

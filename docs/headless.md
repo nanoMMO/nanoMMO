@@ -8,7 +8,8 @@ what a client without a window would be for, as they share its messages to the s
 | Players in a world, for load or for company | `nanommo_bot`, which logs in, fights and quests over the same messages as the client | None, and it runs without a graphics card |
 | A picture or a film of a land | `nanommo_cinema`, which draws through the client's renderer ([Cinema](cinema.md)) | Hidden |
 | To test something that draws | A test with a hidden window and an `Offscreen` picture (`client/render/offscreen.h`) | Hidden |
-| To measure the client | `nanommo_client_bench` ([Benchmarking and profiling](benchmarking.md)) | Shown |
+| To measure the client's frames | `nanommo_client_bench` ([The island](island.md#drawing-the-island-fast)) | Shown |
+| To measure what a land costs the client | `nanommo_client_bench lands` ([Benchmarking and profiling](benchmarking.md#what-a-land-costs-the-client)) | Hidden |
 
 ## Players without a picture
 

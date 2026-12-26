@@ -13,6 +13,7 @@
 #include <ranges>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -733,6 +734,11 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
 }
 
 void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
+  const auto built = [this](std::string_view part) {
+    if (progress_) {
+      progress_(part);
+    }
+  };
   UnloadTerrain();
   Empty();
   terrain_ = terrain;
@@ -740,6 +746,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     terrain_->set_drift(
         std::vector<float>(terrain.sky()->islands().size(), 0.0f));
   }
+  built("the last land");
   land_ = land;
   atmosphere_ = look.atmosphere;
   weather_->set_land(*terrain_, land);
@@ -757,6 +764,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   if (own.has_canyons()) {
     paint.AddRock(terrain, own.canyons());
   }
+  built("ground colors");
   if (!BiomeOf(land).plants().empty()) {
     undergrowth_ = std::make_unique<Undergrowth>(terrain, survey, BiomeOf(land),
                                                  own.town());
@@ -764,6 +772,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
                    : std::span<const Planted>();
+  built("undergrowth");
   const std::vector<Placed> placed = PlaceBuildings(terrain, own.town());
   Townscape town = RaiseTown(terrain, placed, own.town());
   std::vector<HungDoor> doors;
@@ -789,22 +798,13 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
         std::back_inserter(flames_));
   }
   flame_lights_ = FlameLights(flames_);
+  built("buildings");
   Scenery scenery =
       LoadChunks(terrain, look, paint, own, land, BiomeOf(land), planted,
                  placed, town.pieces, brooks, lamplight, cube_shader_);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
-  panes_ = std::make_unique<Panes>(terrain, own);
-  if (own.has_castle()) {
-    castle_ = std::make_unique<Castle>(own.castle(), look);
-    std::vector<Ray> spouts;
-    spouts.reserve(castle_->spouts().size());
-    for (const Spout& spout : castle_->spouts()) {
-      spouts.push_back({spout.at, spout.way});
-    }
-    weather_->set_spouts(std::move(spouts));
-    shadow_map_->Shade(castle_->shader(), 0.0f);
-  }
+  built("chunks");
   std::vector<Mesh> meshes;
   meshes.reserve(chunks_.size());
   for (const Chunk& chunk : chunks_) {
@@ -816,6 +816,20 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   std::erase_if(window_lights_, [&](const PointLight& light) {
     return lamplight.Touches({light.at, light.at});
   });
+  FreeCopies(chunks_);
+  built("ground map");
+  panes_ = std::make_unique<Panes>(terrain, own);
+  if (own.has_castle()) {
+    castle_ = std::make_unique<Castle>(own.castle(), look);
+    std::vector<Ray> spouts;
+    spouts.reserve(castle_->spouts().size());
+    for (const Spout& spout : castle_->spouts()) {
+      spouts.push_back({spout.at, spout.way});
+    }
+    weather_->set_spouts(std::move(spouts));
+    shadow_map_->Shade(castle_->shader(), 0.0f);
+  }
+  built("castle");
   sea_ = std::make_unique<Sea>(terrain, look);
   thrown_ = std::make_unique<Splashes>(look.sea, own.liquid().has_burn(),
                                        cube_shader_);
@@ -840,6 +854,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   fish_ = std::make_unique<Fish>(terrain, BiomeOf(land).shoals(), cube_shader_);
   lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look, cube_shader_);
+  built("water");
   if (terrain_->sky() != nullptr) {
     sky_land_ = std::make_unique<SkyLand>(*terrain_->sky(), look, own,
                                           BiomeOf(land), cube_shader_);
@@ -851,10 +866,12 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
     }
     low_clouds_ = std::make_unique<LowClouds>(terrain);
   }
+  built("floating islands");
   sky_dome_->Gather(terrain.seed(), terrain.shape().sky_islands);
   if (const world::Turf& turf = BiomeOf(land).turf(); turf.cover() > 0.0f) {
     grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land, brooks);
   }
+  built("grass");
   if (!BiomeOf(land).flyers().empty()) {
     flocks_ = std::make_unique<Flocks>(terrain, survey, planted, BiomeOf(land),
                                        cube_shader_);
@@ -912,6 +929,7 @@ void Renderer::set_terrain(const Terrain& terrain, int land, const Look& look) {
   }
   automatons_ =
       std::make_unique<Automatons>(clockwork_, rig_, monster_bodies_, machines);
+  built("lights and movers");
 }
 
 void Renderer::Empty() {
