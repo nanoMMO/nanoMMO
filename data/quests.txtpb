@@ -5,10 +5,10 @@
 
 quests {
   id: 1
-  name: "Bones by the Gate"
+  name: "Webs by the Road"
   giver: 1
-  text: "Skeletons climb out of the ground around the gate, and they don't stay down for long. Put three of them back, and I'll see you're paid for it."
-  kill { monster: 1 count: 3 }
+  text: "Spiders come out of the grass past the gate, and the road doesn't stay clear of them for long. Kill three of them, and I'll see you're paid for it."
+  kill { monster: 8 count: 3 }
   experience: 150
   prizes { item: 2 count: 2 }
   sets: "cleared_the_gate"
@@ -51,8 +51,8 @@ quests {
   meet {
     npc: 1
     stage: 1
-    text: "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the skeletons out, and you can walk about in here all day without drawing your sword."
-    text: "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+    text: "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the wild things out, and you can walk about in here all day without drawing your sword."
+    text: "Outside it's another story. The spiders come out of the grass past the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
   }
   meet {
     npc: 3

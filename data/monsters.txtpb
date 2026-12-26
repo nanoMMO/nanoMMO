@@ -378,8 +378,13 @@ kinds {
     spider: true
     height: 1.0
   }
-  loot { item: 3 chance: 0.5 min: 1 max: 2 }
+  # From the travelers in its webs, the starter gear of the Meadows.
+  loot { item: 3 chance: 0.6 min: 1 max: 3 }
   loot { item: 14 chance: 0.3 }
+  loot { item: 4 chance: 0.1 }
+  loot { item: 5 chance: 0.1 }
+  loot { item: 11 chance: 0.1 }
+  loot { item: 24 chance: 0.05 }
   gold { min: 1 max: 4 }
 }
 kinds {
@@ -977,9 +982,9 @@ kinds {
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
-# Open ground with room for a crowd.
-spawns { kind: 4 land: "Meadows" x: 11 z: -53 }
-# Open ground, clear of the town, the lake and the Bone Colossus.
+# Open ground east of the southern trail, with room for a crowd.
+spawns { kind: 4 land: "Ashlands" x: 17 z: 57 }
+# Open ground, clear of the town and the lake.
 spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
 # Armory of the castle's east range, and the corridors above.
 spawns { kind: 26 land: "Candlemere" x: 32.6 z: -160 }
@@ -998,16 +1003,16 @@ spawns { kind: 27 land: "Candlemere" x: -48 z: -128 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -57.5 z: -113 storey: 2 }
 spawns { kind: 27 land: "Candlemere" x: 28.4 z: -171 storey: 8 }
 
-camps { kind: 1 land: "Meadows" count: 56 }
+camps { kind: 1 land: "Ashlands" count: 28 }
 camps { kind: 2 land: "Ashlands" count: 56 }
 camps { kind: 3 land: "Crypt" count: 36 }
-camps { kind: 8 land: "Meadows" count: 22 }
-camps { kind: 10 land: "Meadows" count: 20 }
+camps { kind: 8 land: "Meadows" count: 58 }
+camps { kind: 10 land: "Meadows" count: 23 }
 camps { kind: 11 land: "Ashlands" count: 16 }
 camps { kind: 12 land: "Ashlands" count: 16 }
 camps { kind: 13 land: "Crypt" count: 16 }
-camps { kind: 14 land: "Meadows" count: 18 }
-camps { kind: 15 land: "Meadows" count: 14 }
+camps { kind: 14 land: "Meadows" count: 19 }
+camps { kind: 15 land: "Meadows" count: 19 }
 camps { kind: 16 land: "Meadows" count: 12 }
 camps { kind: 17 land: "Meadows" count: 14 }
 camps { kind: 18 land: "Meadows" count: 6 }
@@ -1017,7 +1022,7 @@ camps { kind: 21 land: "Ashlands" count: 14 }
 camps { kind: 22 land: "Crypt" count: 14 }
 camps { kind: 23 land: "Crypt" count: 12 }
 camps { kind: 24 land: "Crypt" count: 16 }
-camps { kind: 25 land: "Meadows" count: 14 }
+camps { kind: 25 land: "Meadows" count: 16 }
 # --8<-- [end:homes]
 
 # Off-white parts, colored by the tint of a kind.

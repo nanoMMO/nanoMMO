@@ -82,10 +82,10 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/sigma-cut.webp"><img src="docs/screens/sigma-cut.webp" alt="Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters"></a><br><sub>Gawain cuts a Σ in the air with a greatsword, the first of three sword skills shaped after Greek letters</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons in the Meadows"></a><br><sub>Whirlwind catches a circle of skeletons in the Meadows</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/whirlwind.webp"><img src="docs/screens/whirlwind.webp" alt="Whirlwind catches a circle of skeletons"></a><br><sub>Whirlwind catches a circle of skeletons</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus draws its sword back for a sweeping attack on Adrian"></a><br><sub>The Bone Colossus draws its sword back for a sweeping attack on Adrian</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/world-boss.webp"><img src="docs/screens/world-boss.webp" alt="The Bone Colossus raises its sword in the woods of the Ashlands"></a><br><sub>The Bone Colossus raises its sword in the woods of the Ashlands</sub></td>
     <td width="50%" align="center"><a href="docs/screens/brood-mother.webp"><img src="docs/screens/brood-mother.webp" alt="Morgan in front of the Brood Mother and her spiders in the Meadows"></a><br><sub>Morgan in front of the Brood Mother and her spiders in the Meadows</sub></td>
   </tr>
   <tr>

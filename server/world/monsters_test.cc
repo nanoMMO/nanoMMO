@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <limits>
 #include <memory>
 #include <random>
 
@@ -12,6 +14,7 @@
 
 #include "common/content/content.h"
 #include "common/content/world.h"
+#include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
 #include "server/testing/test_content.h"
 #include "server/world/id_map.h"
@@ -252,6 +255,56 @@ TEST(Monsters, CampsSpreadOverTheLand) {
       }));
     }
   }
+}
+
+// In the shipped lands, on the seeds that the worlds of compose.yaml run.
+TEST(Monsters, CampsKeepOffTheGatesOfTheTowns) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  int towns = 0;
+  for (const uint32_t seed : {1u, 2u}) {
+    for (int index = 0; index < std::ssize(nanommo::Lands()); ++index) {
+      const nanommo::Terrain terrain(seed + nanommo::Lands()[index].seed,
+                                     nanommo::ShapeOf(content.world, index));
+      if (terrain.town() <= 0.0f) {
+        continue;
+      }
+      ++towns;
+      nanommo::World land(seed, terrain,
+                          std::make_shared<const nanommo::Content>(content));
+      nanommo::SpawnMonsters(land, index, content.monsters);
+      ASSERT_GT(land.monsters().size(), 100u);
+      std::mt19937 random(seed);
+      for (const auto& [id, spawned] : land.monsters()) {
+        nanommo::Monster monster = spawned;
+        const float x = monster.home_x.metres();
+        const float z = monster.home_z.metres();
+        const float farthest_blow = nanommo::ChaseOf(monster) + monster.reach;
+        EXPECT_GE(std::hypot(x, z) - terrain.TownEdge(x, z),
+                  nanommo::kHomeFromTheWall);
+        float nearest = std::numeric_limits<float>::infinity();
+        for (int way = 0; way < 4; ++way) {
+          const nanommo::Place gate = terrain.WayIn(way);
+          nearest = std::min(nearest, std::hypot(gate.x - x, gate.z - z));
+        }
+        EXPECT_GE(nearest, nanommo::kHomeFromAGate) << x << ", " << z;
+        EXPECT_GT(nearest, monster.wander + monster.sight);
+        EXPECT_GT(nearest, farthest_blow);
+        if (nearest > 2.0f * nanommo::kHomeFromAGate) {
+          continue;
+        }
+        for (int tick = 0; tick < 20 * 120; ++tick) {
+          nanommo::Wander(monster, {}, {}, terrain, kTick, random);
+          for (int way = 0; way < 4; ++way) {
+            const nanommo::Place gate = terrain.WayIn(way);
+            ASSERT_GE(std::hypot(gate.x - monster.x.metres(),
+                                 gate.z - monster.z.metres()),
+                      nearest - monster.wander - 0.01f);
+          }
+        }
+      }
+    }
+  }
+  EXPECT_GE(towns, 2);
 }
 
 TEST(Monsters, CampsOfDifferentKindsStandApart) {

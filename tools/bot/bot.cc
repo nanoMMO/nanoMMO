@@ -40,7 +40,7 @@ namespace {
 constexpr std::array<const char*, 6> kLines = {
     "hi all",
     "anyone up for the Ashlands?",
-    "careful, skeletons over here",
+    "careful, spiders over here",
     "nice view from up here",
     "where is everyone going?",
     "brb",

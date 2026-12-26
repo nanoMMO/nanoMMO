@@ -4714,14 +4714,6 @@ msgctxt "monster 1"
 msgid "Skeleton"
 msgstr ""
 
-#. So many of a kind of monster, as a quest asks for: $0 is how many.
-#: data/monsters.txtpb
-msgctxt "monster 1"
-msgid "$0 Skeleton"
-msgid_plural "$0 Skeletons"
-msgstr[0] ""
-msgstr[1] ""
-
 #. A kind of monster's name.
 #: data/monsters.txtpb
 msgctxt "monster 2"
@@ -4845,6 +4837,14 @@ msgstr ""
 msgctxt "monster 8"
 msgid "Spider"
 msgstr ""
+
+#. So many of a kind of monster, as a quest asks for: $0 is how many.
+#: data/monsters.txtpb
+msgctxt "monster 8"
+msgid "$0 Spider"
+msgid_plural "$0 Spiders"
+msgstr[0] ""
+msgstr[1] ""
 
 #. A kind of monster's name.
 #: data/monsters.txtpb
@@ -4987,13 +4987,13 @@ msgstr ""
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
-msgid "Skeletons keep climbing out of the ground by the gate, and the town doesn't sleep well while they do."
+msgid "Spiders keep spinning their webs by the road, and the town doesn't sleep well while they do."
 msgstr ""
 
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
-msgid "The gate's been quiet since you put those skeletons back in the ground, and the town sleeps better for it."
+msgid "The road's been quiet since you saw to those spiders, and the town sleeps better for it."
 msgstr ""
 
 #. An NPC's name.
@@ -5053,7 +5053,7 @@ msgstr ""
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 10"
-msgid "The road's yours, and the gate stays open for you, though the skeletons out past it don't keep the same hours."
+msgid "The road's yours, and the gate stays open for you, though the creatures out past it don't keep the same hours."
 msgstr ""
 
 #. An NPC's name.
@@ -5089,13 +5089,13 @@ msgstr ""
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 1"
-msgid "Bones by the Gate"
+msgid "Webs by the Road"
 msgstr ""
 
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 1"
-msgid "Skeletons climb out of the ground around the gate, and they don't stay down for long. Put three of them back, and I'll see you're paid for it."
+msgid "Spiders come out of the grass past the gate, and the road doesn't stay clear of them for long. Kill three of them, and I'll see you're paid for it."
 msgstr ""
 
 #. A quest's name.
@@ -5155,13 +5155,13 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the skeletons out, and you can walk about in here all day without drawing your sword."
+msgid "You're new, aren't you? I look after the gate, which is an easy job most days. The wall keeps the wild things out, and you can walk about in here all day without drawing your sword."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Outside it's another story. The skeletons climb out of the ground round the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
+msgid "Outside it's another story. The spiders come out of the grass past the gate, and the further you walk, the worse the company gets. If you feel up to it, I could do with some help out there."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.

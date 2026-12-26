@@ -33,7 +33,7 @@ with their own legs, gaits, idle and death, of the message in [the rig file](cha
 
 ## An example
 
-The Skeleton is the first monster of the Meadows, at level 1 with 50 health. It holds the Sword
+The Skeleton is the weakest monster of the Ashlands, at level 1 with 50 health. It holds the Sword
 (item 1) and swings with Strike (skill 5), sees players 3 m away and gives up 4 m from its home. It
 drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
 
@@ -44,7 +44,7 @@ drops one to three Bones (item 3) six times in ten, and gold from 1 to 5.
 ## Creatures on their own rigs
 
 The Wildcat is a monster on four legs, made in the content alone. Its kind runs faster than a player
-and pounces with a skill made for it, and the Meadows have twelve.
+and pounces with a skill made for it, and the Meadows ask for 23 camps of it.
 
 ```protobuf
 --8<-- "data/monsters.txtpb:wildcat"
@@ -298,10 +298,13 @@ skeleton's body.
 
 ## Where they live
 
-Three Ash Skeletons keep fixed homes round the middle of the Ashlands, the two bosses have theirs in
-the Meadows, and camps spread the rest over their land. The camps of all kinds in a land share one
+Three Ash Skeletons keep fixed homes round the middle of the Ashlands, where the Bone Colossus has its
+home too. The Brood Mother has hers in the Meadows, and camps spread the rest over their land. Skeletons
+live in the Ashlands, the Crypt and Candlemere, while the Meadows are left to animals and spiders, which
+`KeepsSkeletonsOutOfTheMeadows` in `common/content/content_test.cc` checks. The camps of all kinds in a land share one
 spread of places from its seed (`Camps` in `server/world/monsters.cc`), dealt out to the kinds in
-turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), and a land
+turn by how many camps each asks for, which keeps one kind to a camp. Camps are 19 m apart or more (`kCampSpacing`), their homes keep 30 m
+from the gates of a town and 15 m from its wall (`kHomeFromAGate`, `kHomeFromTheWall`), and a land
 with a larger `count` than fits holds as many as it has room for. Campus Martius has its wardens, guardians and
 towers from the [campus file](factions.md#campus-martius).
 

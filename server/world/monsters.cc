@@ -43,6 +43,23 @@ constexpr float kTurnReach = 0.35f;
 // Meters. Within this of a castle or a bridge a monster looks for a path.
 constexpr float kDetour = 40.0f;
 
+// Whether a home there is too close to the town wall or to one of its gates.
+bool ByTheTown(const Terrain& terrain, float x, float z) {
+  if (terrain.town() <= 0.0f) {
+    return false;
+  }
+  if (std::hypot(x, z) < terrain.TownEdge(x, z) + kHomeFromTheWall) {
+    return true;
+  }
+  for (int way = 0; way < 4; ++way) {
+    const Place gate = terrain.WayIn(way);
+    if (std::hypot(gate.x - x, gate.z - z) < kHomeFromAGate) {
+      return true;
+    }
+  }
+  return false;
+}
+
 Position HomeOf(const Monster& monster) {
   return {
       .x = monster.home_x, .z = monster.home_z, .storey = monster.home_storey};
@@ -193,6 +210,11 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
   std::mt19937 random(terrain.seed());
   std::uniform_real_distribution<float> place(-terrain.edge(), terrain.edge());
   std::vector<std::pair<float, float>> camps;
+  const auto by_the_town = [&terrain](float x, float z) {
+    return std::ranges::any_of(kCampLayout, [&](const auto& home) {
+      return ByTheTown(terrain, x + home.first, z + home.second);
+    });
+  };
   // Reject positions too close to another camp.
   const auto spaced = [&camps](float x, float z) {
     return std::ranges::none_of(camps, [x, z](const auto& camp) {
@@ -206,7 +228,7 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
     const float height = terrain.Height(x, z);
     if (std::hypot(x, z) >= kCampsFromTheMiddle && height >= kLowestCamp &&
         height <= kHighestCamp && terrain.Walkable(x, z) &&
-        !terrain.Guarded(x, z) && spaced(x, z)) {
+        !terrain.Guarded(x, z) && !by_the_town(x, z) && spaced(x, z)) {
       camps.emplace_back(x, z);
     }
   }
