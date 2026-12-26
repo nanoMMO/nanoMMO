@@ -49,6 +49,8 @@ class PartyService {
   std::set<uint32_t> news_;
   /// Last message sent by party id, to skip unchanged parties.
   std::map<uint32_t, std::string> sent_;
+  /// Where players in a party were in this second, by their id.
+  std::map<uint32_t, protocol::Mark> places_;
   int ticks_ = 0;
 };
 

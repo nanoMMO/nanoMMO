@@ -36,13 +36,21 @@ class Chalked {
   ImDrawList* draw_;
 };
 
+/// A member of the player's party, where the server last said they were.
+struct Comrade {
+  uint32_t id = 0;
+  std::string name;
+  int land = 0;
+  Place at;
+};
+
 struct ChartMarks {
   int land = 0;
   uint32_t target = 0;
   std::optional<Vector3> destination;
   std::optional<Place> pin;
   const std::vector<Banner>* standards = nullptr;
-  std::vector<uint32_t> party;
+  std::vector<Comrade> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.
   std::optional<float> level;
   /// Translated town name, empty for none, its middle and its radius in meters.
@@ -52,7 +60,7 @@ struct ChartMarks {
   /// Translated name of the crossing, empty for none, and its place.
   std::string crossing;
   Crossing crossing_at;
-  /// Adds monsters, other players and names, for the full map.
+  /// Adds monsters and names, for the full map.
   bool all = false;
 };
 
@@ -63,6 +71,11 @@ struct ChartView {
   ImVec2 min;
   ImVec2 max;
 };
+
+/// The party without the player, in the land of the map. Those in sight stand
+/// where `figures` have them. Other players in sight aren't on the map.
+std::vector<Comrade> ComradesOn(const std::vector<Figure>& figures,
+                                const ChartMarks& marks);
 
 void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,

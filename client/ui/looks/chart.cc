@@ -324,6 +324,26 @@ Chalked::~Chalked() {
                         const ImDrawCmd* /*command*/) { EndShaderMode(); });
 }
 
+std::vector<Comrade> ComradesOn(const std::vector<Figure>& figures,
+                                const ChartMarks& marks) {
+  std::vector<Comrade> shown;
+  for (const Comrade& comrade : marks.party) {
+    const auto figure =
+        std::ranges::find_if(figures, [&comrade](const Figure& near) {
+          return near.id == comrade.id && !near.monster && !near.npc;
+        });
+    if (figure == figures.end()) {
+      if (comrade.land == marks.land) {
+        shown.push_back(comrade);
+      }
+    } else if (!figure->you) {
+      shown.push_back(comrade);
+      shown.back().at = {.x = figure->position.x, .z = figure->position.z};
+    }
+  }
+  return shown;
+}
+
 void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks) {
@@ -385,12 +405,20 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
       } else if (marks.all && !dead && in(at) && beside(figure)) {
         Dot(draw, at, Ui(2.4f), kRed, kSheet);
       }
-    } else if (std::ranges::contains(marks.party, figure.id)) {
-      if (in(at)) {
-        Dot(draw, at, Ui(3.2f), kOchre, kInk);
-      }
-    } else if (marks.all && in(at) && beside(figure)) {
-      Dot(draw, at, Ui(2.2f), kInk, kSheet);
+    }
+  }
+  for (const Comrade& comrade : ComradesOn(figures, marks)) {
+    const ImVec2 at = view.on(comrade.at.x, comrade.at.z);
+    if (!in(at)) {
+      continue;
+    }
+    Dot(draw, at, Ui(marks.all ? 4.0f : 3.2f), kOchre, kInk);
+    if (marks.all) {
+      ImFont* font = GetFonts().text;
+      const float tall = Ui(16.0f);
+      const ImVec2 extent = Extent(font, tall, comrade.name);
+      WriteCut(draw, font, tall, {at.x - extent.x / 2.0f, at.y + Ui(5.0f)},
+               kInk, kSheet, Ui(2.5f), comrade.name);
     }
   }
   for (const Figure& figure : figures) {

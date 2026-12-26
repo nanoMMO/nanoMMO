@@ -1,6 +1,7 @@
 #include "server/net/party_service.h"
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <utility>
@@ -19,6 +20,8 @@ namespace {
 
 // Ticks. 5 Hz.
 constexpr int kPartyEvery = 4;
+// A multiple of it, 1 Hz.
+constexpr int kPlacesEvery = 20;
 
 }  // namespace
 
@@ -143,7 +146,11 @@ void PartyService::SendNews() {
   for (const uint32_t id : parties_.Expire(std::chrono::steady_clock::now())) {
     news_.insert(id);
   }
-  if (news_.empty() && ++ticks_ % kPartyEvery != 0) {
+  ++ticks_;
+  if (ticks_ % kPlacesEvery == 0) {
+    places_.clear();
+  }
+  if (news_.empty() && ticks_ % kPartyEvery != 0) {
     return;
   }
   for (const auto& [party_id, party] : parties_.all()) {
@@ -157,6 +164,13 @@ void PartyService::SendNews() {
           static_cast<uint32_t>(LevelFor(player.experience).number));
       shown->set_health(static_cast<uint32_t>(std::max(player.health, 0)));
       shown->set_max_health(static_cast<uint32_t>(MaxHealthOf(player)));
+      const auto [place, moved] = places_.try_emplace(member);
+      if (moved) {
+        place->second.set_land(static_cast<uint32_t>(player.land));
+        place->second.set_x(std::round(player.x.metres()));
+        place->second.set_z(std::round(player.z.metres()));
+      }
+      *shown->mutable_at() = place->second;
     }
     const auto bytes =
         std::make_shared<const std::string>(news.SerializeAsString());

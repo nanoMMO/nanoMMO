@@ -284,15 +284,20 @@ A castle is on a second texture over the land's (`CutCastle` in `castle_print.cc
 meter, and it comes from the floors, walls and roofs that players walk in
 ([Storeys](castles.md#storeys)). In the open it shows the roofs and the towers from the south. Under a
 roof it shows the storey you're on, cut at 1.4 m over the floor, with its walls, doorways, stairs and
-furniture (`LevelAt`). The map keeps the last five it cut. The maps then leave out the NPCs, the
-monsters and the players on other storeys, apart from your party, your target and those with a quest, and
-a click on the Map walks to the storey it shows.
+furniture (`LevelAt`). The map keeps the last five it cut. The maps then leave out the NPCs and
+the monsters on other storeys, apart from your target and those with a quest, and a click on the Map walks
+to the storey it shows.
+
+Of the other players, the maps show the party alone (`ComradesOn`). A member in sight stands where the world
+has them, and one further away where the server last said ([Parties](parties.md)), while the server sends
+the place of nobody else at that distance.
 
 | | Minimap | Map |
 |---|---|---|
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land, which a drag moves and the wheel zooms |
 | Gates, NPCs, quest marks, walk target, party, you | yes | yes |
-| Monsters and other players | the picked monster | all |
+| Monsters | the picked monster | those in sight |
+| Names of the party | | yes |
 | Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |
 | Past the edge | the picked monster and quests wait on the rim | |
 | Up | north, or the camera heading (Interface page), with an N on the rim where north is | north |

@@ -299,7 +299,7 @@ add_executable(nanommo_client_tests
   ui/tips_test.cc ui/merchant_window_test.cc ui/talk_window_test.cc ui/game_menu_test.cc ui/worth_test.cc figures/item_previews_test.cc
   render/loading_test.cc render/skill_preview_test.cc ui/death_screen_test.cc ui/threshold_test.cc scenery/arch_test.cc scenery/basalt_test.cc scenery/canyon_fires_test.cc
   scenery/canyons_test.cc scenery/gate_test.cc scenery/standards_test.cc scenery/towers_test.cc scenery/tower_magic_test.cc figures/spiders_test.cc
-  ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/crystal_test.cc ui/looks/dark_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
+  ui/gui_renderer_test.cc ui/looks/castle_print_test.cc ui/looks/chart_test.cc ui/looks/crystal_test.cc ui/looks/dark_test.cc ui/looks/grounds_test.cc ui/looks/headpiece_test.cc ui/looks/plates_test.cc ui/looks/strips_test.cc ui/looks/sight_test.cc
   ui/theme_test.cc ui/ui_state_test.cc i18n/translations_test.cc ui/compass_test.cc net/predicted_bag_test.cc ui/chat_window_test.cc ui/hotbar_test.cc
   ui/guild_window_test.cc ui/trade_window_test.cc ui/duel_window_test.cc ui/craft_window_test.cc ui/design_window_test.cc net/inbox_test.cc
   net/round_trip_test.cc net/datagrams_test.cc net/prediction_test.cc net/interpolation_test.cc net/strolls_test.cc net/viewer_test.cc net/rehearsal_test.cc ui/viewer_window_test.cc i18n/messages_test.cc

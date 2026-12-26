@@ -116,11 +116,17 @@ void App::ShareMark() {
 }
 
 void App::FollowParty(const protocol::Party& party) {
-  std::vector<uint32_t> ids;
+  constexpr int kNowhere = -1;
+  std::vector<looks::Comrade> comrades;
   for (const protocol::PartyMember& member : party.members()) {
-    ids.push_back(member.id());
+    comrades.push_back({.id = member.id(),
+                        .name = member.name(),
+                        .land = member.has_at()
+                                    ? static_cast<int>(member.at().land())
+                                    : kNowhere,
+                        .at = {.x = member.at().x(), .z = member.at().z()}});
   }
-  windows_.land_map.set_party(std::move(ids));
+  windows_.land_map.set_party(std::move(comrades));
 }
 
 void App::Learn(const protocol::World& world) {

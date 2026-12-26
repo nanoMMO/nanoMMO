@@ -871,6 +871,8 @@ message PartyMember {
   uint32 level = 3;
   uint32 health = 4;
   uint32 max_health = 5;
+  // In whole meters, once a second.
+  Mark at = 6;
 }
 
 // Leader first. invited_by expires after a minute.
