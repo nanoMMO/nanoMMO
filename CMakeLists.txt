@@ -221,8 +221,8 @@ target_compile_definitions(mujoco PUBLIC MJ_STATIC)
 set(HNE_BUILD_TRAINING ${NANOMMO_TRAINING} CACHE BOOL "" FORCE)
 FetchContent_Declare(
   hne
-  URL https://github.com/nenuadrian/hades-neural-engine/archive/43f6819aee8d73f3c08a1d81b90853cb2a52b888.tar.gz
-  URL_HASH SHA256=aa035b1197ee645626b48ee98d0d0f4fb4294732eb3def723642e4ccf783ba9c
+  URL https://github.com/nenuadrian/hades-neural-engine/archive/31abd330bc81fe96c7bad070b522e0502b031859.tar.gz
+  URL_HASH SHA256=30d03f97fb835492f5af79da20e39bf2a626ed0ea6901603bf12654429edcb3b
   SYSTEM
 )
 FetchContent_MakeAvailable(hne)
@@ -298,8 +298,8 @@ if(NANOMMO_SANITIZE MATCHES "thread")
 endif()
 FetchContent_Declare(
   httplib
-  URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.72.0.tar.gz
-  URL_HASH SHA256=9de44ef21c61ed0ab09d2f3d3ee31fb3d51b7c2926c6da4623f409df8ba2f510
+  URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.73.0.tar.gz
+  URL_HASH SHA256=edb729bc92a6df6ccc803fca25177a051cc3263397a8e234d12ca1520651da69
   SYSTEM
 )
 FetchContent_MakeAvailable(httplib)
@@ -307,8 +307,8 @@ FetchContent_MakeAvailable(httplib)
 # Content checks as a graph (common/content/graph.h). Builds with our Abseil and httplib.
 FetchContent_Declare(
   smollergraph
-  URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.21.0.tar.gz
-  URL_HASH SHA256=fa5fbb8d72b38ca40a487baacb06ce182e3a4374c43147ad01cef0152ac2d975
+  URL https://github.com/nenuadrian/smollerGraph/archive/refs/tags/v0.24.0.tar.gz
+  URL_HASH SHA256=f7672f5cf52e73fd64b4287cc990e2596ecdc0f3ef32cb8073aa7892a27b22e1
   SYSTEM
   EXCLUDE_FROM_ALL
 )
