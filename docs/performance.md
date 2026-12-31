@@ -29,6 +29,7 @@ Redis, Consul, the website, and the bots that live in the town.
 | 15 minutes with a war of two guilds | Ember | 61 | 824 | 20.0 | 4.63 ms | 4.19 ms | 16.8 ms | 10.0 KB | 12.9% |
 | 15 minutes with a battle of the factions | Ember | 26 | 903 | 20.0 | 1.13 ms | 0.72 ms | 8.60 ms | 4.4 KB | 5.2% |
 | The same | Campus Martius | 30 | 0 | 20.0 | 2.29 ms | 2.11 ms | 9.32 ms | 16.4 KB | 9.4% |
+| The battle two hours later, with other work on the machine | Campus Martius | 30 | 0 | 20.0 | 6.14 ms | 4.95 ms | 27.9 ms | 13.6 KB | 12.9% |
 
 The mean tick divides into these parts.
 
@@ -37,11 +38,15 @@ The mean tick divides into these parts.
 | Without an event | 1.74 ms | 0.30 ms | 1.49 ms | 0.29 ms | 0.65 ms |
 | War of two guilds | 2.02 ms | 0.41 ms | 1.42 ms | 0.37 ms | 0.82 ms |
 | Battle, Campus Martius | 1.26 ms | 0.22 ms | 0.21 ms | 0.00 ms | 0.81 ms |
+| The battle two hours later | 2.53 ms | 0.34 ms | 0.38 ms | 0.01 ms | 3.22 ms |
 
 - Over 73 minutes and 87,621 ticks of Ember, 98.5% took less than 10 ms, 99.9% less than 20 ms, and one took more
   than 50 ms.
 - Saving is a round trip to Redis at the end of a tick, with the players who changed in it
   ([Saving players](saving.md)).
+- The world kept 20 ticks a second in all samples and dropped no player.
+- The two battles ran the same version with as many players. Other programs kept the load average of the machine at 3.4
+  during the second one, on two vCPUs, and a tick took 6.1 ms.
 - A world without players takes 0.05 to 0.15 ms a tick and 2.4 to 3.0% of a vCPU.
 
 The containers used this much of the machine in the ten minutes without an event.
