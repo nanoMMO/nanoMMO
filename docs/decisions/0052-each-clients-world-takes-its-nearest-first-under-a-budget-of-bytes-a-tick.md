@@ -75,7 +75,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
   client gets 63 KB a second, where it got 170, under the 94 decision 17 measured at 500. At 1,200, a
   world is 3.2 KB where it was 11.9, the server sends 61 MB a second where it sent 177, and it keeps
   15.6 ticks a second where it kept 12.4, the tick's p99 75 ms where it was 192
-  ([Benchmarking](../benchmarking.md#what-the-budget-saves)).
+  ([Measurements](../measurements.md#what-the-budget-saves)).
 - The choice costs about what the datagrams it saves did. Finding what each client has, with the
   budget's choice in it, takes 22 ms of the tick at 1,200, where it took 6.5, and the server keeps its
   20 ticks a second up to 900 bots, as before. With 100 bots, where it holds back little, the tick

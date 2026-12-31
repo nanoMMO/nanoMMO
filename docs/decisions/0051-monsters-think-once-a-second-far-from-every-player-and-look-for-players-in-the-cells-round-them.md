@@ -21,7 +21,7 @@ creatures that think, until a player comes (`src/monster.cpp`, `Monster::setIdle
 the rest think once a second, in ten buckets of 100 milliseconds.
 
 Episode 101 measured the monsters first, with `nanommo_monsters_thinking` and
-`nanommo_monsters_duration_seconds` ([Benchmarking](../benchmarking.md#what-the-monsters-cost)).
+`nanommo_monsters_duration_seconds` ([Measurements](../measurements.md#what-the-monsters-cost)).
 On an Apple M4 Pro, with the bots on the same machine, 845 monsters thought in each tick with
 100 bots at war in the middle of the Meadows, and took 315 microseconds, 5.1% of the tick. With 400
 spread over the island, 444 took 247 µs, 0.7%, and with 10 spread, 242 took 84 µs.

@@ -80,7 +80,9 @@ nav:
   - Operations:
       - Deployment: deployment.md
       - Monitoring: monitoring.md
+      - Performance: performance.md
       - Benchmarking and profiling: benchmarking.md
+      - Measurements behind decisions: measurements.md
       - Reliability: reliability.md
       - Postmortems: postmortems/README.md
   - Code:

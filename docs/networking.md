@@ -489,7 +489,7 @@ a server makes per client.
 - With its frame, a drop takes 31 to 39 bytes as it falls and 14 as it's taken. One that comes into view
   with others takes 23, and one that lies still takes none.
 - A client in the middle of a hundred who hunt there gets 0.7 KB a second when 20 drops fall and are
-  taken in a second ([Benchmarking](benchmarking.md#drops-on-the-ground)).
+  taken in a second ([Measurements](measurements.md#drops-on-the-ground)).
 
 ## A budget for each client
 
@@ -536,7 +536,7 @@ $$
 
 With 500 bots spread over the island, on an Apple M4 Pro, a client gets 63 KB a second, down from
 170, and with 1,200 the server sends 61 MB a second, down from 177
-([Benchmarking](benchmarking.md#what-the-budget-saves)). There the budget holds back about two thirds
+([Measurements](measurements.md#what-the-budget-saves)). There the budget holds back about two thirds
 of the players and monsters in a world. With 10 bots, or 100 at war, it holds back next to none.
 
 ## A client that stops reading
