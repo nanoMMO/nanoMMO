@@ -42,7 +42,7 @@ services:
         condition: service_healthy
 
   redis:
-    image: redis:8.12.1
+    image: redis:8.12.2
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis:/data
@@ -54,7 +54,7 @@ services:
       retries: 30
 
   clickhouse:
-    image: clickhouse/clickhouse-server:26.12.3.7
+    image: clickhouse/clickhouse-server:26.12.10.4
     environment:
       CLICKHOUSE_DB: nanommo
       CLICKHOUSE_USER: nanommo
@@ -424,7 +424,7 @@ services:
       - tempo
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     logging: *logs
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
