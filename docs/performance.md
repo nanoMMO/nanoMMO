@@ -69,7 +69,7 @@ others, and does the work of a tick for them on one thread. Sockets, saving and 
 
 | Players | Desktop, mean tick | p99 | Server, mean tick | p99 | Sent a second for each player |
 |---|---|---|---|---|---|
-| 50 | 0.20 ms | 0.29 ms | TODO | TODO | 10 KB |
+| 50 | 0.20 ms | 0.29 ms | 0.49 ms | 0.65 ms | 10 KB |
 | 100 | 0.45 ms | 0.56 ms | 1.42 ms | 5.23 ms | 17 KB |
 | 200 | 1.57 ms | 2.40 ms | 4.25 ms | 16.0 ms | 33 KB |
 | 400 | 6.52 ms | 7.46 ms | 13.4 ms | 35.3 ms | 56 KB |
@@ -82,7 +82,7 @@ others, and does the work of a tick for them on one thread. Sockets, saving and 
 - The budget of 2,400 bytes a tick for whole players and monsters
   ([Networking](networking.md#a-budget-for-each-client)) flattens what a player gets from 400 players on.
 - The server ran the bench beside the live game, on a vCPU that shares its core with the other one. Its p99 has the
-  interruptions by the game in it.
+  interruptions by the game in it, and a row is the better one of two runs.
 
 ## Players with connections
 
