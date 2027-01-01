@@ -190,7 +190,8 @@ mesh.
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
 | Sky | The gradient in three steps with soft edges, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and `FlatBillow` swells their outline into lumps of two sizes. Its lit side is what its own shape leaves bare when moved from the sun, and its foot is in the shade from side to side |
 | Clouds over the land and low over the sea | The same mounds as models, in the same two tones and without lines ([One kind of cloud](sky.md#one-kind-of-cloud)) |
-| Fires and lamps | Their light goes on a surface as a pool of two flat steps, the outer one faint, at 0.06 and 0.4 of a white surface's light, and about twice as strong by night. On the stones of castles and forts it is as strong wherever a torch pushes the light of the sky back (`flatLeft`) |
+| Fires and lamps | Their light thins out evenly over its reach (`FlatGlow`), at up to 0.15 of a white surface's light by day and 1.15 by night. On the stones of castles and forts it is as strong wherever a torch pushes the light of the sky back (`flatLeft`) |
+| The night beside a lamp | `FlatBeside` turns up to 65% of the moonlight on stone and plaster to the hue of the lamp, since blue and orange would add up to pink, and up to 20% on cloth and paint, whose own color counts for more |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |
 | Distance | Past 90 m a surface goes to one tone, and the fog comes on in six steps, which sets far hills and trees apart as flat layers |
 
