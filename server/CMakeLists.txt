@@ -51,6 +51,7 @@ add_library(nanommo_world
   world/world_masters.cc
   world/world_monsters.cc
   world/world_movement.cc
+  world/world_players.cc
 )
 target_include_directories(nanommo_world PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_world PUBLIC

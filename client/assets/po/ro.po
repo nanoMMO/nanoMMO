@@ -4291,10 +4291,6 @@ msgid "You've reached a new land, and the gates to it are open to you from now o
 msgstr "Un ținut nou! De acum înainte, porțile spre el sunt deschise."
 
 #: server/world/world.cc
-msgid "Your mount is tired and has to land."
-msgstr "Montura a obosit și trebuie să aterizeze."
-
-#: server/world/world.cc
 msgid "There's no such emote."
 msgstr "Gestul acesta nu există."
 
@@ -4515,6 +4511,10 @@ msgstr "În timpul unei lupte cu alt jucător nu se poate încăleca."
 #: server/world/world_movement.cc
 msgid "You can't get on in the air."
 msgstr "În aer nu se poate încăleca."
+
+#: server/world/world_players.cc
+msgid "Your mount is tired and has to land."
+msgstr "Montura a obosit și trebuie să aterizeze."
 
 # Each land's name with its article, as a title: "The $0" is just "$0".
 #. A land's name, which "The $0" makes a title.

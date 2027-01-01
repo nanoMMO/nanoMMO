@@ -4206,10 +4206,6 @@ msgid "You've reached a new land, and the gates to it are open to you from now o
 msgstr ""
 
 #: server/world/world.cc
-msgid "Your mount is tired and has to land."
-msgstr ""
-
-#: server/world/world.cc
 msgid "There's no such emote."
 msgstr ""
 
@@ -4415,6 +4411,10 @@ msgstr ""
 
 #: server/world/world_movement.cc
 msgid "You can't get on in the air."
+msgstr ""
+
+#: server/world/world_players.cc
+msgid "Your mount is tired and has to land."
 msgstr ""
 
 #. A land's name, which "The $0" makes a title.
