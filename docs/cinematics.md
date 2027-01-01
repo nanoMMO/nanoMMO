@@ -131,7 +131,7 @@ get their translations as `cinematic <id>` ([Translations](translations.md)).
 | Field of `portrait` | What it does |
 |---|---|
 | `player`, `npc` | The figure, by its id in the shot for a player or by its place in the list of NPCs, from 1 |
-| `back` | Meters from the face, 2.2 if unset |
+| `back` | Meters from the face, 2.2 if unset. A wave needs 3.3 or more, or the bars cut off the raised hand |
 | `drift` | Meters that the camera comes closer during the shot |
 | `turn` | Degrees around the figure, from in front of it toward its left |
 | `side` | Meters that the face is to the right of the middle of the picture |
@@ -140,7 +140,7 @@ get their translations as `cinematic <id>` ([Translations](translations.md)).
 ```protobuf
 shots {
   npcs { kind: 3 at { x: 12.8 z: 0.7 } yaw: 240 gestures { at: 1 emote: 1 } }
-  portrait { npc: 1 turn: 18 side: 0.3 drift: 0.2 }
+  portrait { npc: 1 turn: 18 side: 0.45 drift: 0.2 back: 3.4 }
   lines { npc: 3 text: "It let go of the shepherd by morning." }
 }
 ```
