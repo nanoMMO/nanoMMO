@@ -26,8 +26,10 @@ constexpr float kCrease = 66.0f;
 constexpr float kWeld = 0.002f;
 
 uint64_t PlaceOf(const float* at) {
+  // std::rint() is one instruction in WebAssembly, and std::round() a call.
   const auto part = [](float v) {
-    return static_cast<uint64_t>(std::llround(v / kWeld) + (1 << 20)) &
+    return static_cast<uint64_t>(static_cast<int>(std::rint(v / kWeld)) +
+                                 (1 << 20)) &
            0x1FFFFF;
   };
   return part(at[0]) << 42 | part(at[1]) << 21 | part(at[2]);
@@ -94,6 +96,16 @@ float AngleAt(const float* vertices, int corner) {
 // Maximum sum of channel differences, of 765, for blending two colors.
 constexpr int kOnePaint = 96;
 
+bool Blend(Color a, Color b) {
+  return a.a == b.a &&
+         std::abs(a.r - b.r) + std::abs(a.g - b.g) + std::abs(a.b - b.b) <=
+             kOnePaint;
+}
+
+// Square of the distance between the normals of two faces in one plane. Less
+// than a step of PackNormal().
+constexpr float kOnePlane = 1e-7f;
+
 // In meters over the ground, up to where a corner has the ground's normal, and
 // from where on it keeps its normal.
 constexpr float kBuried = 0.03f;
@@ -115,7 +127,7 @@ float PackNormal(Vector3 normal) {
   }
   // Quantized to [1, 4095], since 0 means no smooth normal.
   const auto step = [](float v) {
-    return 1.0f + std::round((0.5f * v + 0.5f) * 4094.0f);
+    return 1.0f + std::rint((0.5f * v + 0.5f) * 4094.0f);
   };
   return step(x) * 4096.0f + step(y);
 }
@@ -130,6 +142,97 @@ Vector3 UnpackNormal(float code) {
   }
   return Vector3Normalize(normal);
 }
+
+// Mixes the normals and the colors of the faces round a corner, up to a crease.
+class Smoothing {
+ public:
+  explicit Smoothing(const Mesh& mesh)
+      : mesh_(mesh),
+        normals_(reinterpret_cast<const Vector3*>(mesh.normals)),
+        colors_(reinterpret_cast<const Color*>(mesh.colors)) {}
+
+  // The corners of a joint, into the second texture coordinates of the mesh.
+  void Pack(std::span<const int> joint) {
+    angles_.clear();
+    for (const int corner : joint) {
+      if (Plain(joint, corner)) {
+        Put(corner, normals_[corner], ColorAt(corner));
+        continue;
+      }
+      if (angles_.empty()) {
+        for (const int other : joint) {
+          angles_.push_back(AngleAt(mesh_.vertices, other));
+        }
+      }
+      Mix(joint, corner);
+    }
+  }
+
+ private:
+  Color ColorAt(int corner) const {
+    return colors_ != nullptr ? colors_[corner] : WHITE;
+  }
+
+  bool Smooth(int corner, int other) const {
+    return Vector3DotProduct(normals_[corner], normals_[other]) >= alike_;
+  }
+
+  // Whether the faces before a crease are in the plane of the corner's and have
+  // its color, as on a wall or a plank. Their mix is what the corner has.
+  bool Plain(std::span<const int> joint, int corner) const {
+    const Color paint = ColorAt(corner);
+    return std::ranges::all_of(joint, [&](int other) {
+      if (Vector3DistanceSqr(normals_[corner], normals_[other]) > kOnePlane) {
+        return !Smooth(corner, other);
+      }
+      const Color color = ColorAt(other);
+      return ColorIsEqual(color, paint) || !Blend(color, paint);
+    });
+  }
+
+  void Mix(std::span<const int> joint, int corner) const {
+    const Color paint = ColorAt(corner);
+    Vector3 sum{};
+    Vector3 mixed{};
+    float weight = 0.0f;
+    for (std::size_t k = 0; k < joint.size(); ++k) {
+      const int other = joint[k];
+      if (!Smooth(corner, other)) {
+        continue;
+      }
+      sum = Vector3Add(sum, Vector3Scale(normals_[other], angles_[k]));
+      const Color c = ColorAt(other);
+      if (Blend(c, paint)) {
+        mixed = Vector3Add(mixed, Vector3Scale({static_cast<float>(c.r),
+                                                static_cast<float>(c.g),
+                                                static_cast<float>(c.b)},
+                                               angles_[k]));
+        weight += angles_[k];
+      }
+    }
+    const auto channel = [weight](float total) {
+      return static_cast<unsigned char>(std::rint(total / weight));
+    };
+    Put(corner,
+        Vector3LengthSqr(sum) > 1e-12f ? Vector3Normalize(sum)
+                                       : normals_[corner],
+        weight > 0.0f ? Color{channel(mixed.x), channel(mixed.y),
+                              channel(mixed.z), paint.a}
+                      : paint);
+  }
+
+  void Put(int corner, Vector3 normal, Color color) const {
+    PackRounded(normal, color, false,
+                mesh_.texcoords2 + 2 * static_cast<std::size_t>(corner));
+  }
+
+  const Mesh& mesh_;
+  const float alike_ = std::cos(kCrease * DEG2RAD);
+  const Vector3* normals_;
+  const Color* colors_;
+  // Of the joint, by its corners. Empty until one of them needs a mix.
+  std::vector<float> angles_;
+};
 
 // Signed, with 10 bits each for x, y and z.
 uint32_t InTens(const float* normal) {
@@ -190,62 +293,14 @@ void RoundNormals(Mesh* mesh) {
   }
   const int count = mesh->vertexCount;
   const Joints joints(mesh->vertices, count);
-  std::vector<float> angles(count);
-  const float alike = std::cos(kCrease * DEG2RAD);
-  const auto normal = [&](int i) {
-    const float* n = mesh->normals + 3 * i;
-    return Vector3{n[0], n[1], n[2]};
-  };
-  const auto color = [&](int i) {
-    const unsigned char* c = mesh->colors + 4 * i;
-    return mesh->colors != nullptr ? Color{c[0], c[1], c[2], c[3]} : WHITE;
-  };
   mesh->texcoords2 = static_cast<float*>(
       MemAlloc(static_cast<unsigned int>(2 * count * sizeof(float))));
-  const auto round = [&](std::span<const int> joint) {
-    for (const int corner : joint) {
-      angles[corner] = AngleAt(mesh->vertices, corner);
-    }
-    for (const int corner : joint) {
-      const Vector3 own = normal(corner);
-      const Color paint = color(corner);
-      Vector3 sum{0.0f, 0.0f, 0.0f};
-      Vector3 mixed{0.0f, 0.0f, 0.0f};
-      float weight = 0.0f;
-      for (const int other : joint) {
-        if (Vector3DotProduct(own, normal(other)) < alike) {
-          continue;
-        }
-        sum = Vector3Add(sum, Vector3Scale(normal(other), angles[other]));
-        const Color c = color(other);
-        if (c.a == paint.a && std::abs(c.r - paint.r) +
-                                      std::abs(c.g - paint.g) +
-                                      std::abs(c.b - paint.b) <=
-                                  kOnePaint) {
-          mixed = Vector3Add(mixed, Vector3Scale({static_cast<float>(c.r),
-                                                  static_cast<float>(c.g),
-                                                  static_cast<float>(c.b)},
-                                                 angles[other]));
-          weight += angles[other];
-        }
-      }
-      const bool some = Vector3LengthSqr(sum) > 1e-12f;
-      const Color blended =
-          weight > 0.0f
-              ? Color{static_cast<unsigned char>(std::lround(mixed.x / weight)),
-                      static_cast<unsigned char>(std::lround(mixed.y / weight)),
-                      static_cast<unsigned char>(std::lround(mixed.z / weight)),
-                      paint.a}
-              : paint;
-      PackRounded(some ? Vector3Normalize(sum) : own, blended, false,
-                  mesh->texcoords2 + 2 * corner);
-    }
-  };
   constexpr int kEach = 4096;
   Spread((joints.size() + kEach - 1) / kEach, [&](int part) {
+    Smoothing smoothing(*mesh);
     const int end = std::min(joints.size(), (part + 1) * kEach);
     for (int k = part * kEach; k < end; ++k) {
-      round(joints[k]);
+      smoothing.Pack(joints[k]);
     }
   });
 }
