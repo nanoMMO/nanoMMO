@@ -2759,7 +2759,7 @@ msgstr "สมาชิกปาร์ตี้จะเข้าดันเจ
 
 #: client/ui/social_page.cc
 msgid "Level $0, leads"
-msgstr "เลเวล $0 · หัวหน้าปาร์ตี้"
+msgstr "เลเวล $0, หัวหน้าปาร์ตี้"
 
 #: client/ui/social_page.cc
 msgid "You're in no guild. Found one with a name of 3 to 24 letters."
