@@ -178,9 +178,7 @@ build/bin/nanommo_network_bench data 106 30
 build/bin/nanommo_network_bench data 500 9
 ```
 
-The first number is the code before places went apart
-([Networking](networking.md#only-whats-changed)), the second the code after it, on an Apple M4 Pro
-that other jobs shared. The choosing is the time a tick takes to find what all the clients lack and
+These are from an Apple M4 Pro. The choosing is the time a tick takes to find what all the clients lack and
 what goes to them. Four of the clients draw at 60 frames a second, and each unit they draw is compared
 with where the world had it at that time. Its speed is off when it differs by more than 1 m/s from the
 true one in a frame. The delay runs from the server having a unit somewhere to a client drawing it
@@ -188,27 +186,24 @@ there.
 
 | Crowd | Link | Each client a second | Datagrams a world | The choosing a tick | Speed off | Place off, p99 | Delay |
 |---|---|---|---|---|---|---|---|
-| 106 | even, 1 ms | 50.1 → 17.8 KB | 3.41 → 1.00 | 0.80 → 0.28 ms | 0.04 → 0.01% | 0.6 → 0.6 cm | 104 → 72 ms |
-| 106 | 50 ms round trip | 54.6 → 17.9 KB | 3.98 → 1.00 | 0.91 → 0.28 ms | 0.05 → 0.01% | 0.6 → 0.6 cm | 135 → 95 ms |
-| 106 | and 2% loss | 54.7 → 17.9 KB | 3.98 → 1.00 | 0.93 → 0.29 ms | 0.09 → 0.04% | 0.6 → 0.7 cm | 135 → 96 ms |
-| 106 | and 5% loss | 54.7 → 18.0 KB | 3.98 → 1.00 | 0.91 → 0.29 ms | 0.14 → 0.10% | 0.7 → 0.7 cm | 135 → 137 ms |
-| 106 | and 5% loss, 50 ms of jitter | 54.8 → 18.1 KB | 3.99 → 1.00 | 0.97 → 0.29 ms | 0.33 → 0.16% | 1.4 → 0.7 cm | 135 → 157 ms |
-| 500 | even, 1 ms | 76.4 → 57.0 KB | 5.52 → 3.00 | 13.1 → 6.7 ms | 31.7 → 0.07% | 262 → 0.8 cm | 102 → 67 ms |
-| 500 | 50 ms round trip | 76.9 → 57.1 KB | 5.63 → 3.00 | 12.8 → 6.7 ms | 33.8 → 0.09% | 295 → 0.8 cm | 135 → 95 ms |
-| 500 | and 2% loss | 76.9 → 57.1 KB | 5.63 → 3.00 | 13.1 → 6.7 ms | 34.1 → 0.13% | 299 → 1.0 cm | 135 → 95 ms |
-| 500 | and 5% loss | 76.9 → 57.2 KB | 5.63 → 3.00 | 12.9 → 6.8 ms | 34.5 → 0.19% | 300 → 1.2 cm | 135 → 95 ms |
-| 500 | and 5% loss, 50 ms of jitter | 76.8 → 57.3 KB | 5.63 → 3.00 | 13.0 → 6.8 ms | 36.6 → 0.28% | 315 → 1.6 cm | 135 → 122 ms |
+| 106 | even, 1 ms | 18.7 KB | 1.04 | 0.12 ms | 0.00% | 0.6 cm | 72 ms |
+| 106 | 50 ms round trip | 18.8 KB | 1.04 | 0.12 ms | 0.00% | 0.6 cm | 95 ms |
+| 106 | and 2% loss | 18.9 KB | 1.04 | 0.12 ms | 0.07% | 0.9 cm | 96 ms |
+| 106 | and 5% loss | 19.0 KB | 1.04 | 0.13 ms | 0.11% | 0.9 cm | 137 ms |
+| 106 | and 5% loss, 50 ms of jitter | 19.1 KB | 1.04 | 0.13 ms | 0.17% | 1.0 cm | 155 ms |
+| 500 | even, 1 ms | 59.5 KB | 3.00 | 2.43 ms | 1.11% | 6.0 cm | 67 ms |
+| 500 | 50 ms round trip | 59.7 KB | 3.00 | 2.48 ms | 1.20% | 6.1 cm | 95 ms |
+| 500 | and 2% loss | 59.8 KB | 3.00 | 2.50 ms | 1.47% | 7.6 cm | 95 ms |
+| 500 | and 5% loss | 59.9 KB | 3.00 | 2.51 ms | 2.21% | 10.6 cm | 95 ms |
+| 500 | and 5% loss, 50 ms of jitter | 60.1 KB | 3.01 | 2.52 ms | 2.63% | 13.3 cm | 122 ms |
 
-- At 106 the budget holds back none after the change, where it held back 47 units a world on the even
-  link and 82 with a round trip of 50 ms.
-- At 500, 102 units a world still wait their turn, and 314 go as places. The farthest wait the
-  longest, and the client draws them walking on meanwhile. Over 15 seconds, with more of them in
-  fights, the speeds are off for 0.18% on the even link and 0.61% on the worst.
-- With all 1,200 bots within the field, which is past what a tick has time for, the choosing goes from
-  71 to 53 ms, the datagrams of a world from 7.9 to 4 and the speeds off from 77 to 8%.
-- The bench leaves out sending. Tracy had that at 16 ms of a 60 ms tick with 1,200 bots, over three or
-  four datagrams a world ([What the budget saves](measurements.md#what-the-budget-saves)), and it goes with their
-  number.
+- With 106 the budget holds back none. Of the units near a client, 8 go whole in a tick, 90 as places, and 51
+  haven't changed.
+- With 500 on the even link, 9 units go whole and 307 as places, and 153 wait their turn. The farthest wait the
+  longest, and the client draws them walking on meanwhile.
+- The bench leaves out sending, whose time goes with the number of datagrams.
+  [Measurements](measurements.md#what-sending-places-apart-saves) has the same crowds from before places went apart
+  ([Networking](networking.md#only-whats-changed)).
 
 ## What a land costs the client
 

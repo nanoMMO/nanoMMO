@@ -415,17 +415,18 @@ through it.
 - Inputs carry which of the last worlds the client has whole, with all their parts, by their send
   times. `seen` is the newest and `seen_before` has up to three before it, for a slow frame or a lost
   world. Bots send them per tick, as clients do.
-- For each part of a unit the server keeps a hash and, in 32 bits, which of the last 32 worlds sent to
-  the client had it as it is (`Remembered` in `server/net/remembered.h`), for the reasons in
-  [decision 66](decisions/0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md). The
-  client has the part once one of those worlds came whole. The units are hashed once a tick as they're
-  serialized, and a client's units are kept in the order of their keys, which are walked along with
-  those in view, as [mergesort](https://algs4.cs.princeton.edu/22mergesort/) goes through two sorted
-  halves to merge them.
+- For each part of a unit the server keeps a hash and 32 bits (`Remembered` in
+  `server/net/remembered.h`), for the reasons in
+  [decision 66](decisions/0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md). 31 of the bits
+  are the last worlds sent to the client, and say which of them had the part as it is. The top one is set
+  once one of those worlds came whole, from when on the client has the part. The units are hashed once a
+  tick as they're serialized, and a client's units are kept in the order of their keys. As some come and
+  go, `Follow` walks along them and those in view, as
+  [mergesort](https://algs4.cs.princeton.edu/22mergesort/) goes through two sorted halves to merge them.
 - A place that changed goes until a world with it has come, 20 times a second while the unit moves. A
   name or the rest goes once, and again if its world turns out to be lost, which shows when a later
   one came whole and that one didn't. In the player's fight it goes per tick until it has come.
-- A unit whose place alone changed goes as four numbers in `moved_players` or `moved_monsters` (`AddMoved` in
+- A unit whose place alone changed goes as four numbers in `moved_players` or `moved_monsters` (`PackMoved` in
   `common/protocol/parts.h`), about 7 bytes against 35. They are its id as the gap from the one before
   it, an `x_cm` and a `z_cm` from the world's origin, and a gait that packs the yaw to 1.4 degrees with
   whether the unit stands, walks or runs, and with its storey in a [castle](castles.md#storeys) or its
@@ -438,7 +439,7 @@ through it.
   `gone_players` or `gone_monsters`, until a world that says it has come.
 - Before that, a unit the client has unchanged goes by its id in `still_players` or `still_monsters`,
   and in a whole world, a unit in neither list and not held back by the budget (below) is gone.
-- A world older than the last 32, or one from another copy of a land, which has other ids, is no
+- A world older than the last 31, or one from another copy of a land, which has other ids, is no
   help, and all units go whole. So they do to a client that reports no world.
 - Lists lead the world, in pieces of at most 128 ids (`kMostIds`) or 32 moved units (`kMostMoved`),
   which fill up datagrams however many there are. `Split` leaves room in a datagram for the client's
@@ -514,12 +515,10 @@ $$
 
 - When places go once their priority reaches about $P$, a unit at the distance $d$ waits for about $P d / 10000$ ticks.
   A unit twice as near therefore goes twice as often, up to once a tick.
-- With room for all, all go. Otherwise the places most owed, which `Fit` finds by
-  [selection](https://algs4.cs.princeton.edu/25applications/), go first, for three quarters of what the
+- With room for all, all go. Otherwise the places most owed go first, for three quarters of what the
   fight leaves, and then the units whose name or rest is most owed go whole until the budget is spent.
-  Those come off a heap, since a crowd owes hundreds and about twenty fit. The last of them may overrun
-  it, which lets a unit of whatever size go. At the full budget that is about 260 places a tick, and
-  with less than a quarter waiting to go whole, places take up the slack.
+  The last of them may overrun it, which lets a unit of whatever size go. At the full budget that is
+  about 260 places a tick, and with less than a quarter waiting to go whole, places take up the slack.
 - The player's fight goes regardless of the budget and is counted against it first. That covers the
   player's unit, the monster and player they've picked, a monster coming for them, a player who
   has picked them, and a monster using a skill whose shape reaches them, which lets them see it in
@@ -538,6 +537,23 @@ With 500 bots spread over the island, on an Apple M4 Pro, a client gets 63 KB a 
 170, and with 1,200 the server sends 61 MB a second, down from 177
 ([Measurements](measurements.md#what-the-budget-saves)). There the budget holds back about two thirds
 of the players and monsters in a world. With 10 bots, or 100 at war, it holds back next to none.
+
+### A million pairs a tick
+
+With 1,000 players in one field, each client is compared with each of the others 20 times a second. `Chooser`
+(`server/net/budget.h`) and `Remembered` do that on arrays, in 10 ns for a pair on an Apple M4 Pro
+([Measurements](measurements.md#what-choosing-in-arrays-saves)).
+
+- An array has one property of all units in view, such as the hash of their place or the priority, in the order of
+  their keys. Those that are the same for all clients in a cell are built once a tick (`InView`).
+- A loop does one step for all units and has no branches. Yes or no is a `Mask` of 32 bits, all ones or all zeros, which
+  is as wide as a hash or a priority. Clang and GCC turn such a loop into instructions that work on four units at once.
+- Which places go is a [selection](https://algs4.cs.princeton.edu/25applications/) without moving the priorities.
+  `BarFor` guesses how high one has to be and counts those above it, about ten times. Partitioning them, as
+  `std::ranges::nth_element` does, mispredicts a branch for about half of the units.
+- The whole units come off a heap. About twenty fit where hundreds wait, and `BarFor` leaves out most of the others
+  before it is built.
+- `Chooser` keeps its arrays from one client to the next, which saves about 35 allocations for each of them.
 
 ## A client that stops reading
 

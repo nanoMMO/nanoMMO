@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <map>
 #include <set>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -81,11 +80,10 @@ class Snapshots {
                const protocol::Battle& battle);
   /// Bosses and towers, which are sent as monsters and share their id space.
   void ShareField(const Field& field, Units& units);
-  void SendView(const Viewer& viewer, const View& view,
-                std::span<const Serialized* const> units, Shared& shared,
-                Tally& tally);
-  Chosen Delta(const Viewer& viewer, std::span<const Serialized* const> units,
-               const Shared& shared, Tally& tally);
+  void SendView(const Viewer& viewer, const View& view, const InView& units,
+                Shared& shared, Tally& tally);
+  Chosen Delta(const Viewer& viewer, const InView& units, const Shared& shared,
+               Tally& tally);
   protocol::World OwnPart(const Viewer& viewer, bool changes, Shared& shared);
   /// Both return the bytes sent. `own` is repeated in each datagram.
   std::size_t SendDatagrams(const asio::ip::udp::endpoint& client,
@@ -106,6 +104,7 @@ class Snapshots {
   std::map<uint32_t, asio::ip::udp::endpoint> addresses_;
   /// Ack state per client for delta compression.
   std::map<uint32_t, Remembered> remembered_;
+  Chooser chooser_;
   std::set<uint32_t> take_changes_;
 };
 

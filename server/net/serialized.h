@@ -1,6 +1,7 @@
 #ifndef NANOMMO_SERVER_NET_SERIALIZED_H_
 #define NANOMMO_SERVER_NET_SERIALIZED_H_
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -44,8 +45,36 @@ struct Serialized {
 
 using Units = absl::flat_hash_map<uint64_t, Serialized>;
 
-/// Units of the view, sorted by key.
-std::vector<const Serialized*> UnitsIn(const View& view, const Units& units);
+/// Approximate bytes of the tag, the size and the position of a whole unit.
+constexpr std::size_t kPlacedSize = 8;
+
+/// The units that the players of a cell see, in ascending order of the keys.
+/// Choose() goes through them for each of the players, and what it compares is
+/// in arrays for that reason.
+struct InView {
+  InView() = default;
+  explicit InView(std::vector<const Serialized*> sorted);
+
+  std::vector<const Serialized*> units;
+  /// Index of the first monster. The players come before.
+  std::size_t monsters = 0;
+  HashedUnits hashed;
+  /// Centimeters.
+  std::vector<int32_t> x;
+  std::vector<int32_t> z;
+  /// Serialized::gait.
+  std::vector<int32_t> gait;
+  /// Serialized::after.
+  std::vector<uint32_t> after;
+  /// Meters. Reach of the skill in use, or below 0.
+  std::vector<float> reach;
+  /// Approximate bytes of a whole piece in a datagram, without and with the
+  /// name.
+  std::vector<uint32_t> size;
+  std::vector<uint32_t> named_size;
+};
+
+InView UnitsIn(const View& view, const Units& units);
 
 Serialized Serialize(protocol::Player player, Position at);
 Serialized Serialize(protocol::Monster monster, Position at);

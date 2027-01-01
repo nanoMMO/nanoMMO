@@ -408,6 +408,7 @@ Result Measure(std::shared_ptr<const Content> content, uint32_t size,
   }
   std::map<uint32_t, Remembered> remembered;
   Views views;
+  Chooser chooser;
   Truth truth;
   Scores scores;
   Tally tally;
@@ -451,7 +452,7 @@ Result Measure(std::shared_ptr<const Content> content, uint32_t size,
       const Position middle = MiddleOf(cell);
       const Origin origin{.x_cm = middle.x.centimetres(),
                           .z_cm = middle.z.centimetres()};
-      const std::vector<const Serialized*> in_view = UnitsIn(view, units);
+      const InView in_view = UnitsIn(view, units);
       for (const uint32_t id : view.here) {
         Client& client = clients[id - kFirstId];
         const Player& player = world.players().at(id);
@@ -459,8 +460,8 @@ Result Measure(std::shared_ptr<const Content> content, uint32_t size,
         Remembered& known = remembered[id];
         client.TellSeen(now, known);
         known.Start(sent, 1);
-        const Chosen chosen =
-            Choose(known, in_view, id, player, origin, kBudget, true, tally);
+        const Chosen chosen = chooser.Choose(known, in_view, id, player, origin,
+                                             kBudget, true, tally);
         const auto chose = Clock::now();
         protocol::World you =
             YouIn(id, player, 1, 0, static_cast<uint32_t>(tick), middle);

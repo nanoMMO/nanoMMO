@@ -1,7 +1,6 @@
 #include "common/protocol/parts.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -437,14 +436,13 @@ nanommo::protocol::World Moved(int64_t sent,
                                nanommo::Origin origin = {}) {
   std::string bytes;
   for (const std::vector<uint32_t>& ids : lists) {
-    nanommo::Packed moved(nanommo::protocol::World::kMovedPlayersFieldNumber);
-    uint32_t before = 0;
+    std::vector<nanommo::MovedUnit> units;
+    units.reserve(ids.size());
     for (const uint32_t id : ids) {
-      nanommo::AddMoved(moved, before, id, {.x_cm = x_cm, .z_cm = z_cm}, gait,
-                        origin);
-      before = id;
+      units.push_back({.id = id, .x_cm = x_cm, .z_cm = z_cm, .gait = gait});
     }
-    bytes += moved.Take();
+    bytes += nanommo::PackMoved(
+        nanommo::protocol::World::kMovedPlayersFieldNumber, units, origin);
   }
   nanommo::protocol::World world = Parse(bytes);
   world.set_sent(sent);
@@ -570,21 +568,29 @@ TEST(Parts, TellsWhichOfTheLastWorldsCameWhole) {
 
 TEST(Parts, PacksNumbersAsProtobufWould) {
   nanommo::protocol::World world;
-  nanommo::Packed ids(nanommo::protocol::World::kStillPlayersFieldNumber);
-  for (const uint32_t id : {1u, 127u, 128u, 4'000'000'000u}) {
-    ids.Add(id);
-    world.add_still_players(id);
+  for (const std::vector<uint32_t>& ids :
+       {std::vector<uint32_t>{7},
+        std::vector<uint32_t>{1, 127, 128, 4'000'000'000},
+        std::vector<uint32_t>(128, 300)}) {
+    world.Clear();
+    world.mutable_still_players()->Add(ids.begin(), ids.end());
+    EXPECT_EQ(nanommo::PackIds(
+                  nanommo::protocol::World::kStillPlayersFieldNumber, ids),
+              world.SerializeAsString());
   }
-  EXPECT_EQ(ids.Take(), world.SerializeAsString());
-  nanommo::Packed moved(nanommo::protocol::World::kMovedPlayersFieldNumber);
+
   world.Clear();
-  for (const std::array<int32_t, 4>& numbers :
-       {std::array{0, -1, 63, -64},
-        std::array{64, -65, 2'000'000'000, -2'000'000'000}}) {
-    moved.AddSigned(numbers);
-    world.mutable_moved_players()->Add(numbers.begin(), numbers.end());
+  for (const int32_t number :
+       {-7, -1, 63, -64, 64, -65, 2'000'000'000, -2'000'000'000}) {
+    world.add_moved_players(number);
   }
-  EXPECT_EQ(moved.Take(), world.SerializeAsString());
+  const std::vector<nanommo::MovedUnit> units = {
+      {.id = 7, .x_cm = 9, .z_cm = 83, .gait = -64},
+      {.id = 71, .x_cm = -55, .z_cm = 2'000'000'020, .gait = -2'000'000'000}};
+  EXPECT_EQ(
+      nanommo::PackMoved(nanommo::protocol::World::kMovedPlayersFieldNumber,
+                         units, {.x_cm = 10, .z_cm = 20}),
+      world.SerializeAsString());
 }
 
 TEST(Parts, LeavesRoomInADatagramForAsMuchAsTheOwnPartTakes) {
@@ -690,11 +696,13 @@ TEST(Parts, MovesAPlayerInTheAirOverAStorey) {
 
 TEST(Parts, AHeightCostsNothingOnFootAndAtMostTwoBytesInAMove) {
   const auto moved = [](int32_t height) {
-    nanommo::Packed list(1);
-    nanommo::AddMoved(
-        list, 0, 7, {.x_cm = 120, .z_cm = 200},
-        nanommo::PackGait(1.0f, nanommo::protocol::MOTION_RUN, 0, height), {});
-    return list.Take().size();
+    const std::vector<nanommo::MovedUnit> units = {
+        {.id = 7,
+         .x_cm = 120,
+         .z_cm = 200,
+         .gait = nanommo::PackGait(1.0f, nanommo::protocol::MOTION_RUN, 0,
+                                   height)}};
+    return nanommo::PackMoved(1, units, {}).size();
   };
   EXPECT_EQ(moved(-470), moved(0) + 1);
   EXPECT_LE(moved(-10'000), moved(0) + 2);

@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <span>
 #include <string>
 #include <utility>
@@ -19,144 +21,183 @@ namespace nanommo {
 
 namespace {
 
-enum class Goes { kHeld, kMoved, kWhole };
-
-struct Owed {
-  Remembered::Unit* known = nullptr;
-  const Serialized* unit = nullptr;
-  /// Serialized size of the parts to send, or kMovedSize for a position update.
-  std::size_t size = 0;
-  bool name = false;
-  /// rest if the unit needs a whole piece, place if a position update would do.
-  bool rest = false;
-  bool place = false;
-  Goes goes = Goes::kHeld;
-};
-
-// Sent regardless of the budget: the player, targets, attackers and monsters
-// whose skill can reach the player.
-bool InTheFight(uint32_t you, const Player& player, const Serialized& unit,
-                float distance) {
-  if (unit.kind == Piece::Kind::kMonster) {
-    return unit.id == player.target || unit.after == you ||
-           (unit.reach > 0.0f && distance <= unit.reach);
-  }
-  return unit.id == you || unit.id == player.target_player || unit.after == you;
+// Null if the unit isn't in view.
+Mask* Find(const InView& view, uint64_t key, std::vector<Mask>& units) {
+  const std::vector<uint64_t>& keys = view.hashed.keys;
+  const auto unit = std::ranges::lower_bound(keys, key);
+  return unit != keys.end() && *unit == key ? &units[unit - keys.begin()]
+                                            : nullptr;
 }
 
-// Positions get at least 3/4 of the room, whole pieces what remains. The last
-// piece may exceed the budget, or a large one would starve.
-void Fit(std::vector<Owed>& owed, std::size_t budget, std::size_t spent) {
-  std::vector<std::pair<float, Owed*>> places;
-  std::vector<std::pair<float, Owed*>> wholes;
-  places.reserve(owed.size());
-  wholes.reserve(owed.size());
-  std::size_t owing = 0;
-  for (Owed& each : owed) {
-    if (each.goes != Goes::kHeld) {
-      continue;
-    }
-    if (each.place) {
-      places.emplace_back(each.known->place_priority, &each);
-    }
-    if (each.rest) {
-      wholes.emplace_back(each.known->priority, &each);
-      owing += each.size;
-    }
+// Takes both values, where `if_so ? a[i] : b[i]` would choose between two
+// addresses, which isn't vectorized.
+template <typename Value>
+Value Select(bool if_so, Value yes, Value no) {
+  return if_so ? yes : no;
+}
+
+// The value, or 0 outside of the mask.
+float Masked(float value, Mask mask) {
+  return std::bit_cast<float>(std::bit_cast<uint32_t>(value) & mask);
+}
+
+uint32_t Count(std::span<const Mask> units) {
+  uint32_t count = 0;
+  for (const Mask unit : units) {
+    count += unit & 1;
   }
-  const std::size_t left = budget - std::min(budget, spent);
-  const std::size_t room =
-      (left - std::min(left / 4, owing) + kMovedSize - 1) / kMovedSize;
-  if (room < places.size()) {
-    std::ranges::nth_element(
-        places, places.begin() + static_cast<std::ptrdiff_t>(room),
-        std::ranges::greater(), &std::pair<float, Owed*>::first);
-    places.resize(room);
-  }
-  for (const auto& [priority, each] : places) {
-    each->goes = Goes::kMoved;
-    spent += kMovedSize;
-  }
-  // A heap, since a crowd has hundreds and about twenty of them fit.
-  std::ranges::make_heap(wholes, std::ranges::less(),
-                         &std::pair<float, Owed*>::first);
-  while (!wholes.empty() && spent < budget) {
-    std::ranges::pop_heap(wholes, std::ranges::less(),
-                          &std::pair<float, Owed*>::first);
-    Owed* const each = wholes.back().second;
-    wholes.pop_back();
-    spent += each->size - (each->goes == Goes::kMoved ? kMovedSize : 0);
-    each->goes = Goes::kWhole;
+  return count;
+}
+
+void KeepThoseIn(std::span<const Mask> those, std::vector<Mask>& units) {
+  for (std::size_t i = 0; i < units.size(); ++i) {
+    units[i] &= those[i];
   }
 }
 
-// The lists of still, held, gone and moved units, split to fit in datagrams.
-class Lists {
- public:
-  explicit Lists(Origin origin) : origin_(origin) {}
-
-  void AddStill(uint64_t key) { AddId(key >= kMonsterKeys ? 1 : 0, key); }
-  void AddHeld(uint64_t key) { AddId(key >= kMonsterKeys ? 3 : 2, key); }
-  void AddGone(uint64_t key) { AddId(key >= kMonsterKeys ? 5 : 4, key); }
-
-  void AddMoved(const Serialized& unit) {
-    List& list = moved_[unit.kind == Piece::Kind::kMonster ? 1 : 0];
-    nanommo::AddMoved(
-        list.numbers, list.before, unit.id,
-        {.x_cm = unit.at.x.centimetres(), .z_cm = unit.at.z.centimetres()},
-        unit.gait, origin_);
-    list.before = unit.id;
-    if (++list.size == kMostMoved) {
-      Take(list);
-    }
+// Indices of the units in the mask. Without a branch, which a crowd would make
+// a coin toss for each unit.
+void Gather(std::span<const Mask> units, std::vector<uint32_t>& found) {
+  found.resize(units.size());
+  std::size_t count = 0;
+  for (uint32_t i = 0; i < units.size(); ++i) {
+    found[count] = i;
+    count += units[i] & 1;
   }
+  found.resize(count);
+}
 
-  std::vector<std::string> Bytes() && {
-    for (List& list : ids_) {
-      Take(list);
-    }
-    for (List& list : moved_) {
-      Take(list);
-    }
-    return std::move(bytes_);
+// Units that the client lacks this part of. One in flight waits for its ack,
+// but for those in `now`.
+void FindLacking(const Remembered::Part& part, uint32_t coming,
+                 std::span<const Mask> now, std::vector<Mask>& lacking) {
+  lacking.resize(now.size());
+  for (std::size_t i = 0; i < now.size(); ++i) {
+    lacking[i] = ~part.Has(i) & (now[i] | MaskOf((part.sent[i] & coming) == 0));
   }
+}
 
- private:
-  struct List {
-    explicit List(int field) : numbers(static_cast<uint32_t>(field)) {}
-
-    Packed numbers;
-    int size = 0;
-    uint32_t before = 0;
-  };
-
-  void AddId(std::size_t list, uint64_t key) {
-    ids_[list].numbers.Add(static_cast<uint32_t>(key % kMonsterKeys));
-    if (++ids_[list].size == kMostIds) {
-      Take(ids_[list]);
-    }
+// Raises the priorities of the units that are owed something outside of the
+// fight. The queue has them, and 0 for the others.
+void Wait(std::span<const Mask> owed, std::span<const Mask> fight,
+          std::span<const float> growth, std::vector<float>& priorities,
+          std::vector<float>& queue) {
+  queue.resize(owed.size());
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    queue[i] = Masked(priorities[i] + growth[i], owed[i] & ~fight[i]);
   }
-
-  void Take(List& list) {
-    if (list.size > 0) {
-      bytes_.push_back(list.numbers.Take());
-      list.size = 0;
-      list.before = 0;
-    }
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    priorities[i] = Select(queue[i] > 0.0f, queue[i], priorities[i]);
   }
+}
 
-  Origin origin_;
-  std::array<List, 6> ids_ = {List(protocol::World::kStillPlayersFieldNumber),
-                              List(protocol::World::kStillMonstersFieldNumber),
-                              List(protocol::World::kHeldPlayersFieldNumber),
-                              List(protocol::World::kHeldMonstersFieldNumber),
-                              List(protocol::World::kGonePlayersFieldNumber),
-                              List(protocol::World::kGoneMonstersFieldNumber)};
-  std::array<List, 2> moved_ = {
-      List(protocol::World::kMovedPlayersFieldNumber),
-      List(protocol::World::kMovedMonstersFieldNumber)};
-  std::vector<std::string> bytes_;
+uint32_t CountAbove(std::span<const float> queue, float bar) {
+  uint32_t count = 0;
+  for (const float priority : queue) {
+    count += priority > bar ? 1 : 0;
+  }
+  return count;
+}
+
+// How high a priority has to be for a unit to go.
+struct Bar {
+  // Those above it go.
+  float priority = 0.0f;
+  // How many of those equal to it go too.
+  std::size_t ties = 0;
 };
+
+// Lets the `room` highest pass. Searches over the bits of a float, which sort
+// as the numbers do, with about ten counts of those above, where nth_element
+// mispredicts a branch for about half of the units.
+Bar BarFor(std::span<const float> queue, std::size_t room) {
+  const std::size_t waiting = CountAbove(queue, 0.0f);
+  if (waiting <= room) {
+    return {};
+  }
+  // A queue has zeros, which wrap around to the highest number here.
+  uint32_t below = std::numeric_limits<uint32_t>::max();
+  uint32_t most = 0;
+  for (const float priority : queue) {
+    const auto bits = std::bit_cast<uint32_t>(priority);
+    below = std::min(below, bits - 1);
+    most = std::max(most, bits);
+  }
+  // More than `room` are above `low`, and `passing` are above `high`.
+  auto low = static_cast<int32_t>(below);
+  auto high = static_cast<int32_t>(most);
+  std::size_t over = waiting;
+  std::size_t passing = 0;
+  for (bool bisect = false; high - low > 1 && passing < room;
+       bisect = !bisect) {
+    // Every other guess takes the counts to fall evenly between the two, and
+    // the others bound the number of steps.
+    const double share = bisect ? 0.5
+                                : static_cast<double>(over - room) /
+                                      static_cast<double>(over - passing);
+    const int32_t guess = std::clamp(
+        low + static_cast<int32_t>(share * (high - low)), low + 1, high - 1);
+    const std::size_t count = CountAbove(queue, std::bit_cast<float>(guess));
+    if (count > room) {
+      low = guess;
+      over = count;
+    } else {
+      high = guess;
+      passing = count;
+    }
+  }
+  return {.priority = std::bit_cast<float>(high), .ties = room - passing};
+}
+
+constexpr Chooser::ListFields kStill = {
+    protocol::World::kStillPlayersFieldNumber,
+    protocol::World::kStillMonstersFieldNumber};
+constexpr Chooser::ListFields kHeld = {
+    protocol::World::kHeldPlayersFieldNumber,
+    protocol::World::kHeldMonstersFieldNumber};
+constexpr Chooser::ListFields kGone = {
+    protocol::World::kGonePlayersFieldNumber,
+    protocol::World::kGoneMonstersFieldNumber};
+constexpr Chooser::ListFields kMoved = {
+    protocol::World::kMovedPlayersFieldNumber,
+    protocol::World::kMovedMonstersFieldNumber};
+
+// Ids in pieces that fit in datagrams.
+void AddIds(uint32_t field, std::span<const uint32_t> ids,
+            std::vector<std::string>& lists) {
+  while (!ids.empty()) {
+    const std::size_t size = std::min(ids.size(), kMostIds);
+    lists.push_back(PackIds(field, ids.first(size)));
+    ids = ids.subspan(size);
+  }
+}
+
+void AddMoved(uint32_t field, const InView& view,
+              std::span<const uint32_t> units, Origin origin,
+              std::vector<std::string>& lists) {
+  std::array<MovedUnit, kMostMoved> moved;
+  while (!units.empty()) {
+    const std::size_t size = std::min(units.size(), kMostMoved);
+    for (std::size_t i = 0; i < size; ++i) {
+      const uint32_t unit = units[i];
+      moved[i] = {.id = static_cast<uint32_t>(view.hashed.keys[unit]),
+                  .x_cm = view.x[unit],
+                  .z_cm = view.z[unit],
+                  .gait = view.gait[unit]};
+    }
+    lists.push_back(PackMoved(field, std::span(moved).first(size), origin));
+    units = units.subspan(size);
+  }
+}
+
+void AddGone(const Remembered& remembered, std::vector<std::string>& lists) {
+  std::array<std::vector<uint32_t>, 2> ids;
+  for (const auto& [key, since] : remembered.gone()) {
+    ids[key >= kMonsterKeys ? 1 : 0].push_back(static_cast<uint32_t>(key));
+  }
+  AddIds(kGone.players, ids[0], lists);
+  AddIds(kGone.monsters, ids[1], lists);
+}
 
 }  // namespace
 
@@ -164,111 +205,222 @@ float Growth(float distance) {
   return 10000.0f / std::max(distance * 1000.0f, 100.0f);
 }
 
-Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
-              uint32_t you, const Player& player, Origin origin,
-              std::size_t budget, bool changes, Tally& tally) {
+Chosen Chooser::Choose(Remembered& remembered, const InView& view, uint32_t you,
+                       const Player& player, Origin origin, std::size_t budget,
+                       bool changes, Tally& tally) {
+  Remembered::Units& known = remembered.Note(view.hashed);
+  FindFight(view, you, player);
+  FindOwed(view, you, remembered, known, changes);
+  Wait(whole_, fight_, growth_, known.priority, whole_queue_);
+  Wait(place_, fight_, growth_, known.place_priority, place_queue_);
+  Fit(budget);
+
   Chosen chosen{.changes = changes && remembered.has_world()};
-  Lists lists(origin);
-  std::vector<Owed> owed;
-  owed.reserve(units.size());
-  std::size_t spent = 0;
-  std::size_t owing = 0;
-  for (const Serialized* unit : units) {
-    Remembered::Unit& known = remembered.Note(unit->key(), unit->hashes);
-    const float dx = unit->at.x - player.x;
-    const float dz = unit->at.z - player.z;
-    const float distance = std::sqrt(dx * dx + dz * dz);
-    const bool fight = InTheFight(you, player, *unit, distance);
-    // Wait for the ack of a part in flight, except in combat. Positions are
-    // small and repeat until acked.
-    const auto lacks = [&](const Remembered::Part& part) {
-      return !part.has && (fight || !changes || !remembered.OnItsWay(part));
-    };
-    const bool name = lacks(known.name);
-    const bool rest = name || lacks(known.rest);
-    const bool moved = !known.place.has;
-    const bool own = unit->kind == Piece::Kind::kPlayer && unit->id == you;
-    // The player's part of the snapshot carries the player's combat state.
-    if (own ? !name : !rest && !moved) {
-      ++tally.still;
-      if (!chosen.changes && !own) {
-        lists.AddStill(unit->key());
-      }
-      continue;
-    }
-    const bool whole = rest || !changes;
-    Owed each{.known = &known,
-              .unit = unit,
-              .size = whole ? SizeOf(unit->Whole(name), origin) : kMovedSize,
-              .name = name,
-              .rest = whole,
-              .place = changes && moved && known.went};
-    if (fight) {
-      each.goes = each.rest ? Goes::kWhole : Goes::kMoved;
-      spent += each.size;
-    } else {
-      owing += each.size;
-      known.priority += each.rest ? Growth(distance) : 0.0f;
-      known.place_priority += each.place ? Growth(distance) : 0.0f;
-    }
-    owed.push_back(each);
+  Gather(moved_, indices_);
+  const std::size_t moved = indices_.size();
+  const auto monsters = std::ranges::lower_bound(indices_, view.monsters);
+  AddMoved(kMoved.players, view, {indices_.begin(), monsters}, origin,
+           chosen.lists);
+  AddMoved(kMoved.monsters, view, {monsters, indices_.end()}, origin,
+           chosen.lists);
+  for (const uint32_t unit : indices_) {
+    known.place.Send(unit);
+    known.place_priority[unit] = 0.0f;
   }
-  if (spent + owing <= budget) {
-    for (Owed& each : owed) {
-      each.goes = each.rest ? Goes::kWhole : Goes::kMoved;
-    }
-  } else {
-    ZoneScopedN("budget");
-    Fit(owed, budget, spent);
+  ListOthers(view, you, known, chosen);
+  if (chosen.changes) {
+    AddGone(remembered, chosen.lists);
   }
 
-  for (const Owed& each : owed) {
-    Remembered::Unit& known = *each.known;
-    switch (each.goes) {
-      case Goes::kWhole:
-        ++tally.whole;
-        known.went = true;
-        known.priority = known.place_priority = 0.0f;
-        Remembered::Send(known.rest);
-        Remembered::Send(known.place);
-        if (each.name) {
-          Remembered::Send(known.name);
-        }
-        chosen.pieces.push_back(each.unit->Whole(each.name));
-        break;
-      case Goes::kMoved:
-        ++tally.moved;
-        known.place_priority = 0.0f;
-        Remembered::Send(known.place);
-        lists.AddMoved(*each.unit);
-        break;
-      case Goes::kHeld: {
-        const bool as_it_is = known.place.has && known.rest.has;
-        ++(as_it_is ? tally.still : tally.held);
-        if (as_it_is && !chosen.changes) {
-          lists.AddStill(each.unit->key());
-        } else if (known.went && (!chosen.changes || !known.place.has)) {
-          // A unit never sent would be matched to one of another copy.
-          lists.AddHeld(each.unit->key());
-        }
-        break;
-      }
-    }
-  }
-  for (const uint64_t key : remembered.Gone()) {
-    if (chosen.changes) {
-      lists.AddGone(key);
-    }
-  }
-  chosen.lists = std::move(lists).Bytes();
-  std::vector<Piece> pieces;
-  pieces.reserve(chosen.lists.size() + chosen.pieces.size());
+  Gather(goes_whole_, indices_);
+  chosen.pieces.reserve(chosen.lists.size() + indices_.size());
   for (const std::string& list : chosen.lists) {
-    pieces.push_back({.bytes = list});
+    chosen.pieces.push_back({.bytes = list});
   }
-  pieces.insert(pieces.end(), chosen.pieces.begin(), chosen.pieces.end());
-  chosen.pieces = std::move(pieces);
+  for (const uint32_t unit : indices_) {
+    const bool named = name_[unit] != 0;
+    chosen.pieces.push_back(view.units[unit]->Whole(named));
+    known.rest.Send(unit);
+    known.place.Send(unit);
+    if (named) {
+      known.name.Send(unit);
+    }
+    known.priority[unit] = known.place_priority[unit] = 0.0f;
+    known.went[unit] = MaskOf(true);
+  }
+  const std::size_t held = Count(late_);
+  tally.whole += indices_.size();
+  tally.moved += moved;
+  tally.held += held;
+  tally.still += view.units.size() - indices_.size() - moved - held;
   return chosen;
+}
+
+void Chooser::FindFight(const InView& view, uint32_t you,
+                        const Player& player) {
+  const std::size_t size = view.units.size();
+  const int32_t x = At(player).x.centimetres();
+  const int32_t z = At(player).z.centimetres();
+  distances_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    const auto dx = static_cast<float>(view.x[i] - x);
+    const auto dz = static_cast<float>(view.z[i] - z);
+    distances_[i] = 0.01f * std::sqrt(dx * dx + dz * dz);
+  }
+  growth_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    growth_[i] = Growth(distances_[i]);
+  }
+  fight_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    fight_[i] =
+        MaskOf(view.after[i] == you) | MaskOf(distances_[i] <= view.reach[i]);
+  }
+  for (const uint64_t key : {uint64_t{you}, uint64_t{player.target_player},
+                             kMonsterKeys + player.target}) {
+    if (Mask* const unit = Find(view, key, fight_); unit != nullptr) {
+      *unit = MaskOf(true);
+    }
+  }
+}
+
+void Chooser::FindOwed(const InView& view, uint32_t you,
+                       const Remembered& remembered,
+                       const Remembered::Units& known, bool changes) {
+  const std::size_t size = view.units.size();
+  // Older clients tell about the newest snapshot alone, and take whole pieces.
+  const Mask older = MaskOf(!changes);
+  scratch_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    scratch_[i] = fight_[i] | older;
+  }
+  FindLacking(known.name, remembered.coming(), scratch_, name_);
+  FindLacking(known.rest, remembered.coming(), scratch_, whole_);
+  for (std::size_t i = 0; i < size; ++i) {
+    whole_[i] |= name_[i] | (~known.place.Has(i) & older);
+  }
+  // Positions are small and repeat until acked.
+  place_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    place_[i] = known.went[i] & ~known.place.Has(i) & ~older;
+  }
+  // The player's part of the snapshot carries the player's combat state.
+  if (Mask* const own = Find(view, you, whole_); own != nullptr) {
+    *own = *Find(view, you, name_);
+    *Find(view, you, place_) = 0;
+  }
+  sizes_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    sizes_[i] = Select(name_[i] != 0, view.named_size[i], view.size[i]);
+  }
+}
+
+std::size_t Chooser::BytesOf(std::span<const Mask> wholes) const {
+  uint32_t bytes = 0;
+  for (std::size_t i = 0; i < wholes.size(); ++i) {
+    bytes += sizes_[i] & wholes[i];
+  }
+  return bytes;
+}
+
+void Chooser::Fit(std::size_t budget) {
+  goes_whole_ = whole_;
+  moved_ = place_;
+  for (std::size_t i = 0; i < moved_.size(); ++i) {
+    moved_[i] &= ~whole_[i];
+  }
+  const std::size_t owed = BytesOf(whole_);
+  if (owed + kMovedSize * Count(moved_) <= budget) {
+    return;
+  }
+  ZoneScopedN("budget");
+  KeepThoseIn(fight_, goes_whole_);
+  KeepThoseIn(fight_, moved_);
+  const std::size_t urgent = BytesOf(goes_whole_);
+  const std::size_t fight = urgent + kMovedSize * Count(moved_);
+  // Positions get at least 3/4 of the room, whole pieces what remains.
+  const std::size_t left = budget - std::min(budget, fight);
+  const std::size_t room =
+      (left - std::min(left / 4, owed - urgent) + kMovedSize - 1) / kMovedSize;
+  const std::size_t bytes = fight + kMovedSize * FitPlaces(room);
+  FitWholes(budget - std::min(budget, bytes));
+}
+
+std::size_t Chooser::FitPlaces(std::size_t room) {
+  const Bar bar = BarFor(place_queue_, room);
+  for (std::size_t i = 0; i < place_queue_.size(); ++i) {
+    moved_[i] |= MaskOf(place_queue_[i] > bar.priority);
+  }
+  std::size_t ties = bar.ties;
+  for (std::size_t i = 0; i < place_queue_.size() && ties > 0; ++i) {
+    if (place_queue_[i] == bar.priority) {
+      moved_[i] = MaskOf(true);
+      --ties;
+    }
+  }
+  return std::min<std::size_t>(room, CountAbove(place_queue_, 0.0f));
+}
+
+void Chooser::FitWholes(std::size_t room) {
+  // Hundreds can wait, and about twenty go. The heap is for more than could
+  // fit, which is a few dozen.
+  const Bar bar = BarFor(whole_queue_, room / kPlacedSize + 1);
+  for (std::size_t i = 0; i < whole_queue_.size(); ++i) {
+    scratch_[i] = MaskOf(whole_queue_[i] > 0.0f) &
+                  MaskOf(whole_queue_[i] >= bar.priority);
+  }
+  Gather(scratch_, indices_);
+  const auto later = [this](uint32_t left, uint32_t right) {
+    return whole_queue_[left] < whole_queue_[right];
+  };
+  std::ranges::make_heap(indices_, later);
+  for (std::size_t spent = 0; spent < room && !indices_.empty();) {
+    std::ranges::pop_heap(indices_, later);
+    const uint32_t unit = indices_.back();
+    indices_.pop_back();
+    spent += sizes_[unit] - (kMovedSize & moved_[unit]);
+    goes_whole_[unit] = MaskOf(true);
+    moved_[unit] = 0;
+  }
+}
+
+void Chooser::ListOthers(const InView& view, uint32_t you,
+                         const Remembered::Units& known, Chosen& chosen) {
+  const std::size_t size = view.units.size();
+  // The client has some of those held back as they are, but for the name.
+  late_.resize(size);
+  for (std::size_t i = 0; i < size; ++i) {
+    late_[i] = (whole_[i] | place_[i]) & ~goes_whole_[i] & ~moved_[i] &
+               ~(known.place.Has(i) & known.rest.Has(i));
+  }
+  // A unit never sent would be matched to one of another copy.
+  const Mask full = MaskOf(!chosen.changes);
+  for (std::size_t i = 0; i < size; ++i) {
+    scratch_[i] = late_[i] & known.went[i] & (full | ~known.place.Has(i));
+  }
+  List(kHeld, view, chosen.lists);
+  if (chosen.changes) {
+    return;
+  }
+  for (std::size_t i = 0; i < size; ++i) {
+    scratch_[i] = ~(late_[i] | goes_whole_[i] | moved_[i]);
+  }
+  if (Mask* const own = Find(view, you, scratch_); own != nullptr) {
+    *own = 0;
+  }
+  List(kStill, view, chosen.lists);
+}
+
+void Chooser::List(ListFields fields, const InView& view,
+                   std::vector<std::string>& lists) {
+  Gather(scratch_, indices_);
+  const std::size_t players =
+      std::ranges::lower_bound(indices_, view.monsters) - indices_.begin();
+  for (uint32_t& unit : indices_) {
+    unit = static_cast<uint32_t>(view.hashed.keys[unit]);
+  }
+  AddIds(fields.players, std::span(indices_).first(players), lists);
+  AddIds(fields.monsters, std::span(indices_).subspan(players), lists);
 }
 
 }  // namespace nanommo

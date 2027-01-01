@@ -43,10 +43,10 @@ Serialized Serialize(Unit& unit, const Unit& name, Position at) {
   serialized.piece = unit.SerializeAsString();
   serialized.named = name.SerializeAsString();
   serialized.hashes = {
-      .rest = absl::HashOf(serialized.piece),
-      .name = absl::HashOf(serialized.named),
-      .place = absl::HashOf(at.x.centimetres(), at.z.centimetres(),
-                            serialized.gait)};
+      .rest = static_cast<uint32_t>(absl::HashOf(serialized.piece)),
+      .name = static_cast<uint32_t>(absl::HashOf(serialized.named)),
+      .place = static_cast<uint32_t>(absl::HashOf(
+          at.x.centimetres(), at.z.centimetres(), serialized.gait))};
   // Concatenated protobuf messages parse as one merged message.
   std::ignore = stance.AppendToString(&serialized.piece);
   serialized.named += serialized.piece;
@@ -55,7 +55,23 @@ Serialized Serialize(Unit& unit, const Unit& name, Position at) {
 
 }  // namespace
 
-std::vector<const Serialized*> UnitsIn(const View& view, const Units& units) {
+InView::InView(std::vector<const Serialized*> sorted)
+    : units(std::move(sorted)) {
+  for (const Serialized* unit : units) {
+    hashed.Add(unit->key(), unit->hashes);
+    x.push_back(unit->at.x.centimetres());
+    z.push_back(unit->at.z.centimetres());
+    gait.push_back(unit->gait);
+    monsters += unit->kind == Piece::Kind::kMonster ? 0 : 1;
+    after.push_back(unit->after);
+    reach.push_back(unit->reach > 0.0f ? unit->reach : -1.0f);
+    size.push_back(static_cast<uint32_t>(kPlacedSize + unit->piece.size()));
+    named_size.push_back(
+        static_cast<uint32_t>(kPlacedSize + unit->named.size()));
+  }
+}
+
+InView UnitsIn(const View& view, const Units& units) {
   std::vector<uint64_t> keys(view.players.begin(), view.players.end());
   for (const uint32_t id : view.monsters) {
     keys.push_back(kMonsterKeys + id);
@@ -66,7 +82,7 @@ std::vector<const Serialized*> UnitsIn(const View& view, const Units& units) {
   for (const uint64_t key : keys) {
     in_view.push_back(&units.at(key));
   }
-  return in_view;
+  return InView(std::move(in_view));
 }
 
 Piece Serialized::Whole(bool with_name) const {
