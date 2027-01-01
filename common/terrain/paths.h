@@ -127,6 +127,19 @@ class Paths {
   std::vector<Position> Search(std::vector<End> starts, std::vector<End> goals,
                                const std::vector<Link>& links, Swims swims,
                                std::span<const Shunned> shunned);
+  /// Calls visit(next, cost) for the squares that a step from this one leads
+  /// to.
+  template <typename Visit>
+  void EachNext(int square, bool swum, std::span<const Shunned> shunned,
+                const Visit& visit) const;
+  /// From the start of the last search to a square that it reached.
+  std::vector<int> SquaresTo(int square) const;
+  /// The corners of a path over the squares and the links between them. `goal`
+  /// is null where the path ends short of one.
+  std::vector<Position> WayOver(const std::vector<int>& squares,
+                                const End& start, const End* goal,
+                                const std::vector<Link>& links,
+                                std::span<const Shunned> shunned) const;
   /// `at` on the ground and the ways in of the sites that lead to it.
   std::vector<End> EndsOf(const WorldGround& ground, Position at, bool leaving,
                           Swims swims);

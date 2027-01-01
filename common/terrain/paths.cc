@@ -318,6 +318,86 @@ std::vector<Place> Paths::Find(Place from, Place to, Swims swims,
   return places;
 }
 
+template <typename Visit>
+void Paths::EachNext(int square, bool swum, std::span<const Shunned> shunned,
+                     const Visit& visit) const {
+  const auto passes = [&](int next) {
+    return open_[next] ||
+           (swum && water_[next] && (!Burns(next) || water_[square]));
+  };
+  const int i = square % across_;
+  const int j = square / across_;
+  for (int dj = -1; dj <= 1; ++dj) {
+    for (int di = -1; di <= 1; ++di) {
+      const int ni = i + di;
+      const int nj = j + dj;
+      if ((di == 0 && dj == 0) || ni < 0 || nj < 0 || ni >= across_ ||
+          nj >= down_) {
+        continue;
+      }
+      const int next = nj * across_ + ni;
+      // A diagonal step needs both adjacent squares open.
+      const bool diagonal = di != 0 && dj != 0;
+      if (!passes(next) || (diagonal && (!passes(j * across_ + ni) ||
+                                         !passes(nj * across_ + i)))) {
+        continue;
+      }
+      visit(next, (diagonal ? kDiagonal : 1.0f) * kSquare *
+                      (open_[next] ? 1.0f : kSwimCost) *
+                      (Within(shunned, Middle(next)) ? kShunned : 1.0f));
+    }
+  }
+}
+
+std::vector<int> Paths::SquaresTo(int square) const {
+  std::vector<int> squares;
+  for (; square >= 0; square = came_from_[square]) {
+    squares.push_back(square);
+  }
+  std::ranges::reverse(squares);
+  return squares;
+}
+
+std::vector<Position> Paths::WayOver(const std::vector<int>& squares,
+                                     const End& start, const End* goal,
+                                     const std::vector<Link>& links,
+                                     std::span<const Shunned> shunned) const {
+  std::vector<Position> way = start.way;
+  Place at = start.at;
+  // Squares on the ground since the last link.
+  std::vector<Place> run;
+  const auto walk = [&] {
+    for (const Place next : Straighten(at, run, shunned)) {
+      way.push_back(PositionOf(next));
+    }
+    run.clear();
+  };
+  for (std::size_t k = 1; k < squares.size(); ++k) {
+    const auto link = std::ranges::find_if(links, [&](const Link& over) {
+      return over.from == squares[k - 1] && over.to == squares[k];
+    });
+    if (link == links.end()) {
+      run.push_back(Middle(squares[k]));
+      continue;
+    }
+    if (run.empty()) {
+      run.push_back(link->start);
+    }
+    run.back() = link->start;
+    walk();
+    way.insert(way.end(), link->way.begin(), link->way.end());
+    at = PlaceOf(way.back());
+  }
+  if (goal != nullptr) {
+    run.push_back(goal->at);
+  }
+  walk();
+  if (goal != nullptr) {
+    way.insert(way.end(), goal->way.begin(), goal->way.end());
+  }
+  return way;
+}
+
 std::vector<Position> Paths::Search(std::vector<End> starts,
                                     std::vector<End> goals,
                                     const std::vector<Link>& links, Swims swims,
@@ -350,10 +430,6 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
     way.insert(way.end(), goals[0].way.begin(), goals[0].way.end());
     return way;
   }
-  const auto passes = [&](int square, int next) {
-    return open_[next] ||
-           (swum && water_[next] && (!Burns(next) || water_[square]));
-  };
   ++search_;
   // No decrease-key. Outdated entries are skipped when popped.
   using Entry = std::pair<float, int>;
@@ -416,30 +492,8 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
         frontier.push({cost + Estimate(next, goals), next});
       }
     };
-    const int i = square % across_;
-    const int j = square / across_;
-    for (int dj = -1; dj <= 1; ++dj) {
-      for (int di = -1; di <= 1; ++di) {
-        const int ni = i + di;
-        const int nj = j + dj;
-        if ((di == 0 && dj == 0) || ni < 0 || nj < 0 || ni >= across_ ||
-            nj >= down_) {
-          continue;
-        }
-        const int next = nj * across_ + ni;
-        // A diagonal step needs both adjacent squares open.
-        const bool diagonal = di != 0 && dj != 0;
-        if (!passes(square, next) ||
-            (diagonal && (!passes(square, j * across_ + ni) ||
-                          !passes(square, nj * across_ + i)))) {
-          continue;
-        }
-        reach(next, cost_[square] +
-                        (diagonal ? kDiagonal : 1.0f) * kSquare *
-                            (open_[next] ? 1.0f : kSwimCost) *
-                            (Within(shunned, Middle(next)) ? kShunned : 1.0f));
-      }
-    }
+    EachNext(square, swum, shunned,
+             [&](int next, float cost) { reach(next, cost_[square] + cost); });
     for (const Link& link : links) {
       if (link.from == square) {
         reach(link.to, cost_[square] + link.length);
@@ -447,50 +501,12 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
     }
   }
   arrived_ = goal != nullptr;
-  // Runs on the ground, back from the goal, with the links between them.
-  std::vector<int> squares;
-  for (int square = arrived_ ? goal->square : nearest; square >= 0;
-       square = came_from_[square]) {
-    squares.push_back(square);
-  }
-  std::ranges::reverse(squares);
+  const std::vector<int> squares = SquaresTo(arrived_ ? goal->square : nearest);
   const End& start = *std::ranges::min_element(starts, {}, [&](const End& end) {
     return end.square == squares.front() ? end.length
                                          : std::numeric_limits<float>::max();
   });
-  std::vector<Position> way = start.way;
-  Place at = start.at;
-  std::vector<Place> run;
-  const auto walk = [&] {
-    for (const Place next : Straighten(at, run, shunned)) {
-      way.push_back(PositionOf(next));
-    }
-    run.clear();
-  };
-  for (std::size_t k = 1; k < squares.size(); ++k) {
-    const auto link = std::ranges::find_if(links, [&](const Link& over) {
-      return over.from == squares[k - 1] && over.to == squares[k];
-    });
-    if (link == links.end()) {
-      run.push_back(Middle(squares[k]));
-      continue;
-    }
-    if (run.empty()) {
-      run.push_back(link->start);
-    }
-    run.back() = link->start;
-    walk();
-    way.insert(way.end(), link->way.begin(), link->way.end());
-    at = PlaceOf(way.back());
-  }
-  if (arrived_) {
-    run.push_back(goal->at);
-  }
-  walk();
-  if (arrived_) {
-    way.insert(way.end(), goal->way.begin(), goal->way.end());
-  }
-  return way;
+  return WayOver(squares, start, goal, links, shunned);
 }
 
 std::vector<Paths::End> Paths::EndsOf(const WorldGround& ground, Position at,
