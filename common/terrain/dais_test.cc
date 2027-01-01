@@ -120,18 +120,30 @@ TEST(Dais, HidesWhoStandsBehindAPillar) {
   EXPECT_FALSE(ground.Sees(On(5.5f, 5.5f), On(13.0f, 13.0f, 0)));
 }
 
-TEST(Dais, StandsUnderTheStandardsOfCampusMartius) {
-  const auto world = nanommo::ReadWorld(NANOMMO_CONTENT);
-  ASSERT_TRUE(world.ok());
-  const int land = nanommo::BattleLandOf(*world);
-  const Terrain field(3001, nanommo::ShapeOf(*world, land));
-  int platforms = 0;
-  for (const auto& court : nanommo::LandOf(*world, land).canyons().courts()) {
-    const Dais dais = nanommo::DaisOf(court);
-    if (dais.empty()) {
-      continue;
+struct Campus {
+  Campus() {
+    const auto world = nanommo::ReadWorld(NANOMMO_CONTENT);
+    const int land = nanommo::BattleLandOf(*world);
+    field.emplace_back(3001, nanommo::ShapeOf(*world, land));
+    for (const auto& court : nanommo::LandOf(*world, land).canyons().courts()) {
+      if (const Dais dais = nanommo::DaisOf(court); !dais.empty()) {
+        platforms.push_back(dais);
+      }
     }
-    ++platforms;
+  }
+
+  std::vector<Terrain> field;
+  std::vector<Dais> platforms;
+};
+
+const Campus& Martius() {
+  static const Campus* const kCampus = new Campus();
+  return *kCampus;
+}
+
+TEST(Dais, StandsUnderTheStandardsOfCampusMartius) {
+  EXPECT_EQ(Martius().platforms.size(), 4u);
+  for (const Dais& dais : Martius().platforms) {
     const Position top{
         .x = dais.middle.x, .z = dais.middle.z, .storey = Dais::kStorey};
     for (int way = 0; way < 4; ++way) {
@@ -139,11 +151,34 @@ TEST(Dais, StandsUnderTheStandardsOfCampusMartius) {
       const float out = dais.reach() + 1.0f;
       const Position foot{.x = dais.middle.x + out * std::cos(turn),
                           .z = dais.middle.z + out * std::sin(turn)};
-      EXPECT_TRUE(nanommo::StraightWalk(field, foot, top))
-          << court.x() << ", " << court.z() << " from way " << way;
+      EXPECT_TRUE(nanommo::StraightWalk(Martius().field.front(), foot, top))
+          << dais.middle.x << ", " << dais.middle.z << " from way " << way;
     }
   }
-  EXPECT_EQ(platforms, 4);
+}
+
+TEST(Dais, LetsFightersMeetOverItsEdge) {
+  const nanommo::WorldGround ground(Martius().field);
+  for (const Dais& dais : Martius().platforms) {
+    const int past_stairs = static_cast<int>(dais.stairs / 2.0f) + 2;
+    const int before_pillar = static_cast<int>(dais.half - dais.pillar) - 1;
+    for (int along = past_stairs; along <= before_pillar; ++along) {
+      const auto beside = [&](float out, int storey) {
+        return Position{.x = dais.middle.x + out,
+                        .z = dais.middle.z + along,
+                        .storey = storey};
+      };
+      const Position edge = beside(dais.half - 1.0f, Dais::kStorey);
+      const Position inside = beside(dais.half - 5.0f, Dais::kStorey);
+      for (const float away : {1.0f, 3.0f, 6.0f}) {
+        EXPECT_TRUE(ground.Meets(edge, beside(dais.half + away, 0)))
+            << dais.middle.x << ", " << along << " from " << away;
+        EXPECT_TRUE(ground.Meets(beside(dais.half + away, 0), edge));
+      }
+      EXPECT_FALSE(ground.Meets(inside, beside(dais.half + 1.0f, 0)));
+      EXPECT_TRUE(ground.Meets(inside, beside(dais.half + 6.0f, 0)));
+    }
+  }
 }
 
 }  // namespace

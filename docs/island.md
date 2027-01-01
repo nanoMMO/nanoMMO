@@ -481,8 +481,9 @@ each side and a pillar on each corner. The four standards of Campus Martius have
   draws steps of 0.2 m across it (`client/scenery/daises.cc`).
 - Two posts stand beside each flight, on the ground against the side of the platform (`Dais::Posts`), and carry bowls
   with the fires of the canyon (`PostFiresOf`). The land lies in the night, where they show the ways up from afar.
-- Storey 1 matters to a fight, because `Scene::Reaches` asks for the same storey. Players on the ground can't hit a
-  boss on the platform, and it can't hit them.
+- Fights cross the edge where the line between two chests is clear, because the rise of 2 m is less than the
+  [2.5 m that hits cross between storeys](castles.md#storeys). Someone right below the edge has the platform between
+  them and a boss in its middle, and a few steps back they reach each other.
 - The ground under a platform is level up to 0.5 m past its stairs, and rises to its own height over the next 2 m.
   The rubble of the floor would come through the steps otherwise.
 - `CheckCanyons` refuses a platform whose stairs are steeper than 0.6 m a meter or narrower than 2 m, or run into the
