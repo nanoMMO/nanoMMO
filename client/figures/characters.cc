@@ -560,13 +560,6 @@ void Characters::Unload(const Weapon& weapon) {
   }
 }
 
-void Characters::ClearStraps(Character& character) {
-  for (const auto& [key, strap] : character.straps) {
-    UnloadMesh(strap);
-  }
-  character.straps.clear();
-}
-
 void Characters::Unload(Character& character) {
   for (auto& [bone, piece] : character.pieces) {
     UnloadModel(piece.model);
@@ -590,7 +583,9 @@ void Characters::Unload(Character& character) {
   for (const auto& [pick, face] : character.faces) {
     UnloadMesh(face);
   }
-  ClearStraps(character);
+  for (const auto& [key, strap] : character.straps) {
+    UnloadMesh(strap);
+  }
   UnloadModelAnimations(character.clips, character.clip_count);
   UnloadModel(character.model);
 }
@@ -812,37 +807,45 @@ float Characters::ShoulderOf(const Character& character, const Mesh& mesh) {
 }
 
 void Characters::Wear(uint32_t id, const items::Look& look, items::Slot slot) {
-  if (look.parts().empty()) {
-    return;
+  if (!look.parts().empty()) {
+    cuts_[id] = {.look = look, .slot = slot};
   }
-  const std::vector<figures::Part> unfolded = Unfold(look.parts());
-  const std::vector<figures::Part> hood = Unfold(look.hood());
-  for (Character& character : characters_) {
-    ClearStraps(character);
-    auto made = [&](const std::vector<figures::Part>& parts) {
-      Model model = character.model;
-      model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
-      model.meshes[0] =
-          Parts(character.model,
-                Thickened(parts, character.build ? &*character.build : nullptr),
-                1.0f / character.scale, character.head);
-      return model;
-    };
-    Garment garment{.model = made(unfolded), .dyed = look.dyed(), .slot = slot};
-    if (!hood.empty()) {
-      garment.hood = made(hood);
-      garment.hood_rear = RearOf(garment.hood->meshes[0]);
-    }
-    garment.rear = RearOf(garment.model.meshes[0]);
-    garment.cloak = look.has_cloak();
-    if (slot == items::SLOT_BODY) {
-      garment.shoulder = ShoulderOf(character, garment.model.meshes[0]);
-    }
-    garment.covers_hair = look.covers_hair();
-    garment.tucks_hair = look.tucks_hair();
-    garment.covers_hood = look.covers_hood();
-    character.garments[id] = garment;
+}
+
+Characters::Garment Characters::Tailored(const Character& character,
+                                         const Cut& cut) {
+  const auto sewn = [&](const auto& parts) {
+    Model model = character.model;
+    model.meshes = static_cast<Mesh*>(MemAlloc(sizeof(Mesh)));
+    model.meshes[0] = Parts(
+        character.model,
+        Thickened(Unfold(parts), character.build ? &*character.build : nullptr),
+        1.0f / character.scale, character.head);
+    return model;
+  };
+  Garment garment{.cut = &cut, .model = sewn(cut.look.parts())};
+  garment.rear = RearOf(garment.model.meshes[0]);
+  if (cut.slot == items::SLOT_BODY) {
+    garment.shoulder = ShoulderOf(character, garment.model.meshes[0]);
   }
+  if (!cut.look.hood().empty()) {
+    garment.hood = sewn(cut.look.hood());
+    garment.hood_rear = RearOf(garment.hood->meshes[0]);
+  }
+  return garment;
+}
+
+const Characters::Garment* Characters::GarmentOf(const Character& character,
+                                                 uint32_t item) const {
+  const auto cut = cuts_.find(item);
+  if (cut == cuts_.end()) {
+    return nullptr;
+  }
+  const auto [found, fresh] = character.garments.try_emplace(item);
+  if (fresh) {
+    found->second = Tailored(character, cut->second);
+  }
+  return &found->second;
 }
 
 void Characters::Loosen(const monsters::Body& body) {
@@ -1031,18 +1034,18 @@ void Characters::PoseAs(const Character& character,
   CurlFingers(character, figure, HoldWithBoth(character, figure));
 }
 
-bool Characters::Covered(const Character& character, const Figure& figure,
-                         bool Garment::*covers) {
+bool Characters::Covered(const Figure& figure,
+                         bool (items::Look::*covers)() const) const {
   return std::ranges::any_of(figure.wearing, [&](uint32_t item) {
-    const auto worn = character.garments.find(item);
-    return worn != character.garments.end() && worn->second.*covers;
+    const auto cut = cuts_.find(item);
+    return cut != cuts_.end() && (cut->second.look.*covers)();
   });
 }
 
 Rear Characters::RearUnder(const Character& character,
                            const Figure& figure) const {
   Rear rear = character.rear;
-  if (figure.features && !Covered(character, figure, &Garment::covers_hair)) {
+  if (figure.features && !Covered(figure, &items::Look::covers_hair)) {
     if (const Hair* hair =
             HairOf(character, figure.features->hair, figure.id)) {
       // It falls over what's on the back.
@@ -1052,17 +1055,16 @@ Rear Characters::RearUnder(const Character& character,
   bool cloaked = false;
   Rear hood;
   for (const uint32_t item : figure.wearing) {
-    const auto worn = character.garments.find(item);
-    if (worn != character.garments.end()) {
-      rear.Cover(worn->second.rear);
-      hood.Cover(worn->second.hood_rear);
-      cloaked = cloaked || worn->second.cloak;
+    if (const Garment* worn = GarmentOf(character, item)) {
+      rear.Cover(worn->rear);
+      hood.Cover(worn->hood_rear);
+      cloaked = cloaked || worn->cut->look.has_cloak();
     }
   }
   if (cloaked) {
     rear.Cloak();
   }
-  if (!Covered(character, figure, &Garment::covers_hood)) {
+  if (!Covered(figure, &items::Look::covers_hood)) {
     rear.Cover(hood);
   }
   return rear;
@@ -1793,9 +1795,8 @@ Torso Characters::TorsoOf(const Figure& figure) const {
       {waist, Vector3Lerp(hips, neck, 0.6f), 0.15f * girth}};
   float shoulder = 0.0f;
   for (const uint32_t item : figure.wearing) {
-    if (const auto worn = character.garments.find(item);
-        worn != character.garments.end()) {
-      shoulder = std::max(shoulder, worn->second.shoulder);
+    if (const Garment* worn = GarmentOf(character, item)) {
+      shoulder = std::max(shoulder, worn->shoulder);
     }
   }
   shoulder = shoulder > 0.0f ? shoulder + 0.01f : 0.095f * thick;
@@ -1836,18 +1837,18 @@ Torso Characters::TorsoOf(const Figure& figure) const {
 }
 
 std::vector<const Characters::Garment*> Characters::WornBy(
-    const Character& character, const Figure& figure) {
+    const Character& character, const Figure& figure) const {
   std::vector<const Garment*> worn;
   const auto add = [&](uint32_t item) {
-    const auto garment = character.garments.find(item);
-    if (garment != character.garments.end()) {
-      worn.push_back(&garment->second);
+    if (const Garment* garment = GarmentOf(character, item)) {
+      worn.push_back(garment);
     }
   };
   std::ranges::for_each(figure.wearing, add);
   const auto bare = [&](items::Slot slot) {
-    return std::ranges::none_of(
-        worn, [&](const Garment* garment) { return garment->slot == slot; });
+    return std::ranges::none_of(worn, [&](const Garment* garment) {
+      return garment->cut->slot == slot;
+    });
   };
   if (figure.body && character.dressed && !character.tinted) {
     const bool legs = bare(items::SLOT_LEGS);
@@ -1873,8 +1874,9 @@ const Mesh* Characters::StrapOf(const Character& character,
     return nullptr;
   }
   StrapKey key{.hand = hand, .layer = hand == 1 && hangs(0) ? 1 : 0};
-  std::ranges::copy_if(worn, std::back_inserter(key.over),
-                       [](const Garment* garment) { return !garment->cloak; });
+  std::ranges::copy_if(
+      worn, std::back_inserter(key.over),
+      [](const Garment* garment) { return !garment->cut->look.has_cloak(); });
   const auto [found, fresh] = character.straps.try_emplace(key);
   if (fresh) {
     std::set<int> arms;
@@ -1948,20 +1950,21 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
             FaceOf(figures_, features, figure.npc ? figure.kind : figure.id))) {
       parts.push_back({face, skin});
     }
-    if (!Covered(character, figure, &Garment::covers_hair)) {
-      const bool tucked = Covered(character, figure, &Garment::tucks_hair);
+    if (!Covered(figure, &items::Look::covers_hair)) {
+      const bool tucked = Covered(figure, &items::Look::tucks_hair);
       if (const Hair* hair =
               HairOf(character, features.hair, figure.id, tucked)) {
         parts.push_back({&hair->mesh, GetColor(features.hair_color)});
       }
     }
   }
-  const bool hooded = Covered(character, figure, &Garment::covers_hood);
+  const bool hooded = Covered(figure, &items::Look::covers_hood);
   const std::vector<const Garment*> worn = WornBy(character, figure);
   for (const Garment* garment : worn) {
-    draw(garment->model, garment->dyed ? color : WHITE);
+    const Color tint = garment->cut->look.dyed() ? color : WHITE;
+    draw(garment->model, tint);
     if (garment->hood && !hooded) {
-      draw(*garment->hood, garment->dyed ? color : WHITE);
+      draw(*garment->hood, tint);
     }
   }
   for (std::size_t hand = 0; hand < figure.stows.size(); ++hand) {
@@ -2166,9 +2169,8 @@ Characters::ItemFaces Characters::FacesOf(uint32_t item) const {
   }
   if (!characters_.empty()) {
     const Character& character = characters_.front();
-    if (const auto worn = character.garments.find(item);
-        worn != character.garments.end()) {
-      return {.faces = FacesIn(worn->second.model,
+    if (const Garment* worn = GarmentOf(character, item)) {
+      return {.faces = FacesIn(worn->model,
                                MatrixScale(character.scale, character.scale,
                                            character.scale))};
     }

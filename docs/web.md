@@ -255,8 +255,8 @@ watch.
 
 - The meshes of a land take 36 bytes a corner (`Triangles::UploadStill`), and their copies in RAM go
   as soon as they're on the GPU.
-- Pets, mounts and the creatures of other lands are built when they're first seen, and the loop of a weather
-  sound when it's first heard. The hairstyles and the creatures of the land are built behind the
+- Pets, mounts, clothes and the creatures of other lands are built when they're first seen, and the loop of a
+  weather sound when it's first heard. The hairstyles and the creatures of the land are built behind the
   [loading screen](interface.md#the-loading-screen).
 - The pictures of the items are drawn as a window shows them, at 256 pixels a side in place of 512,
   and the map is 2048 pixels a side in place of 3072.
