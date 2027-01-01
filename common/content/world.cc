@@ -311,7 +311,9 @@ Dais DaisOf(const world::Canyons::Court& court) {
           .stairs = dais.stairs(),
           .run = dais.run(),
           .pillar = dais.pillar(),
-          .pillar_height = dais.pillar_height()};
+          .pillar_height = dais.pillar_height(),
+          .post = dais.post(),
+          .post_height = dais.post_height()};
 }
 
 Fort FortOf(const world::Canyons::Court& court) {

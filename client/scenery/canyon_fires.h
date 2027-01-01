@@ -17,16 +17,23 @@ namespace nanommo {
 std::vector<Frame> FiresOf(const Terrain& terrain,
                            const world::Canyons& canyons);
 
-/// The bowls on their brackets.
+/// Where the bowls stand on the posts beside the stairs of the platforms.
+std::vector<Frame> PostFiresOf(const world::Canyons& canyons);
+
+enum class BowlMount { kWall, kPost };
+
+/// The bowls on their brackets, or on posts without one.
 ///
 /// ```
-///    |      )
-///    |    \___/   Fires.height over the floor
-///    |_____/
-///    |
-///    rock   |---| kFromWall
+///    |      )          )
+///    |    \___/      \___/
+///    |_____/        __|__
+///    |              |    |
+///    rock   |---|   |    |
+///       kFromWall   Dais::post
 /// ```
-std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires);
+std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires,
+                                   BowlMount mount);
 
 std::vector<Flame> FireFlames(std::span<const Frame> fires,
                               const world::Canyons::Fires& look);

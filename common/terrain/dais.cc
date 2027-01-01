@@ -21,6 +21,19 @@ std::array<Place, 4> Dais::Pillars() const {
            {.x = middle.x - out, .z = middle.z + out}}};
 }
 
+std::array<Place, 8> Dais::Posts() const {
+  const float out = half + post / 2.0f;
+  const float aside = beside() - post / 2.0f;
+  return {{{.x = middle.x - aside, .z = middle.z - out},
+           {.x = middle.x + aside, .z = middle.z - out},
+           {.x = middle.x + out, .z = middle.z - aside},
+           {.x = middle.x + out, .z = middle.z + aside},
+           {.x = middle.x + aside, .z = middle.z + out},
+           {.x = middle.x - aside, .z = middle.z + out},
+           {.x = middle.x - out, .z = middle.z + aside},
+           {.x = middle.x - out, .z = middle.z - aside}}};
+}
+
 StoreyPlan PlanOf(const Dais& dais, float floor) {
   StoreyPlan plan;
   const auto [x, z] = dais.middle;
@@ -82,14 +95,22 @@ StoreyPlan PlanOf(const Dais& dais, float floor) {
                          .half_z = half,
                          .low = floor - kDeep,
                          .high = top});
-  for (const Place& pillar : dais.Pillars()) {
-    plan.solids.push_back({.x = pillar.x,
-                           .z = pillar.z,
-                           .half_x = dais.pillar / 2.0f,
-                           .half_z = dais.pillar / 2.0f,
+  const auto stand = [&](const Place& at, float wide, float height) {
+    plan.solids.push_back({.x = at.x,
+                           .z = at.z,
+                           .half_x = wide / 2.0f,
+                           .half_z = wide / 2.0f,
                            .low = floor - kDeep,
-                           .high = top + dais.pillar_height,
+                           .high = top + height,
                            .carries = false});
+  };
+  for (const Place& pillar : dais.Pillars()) {
+    stand(pillar, dais.pillar, dais.pillar_height);
+  }
+  if (dais.post > 0.0f) {
+    for (const Place& post : dais.Posts()) {
+      stand(post, dais.post, dais.post_height);
+    }
   }
   const float way = dais.reach() + kBefore;
   plan.ways_in = {{x - way, z}, {x + way, z}, {x, z - way}, {x, z + way}};

@@ -1085,6 +1085,10 @@ message Dais {
   // Thickness of the pillars, and their height over the platform.
   float pillar = 5;
   float pillar_height = 6;
+  // Thickness of the posts beside the stairs, which carry the fires of the
+  // canyons, and their height over the platform. No posts without it.
+  float post = 7;
+  float post_height = 8;
 }
 
 // A direction, which stays as it is where a land is moved.

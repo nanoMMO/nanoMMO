@@ -8,8 +8,9 @@
 
 namespace nanommo {
 
-/// The platforms of the courts in volcanic glass, with their stairs and corner
-/// pillars. Tops and steps follow the floors of PlanOf(Dais).
+/// The platforms of the courts in volcanic glass, with their stairs, corner
+/// pillars and posts for fires. Tops and steps follow the floors of
+/// PlanOf(Dais).
 ///
 /// ```
 ///      /\                    /\     broken point

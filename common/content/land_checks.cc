@@ -408,7 +408,7 @@ absl::Status CheckFalls(const world::Land& land) {
 }
 
 // Whether a dais leaves room to walk round it, between its pillars and up its
-// stairs.
+// stairs, and its posts stand along its sides.
 bool Fits(const world::Canyons::Court& court) {
   constexpr float kAround = 3.0f;
   constexpr float kSteepest = 0.6f;
@@ -417,6 +417,8 @@ bool Fits(const world::Canyons::Court& court) {
   return dais.pillar > 0.0f && dais.pillar_height > 0.0f && dais.rise > 0.0f &&
          dais.rise <= kSteepest * dais.run && dais.stairs >= kNarrowest &&
          dais.stairs <= 2.0f * (dais.half - dais.pillar) &&
+         (dais.post <= 0.0f ||
+          (dais.post_height > 0.0f && dais.beside() <= dais.half)) &&
          std::max(dais.reach(), std::numbers::sqrt2_v<float> * dais.half) +
                  kAround <=
              court.radius();
