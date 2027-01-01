@@ -2044,7 +2044,7 @@ msgid "$0 ms, $1 at worst"
 msgstr ""
 
 #: client/ui/nerd_window.cc
-msgid "The game's own work"
+msgid "The game's work"
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -2939,7 +2939,7 @@ msgid "Fish bite sooner as your level in Fishing goes up."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Everyone who hurts the world boss enough gets their own loot, even those who fell in the fight."
+msgid "Everyone who hurts the world boss enough gets separate loot, even those who fell in the fight."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -3194,13 +3194,13 @@ msgid "The server couldn't list the worlds. Try again later."
 msgstr ""
 
 #: server/net/campus_martius.cc
-msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
-msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its own there."
+msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its people there."
+msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its people there."
 msgstr[0] ""
 
 #: server/net/campus_martius.cc
-msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its own there."
-msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its own there."
+msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its people there."
+msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its people there."
 msgstr[0] ""
 
 #: server/net/campus_martius.cc
@@ -3619,7 +3619,7 @@ msgid "There's no guild called $0 in $1."
 msgstr ""
 
 #: server/storage/guilds.cc
-msgid "Your guild can't go to war with itself."
+msgid "You can't declare war on your guild."
 msgstr ""
 
 #: server/storage/guilds.cc
@@ -6723,7 +6723,7 @@ msgstr ""
 #. What an NPC says, over its quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
-msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my own front step, after all."
+msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my front step, after all."
 msgstr ""
 
 #. An NPC's name.

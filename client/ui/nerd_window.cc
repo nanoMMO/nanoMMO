@@ -237,7 +237,7 @@ void NerdWindow::Build(const combat::Combat& rules) {
   Row(Tr("A frame takes"), absl::Substitute(Tr("$0 ms, $1 at worst"),
                                             absl::StrFormat("%.1f", n.frame),
                                             absl::StrFormat("%.1f", n.worst)));
-  Row(Tr("The game's own work"), Milliseconds(n.logic));
+  Row(Tr("The game's work"), Milliseconds(n.logic));
   Row(Tr("Drawing the world"), Milliseconds(n.world));
   Row(Tr("Drawing the interface"), Milliseconds(n.interface));
   ImGui::TextDisabled(

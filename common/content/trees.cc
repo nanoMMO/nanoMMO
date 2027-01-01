@@ -430,7 +430,7 @@ absl::Status CheckDecorations(const world::Building& filled,
     const world::Decoration full = Filled(decoration);
     const std::string named =
         decoration.name().empty()
-            ? absl::StrCat(what, "'s own ", KindName(full.kind_case()))
+            ? absl::StrCat(what, "'s ", KindName(full.kind_case()))
             : absl::StrCat(what, "'s ", decoration.name());
     if (const absl::Status checked = CheckDecoration(full, named);
         !checked.ok()) {

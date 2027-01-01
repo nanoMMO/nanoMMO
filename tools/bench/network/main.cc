@@ -523,7 +523,8 @@ Result Measure(std::shared_ptr<const Content> content, uint32_t size,
 
 void PrintLine(uint32_t size, bool stops, const Link& link, const Result& got) {
   std::printf(
-      "%4u %-6s %-14s | %6.1f KB/s, %5.2f datagrams, own %4.0f B, whole %5.1f "
+      "%4u %-6s %-14s | %6.1f KB/s, %5.2f datagrams, player %4.0f B, whole "
+      "%5.1f "
       "moved %5.1f still %5.1f held %5.1f | ms a tick: %.2f, p99 %.2f, step "
       "%.2f serialize %.2f choose %.2f split %.2f | off by over 1 m/s %5.2f%%, "
       "p99 %5.2f m/s, place p99 %5.1f cm | behind %3.0f ms, clock slips p99 "

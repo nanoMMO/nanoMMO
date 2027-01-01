@@ -209,10 +209,10 @@ TEST(ContentGraph, RefusesAnItemThatGoesBackIntoItself) {
   EXPECT_EQ(CheckContent(content), absl::OkStatus());
   EXPECT_EQ(Problems(content),
             (std::vector<std::string>{
-                "Bone goes back into itself: (Bone)-[:INTO]->(Bind a Bone "
+                "Bone leads back to Bone: (Bone)-[:INTO]->(Bind a Bone "
                 "Sword)-[:MAKES]->(Bone Sword)-[:INTO]->(Break a Bone "
                 "Sword)-[:MAKES]->(Bone)",
-                "Bone Sword goes back into itself: (Bone Sword)-[:INTO]->"
+                "Bone Sword leads back to Bone Sword: (Bone Sword)-[:INTO]->"
                 "(Break a Bone Sword)-[:MAKES]->(Bone)-[:INTO]->(Bind a Bone "
                 "Sword)-[:MAKES]->(Bone Sword)",
             }));

@@ -245,7 +245,7 @@ kinds {
     unless: "found_a_name"
   }
   lines {
-    text: "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my own front step, after all."
+    text: "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my front step, after all."
     needs: "heard_the_ending"
   }
   look {

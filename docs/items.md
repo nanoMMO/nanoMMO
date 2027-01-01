@@ -359,7 +359,7 @@ the error (`common/content/items.cc`).
 | A two-handed item goes in `SLOT_MAIN_HAND` and has a `second_grip` | the `<name>` is two-handed, which needs the main hand and a second_grip |
 | The `second_grip` is from 0 to 1 of the way up and at least 0.1 m from the `grip` | the `<name>`'s look: the hands hold it 0.3 and 0.32 of the way up its 2 m, where they need 0.1 m between them |
 | A worn item has a slot | the `<name>` is worn, but has no slot to be worn in |
-| An item that stacks isn't worn and rolls nothing | the `<name>` stacks, so it can't be worn, or roll its own |
+| An item that stacks isn't worn and rolls nothing | the `<name>` stacks, so it can't be worn, or have rolls |
 | A modifier names a stat, and a roll's `min` is at most its `max` | the `<name>` adds to no stat, or rolls from `<min>` to `<max>` on `<stat>` |
 | Ids are unique and not retired | the `<name>` has the id `<id>`, which is retired |
 | The `starting` kit names items that exist, a slot's worth each | a new player starts with `<count>` of the `<name>`, which don't fit in a slot |
