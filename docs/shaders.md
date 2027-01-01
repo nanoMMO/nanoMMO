@@ -16,7 +16,8 @@ post-processing.
   for reinforcement learning from `machine-learning/drawing.cc`.
 - A class that draws with a shader owns it as a `Program` (`client/render/program.h`), which loads the pair, compiles
   it again for `--watch` and unloads it. `Set(name, value)` sets a uniform. It takes the GLSL type from the type of
-  the value, and looks up the place of a name once.
+  the value, looks up the place of a name once, and leaves out a value that the shader has already. Each shader has
+  one object that sets its uniforms for that reason.
 - `RendererPrograms` (`client/render/renderer_programs.h`) has the shaders that the lands share. Functions that give
   several shaders the same light, such as `SetAtmosphere` and `ShadeStyle`, take a `const Uniforms&`, which a
   `Program` is.

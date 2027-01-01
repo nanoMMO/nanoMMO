@@ -136,6 +136,8 @@ fills these two before the passes, which then draw the groups that they have in 
   the shader, the textures and the vertices of a mesh, sends its matrices and unbinds all of it again, and a browser
   checks each of those calls. The pass sends what differs from the mesh before. In a frame of the town with three
   players, this takes the matrices from 605 to 160 and the bound textures from 629 to 218.
+- `Uniforms` (`client/render/uniforms.h`) leaves out a value that the shader has already ([Shaders](shaders.md)). In the
+  same frame of the town this takes the uniforms from 1,095 to 349 and the changes of the shader from 1,328 to 585.
 - `FrameClock` (`client/platform/frame_clock.h`) keeps the average at 60 frames a second on computers.
   A frame that is done early sleeps, and macOS ends a sleep late to wake several threads at once, by
   2.5 to 3.3 ms in the middle case and up to 4.5 ms. raylib gives each frame a fixed length, which adds

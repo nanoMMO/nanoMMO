@@ -1,10 +1,13 @@
 #include "client/render/uniforms.h"
 
 #include <array>
+#include <memory>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
 #include <raymath.h>
+#include "absl/status/statusor.h"
 #include "gtest/gtest.h"
 
 #include "client/platform/window.h"
@@ -53,33 +56,65 @@ Color Drawn(Shader shader) {
   return color;
 }
 
-TEST(Uniforms, ArriveWithTheTypeOfTheirValue) {
-  const auto window = nanommo::Window::Create(
-      "test", 64, 64, nanommo::Window::Visibility::kHidden);
-  ASSERT_TRUE(window.ok());
-  const Shader shader = nanommo::LoadGlsl(nullptr, kCheck);
-  const nanommo::Uniforms uniforms(shader);
-  for (const float one : {0.25f, 0.5f}) {
-    uniforms.Set("one", one);
+class UniformsTest : public testing::Test {
+ protected:
+  void SetUp() override {
+    absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+        nanommo::Window::Create("test", 64, 64,
+                                nanommo::Window::Visibility::kHidden);
+    ASSERT_TRUE(window.ok());
+    window_ = *std::move(window);
+    shader_ = nanommo::LoadGlsl(nullptr, kCheck);
   }
-  uniforms.Set("count", 7);
-  uniforms.Set("two", Vector2{1.0f, 2.0f});
-  uniforms.Set("three", Vector3{3.0f, 4.0f, 5.0f});
-  uniforms.Set("listed", std::array{6.0f, 7.0f, 8.0f});
-  uniforms.Set("four", Vector4{9.0f, 10.0f, 11.0f, 12.0f});
-  uniforms.Set("tint", MAGENTA);
-  uniforms.Set("turned", MatrixTranslate(1.0f, 2.0f, 3.0f));
-  uniforms.SetAll("floats", std::vector{1.0f, 2.0f});
-  uniforms.SetAll("places", std::array{Vector3{}, Vector3{4.0f, 5.0f, 6.0f}});
-  uniforms.SetAll("corners",
-                  std::array{Vector4{}, Vector4{5.0f, 6.0f, 7.0f, 8.0f}});
-  uniforms.Set("absent", 1.0f);
 
-  const Color drawn = Drawn(shader);
+  void TearDown() override {
+    if (window_) {
+      UnloadShader(shader_);
+    }
+  }
 
-  EXPECT_EQ(drawn.r, 0);
-  EXPECT_EQ(drawn.g, 255);
-  UnloadShader(shader);
+  static void SetAll(const nanommo::Uniforms& uniforms) {
+    uniforms.Set("count", 7);
+    uniforms.Set("one", 0.5f);
+    uniforms.Set("two", Vector2{1.0f, 2.0f});
+    uniforms.Set("three", Vector3{3.0f, 4.0f, 5.0f});
+    uniforms.Set("listed", std::array{6.0f, 7.0f, 8.0f});
+    uniforms.Set("four", Vector4{9.0f, 10.0f, 11.0f, 12.0f});
+    uniforms.Set("tint", MAGENTA);
+    uniforms.Set("turned", MatrixTranslate(1.0f, 2.0f, 3.0f));
+    uniforms.SetAll("floats", std::vector{1.0f, 2.0f});
+    uniforms.SetAll("places", std::array{Vector3{}, Vector3{4.0f, 5.0f, 6.0f}});
+    uniforms.SetAll("corners",
+                    std::array{Vector4{}, Vector4{5.0f, 6.0f, 7.0f, 8.0f}});
+    uniforms.Set("absent", 1.0f);
+  }
+
+  bool Right() const {
+    return ColorIsEqual(Drawn(shader_), Color{0, 255, 0, 255});
+  }
+
+  std::unique_ptr<nanommo::Window> window_;
+  Shader shader_{};
+};
+
+TEST_F(UniformsTest, ArriveWithTheTypeOfTheirValue) {
+  const nanommo::Uniforms uniforms(shader_);
+
+  SetAll(uniforms);
+
+  EXPECT_TRUE(Right());
+}
+
+TEST_F(UniformsTest, GoBackToAnEarlierValue) {
+  const nanommo::Uniforms uniforms(shader_);
+  SetAll(uniforms);
+  uniforms.Set("one", 0.25f);
+  uniforms.SetAll("floats", std::vector{2.0f});
+  ASSERT_FALSE(Right());
+
+  SetAll(uniforms);
+
+  EXPECT_TRUE(Right());
 }
 
 }  // namespace

@@ -4,8 +4,10 @@
 #include <array>
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 #include <raylib.h>
 
@@ -16,6 +18,9 @@ namespace nanommo {
 /// Looks each name up once, since a browser goes through a table of strings
 /// for it. The names have to outlive the object, as literals do. A name that
 /// the shader lacks is left out, as GLSL drops uniforms without a use.
+///
+/// Also leaves out a value that the shader has, which is most of those of a
+/// frame. Because of that, a shader has one object that sets its uniforms.
 class Uniforms {
  public:
   explicit Uniforms(Shader shader) : shader_(shader) {}
@@ -44,12 +49,22 @@ class Uniforms {
   const Shader& shader() const { return shader_; }
 
  private:
-  int PlaceOf(const char* name) const;
-  void Send(const char* name, const void* values, int type,
+  struct Place {
+    /// -1 for a name that the shader lacks.
+    int at = -1;
+    /// The value of the last call.
+    std::vector<std::byte> has;
+  };
+
+  Place& PlaceOf(const char* name) const;
+  /// The place of a name whose value is new, which it takes note of.
+  std::optional<int> Renew(const char* name,
+                           std::span<const std::byte> value) const;
+  void Send(const char* name, std::span<const std::byte> value, int type,
             std::size_t count) const;
 
   Shader shader_;
-  mutable std::map<std::string_view, int> places_;
+  mutable std::map<std::string_view, Place> places_;
 };
 
 }  // namespace nanommo
