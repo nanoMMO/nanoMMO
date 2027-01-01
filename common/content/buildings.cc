@@ -17,6 +17,7 @@
 #include "google/protobuf/descriptor.h"
 #include "google/protobuf/message.h"
 
+#include "common/content/checks.h"
 #include "common/content/furniture.h"
 #include "common/content/trees.h"
 #include "common/content/world.h"
@@ -356,16 +357,6 @@ absl::Status SizesAboveZero(const google::protobuf::Message& message,
           absl::StrCat(what, " has a ", field->name(), " of ", value,
                        ", which needs to be above zero"));
     }
-  }
-  return absl::OkStatus();
-}
-
-absl::Status CountBetween(std::string_view what, std::string_view field,
-                          uint32_t count, uint32_t least, uint32_t most) {
-  if (count < least || count > most) {
-    return absl::InvalidArgumentError(
-        absl::StrCat(what, " has ", count, " ", field, ", where its kind has ",
-                     least, " to ", most));
   }
   return absl::OkStatus();
 }

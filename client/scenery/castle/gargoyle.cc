@@ -5,6 +5,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/parts.h"
 
 namespace nanommo {
@@ -29,10 +30,10 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
     AddLoft(masonry, placed, sides, skin);
   };
   Skin stone = quarry.trim;
-  stone.tint = Tinted(stone.tint, 0.66f + 0.18f * dice(1));
+  stone.tint = Shade(stone.tint, 0.66f + 0.18f * dice(1));
   stone.shift = {9.0f * dice(2), 5.0f * dice(3)};
   Skin deep = stone;
-  deep.tint = Tinted(stone.tint, 0.4f);
+  deep.tint = Shade(stone.tint, 0.4f);
   // A gaunt one, a heavy one, or something between.
   const float bulk = 0.85f + 0.35f * dice(4);
   const float snout = 0.85f + 0.5f * dice(5);
@@ -167,7 +168,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
                             Vector3Scale(out, 0.012f * size));
         };
         Skin web = stone;
-        web.tint = Tinted(stone.tint, 0.86f);
+        web.tint = Shade(stone.tint, 0.86f);
         masonry.AddFlat(skin(from), skin(a), skin(hang), out, web);
         masonry.AddFlat(skin(from), skin(hang), skin(b), out, web);
         if (finger == 2) {

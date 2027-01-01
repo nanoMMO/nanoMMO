@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/court_trees.h"
 #include "client/scenery/castle/devices.h"
@@ -111,7 +112,7 @@ class FittingBuilder {
         d_(fitting.depth / 2.0f),
         h_(fitting.height),
         wood_(quarry.wood) {
-    wood_.tint = Tinted(wood_.tint, 0.9f + 0.35f * Dice(seed, 1, 1));
+    wood_.tint = Shade(wood_.tint, 0.9f + 0.35f * Dice(seed, 1, 1));
   }
 
   void Build() {
@@ -494,7 +495,7 @@ class FittingBuilder {
         return 0.55f - 1.1f * share;
       };
       Skin cloth = quarry_.cloth;
-      cloth.tint = Tinted(cloth.tint, k % 2 == 0 ? 1.0f : 0.86f);
+      cloth.tint = Shade(cloth.tint, k % 2 == 0 ? 1.0f : 0.86f);
       for (const float side : {-1.0f, 1.0f}) {
         main_.AddFlat(fold(k, tail(k)), fold(k + 1, tail(k + 1)),
                       fold(k + 1, h_), fold(k, h_),

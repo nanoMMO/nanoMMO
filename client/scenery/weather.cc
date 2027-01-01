@@ -17,6 +17,7 @@
 #include "client/render/style.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/daylight.h"
+#include "client/scenery/hash.h"
 #include "client/scenery/sea.h"
 #include "common/content/world.h"
 
@@ -90,23 +91,6 @@ constexpr float kHeartLife = 1.5f;
 // In seconds, how long one that gathers flies, and in meters, from how far.
 constexpr float kFlight = 0.9f;
 constexpr float kFlownIn = 1.6f;
-
-uint32_t Hash(uint32_t x) {
-  x ^= x >> 16;
-  x *= 0x7FEB352Du;
-  x ^= x >> 15;
-  x *= 0x846CA68Bu;
-  x ^= x >> 16;
-  return x;
-}
-
-uint32_t Hash(uint32_t a, uint32_t b) {
-  return Hash(a ^ Hash(b + 0x9E3779B9u));
-}
-
-float Unit(uint32_t h) {
-  return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
-}
 
 float Wrap(float v, float size) { return v - size * std::floor(v / size); }
 

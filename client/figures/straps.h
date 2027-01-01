@@ -20,8 +20,6 @@ struct SkinSpot {
   std::array<float, 4> weights{};
 };
 
-Color Shaded(Color color, float by);
-
 /// Faces that share their corners.
 class SkinSheet {
  public:

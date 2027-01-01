@@ -17,13 +17,6 @@ namespace nanommo {
 
 namespace {
 
-std::string ToTheRight(std::string name) {
-  if (name.starts_with("Left")) {
-    name.replace(0, 4, "Right");
-  }
-  return name;
-}
-
 absl::Status CheckGait(const rig::Gait& gait, std::string_view name) {
   if (gait.speed() <= 0.0f || gait.cycle_ms() == 0) {
     return absl::InvalidArgumentError(
@@ -217,6 +210,13 @@ absl::Status CheckWings(const rig::Wings& wings,
 }
 
 }  // namespace
+
+std::string ToTheRight(std::string joint) {
+  if (joint.starts_with("Left")) {
+    joint.replace(0, 4, "Right");
+  }
+  return joint;
+}
 
 absl::StatusOr<rig::Rig> ParseRig(std::string_view text) {
   rig::Rig file;

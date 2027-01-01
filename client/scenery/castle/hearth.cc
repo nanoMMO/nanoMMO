@@ -6,6 +6,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/parts.h"
 
 namespace nanommo {
@@ -46,7 +47,7 @@ class HearthBuilder {
                  .top = foot.y + 0.47f * h_} {
     soot_ = quarry.blocks;
     for (Color* tone : {&soot_.stone, &soot_.warm, &soot_.cool}) {
-      *tone = ColorLerp(Tinted(*tone, 0.46f), {58, 40, 32, 255}, 0.4f);
+      *tone = ColorLerp(Shade(*tone, 0.46f), {58, 40, 32, 255}, 0.4f);
     }
     soot_.mortar = {26, 20, 18, 255};
     soot_.wide = 0.6f;
@@ -422,7 +423,7 @@ class HearthBuilder {
     }
     // Round logs, two under one.
     Skin bark = quarry_.wood;
-    bark.tint = Tinted(bark.tint, 0.62f);
+    bark.tint = Shade(bark.tint, 0.62f);
     for (int k = 0; k < 3; ++k) {
       const bool top = k == 2;
       const float tilt = 0.07f * (Dice(seed_, k, 34) - 0.5f);

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "client/render/shade.h"
 #include "client/scenery/atmosphere.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
@@ -35,13 +36,6 @@ constexpr float kRim = 0.3f;
 constexpr float kPlatform = 0.3f;
 constexpr float kInside = 0.36f;
 
-Color Shaded(Color color, float shade) {
-  const auto scaled = [shade](unsigned char value) {
-    return static_cast<unsigned char>(std::clamp(value * shade, 0.0f, 255.0f));
-  };
-  return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
-}
-
 float Unit(uint32_t hash) {
   return static_cast<float>(hash & 0xffff) / 65535.0f;
 }
@@ -58,7 +52,7 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
   const float depth = top - lowest + 0.3f;
   cubes.push_back({.position = {middle.x, top - 0.04f - depth / 2, middle.z},
                    .size = {across, depth, across},
-                   .color = Shaded(rock, 0.55f),
+                   .color = Shade(rock, 0.55f),
                    .stone = 1.0f});
   const int count = static_cast<int>(std::round(across / kCobble));
   const float cobble = across / static_cast<float>(count);
@@ -75,7 +69,7 @@ void AddStep(std::vector<Cube>& cubes, const Terrain& terrain, Vector3 middle,
       cubes.push_back(
           {.position = {middle.x + dx, top - 0.05f + rise / 2, middle.z + dz},
            .size = {cobble - kJoint, 0.1f + rise, cobble - kJoint},
-           .color = Shaded(rock, 0.82f + 0.3f * Unit(hash)),
+           .color = Shade(rock, 0.82f + 0.3f * Unit(hash)),
            .stone = 1.0f});
     }
   }
@@ -94,9 +88,9 @@ void AddPillars(std::vector<Cube>& cubes, Vector3 middle, Color rock,
         top += cube.size.y;
         cubes.push_back(cube);
       };
-      stack({.size = kPlinth, .color = Shaded(rock, 0.9f), .stone = 1.0f});
+      stack({.size = kPlinth, .color = Shade(rock, 0.9f), .stone = 1.0f});
       stack({.size = kShaft, .color = rock, .stone = 1.0f});
-      stack({.size = kCapital, .color = Shaded(rock, 0.9f), .stone = 1.0f});
+      stack({.size = kCapital, .color = Shade(rock, 0.9f), .stone = 1.0f});
       stack({.size = kCrystal,
              .color = crystal,
              .shape = Shape::kCrystal,
@@ -131,7 +125,7 @@ std::vector<Cube> GateCubes(const Terrain& terrain, int land) {
             [platform](float dx, float dz) {
               return std::hypot(dx, dz) < platform;
             });
-    AddPillars(cubes, {place.x, lower, place.z}, rock, Shaded(there, 1.25f));
+    AddPillars(cubes, {place.x, lower, place.z}, rock, Shade(there, 1.25f));
     const float across = 2 * platform;
     cubes.push_back({.position = {place.x, upper - 0.1f, place.z},
                      .size = {across, kPlatform, across},

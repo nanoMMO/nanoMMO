@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/parts.h"
 
@@ -325,7 +326,7 @@ void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
                          .sill = door.sill + 0.02f,
                          .top = door.top});
   Skin sides = quarry.stone;
-  sides.tint = Tinted(sides.tint, 0.92f);
+  sides.tint = Shade(sides.tint, 0.92f);
   // Over the moldings of the walls that it goes through.
   Gap lined = gap;
   lined.half -= 0.03f;
@@ -336,7 +337,7 @@ void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
     return frame.At(u, door.sill + 0.03f, o);
   };
   Skin worn = quarry.flags;
-  worn.tint = Tinted(worn.tint, 1.08f);
+  worn.tint = Shade(worn.tint, 1.08f);
   works.main.AddFlat(step(-gap.half, -deep), step(gap.half, -deep),
                      step(gap.half, deep), step(-gap.half, deep),
                      {0.0f, 1.0f, 0.0f}, worn);

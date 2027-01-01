@@ -21,6 +21,10 @@ namespace nanommo {
 /// Hash in [0, 1), the same on all machines.
 float Noise(uint32_t a, uint32_t b);
 
+/// Seconds of a clock that starts anew once a day, which a float still resolves
+/// to 8 ms.
+float SecondsOf(std::chrono::steady_clock::time_point now);
+
 /// Meters. Two bots stand at least this far apart.
 inline constexpr float kElbows = 0.8f;
 

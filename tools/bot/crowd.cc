@@ -106,16 +106,6 @@ Place Toward(float angle, float distance) {
   return {.x = std::cos(angle) * distance, .z = std::sin(angle) * distance};
 }
 
-float SecondsOf(Clock::time_point now) {
-  // Wraps once in a day, which a float still resolves to 8 ms.
-  return static_cast<float>(
-             std::chrono::duration_cast<std::chrono::milliseconds>(
-                 now.time_since_epoch())
-                 .count() %
-             86'400'000) /
-         1000.0f;
-}
-
 // People in a group. A third of the groups are one person.
 uint32_t SizeOf(uint32_t group) {
   const float roll = Noise(group, 1);
@@ -207,6 +197,15 @@ Gait GaitOf(uint32_t number) {
 }
 
 }  // namespace
+
+float SecondsOf(std::chrono::steady_clock::time_point now) {
+  return static_cast<float>(
+             std::chrono::duration_cast<std::chrono::milliseconds>(
+                 now.time_since_epoch())
+                 .count() %
+             86'400'000) /
+         1000.0f;
+}
 
 float Noise(uint32_t a, uint32_t b) {
   uint32_t hash = a * 0x9E3779B1u + b * 0x85EBCA77u + 0x27D4EB2Fu;

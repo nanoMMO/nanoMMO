@@ -11,6 +11,8 @@
 
 #include "absl/strings/str_cat.h"
 
+#include "common/content/checks.h"
+
 namespace nanommo {
 
 namespace {
@@ -116,16 +118,6 @@ void FillShape(Planted& planted, const world::Species* species) {
   }
 }
 
-absl::Status Between(std::string_view what, std::string_view field,
-                     uint32_t count, uint32_t least, uint32_t most) {
-  if (count < least || count > most) {
-    return absl::InvalidArgumentError(
-        absl::StrCat(what, " has ", count, " ", field, ", where its kind has ",
-                     least, " to ", most));
-  }
-  return absl::OkStatus();
-}
-
 absl::Status Above(std::string_view what, std::string_view field, float value) {
   if (!(value > 0.0f)) {
     return absl::InvalidArgumentError(
@@ -153,15 +145,15 @@ absl::Status CheckShape(const world::Fir& fir, std::string_view what) {
   }
   return FirstWrong({Above(what, "height", fir.height()),
                      Above(what, "radius", fir.radius()),
-                     Between(what, "tiers", fir.tiers(), 2, 12),
-                     Between(what, "boughs", fir.boughs(), 4, 16)});
+                     CountBetween(what, "tiers", fir.tiers(), 2, 12),
+                     CountBetween(what, "boughs", fir.boughs(), 4, 16)});
 }
 
 absl::Status CheckShape(const world::Broadleaf& broadleaf,
                         std::string_view what) {
   return FirstWrong(
       {Above(what, "height", broadleaf.height()),
-       Between(what, "colors of leaves", broadleaf.leaves_size(), 0, 16)});
+       CountBetween(what, "colors of leaves", broadleaf.leaves_size(), 0, 16)});
 }
 
 template <typename Planted>
@@ -177,22 +169,22 @@ absl::Status CheckDecoration(const world::Decoration& filled,
       return Above(what, "size", filled.star().size());
     case world::Decoration::kLights:
       return FirstWrong(
-          {Between(what, "bulbs", filled.lights().bulbs(), 1, 4),
-           Between(what, "colors",
-                   static_cast<uint32_t>(filled.lights().colors_size()), 1,
-                   16)});
+          {CountBetween(what, "bulbs", filled.lights().bulbs(), 1, 4),
+           CountBetween(what, "colors",
+                        static_cast<uint32_t>(filled.lights().colors_size()), 1,
+                        16)});
     case world::Decoration::kBaubles:
       return FirstWrong(
           {Above(what, "size", filled.baubles().size()),
-           Between(what, "colors",
-                   static_cast<uint32_t>(filled.baubles().colors_size()), 1,
-                   16)});
+           CountBetween(what, "colors",
+                        static_cast<uint32_t>(filled.baubles().colors_size()),
+                        1, 16)});
     case world::Decoration::kPresents:
       return FirstWrong(
-          {Between(what, "count", filled.presents().count(), 1, 12),
-           Between(what, "paper",
-                   static_cast<uint32_t>(filled.presents().paper_size()), 1,
-                   16)});
+          {CountBetween(what, "count", filled.presents().count(), 1, 12),
+           CountBetween(what, "paper",
+                        static_cast<uint32_t>(filled.presents().paper_size()),
+                        1, 16)});
     case world::Decoration::KIND_NOT_SET:
       break;
   }

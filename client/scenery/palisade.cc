@@ -1,6 +1,5 @@
 #include "client/scenery/palisade.h"
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -10,6 +9,7 @@
 
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "common/content/buildings.h"
 #include "common/terrain/noise.h"
 
@@ -26,13 +26,6 @@ constexpr Color kRail = {86, 60, 38, kWood};
 
 float Roll(int i, int die) {
   return static_cast<float>(Hash(4242, i, die) & 0xffff) / 65535.0f;
-}
-
-Color Shade(Color color, float shade) {
-  const auto scaled = [shade](unsigned char value) {
-    return static_cast<unsigned char>(std::min(value * shade, 255.0f));
-  };
-  return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
 }
 
 void AddLog(std::vector<Face>& faces, Vector3 base, Vector3 top, float radius,

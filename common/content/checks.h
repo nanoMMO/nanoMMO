@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <string_view>
 
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
@@ -28,6 +29,10 @@ absl::StatusOr<std::map<uint32_t, Entry>> ById(
   }
   return by_id;
 }
+
+/// Checks a count of the entry `what`, both ends included.
+absl::Status CountBetween(std::string_view what, std::string_view field,
+                          uint32_t count, uint32_t least, uint32_t most);
 
 /// The land is checked by CheckContent(), which has the world file.
 template <typename Kind, typename Spawn>

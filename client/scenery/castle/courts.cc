@@ -9,6 +9,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/cobbles.h"
 #include "common/content/castle.h"
@@ -62,7 +63,7 @@ class CourtBed : public CobbleBed {
            courts_.Grass(at.x + kIn, at.y + kIn);
   }
   Color StoneAt(Vector2 at, Color usual) const override {
-    return Tinted(usual, Worn(at.x, at.y));
+    return Shade(usual, Worn(at.x, at.y));
   }
   // By the walls, where few feet go.
   float Moss(Vector2 at) const override {
@@ -227,7 +228,7 @@ void AddCourts(CastleModel& model, const Quarry& quarry, const Courts& courts,
       const float middle_z = z + kCell / 2.0f;
       const bool lawn = courts.Grass(middle_x, middle_z);
       const auto tint = [&](float at_x, float at_z) {
-        return Tinted(lawn ? grass : quarry.flags.tint, bed.Worn(at_x, at_z));
+        return Shade(lawn ? grass : quarry.flags.tint, bed.Worn(at_x, at_z));
       };
       if (!lawn) {
         slabs.push_back(
@@ -304,8 +305,8 @@ void AddDeck(CastleModel& model, const Quarry& quarry,
         const float px = x + share * wide;
         slab.corners[at] = {px, bed.Height(px, z), z};
         // Trodden down the middle.
-        slab.tints[at] = Tinted(quarry.flags.tint,
-                                0.86f + 0.3f * (1.0f - 2.0f * std::abs(share)));
+        slab.tints[at] = Shade(quarry.flags.tint,
+                               0.86f + 0.3f * (1.0f - 2.0f * std::abs(share)));
       };
       corner(0, k, z0);
       corner(1, k, z1);

@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/masonry.h"
 
@@ -103,7 +104,7 @@ void AddBellFrame(Works& works, const Quarry& quarry, Vector3 foot,
 
 void AddBell(Works& works, const Quarry& quarry, float size) {
   Skin bronze = quarry.gold;
-  bronze.tint = Tinted(bronze.tint, 0.72f);
+  bronze.tint = Shade(bronze.tint, 0.72f);
   const float r = 0.46f * size;
   const auto at = [size](float share) { return -share * size; };
   AddLathe(works.main, {0.0f, 0.0f, 0.0f},

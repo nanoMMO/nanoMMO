@@ -9,6 +9,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/parts.h"
 
 namespace nanommo {
@@ -609,8 +610,8 @@ class TowerInside {
                 .rise = rise / steps,
                 .under = low + rise * nth / steps};
       step.next = step.under + step.rise;
-      AddTread(step, Tinted(quarry_.flags.tint,
-                            0.96f + 0.14f * Dice(seed_, k, storey)));
+      AddTread(step, Shade(quarry_.flags.tint,
+                           0.96f + 0.14f * Dice(seed_, k, storey)));
       AddSoffit(step);
       if (!tower_.rooms()) {
         AddOpenSide(step);
@@ -626,7 +627,7 @@ class TowerInside {
     const float half = Half();
     const float worn = step.height - 0.025f;
     Skin riser = quarry_.trim;
-    riser.tint = Tinted(riser.tint, 0.72f);
+    riser.tint = Shade(riser.tint, 0.72f);
     const float before = step.height - step.rise;
     const Vector3 back =
         Vector3Subtract(At(step.from, half, 0.0f), At(step.to, half, 0.0f));
@@ -639,7 +640,7 @@ class TowerInside {
         return Masonry::Corner{At(turn, radius, v),
                                {0.0f, 1.0f, 0.0f},
                                {radius, turn * 2.0f * PI * half},
-                               Tinted(tint, v < step.height ? 1.12f : 0.94f)};
+                               Shade(tint, v < step.height ? 1.12f : 0.94f)};
       };
       main_.Add(corner(step.from - 0.002f, r0, h0),
                 corner(step.from - 0.002f, r1, h1), corner(step.to, r1, h1),
@@ -655,7 +656,7 @@ class TowerInside {
       return Masonry::Corner{At(turn, radius, v),
                              {0.0f, -1.0f, 0.0f},
                              {radius, turn * 2.0f * PI * Half()},
-                             Tinted(quarry_.trim.tint, 0.7f)};
+                             Shade(quarry_.trim.tint, 0.7f)};
     };
     main_.Add(corner(step.from, stair_, step.under - 0.26f),
               corner(step.from, ring_.inner, step.under - 0.26f),
@@ -751,7 +752,7 @@ class TowerInside {
 
   void AddConeFromInside() {
     Skin boards = quarry_.wood;
-    boards.tint = Tinted(boards.tint, 0.75f);
+    boards.tint = Shade(boards.tint, 0.75f);
     AddLathe(main_, middle_,
              std::vector<Vector2>{{0.4f, head_ + 0.72f * tower_.roof()},
                                   {ring_.inner + 0.05f, head_ - 0.02f}},

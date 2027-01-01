@@ -7,6 +7,7 @@ add_library(nanommo_content
   campus.proto
   castle.cc
   castle.proto
+  checks.cc
   cinematics.cc
   cinematics.proto
   combat.cc

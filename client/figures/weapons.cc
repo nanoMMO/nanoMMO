@@ -25,7 +25,7 @@ constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kCorner = std::numbers::sqrt2_v<float>;
 
 // Toward black, or past 1 toward white.
-Color Shade(Color color, float share) {
+Color Toned(Color color, float share) {
   const auto by = [share](unsigned char c) {
     const float to =
         share <= 1.0f ? static_cast<float>(c) * share
@@ -149,10 +149,10 @@ void Wrap(std::vector<Ring>& rings, float from, int turns, float each,
           float radius, Color wrap) {
   for (int k = 0; k < turns; ++k) {
     const float y = from + each * static_cast<float>(k);
-    rings.push_back({y + each * 0.12f, radius, Shade(wrap, 0.66f)});
+    rings.push_back({y + each * 0.12f, radius, Toned(wrap, 0.66f)});
     rings.push_back({y + each * 0.3f, radius * 1.22f, wrap});
     rings.push_back({y + each * 0.7f, radius * 1.22f, wrap});
-    rings.push_back({y + each * 0.88f, radius, Shade(wrap, 0.66f)});
+    rings.push_back({y + each * 0.88f, radius, Toned(wrap, 0.66f)});
   }
 }
 
@@ -267,7 +267,7 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
            Vector3Add({0.0f, tie - length_of, 0.0f},
                       Vector3Scale(out, r * 1.2f + hang * 0.09f))},
           {{0.011f, 0.007f}, {0.012f, 0.007f}, {0.004f, 0.003f}}, 4, 0.0f,
-          {tassel, Shade(tassel, 0.78f)});
+          {tassel, Toned(tassel, 0.78f)});
     }
   }
 
@@ -287,7 +287,7 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
                {head_from + head * 0.08f, width * 0.5f * kCorner, steel},
                {head_from + head * 0.4f, width * 0.36f * kCorner, steel},
                {head_from + head * 0.85f, width * 0.12f * kCorner,
-                Shade(steel, 1.3f)},
+                Toned(steel, 1.3f)},
                {length, 0.0006f, steel}},
               4, kTurn / 8.0f);
       break;
@@ -297,7 +297,7 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
               {{head_from, spike * 0.5f * kCorner, steel},
                {head_from + head * 0.45f, spike * 0.5f * kCorner, steel},
                {head_from + head * 0.8f, spike * 0.3f * kCorner,
-                Shade(steel, 1.3f)},
+                Toned(steel, 1.3f)},
                {length, 0.0006f, steel}},
               4, kTurn / 8.0f);
       const float low = head_from + 0.02f;
@@ -332,7 +332,7 @@ std::vector<Face> ForgePolearm(const items::Polearm& given, float length) {
               {0.018f, 0.007f},
               {0.009f, 0.005f},
               {0.001f, 0.001f}},
-             4, kTurn / 8.0f, {steel, steel, Shade(steel, 1.3f)});
+             4, kTurn / 8.0f, {steel, steel, Toned(steel, 1.3f)});
       break;
     }
     case items::Polearm::HEAD_GLAIVE: {
@@ -385,8 +385,8 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
   const float middle = length - std::max(bit / 2.0f, eye / 2.0f + 0.02f);
   std::vector<Face> faces;
 
-  std::vector<Ring> haft{{0.0f, r * 1.15f, Shade(wood, 0.8f)},
-                         {0.022f, r * 1.3f, Shade(wood, 0.8f)},
+  std::vector<Ring> haft{{0.0f, r * 1.15f, Toned(wood, 0.8f)},
+                         {0.022f, r * 1.3f, Toned(wood, 0.8f)},
                          {0.04f, r, wood}};
   const int wraps =
       std::clamp(static_cast<int>((middle - eye - 0.04f) / 0.032f), 0,
@@ -443,7 +443,7 @@ std::vector<Face> ForgeAxe(const items::Axe& given, float length) {
            {-(r + spike * 0.5f), middle - spike * 0.06f, 0.0f},
            {-(r + spike), middle - spike * 0.2f, 0.0f}},
           {{eye * 0.36f, cheek}, {eye * 0.2f, cheek * 0.7f}, {0.001f, 0.001f}},
-          4, kTurn / 8.0f, {steel, Shade(steel, 1.3f)});
+          4, kTurn / 8.0f, {steel, Toned(steel, 1.3f)});
     } else {
       AddBar(faces, {{-r, middle, 0.0f}, {-(r + 0.03f), middle, 0.0f}},
              {{eye * 0.34f * kCorner, cheek * kCorner},
@@ -464,8 +464,8 @@ std::vector<Face> ForgePickaxe(const items::Pickaxe& given, float length) {
   const float middle = length - 1.4f * kDeep;
   std::vector<Face> faces;
   AddPost(faces,
-          {{0.0f, r * 1.15f, Shade(wood, 0.8f)},
-           {0.022f, r * 1.3f, Shade(wood, 0.8f)},
+          {{0.0f, r * 1.15f, Toned(wood, 0.8f)},
+           {0.022f, r * 1.3f, Toned(wood, 0.8f)},
            {0.04f, r, wood},
            {middle - 0.09f, r, band},
            {middle - 0.085f, r * 1.35f, band},
@@ -490,7 +490,7 @@ std::vector<Face> ForgePickaxe(const items::Pickaxe& given, float length) {
                         0.002f + 0.024f * std::pow(left, 0.7f)}
               : Vector2{0.003f + (kDeep - 0.003f) * left, 0.024f + 0.008f * u});
       if (k < kHalf) {
-        colors.push_back(k + 1 == kHalf ? Shade(steel, 1.35f) : steel);
+        colors.push_back(k + 1 == kHalf ? Toned(steel, 1.35f) : steel);
       }
     }
     AddBar(faces, path, radii, 4, kTurn / 8.0f, colors);
@@ -702,7 +702,7 @@ std::vector<Face> ForgeStaff(const items::Staff& given, float length) {
             {0.0075f, 0.0075f},
             {0.006f, 0.006f},
             {0.002f, 0.002f}},
-           4, 0.0f, {prong, prong, Shade(prong, 1.25f)});
+           4, 0.0f, {prong, prong, Toned(prong, 1.25f)});
   }
   return faces;
 }
@@ -717,7 +717,7 @@ std::vector<Face> ForgeGem(const items::Staff& given, float length) {
     const float from = length - gem;
     AddPost(faces,
             {{from, 0.0008f, color},
-             {from + gem * 0.28f, size / 2.0f, Shade(color, 1.15f)},
+             {from + gem * 0.28f, size / 2.0f, Toned(color, 1.15f)},
              {from + gem * 0.7f, size / 2.0f, color},
              {length, 0.0008f, color}},
             6);

@@ -158,6 +158,7 @@ add_library(nanommo_client_core
   render/render_frame.cc
   render/renderer.cc
   render/rock_cut.cc
+  render/shade.cc
   render/shadows.cc
   render/shared_mesh.cc
   render/skill_preview.cc

@@ -17,6 +17,7 @@
 #include "client/render/triangles.h"
 #include "client/scenery/chunks.h"
 #include "client/scenery/far_land.h"
+#include "client/scenery/hash.h"
 
 namespace nanommo {
 
@@ -40,24 +41,6 @@ void Set(Shader shader, const char* name, const void* value, int type) {
 void SetColor(Shader shader, const char* name, Color color) {
   const Vector4 normalized = ColorNormalize(color);
   Set(shader, name, &normalized, SHADER_UNIFORM_VEC4);
-}
-
-// sea.frag has the same hash.
-uint32_t Hash(uint32_t x) {
-  x ^= x >> 16;
-  x *= 0x7FEB352Du;
-  x ^= x >> 15;
-  x *= 0x846CA68Bu;
-  x ^= x >> 16;
-  return x;
-}
-
-uint32_t Hash(uint32_t a, uint32_t b) {
-  return Hash(a ^ Hash(b + 0x9E3779B9u));
-}
-
-float Unit(uint32_t h) {
-  return static_cast<float>(h >> 8) * (1.0f / 16777216.0f);
 }
 
 float Smooth(float share) {

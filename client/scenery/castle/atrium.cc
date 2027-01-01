@@ -12,6 +12,7 @@
 #include <raymath.h>
 
 #include "client/figures/emblems.h"
+#include "client/render/shade.h"
 #include "client/scenery/castle/cobbles.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/parts.h"
@@ -192,7 +193,7 @@ void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
               fold * std::min(4.0f * share.y, 1.0f) + bow + off);
   };
   Skin cloth = quarry.cloth;
-  cloth.tint = Tinted(GetColor(faction.color()), 0.72f);
+  cloth.tint = Shade(GetColor(faction.color()), 0.72f);
   Skin thread = quarry.cloth;
   thread.tint = EmblemInk(cloth.tint);
   const Vector3 inward = Vector3Negate(way);
@@ -203,7 +204,7 @@ void AddFlag(Works& works, const Quarry& quarry, const Plan& plan,
               if (!sewn) {
                 const float fold = kFolds * (quad[0].x + 1.0f) / 2.0f;
                 skin.tint =
-                    Tinted(skin.tint, std::lround(fold) % 2 == 0 ? 1.0f : 0.9f);
+                    Shade(skin.tint, std::lround(fold) % 2 == 0 ? 1.0f : 0.9f);
               }
               for (const float side : {-1.0f, 1.0f}) {
                 const float off = sewn ? 0.06f * side : 0.0f;
@@ -291,7 +292,7 @@ class FloorBed : public CobbleBed {
       return quarry_.trim.tint;
     }
     return from_ring < 1.5f || from_axis < kMedallion + 5.0f
-               ? Tinted(usual, 0.76f)
+               ? Shade(usual, 0.76f)
                : usual;
   }
 
@@ -305,8 +306,8 @@ void AddFloor(CastleModel& model, Works& works, const Quarry& quarry,
               const Plan& plan, const factions::Faction& faction) {
   constexpr float kCobble = 0.46f;
   Skin band = quarry.plain;
-  band.tint = Tinted(GetColor(faction.color()), 0.55f);
-  const Color mortar = Tinted(quarry.stones.mortar, 0.72f);
+  band.tint = Shade(GetColor(faction.color()), 0.55f);
+  const Color mortar = Shade(quarry.stones.mortar, 0.72f);
   world::Paving paving = PavingOf(quarry, kCobble);
   paving.set_joint(static_cast<uint32_t>(ColorToInt(mortar)));
   // Past the walls, for the cobbles along them to be whole ones.

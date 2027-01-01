@@ -9,6 +9,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/masonry.h"
 
 namespace nanommo {
@@ -246,7 +247,7 @@ void AddStones(Masonry& masonry, const WallFrame& frame, const FaceShape& shape,
         Lay(masonry, frame, Worn(part, seed, 4 * nth + piece),
             {.proud = std::lerp(0.028f, 0.062f, Dice(seed, nth, 76)),
              .bevel = std::lerp(0.022f, 0.04f, Dice(seed, nth, 77)),
-             .tone = Tinted(stones.Tone(seed, nth), std::min(foot, head))});
+             .tone = Shade(stones.Tone(seed, nth), std::min(foot, head))});
         ++piece;
       }
     }
