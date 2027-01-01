@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <memory>
+#include <set>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -146,6 +149,35 @@ TEST_F(Rounded, TwoFacesThatMeetGentlyShareANormalAndAColorAlongTheirEdge) {
   const Vector3 alone = Unpacked(mesh.texcoords2 + 2 * 2);
   EXPECT_LT(alone.x, -0.1f);
   EXPECT_EQ(Painted(mesh.texcoords2 + 2 * 2).r, 100);
+  UnloadMesh(mesh);
+}
+
+TEST_F(Rounded, CornersOfAWideSurfaceShareTheNormalOfTheirPlace) {
+  constexpr int kAcross = 80;
+  const auto at = [](int x, int z) {
+    const auto east = static_cast<float>(x);
+    const auto south = static_cast<float>(z);
+    return Vector3{east, 0.3f * std::sin(0.7f * east + 0.4f * south), south};
+  };
+  nanommo::Triangles triangles;
+  for (int x = 0; x < kAcross; ++x) {
+    for (int z = 0; z < kAcross; ++z) {
+      triangles.Add(at(x, z), at(x, z + 1), at(x + 1, z), WHITE);
+      triangles.Add(at(x + 1, z), at(x, z + 1), at(x + 1, z + 1), WHITE);
+    }
+  }
+
+  const Mesh mesh = triangles.Upload();
+
+  std::map<std::pair<float, float>, std::set<float>> normals;
+  for (int corner = 0; corner < mesh.vertexCount; ++corner) {
+    const float* place = mesh.vertices + 3 * corner;
+    normals[{place[0], place[2]}].insert(mesh.texcoords2[2 * corner]);
+  }
+  EXPECT_EQ(normals.size(), (kAcross + 1) * (kAcross + 1));
+  for (const auto& [place, packed] : normals) {
+    EXPECT_EQ(packed.size(), 1u) << place.first << ", " << place.second;
+  }
   UnloadMesh(mesh);
 }
 

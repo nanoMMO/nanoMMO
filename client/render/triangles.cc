@@ -1,14 +1,20 @@
 #include "client/render/triangles.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <numeric>
+#include <span>
 #include <utility>
 #include <vector>
 
 #include <meshoptimizer.h>
 #include <raymath.h>
 #include <rlgl.h>
+
+#include "client/render/spread.h"
 
 namespace nanommo {
 
@@ -26,6 +32,52 @@ uint64_t PlaceOf(const float* at) {
   };
   return part(at[0]) << 42 | part(at[1]) << 21 | part(at[2]);
 }
+
+// Corners of a mesh by the place they share, in the order of the mesh.
+class Joints {
+ public:
+  Joints(const float* vertices, int count)
+      : starts_{0}, corners_(static_cast<std::size_t>(count)) {
+    std::vector<uint64_t> places(corners_.size());
+    std::vector<int> joints(corners_.size());
+    // Open addressing. A slot has the first corner of a place, or -1.
+    const std::size_t room = std::bit_ceil(2 * corners_.size() + 2);
+    const int shift = 64 - std::countr_zero(room);
+    std::vector<int> firsts(room, -1);
+    for (int i = 0; i < count; ++i) {
+      places[i] = PlaceOf(vertices + 3 * static_cast<std::size_t>(i));
+      auto slot =
+          static_cast<std::size_t>(places[i] * 0x9E3779B97F4A7C15U >> shift);
+      while (firsts[slot] >= 0 && places[firsts[slot]] != places[i]) {
+        slot = (slot + 1) & (room - 1);
+      }
+      if (firsts[slot] < 0) {
+        firsts[slot] = i;
+        joints[i] = size();
+        starts_.push_back(0);
+      } else {
+        joints[i] = joints[firsts[slot]];
+      }
+      ++starts_[joints[i] + 1];
+    }
+    std::partial_sum(starts_.begin(), starts_.end(), starts_.begin());
+    std::vector<int> next = starts_;
+    for (int i = 0; i < count; ++i) {
+      corners_[next[joints[i]]++] = i;
+    }
+  }
+
+  int size() const { return static_cast<int>(starts_.size()) - 1; }
+  std::span<const int> operator[](int joint) const {
+    return std::span(corners_).subspan(starts_[joint],
+                                       starts_[joint + 1] - starts_[joint]);
+  }
+
+ private:
+  // Of each joint in corners_, and the end of the last.
+  std::vector<int> starts_;
+  std::vector<int> corners_;
+};
 
 // Angle at a vertex in radians, the weight of its face's normal.
 float AngleAt(const float* vertices, int corner) {
@@ -137,13 +189,8 @@ void RoundNormals(Mesh* mesh) {
     return;
   }
   const int count = mesh->vertexCount;
-  std::vector<std::pair<uint64_t, int>> placed(count);
+  const Joints joints(mesh->vertices, count);
   std::vector<float> angles(count);
-  for (int i = 0; i < count; ++i) {
-    placed[i] = {PlaceOf(mesh->vertices + 3 * i), i};
-    angles[i] = AngleAt(mesh->vertices, i);
-  }
-  std::ranges::sort(placed);
   const float alike = std::cos(kCrease * DEG2RAD);
   const auto normal = [&](int i) {
     const float* n = mesh->normals + 3 * i;
@@ -155,25 +202,22 @@ void RoundNormals(Mesh* mesh) {
   };
   mesh->texcoords2 = static_cast<float*>(
       MemAlloc(static_cast<unsigned int>(2 * count * sizeof(float))));
-  for (int from = 0; from < count;) {
-    int to = from;
-    while (to < count && placed[to].first == placed[from].first) {
-      ++to;
+  const auto round = [&](std::span<const int> joint) {
+    for (const int corner : joint) {
+      angles[corner] = AngleAt(mesh->vertices, corner);
     }
-    for (int k = from; k < to; ++k) {
-      const int corner = placed[k].second;
+    for (const int corner : joint) {
       const Vector3 own = normal(corner);
       const Color paint = color(corner);
       Vector3 sum{0.0f, 0.0f, 0.0f};
       Vector3 mixed{0.0f, 0.0f, 0.0f};
       float weight = 0.0f;
-      for (int other = from; other < to; ++other) {
-        const int theirs = placed[other].second;
-        if (Vector3DotProduct(own, normal(theirs)) < alike) {
+      for (const int other : joint) {
+        if (Vector3DotProduct(own, normal(other)) < alike) {
           continue;
         }
-        sum = Vector3Add(sum, Vector3Scale(normal(theirs), angles[theirs]));
-        const Color c = color(theirs);
+        sum = Vector3Add(sum, Vector3Scale(normal(other), angles[other]));
+        const Color c = color(other);
         if (c.a == paint.a && std::abs(c.r - paint.r) +
                                       std::abs(c.g - paint.g) +
                                       std::abs(c.b - paint.b) <=
@@ -181,8 +225,8 @@ void RoundNormals(Mesh* mesh) {
           mixed = Vector3Add(mixed, Vector3Scale({static_cast<float>(c.r),
                                                   static_cast<float>(c.g),
                                                   static_cast<float>(c.b)},
-                                                 angles[theirs]));
-          weight += angles[theirs];
+                                                 angles[other]));
+          weight += angles[other];
         }
       }
       const bool some = Vector3LengthSqr(sum) > 1e-12f;
@@ -196,8 +240,14 @@ void RoundNormals(Mesh* mesh) {
       PackRounded(some ? Vector3Normalize(sum) : own, blended, false,
                   mesh->texcoords2 + 2 * corner);
     }
-    from = to;
-  }
+  };
+  constexpr int kEach = 4096;
+  Spread((joints.size() + kEach - 1) / kEach, [&](int part) {
+    const int end = std::min(joints.size(), (part + 1) * kEach);
+    for (int k = part * kEach; k < end; ++k) {
+      round(joints[k]);
+    }
+  });
 }
 
 Vector3 FaceNormal(Vector3 a, Vector3 b, Vector3 c) {
