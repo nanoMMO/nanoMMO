@@ -7,9 +7,12 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
+
+#include "client/render/pending_shader.h"
 
 namespace nanommo {
 
@@ -23,6 +26,7 @@ namespace nanommo {
 /// frame. Because of that, a shader has one object that sets its uniforms.
 class Uniforms {
  public:
+  explicit Uniforms(PendingShader shader) : shader_(std::move(shader)) {}
   explicit Uniforms(Shader shader) : shader_(shader) {}
 
   void Set(const char* name, int value) const;
@@ -49,7 +53,8 @@ class Uniforms {
   /// Sets all of them to 0, as they are in a new shader.
   void Clear();
 
-  const Shader& shader() const { return shader_; }
+  /// Waits for the compiler at the first call, as setting a uniform does.
+  const Shader& shader() const { return shader_.Wait(); }
 
  private:
   /// What raylib has no type for.
@@ -71,7 +76,7 @@ class Uniforms {
   void Send(const char* name, std::span<const std::byte> value, int type,
             std::size_t count) const;
 
-  Shader shader_;
+  mutable PendingShader shader_;
   mutable std::map<std::string_view, Place> places_;
 };
 

@@ -11,7 +11,8 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc
   COMMENT "Embedding the shaders in shaders.cc"
   VERBATIM
 )
-add_library(nanommo_glsl render/glsl.cc ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc)
+add_library(nanommo_glsl render/glsl.cc render/pending_shader.cc
+  ${CMAKE_CURRENT_BINARY_DIR}/shaders.cc)
 target_include_directories(nanommo_glsl PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(nanommo_glsl PUBLIC raylib absl::no_destructor)
 
@@ -791,6 +792,7 @@ add_executable(nanommo_client_tests
   render/mesh_pass_test.cc
   render/next_target_test.cc
   render/parting_test.cc
+  render/pending_shader_test.cc
   render/picking_test.cc
   render/postprocess_test.cc
   render/program_test.cc

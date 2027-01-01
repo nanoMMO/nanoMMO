@@ -57,7 +57,7 @@ void Uniforms::Set(const char* name, const std::array<float, 4>& value) const {
 
 void Uniforms::Set(const char* name, const Matrix& value) const {
   if (const auto at = Renew(name, BytesOf(value), kMatrix)) {
-    SetShaderValueMatrix(shader_, *at, value);
+    SetShaderValueMatrix(shader(), *at, value);
   }
 }
 
@@ -66,7 +66,7 @@ void Uniforms::Set(const char* name, Color value) const {
 }
 
 void Uniforms::Set(const char* name, const Texture2D& value) const {
-  SetShaderValueTexture(shader_, PlaceOf(name).at, value);
+  SetShaderValueTexture(shader(), PlaceOf(name).at, value);
 }
 
 void Uniforms::SetAll(const char* name, std::span<const float> values) const {
@@ -93,9 +93,9 @@ void Uniforms::Clear() {
     }
     std::ranges::fill(place.has, std::byte{0});
     if (place.type == kMatrix) {
-      SetShaderValueMatrix(shader_, place.at, Matrix{});
+      SetShaderValueMatrix(shader(), place.at, Matrix{});
     } else {
-      SetShaderValueV(shader_, place.at, place.has.data(), place.type,
+      SetShaderValueV(shader(), place.at, place.has.data(), place.type,
                       static_cast<int>(place.has.size() / SizeOf(place.type)));
     }
   }
@@ -105,7 +105,7 @@ Uniforms::Place& Uniforms::PlaceOf(const char* name) const {
   const auto [entry, added] = places_.try_emplace(name);
   Place& place = entry->second;
   if (added) {
-    place.at = GetShaderLocation(shader_, name);
+    place.at = GetShaderLocation(shader(), name);
   }
   return place;
 }
@@ -130,7 +130,7 @@ std::optional<int> Uniforms::Renew(const char* name,
 void Uniforms::Send(const char* name, std::span<const std::byte> value,
                     int type, std::size_t count) const {
   if (const auto at = Renew(name, value, type)) {
-    SetShaderValueV(shader_, *at, value.data(), type, static_cast<int>(count));
+    SetShaderValueV(shader(), *at, value.data(), type, static_cast<int>(count));
   }
 }
 

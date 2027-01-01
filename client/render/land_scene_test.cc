@@ -19,6 +19,7 @@
 #include "client/render/glow.h"
 #include "client/render/land_set.h"
 #include "client/render/offscreen.h"
+#include "client/render/program.h"
 #include "client/render/renderer.h"
 #include "client/scenery/atmosphere.h"
 #include "common/content/content.h"
@@ -133,6 +134,22 @@ int Objects() {
 }
 
 }  // namespace
+
+TEST_F(LandSceneTest, HandsItsProgramsToTheCompilerAhead) {
+  for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
+    nanommo::ProgramPool pool;
+    const nanommo::LandScene scene(
+        Land(land), land,
+        nanommo::LandScene::Sources{.world = content_.world,
+                                    .clockwork = content_.automatons,
+                                    .rig = content_.rig,
+                                    .bodies = content_.monsters.bodies,
+                                    .resources = content_.resources,
+                                    .programs = pool},
+        LoadShaderFromMemory(nullptr, nullptr), false, {});
+    EXPECT_EQ(pool.late(), 0) << land;
+  }
+}
 
 TEST_F(LandSceneTest, LooksTheSameBesideAnother) {
   // Away from the border, in the middle, on the shore and up at the clouds.
