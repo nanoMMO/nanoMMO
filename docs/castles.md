@@ -150,9 +150,12 @@ off, a dark pane stands in each doorway in their place.
   `GrowCreepers` climbs what a `Trellis` describes (`client/scenery/creepers.h`). `CastleIvy`
   (`client/scenery/castle/ivy.h`) gives it the outer walls, the ramparts, the fronts of the cloisters and the
   towers with their plinths and courses. It leaves out the leaves over doors and windows and those far into an
-  open arch. It goes into the land's mesh.
+  open arch. Its leaves are 0.25 m long, 28 to a square meter, where a town's are 0.17 m and 60, which keeps the
+  ivy of Candlemere under 200,000 triangles.
+- The ivy goes into the land's mesh. The castle's lamps are baked into its stones alone, and the ivy takes
+  their light from the light map around the camera, as figures do.
 
-  ![Ivy on the arches of a rampart, on the columns of a cloister and up the wall of the west range, round a lawn with a tree](screens/castle-ivy.webp)
+  ![Ivy up the columns and round the arches of a cloister in the evening sun, and on the foot of a tower](screens/castle-ivy.webp)
 
 - The trees in the courts are broad-leaved trees of the land, grown by `GrowTree` with the bark, roots and
   crowns of wild ones and drawn in the land's mesh (`CourtTrees` in

@@ -292,7 +292,8 @@ vec3 TowardLamps(vec3 at) {
       : normalize(from.xyz / from.w - vec3(0.0, at.y, 0.0));
 }
 
-vec3 Nearby(vec3 facing) {
+// `whole` is 1 for what the land isn't painted with too, or 0.
+vec3 Nearby(vec3 facing, float whole) {
   vec3 sum = seaGlow * exp(-max(world.y, 0.0) / 1.2);
   if (glowPlace.z <= 0.0) {
     return sum;
@@ -305,7 +306,7 @@ vec3 Nearby(vec3 facing) {
   float turned = dot(facing, apart / max(length(apart), 0.001)) * 0.6 + 0.4;
   // Less for what's high over the light or far below it.
   float off = max(abs(apart.y) - 1.5, 0.0);
-  return sum + Glowing(world.xz, rimmed) * max(turned, 0.0) * exp(-off * off / 14.0);
+  return sum + Glowing(world.xz, whole) * max(turned, 0.0) * exp(-off * off / 14.0);
 }
 
 // From 0 to 1, where drops have just hit a puddle.
@@ -626,7 +627,10 @@ void main() {
   flatLeft = dimmed;
 #endif
   // What the fires, the lamps and the surface's glow add.
-  vec3 near = Nearby(facing) * nearShare;
+  // The ivy of a castle isn't painted with the light of its lamps, as that of a
+  // town is.
+  bool unpainted = creeper && still.x <= 0.0;
+  vec3 near = Nearby(facing, unpainted ? 1.0 : rimmed) * nearShare;
   vec3 lamped = emission + kLantern * lamps + near;
   // What an ember, a window, a bulb or a star shines with.
   vec3 aglow = ember * 4.0 * burning + kCoals * coals;
