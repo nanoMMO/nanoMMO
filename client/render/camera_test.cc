@@ -439,6 +439,49 @@ TEST(FollowCamera, ComesBackOutAsSoonAsAWallIsGone) {
   EXPECT_GT(camera.distance(), 10.0f);
 }
 
+TEST(FollowCamera, GoesBackOutSlowlyWithTheNextHouseInTheWay) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  nanommo::Bulk next = kHouse;
+  next.at.z = 13.0f;
+  nanommo::Bulk close = kHouse;
+  close.at.z = 5.0f;
+  nanommo::FollowCamera camera;
+  Settle(camera, {close}, 1.0f);
+  const float squeezed = Behind(camera);
+  while (Behind(camera) < squeezed + 0.3f) {
+    Settle(camera, {}, 0.5f * kFrame);
+  }
+  float fastest = 0.0f;
+  for (int frame = 0; frame < 120; ++frame) {
+    const float was = Behind(camera);
+    Settle(camera, {next}, 0.5f * kFrame);
+    fastest = std::max(fastest, (Behind(camera) - was) / kFrame);
+  }
+  EXPECT_GT(Behind(camera), 9.0f);
+  EXPECT_LT(fastest, 12.0f);
+}
+
+TEST(FollowCamera, WaitsLessTheNearerItIs) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  const auto waits = [](float distance) {
+    nanommo::Bulk house = kHouse;
+    nanommo::FollowCamera camera;
+    for (float off = 3.0f; off > 0.0f; off -= 6.0f * kFrame) {
+      house.at.z = distance + off + house.half_z;
+      Settle(camera, {house}, 0.5f * kFrame);
+    }
+    float waited = 0.0f;
+    float was = 0.0f;
+    do {
+      was = Behind(camera);
+      Settle(camera, {}, 0.5f * kFrame);
+      waited += kFrame;
+    } while (Behind(camera) <= was);
+    return waited;
+  };
+  EXPECT_LT(waits(3.0f), 0.8f * waits(9.0f));
+}
+
 namespace nanommo {
 namespace {
 

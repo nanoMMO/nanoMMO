@@ -183,13 +183,15 @@ float Damped(float value, float goal, float& speed, float time, float seconds) {
   return goal + (off + pull) * decay;
 }
 
-void FollowCamera::Yielding::Update(float wanted, bool urgent, float in,
-                                    float out, float seconds) {
-  wait = urgent ? kHolds : wait - seconds;
+void FollowCamera::Yielding::Update(float wanted, bool urgent, const Pace& pace,
+                                    float seconds) {
+  wait = urgent ? pace.holds : std::min(wait, pace.holds) - seconds;
   if (urgent || wait <= 0.0f) {
     goal = wanted;
   }
-  at = Damped(at, goal, speed, wait > 0.0f ? in : out, seconds);
+  // A new goal on the way back can still be behind `at`.
+  at = Damped(at, goal, speed, at < goal ? pace.gives_way : pace.goes_back,
+              seconds);
 }
 
 void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
@@ -235,22 +237,28 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     pitch = pitch_;
     against = false;
   }
-  climbs_.Update(against ? 1.0f : 0.0f, against, kRise, kRecover, seconds);
+  constexpr Pace kTilts = {.gives_way = kRise, .goes_back = kRecover};
+  climbs_.Update(against ? 1.0f : 0.0f, against, kTilts, seconds);
   if (terrain.storeys() != nullptr) {
     pitch = std::max(pitch, Indoors(target, *terrain.storeys()));
   }
-  raised_.Update(pitch - pitch_, pitch - pitch_ > raised_.goal, kRise, kRecover,
+  raised_.Update(pitch - pitch_, pitch - pitch_ > raised_.goal, kTilts,
                  seconds);
   pitch = std::min(pitch_ + raised_.at, kHighest);
   const Vector3 way = back(pitch);
   const float ahead = clear(pitch);
   const float beside =
       std::min(clear(pitch, -kWhisker), clear(pitch, kWhisker));
-  const float open =
-      std::clamp(std::min(ahead, 0.5f * (ahead + beside)) / distance_,
-                 std::min(kPressed / distance_, 1.0f), 1.0f);
-  open_.Update(open, open < open_.goal, kDuck, kRecover, seconds);
-  // Apart from `open_`, which holds on after the wall is gone.
+  const float shut =
+      1.0f - std::clamp(std::min(ahead, 0.5f * (ahead + beside)) / distance_,
+                        std::min(kPressed / distance_, 1.0f), 1.0f);
+  const float away = distance_ * (1.0f - shut_.at);
+  shut_.Update(shut, shut > shut_.goal,
+               {.gives_way = kDuck,
+                .goes_back = kRecover,
+                .holds = kHolds * std::min(away / kHoldsFrom, 1.0f)},
+               seconds);
+  // Apart from `shut_`, which holds on after the wall is gone.
   tight_ = Damped(tight_,
                   std::clamp(kPressed - (ahead + kShortOf - kOffTheWall), 0.0f,
                              kPressed - kSqueezed),

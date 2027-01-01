@@ -458,10 +458,12 @@ The windows glow in colors a little apart, since panes differ from each other, a
 `BulksOf` gives the camera a box for each floor of a house, which juts out and leans as the floor does
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
-open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once and
-backs out again at leisure. The table has what it does where the player has a wall behind them. Chimneys and
-dormers have no box, since the camera would jump in and out as the player walks past them, and they can hide the
-player for a moment.
+open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player in about
+0.3 s. It waits until the way has been clear for 0.9 s (`kHolds`), which keeps a row of houses from pumping it in
+and out, and then takes about 2 s to go back. Nearer than 5 m (`kHoldsFrom`) the wait shrinks with the distance,
+down to 0.2 s at 1 m, since the player fills the picture there. The table has what it does where the player has a
+wall behind them. Chimneys and dormers have no box, since the camera would jump in and out as the player walks past
+them, and they can hide the player for a moment.
 
 | Room behind the player | The camera |
 |---|---|
