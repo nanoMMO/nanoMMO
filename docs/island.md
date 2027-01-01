@@ -432,8 +432,9 @@ from the distance to the closest way or court, `out`.
 - The columns go on in the floor as six-sided plates of the same glass (`CanyonPlates`), 2 m across and
   tilted with the ground. They close up within 1.5 m of the walls and thin out to 30% of the cells by 8 m,
   which blends the walls into the open ground.
-- `BesideColumns` paints the ground on top of the rock in the middle between `sides` and `tops`, and the
-  biome's `floor` paints the ways and the courts.
+- The ways and the courts are [bare rock](scenery.md#rock-on-the-hills), since the biome's `rock_from` is under their
+  floor. `crag.glsl` cuts it into blocks, with the colors of the biome's `floor` in the cracks. `BesideColumns`
+  paints the ground on top of the plateau in the middle between `sides` and `tops`.
 - `fires` hangs iron bowls of fire on the walls (`FiresOf` in `client/scenery/canyon_fires.cc`), `height`
   meters over the floor and about `apart` meters from each other, on alternating sides of the ways and
   round the courts without a fort. The flames burn all day, and light the walls and the ground while
@@ -445,7 +446,7 @@ from the distance to the closest way or court, `out`.
   `client/render/camera.h`). The columns and the side walls of the forts are drawn from the front alone, which
   leaves the player in sight from there. Farther out than that the camera comes in front of the wall.
 
-![A canyon of Campus Martius at night, with columns of black glass lit by three bowls of fire and plates of the same glass in the floor](screens/canyon-floor.webp)
+![A court of Campus Martius at night, with columns of black glass lit by three bowls of fire and plates of the same glass in a floor of cracked rock](screens/canyon-floor.webp)
 
 ### Platforms in the courts
 
