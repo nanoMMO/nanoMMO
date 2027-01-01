@@ -156,7 +156,7 @@ absl::Status CheckSpots(const skills::Skill& skill) {
 }
 
 template <typename Entry>
-bool Unroll(google::protobuf::RepeatedPtrField<Entry>& entries) {
+bool UnrollEntries(google::protobuf::RepeatedPtrField<Entry>& entries) {
   google::protobuf::RepeatedPtrField<Entry> all;
   for (const Entry& entry : entries) {
     all.Add()->CopyFrom(entry);
@@ -179,6 +179,199 @@ bool Unroll(google::protobuf::RepeatedPtrField<Entry>& entries) {
   return true;
 }
 
+bool UnrollMoves(skills::Look& look) {
+  return (!look.has_move() || Unroll(*look.mutable_move())) &&
+         std::ranges::all_of(*look.mutable_variants(),
+                             [](skills::Move& move) { return Unroll(move); }) &&
+         std::ranges::all_of(*look.mutable_casts(), [](skills::Cast& cast) {
+           return Unroll(*cast.mutable_move());
+         });
+}
+
+absl::Status CheckBlows(const skills::Skill& skill) {
+  uint32_t last = 0;
+  for (const skills::Blow& blow : skill.effect().blows()) {
+    if (blow.at_ms() < last) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(), "'s blows go back in time"));
+    }
+    if (blow.at_ms() > skill.effect().cast_ms()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(), " lands a blow after it's over"));
+    }
+    last = blow.at_ms();
+  }
+  return absl::OkStatus();
+}
+
+// The end of a weapon swing depends on the weapon, which isn't known here.
+absl::Status CheckStrides(const skills::Skill& skill) {
+  uint32_t last = 0;
+  for (const skills::Stride& stride : skill.effect().strides()) {
+    if (stride.at_ms() < last) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(), "'s strides go back in time"));
+    }
+    if (!skill.effect().weapon() && stride.at_ms() > skill.effect().cast_ms()) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), " takes a stride after it's over"));
+    }
+    last = stride.at_ms();
+  }
+  return absl::OkStatus();
+}
+
+// As above for weapon swings.
+absl::Status CheckMoves(const skills::Skill& skill) {
+  uint32_t last = 0;
+  for (const skills::Key& key : skill.look().move().keys()) {
+    if (key.at_ms() < last) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(), "'s move goes back in time"));
+    }
+    last = key.at_ms();
+  }
+  if (!skill.effect().weapon() && last > skill.effect().cast_ms()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", skill.name(), "'s move runs on after it's over"));
+  }
+  for (const skills::Move& variant : skill.look().variants()) {
+    const uint32_t ends =
+        variant.keys().empty() ? 0 : variant.keys().rbegin()->at_ms();
+    if (ends != last) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(), " has a move of ", last,
+                       " ms and a variant of ", ends, " ms"));
+    }
+  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckGlyphs(const skills::Skill& skill) {
+  for (const skills::Fx& fx : skill.look().fx()) {
+    if (fx.kind() == skills::Fx::GLYPH && FindGlyph(fx.letter()) == nullptr) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", skill.name(), " cuts a letter \"", fx.letter(),
+                       "\" that isn't one of the glyphs"));
+    }
+  }
+  return absl::OkStatus();
+}
+
+absl::Status CheckSkill(const skills::Skill& skill) {
+  const skills::Effect& effect = skill.effect();
+  if (skill.level() == 0) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", skill.name(), " has no level"));
+  }
+  if (effect.hit_ms() > effect.cast_ms()) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", skill.name(), " lands after it's over"));
+  }
+  if (effect.blast() > 0.0f && (effect.all() || effect.weapon())) {
+    return absl::InvalidArgumentError(absl::StrCat(
+        "the ", skill.name(), " has a blast, which goes with a target alone"));
+  }
+  for (const auto& check :
+       {CheckBlows, CheckStrides, CheckMoves, CheckGlyphs, CheckSpots}) {
+    if (absl::Status sound = check(skill); !sound.ok()) {
+      return sound;
+    }
+  }
+  return CheckArt(skill.name(), skill.look().art());
+}
+
+absl::Status CheckPart(const skills::Part& part) {
+  if (part.id() > 0xFF) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("the ", part.name(), "'s id is past 255"));
+  }
+  return CheckArt(part.name(), part.look().art());
+}
+
+// The ids that the file and its skills name.
+absl::Status CheckReferences(const skills::Skills& file,
+                             const std::map<uint32_t, skills::Skill>& by_id,
+                             const std::map<uint32_t, skills::Part>& parts) {
+  for (const uint32_t id : file.starting()) {
+    if (!by_id.contains(id)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("there's no skill ", id, " to start with"));
+    }
+  }
+  if (file.attack() != 0 && !by_id.contains(file.attack())) {
+    return absl::InvalidArgumentError(
+        absl::StrCat("there's no skill ", file.attack(), " to swing with"));
+  }
+  const skills::Fishing& fishing = file.fishing();
+  for (const uint32_t id :
+       {fishing.cast(), fishing.wait(), fishing.bite(), fishing.reel()}) {
+    if (id != 0 && !by_id.contains(id)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("there's no skill ", id, " to fish with"));
+    }
+  }
+  for (const auto& [id, skill] : by_id) {
+    if (skill.next() != 0 && !by_id.contains(skill.next())) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), " goes on into a skill that isn't there"));
+    }
+    const uint32_t element = skill.look().element();
+    if (element != 0 && (!parts.contains(element) ||
+                         parts.at(element).kind() != skills::Part::ELEMENT)) {
+      return absl::InvalidArgumentError(absl::StrCat(
+          "the ", skill.name(), "'s element isn't one of the elements"));
+    }
+  }
+  return absl::OkStatus();
+}
+
+absl::StatusOr<std::map<uint32_t, uint32_t>> Replaced(
+    const std::map<uint32_t, skills::Skill>& by_id) {
+  std::map<uint32_t, uint32_t> replaced;
+  for (const auto& [id, skill] : by_id) {
+    for (const uint32_t old : skill.replaces()) {
+      if (by_id.contains(old) || !replaced.emplace(old, id).second) {
+        return absl::InvalidArgumentError(
+            absl::StrCat("the ", skill.name(), " replaces skill ", old,
+                         ", which is still there or replaced already"));
+      }
+    }
+  }
+  return replaced;
+}
+
+// With the swings that the attack key goes through.
+std::set<uint32_t> Starting(const skills::Skills& file,
+                            const std::map<uint32_t, skills::Skill>& by_id) {
+  std::set<uint32_t> starting(file.starting().begin(), file.starting().end());
+  for (uint32_t id = file.attack(); id != 0 && !starting.contains(id);
+       id = by_id.at(id).next()) {
+    starting.insert(id);
+  }
+  return starting;
+}
+
+// One of each shape with each element, with and without each modifier.
+std::map<uint32_t, skills::Skill> Designs(
+    const std::map<uint32_t, skills::Part>& parts) {
+  std::map<skills::Part::Kind, std::vector<const skills::Part*>> kinds = {
+      {skills::Part::MODIFIER, {nullptr}}};
+  for (const auto& [id, part] : parts) {
+    kinds[part.kind()].push_back(&part);
+  }
+  std::map<uint32_t, skills::Skill> designs;
+  for (const skills::Part* shape : kinds[skills::Part::SHAPE]) {
+    for (const skills::Part* element : kinds[skills::Part::ELEMENT]) {
+      for (const skills::Part* modifier : kinds[skills::Part::MODIFIER]) {
+        skills::Skill skill = Designed(*shape, *element, modifier);
+        designs.emplace(skill.id(), std::move(skill));
+      }
+    }
+  }
+  return designs;
+}
+
 }  // namespace
 
 bool TakesLand(const skills::Fx& art) {
@@ -192,21 +385,11 @@ bool TakesLand(const skills::Fx& art) {
 
 absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   skills::Skills file;
-  const absl::Status parsed = ParseText(text, file);
-  if (!parsed.ok()) {
+  if (const absl::Status parsed = ParseText(text, file); !parsed.ok()) {
     return parsed;
   }
   for (skills::Skill& skill : *file.mutable_skills()) {
-    if (!skill.has_look()) {
-      continue;
-    }
-    skills::Look& look = *skill.mutable_look();
-    if ((look.has_move() && !Unroll(*look.mutable_move())) ||
-        !std::ranges::all_of(*look.mutable_variants(),
-                             [](skills::Move& move) { return Unroll(move); }) ||
-        !std::ranges::all_of(*look.mutable_casts(), [](skills::Cast& cast) {
-          return Unroll(*cast.mutable_move());
-        })) {
+    if (skill.has_look() && !UnrollMoves(*skill.mutable_look())) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", skill.name(), "'s move repeats more than it has"));
     }
@@ -215,180 +398,47 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
   if (!by_id.ok()) {
     return by_id.status();
   }
-  for (const auto& [id, skill] : *by_id) {
-    if (skill.level() == 0) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("the ", skill.name(), " has no level"));
-    }
-    if (skill.effect().hit_ms() > skill.effect().cast_ms()) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("the ", skill.name(), " lands after it's over"));
-    }
-    if (skill.effect().blast() > 0.0f &&
-        (skill.effect().all() || skill.effect().weapon())) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("the ", skill.name(),
-                       " has a blast, which goes with a target alone"));
-    }
-    uint32_t blow = 0;
-    for (const skills::Blow& each : skill.effect().blows()) {
-      if (each.at_ms() < blow) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", skill.name(), "'s blows go back in time"));
-      }
-      if (each.at_ms() > skill.effect().cast_ms()) {
-        return absl::InvalidArgumentError(absl::StrCat(
-            "the ", skill.name(), " lands a blow after it's over"));
-      }
-      blow = each.at_ms();
-    }
-    uint32_t stride = 0;
-    for (const skills::Stride& each : skill.effect().strides()) {
-      if (each.at_ms() < stride) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", skill.name(), "'s strides go back in time"));
-      }
-      // The duration of a weapon swing depends on the weapon, unknown here.
-      if (!skill.effect().weapon() && each.at_ms() > skill.effect().cast_ms()) {
-        return absl::InvalidArgumentError(absl::StrCat(
-            "the ", skill.name(), " takes a stride after it's over"));
-      }
-      stride = each.at_ms();
-    }
-    // As above for weapon swings.
-    uint32_t last = 0;
-    for (const skills::Key& key : skill.look().move().keys()) {
-      if (key.at_ms() < last) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", skill.name(), "'s move goes back in time"));
-      }
-      last = key.at_ms();
-    }
-    if (!skill.effect().weapon() && last > skill.effect().cast_ms()) {
-      return absl::InvalidArgumentError(absl::StrCat(
-          "the ", skill.name(), "'s move runs on after it's over"));
-    }
-    for (const skills::Move& variant : skill.look().variants()) {
-      const uint32_t ends =
-          variant.keys().empty() ? 0 : variant.keys().rbegin()->at_ms();
-      if (ends != last) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", skill.name(), " has a move of ", last,
-                         " ms and a variant of ", ends, " ms"));
-      }
-    }
-    for (const skills::Fx& fx : skill.look().fx()) {
-      if (fx.kind() == skills::Fx::GLYPH && FindGlyph(fx.letter()) == nullptr) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", skill.name(), " cuts a letter \"", fx.letter(),
-                         "\" that isn't one of the glyphs"));
-      }
-    }
-    if (const absl::Status art = CheckArt(skill.name(), skill.look().art());
-        !art.ok()) {
-      return art;
-    }
-    if (const absl::Status spots = CheckSpots(skill); !spots.ok()) {
-      return spots;
-    }
-  }
-  std::set<uint32_t> starting(file.starting().begin(), file.starting().end());
-  for (const uint32_t id : starting) {
-    if (!by_id->contains(id)) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("there's no skill ", id, " to start with"));
-    }
-  }
-  for (const auto& [id, skill] : *by_id) {
-    if (skill.next() != 0 && !by_id->contains(skill.next())) {
-      return absl::InvalidArgumentError(absl::StrCat(
-          "the ", skill.name(), " goes on into a skill that isn't there"));
-    }
-  }
-  std::map<uint32_t, uint32_t> replaced;
-  for (const auto& [id, skill] : *by_id) {
-    for (const uint32_t old : skill.replaces()) {
-      if (by_id->contains(old) || !replaced.emplace(old, id).second) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("the ", skill.name(), " replaces skill ", old,
-                         ", which is still there or replaced already"));
-      }
-    }
-  }
-  if (file.attack() != 0) {
-    if (!by_id->contains(file.attack())) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("there's no skill ", file.attack(), " to swing with"));
-    }
-    for (uint32_t id = file.attack(); id != 0 && !starting.contains(id);
-         id = by_id->at(id).next()) {
-      starting.insert(id);
-    }
-  }
-  const skills::Fishing& fishing = file.fishing();
-  for (const uint32_t id :
-       {fishing.cast(), fishing.wait(), fishing.bite(), fishing.reel()}) {
-    if (id != 0 && !by_id->contains(id)) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("there's no skill ", id, " to fish with"));
-    }
-  }
-  for (const auto& [name, celebration] :
-       {std::pair{"new level", &file.new_level()},
-        std::pair{"finished quest", &file.quest_done()}}) {
-    if (const absl::Status art = CheckCelebration(name, *celebration);
-        !art.ok()) {
-      return art;
-    }
-  }
   absl::StatusOr<std::map<uint32_t, skills::Part>> parts = ById(file.parts());
   if (!parts.ok()) {
     return parts.status();
   }
-  // The modifier is optional.
-  std::map<skills::Part::Kind, std::vector<const skills::Part*>> kinds = {
-      {skills::Part::MODIFIER, {nullptr}}};
-  for (const auto& [id, part] : *parts) {
-    if (id > 0xFF) {
-      return absl::InvalidArgumentError(
-          absl::StrCat("the ", part.name(), "'s id is past 255"));
-    }
-    if (const absl::Status art = CheckArt(part.name(), part.look().art());
-        !art.ok()) {
-      return art;
-    }
-    kinds[part.kind()].push_back(&part);
-  }
-  for (const auto& [id, skill] : *by_id) {
-    const uint32_t element = skill.look().element();
-    if (element != 0 && (!parts->contains(element) ||
-                         parts->at(element).kind() != skills::Part::ELEMENT)) {
-      return absl::InvalidArgumentError(absl::StrCat(
-          "the ", skill.name(), "'s element isn't one of the elements"));
-    }
-  }
   absl::StatusOr<std::map<uint32_t, skills::Beat>> beats = ById(file.beats());
   if (!beats.ok()) {
     return beats.status();
+  }
+  for (const auto& [id, skill] : *by_id) {
+    if (const absl::Status sound = CheckSkill(skill); !sound.ok()) {
+      return sound;
+    }
+  }
+  for (const auto& [id, part] : *parts) {
+    if (const absl::Status sound = CheckPart(part); !sound.ok()) {
+      return sound;
+    }
   }
   for (const auto& [id, beat] : *beats) {
     if (const absl::Status sound = CheckBeat(beat); !sound.ok()) {
       return sound;
     }
   }
-  auto made = std::make_shared<const MadeSkills>(*std::move(beats), *parts);
-  std::map<uint32_t, skills::Skill> designs;
-  for (const skills::Part* shape : kinds[skills::Part::SHAPE]) {
-    for (const skills::Part* element : kinds[skills::Part::ELEMENT]) {
-      for (const skills::Part* modifier : kinds[skills::Part::MODIFIER]) {
-        skills::Skill skill = Designed(*shape, *element, modifier);
-        designs.emplace(skill.id(), std::move(skill));
-      }
+  for (const absl::Status& sound :
+       {CheckReferences(file, *by_id, *parts),
+        CheckCelebration("new level", file.new_level()),
+        CheckCelebration("finished quest", file.quest_done())}) {
+    if (!sound.ok()) {
+      return sound;
     }
   }
+  absl::StatusOr<std::map<uint32_t, uint32_t>> replaced = Replaced(*by_id);
+  if (!replaced.ok()) {
+    return replaced.status();
+  }
+  std::set<uint32_t> starting = Starting(file, *by_id);
+  std::map<uint32_t, skills::Skill> designs = Designs(*parts);
+  auto made = std::make_shared<const MadeSkills>(*std::move(beats), *parts);
   return SkillTable{.by_id = *std::move(by_id),
                     .starting = std::move(starting),
-                    .replaced = std::move(replaced),
+                    .replaced = *std::move(replaced),
                     .attack = file.attack(),
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
@@ -466,9 +516,9 @@ const skills::Skill* FindSkill(const SkillTable& skills, uint32_t id) {
 }
 
 bool Unroll(skills::Move& move) {
-  return Unroll(*move.mutable_keys()) &&
+  return UnrollEntries(*move.mutable_keys()) &&
          std::ranges::all_of(*move.mutable_tracks(), [](skills::Track& track) {
-           return Unroll(*track.mutable_places());
+           return UnrollEntries(*track.mutable_places());
          });
 }
 
