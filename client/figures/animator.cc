@@ -900,6 +900,47 @@ std::vector<uint32_t> Animator::Dressed(const protocol::Player& player) const {
 
 namespace {
 
+// Share of the figure that has crumbled, which runs back as it rises. A tower
+// collapses in place of it.
+float Crumbled(const Figure& figure, const rig::Rig& rig) {
+  if (figure.tower) {
+    return 0.0f;
+  }
+  if (figure.to != protocol::MOTION_DEAD) {
+    return 1.0f - figure.rise;
+  }
+  const auto& death = rig.death().keys();
+  const float fall =
+      death.empty() ? 0.0f
+                    : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f;
+  return std::clamp((figure.to_time - Animator::kCrumbleFrom) /
+                        (fall + Animator::kLieStill - Animator::kCrumbleFrom),
+                    0.0f, 1.0f);
+}
+
+// Takes the look and the times of its kind, and of the skill that it uses.
+void Describe(Figure& figure, const monsters::Kind& kind,
+              const protocol::Monster& monster) {
+  figure.name = figure.corrupted ? CorruptedNameOf(kind) : NameOf(kind);
+  const monsters::Look& look = kind.look();
+  figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
+  figure.height = look.height();
+  figure.girth = kind.fight().girth();
+  figure.swing = static_cast<float>(kind.fight().swing_ms()) / 1000.0f;
+  figure.hit = static_cast<float>(kind.fight().hit_ms()) / 1000.0f;
+  const monsters::Skill* skill = SkillOf(kind, monster.skill());
+  if (skill != nullptr && figure.to == protocol::MOTION_SKILL) {
+    figure.cast = static_cast<float>(skill->telegraph_ms()) / 1000.0f;
+    figure.cast_arc =
+        DEG2RAD * (skill->shape() == monsters::CONE ? skill->arc() : 360.0f);
+  }
+  figure.peaceful = kind.peaceful();
+  figure.tower = look.tower();
+  figure.barrier = look.barrier();
+  figure.spider = look.spider();
+  figure.bones = look.bones();
+}
+
 // Marks the bosses inside a standing barrier.
 void Enclose(std::vector<Figure>& figures) {
   for (const Figure& barrier : figures) {
@@ -917,155 +958,131 @@ void Enclose(std::vector<Figure>& figures) {
 
 }  // namespace
 
+Figure Animator::PlayerOf(const protocol::Player& player, bool you,
+                          float seconds, const WorldGround* ground) const {
+  Figure figure =
+      Follow(players_, player, player.skill(), player.casts(), seconds);
+  figure.name = player.name();
+  figure.guild = player.guild();
+  figure.faction = player.faction();
+  figure.faction_color = ColorOf(content_.factions, player.faction());
+  figure.you = you;
+  const auto was = players_.find(player.id());
+  if (was != players_.end()) {
+    SetOff(figure, player.dashes(), player.yaw(), was->second.position,
+           seconds);
+  } else {
+    figure.rush.told = player.dashes();
+  }
+  figure.harvesting = player.harvesting();
+  // The tool is gone as it's put away, with the weapon back in its place.
+  if (IsTool(content_.items, figure.weapon) &&
+      player.weapon() != figure.weapon) {
+    figure.stows[0] = kStowed;
+  }
+  figure.weapon = player.weapon();
+  figure.wearing = Dressed(player);
+  figure.color = ClothColor(figure.wearing, content_.items);
+  figure.target = player.target();
+  figure.target_player = player.target_player();
+  const Holding held = HoldingOf(figure);
+  figure.emote = player.emote();
+  const auto struck = content_.emotes.find(figure.emote);
+  figure.pets = struck != content_.emotes.end() && struck->second.needs_pet();
+  figure.burning = Afflicted(player, protocol::AFFLICTION_BURNING);
+  figure.fishing.reset();
+  figure.stance = 0;
+  if (player.has_fishing()) {
+    figure.fishing = Vector3{Metres(player.fishing().x_cm()), 0.0f,
+                             Metres(player.fishing().z_cm())};
+    figure.stance = content_.skills.fishing.wait();
+  }
+  LetGo(figure, held);
+  if (ground != nullptr) {
+    const Terrain& terrain = ground->At(figure.position.x, figure.position.z);
+    Immerse(figure, terrain, player.drawn_height(), seconds);
+    // Until the feet are on the ground again.
+    const bool seated =
+        SitsOnSeat(content_.emotes, figure.emote) ||
+        (figure.blend < 1.0f && SitsOnSeat(content_.emotes, figure.from_emote));
+    const bool winged =
+        std::ranges::any_of(figure.wearing, [this](uint32_t id) {
+          const auto item = content_.items.by_id.find(id);
+          return item != content_.items.by_id.end() &&
+                 item->second.mount().has_wings();
+        });
+    Soar(figure, terrain, seconds, winged, seated);
+  }
+  Handle(figure,
+         was != players_.end() && figure.health < was->second.health &&
+             figure.max_health == was->second.max_health,
+         InHandOf(content_, figure), seconds);
+  figure.features =
+      player.has_looks()
+          ? std::optional(FeaturesOf(content_.figures, player.looks()))
+          : std::nullopt;
+  figure.dissolve = Crumbled(figure, content_.rig);
+  return figure;
+}
+
+Figure Animator::MonsterOf(const protocol::Monster& monster,
+                           const std::map<uint32_t, Figure>& players,
+                           float seconds, const WorldGround* ground) const {
+  const auto kind = content_.monsters.kinds.find(monster.kind());
+  const bool known = kind != content_.monsters.kinds.end();
+  const uint32_t cast = known && monster.motion() == protocol::MOTION_SKILL
+                            ? CastOf(content_, kind->second, monster.skill())
+                            : 0;
+  Figure figure = Follow(monsters_, monster, cast, 0, seconds);
+  if (ground != nullptr) {
+    Immerse(figure, ground->At(figure.position.x, figure.position.z), 0.0f,
+            seconds);
+  }
+  figure.monster = true;
+  figure.kind = monster.kind();
+  figure.phase = monster.phase();
+  figure.burning = Afflicted(monster, protocol::AFFLICTION_BURNING);
+  figure.chilled = Afflicted(monster, protocol::AFFLICTION_CHILLED);
+  figure.corrupted = monster.corrupted();
+  figure.faction = monster.faction();
+  figure.faction_color = ColorOf(content_.factions, monster.faction());
+  if (known) {
+    Describe(figure, kind->second, monster);
+    Aim(figure, players, kind->second, monster, seconds);
+    if (figure.aim && ground != nullptr) {
+      const auto height = [&](const Vector3& at) {
+        return ground->At(at.x, at.z)
+            .Height({.x = at.x, .z = at.z, .storey = figure.storey});
+      };
+      figure.aim->y = height(*figure.aim) - height(figure.position);
+    }
+  }
+  if (figure.faction_color.a != 0) {
+    figure.color = figure.faction_color;
+  }
+  figure.dissolve = Crumbled(figure, content_.rig);
+  return figure;
+}
+
 std::vector<Figure> Animator::Update(const protocol::World& world,
                                      float seconds, const WorldGround* ground) {
   std::map<uint32_t, Figure> players;
   std::map<uint32_t, Figure> monsters;
   std::map<uint32_t, Figure> npcs;
   std::vector<Figure> figures;
-  const auto& death = content_.rig.death().keys();
-  const float fall =
-      death.empty() ? 0.0f
-                    : static_cast<float>(death.rbegin()->at_ms()) / 1000.0f;
-  const auto crumbled = [&](const Figure& figure) {
-    if (figure.tower) {
-      return 0.0f;
-    }
-    if (figure.to != protocol::MOTION_DEAD) {
-      return 1.0f - figure.rise;
-    }
-    return std::clamp(
-        (figure.to_time - kCrumbleFrom) / (fall + kLieStill - kCrumbleFrom),
-        0.0f, 1.0f);
-  };
   for (const protocol::Player& player : world.players()) {
-    Figure figure =
-        Follow(players_, player, player.skill(), player.casts(), seconds);
-    figure.name = player.name();
-    figure.guild = player.guild();
-    figure.faction = player.faction();
-    figure.faction_color = ColorOf(content_.factions, player.faction());
-    figure.you = player.id() == world.you();
-    const auto was = players_.find(player.id());
-    if (was != players_.end()) {
-      SetOff(figure, player.dashes(), player.yaw(), was->second.position,
-             seconds);
-    } else {
-      figure.rush.told = player.dashes();
-    }
-    figure.harvesting = player.harvesting();
-    // The tool is gone as it's put away, with the weapon back in its place.
-    if (IsTool(content_.items, figure.weapon) &&
-        player.weapon() != figure.weapon) {
-      figure.stows[0] = kStowed;
-    }
-    figure.weapon = player.weapon();
-    figure.wearing = Dressed(player);
-    figure.color = ClothColor(figure.wearing, content_.items);
-    figure.target = player.target();
-    figure.target_player = player.target_player();
-    const Holding held = HoldingOf(figure);
-    figure.emote = player.emote();
-    const auto struck = content_.emotes.find(figure.emote);
-    figure.pets = struck != content_.emotes.end() && struck->second.needs_pet();
-    figure.burning = Afflicted(player, protocol::AFFLICTION_BURNING);
-    figure.fishing.reset();
-    figure.stance = 0;
-    if (player.has_fishing()) {
-      figure.fishing = Vector3{Metres(player.fishing().x_cm()), 0.0f,
-                               Metres(player.fishing().z_cm())};
-      figure.stance = content_.skills.fishing.wait();
-    }
-    LetGo(figure, held);
-    if (ground != nullptr) {
-      const Terrain& terrain = ground->At(figure.position.x, figure.position.z);
-      Immerse(figure, terrain, player.drawn_height(), seconds);
-      // Until the feet are on the ground again.
-      const bool seated = SitsOnSeat(content_.emotes, figure.emote) ||
-                          (figure.blend < 1.0f &&
-                           SitsOnSeat(content_.emotes, figure.from_emote));
-      const bool winged =
-          std::ranges::any_of(figure.wearing, [this](uint32_t id) {
-            const auto item = content_.items.by_id.find(id);
-            return item != content_.items.by_id.end() &&
-                   item->second.mount().has_wings();
-          });
-      Soar(figure, terrain, seconds, winged, seated);
-    }
-    Handle(figure,
-           was != players_.end() && figure.health < was->second.health &&
-               figure.max_health == was->second.max_health,
-           InHandOf(content_, figure), seconds);
-    figure.features =
-        player.has_looks()
-            ? std::optional(FeaturesOf(content_.figures, player.looks()))
-            : std::nullopt;
-    figure.dissolve = crumbled(figure);
-    players[player.id()] = figure;
-    figures.push_back(std::move(figure));
+    figures.push_back(
+        PlayerOf(player, player.id() == world.you(), seconds, ground));
+    players[player.id()] = figures.back();
   }
   for (const protocol::Monster& monster : world.monsters()) {
-    const auto kind = content_.monsters.kinds.find(monster.kind());
-    const bool known = kind != content_.monsters.kinds.end();
-    const uint32_t cast = known && monster.motion() == protocol::MOTION_SKILL
-                              ? CastOf(content_, kind->second, monster.skill())
-                              : 0;
-    Figure figure = Follow(monsters_, monster, cast, 0, seconds);
-    if (ground != nullptr) {
-      Immerse(figure, ground->At(figure.position.x, figure.position.z), 0.0f,
-              seconds);
-    }
-    figure.monster = true;
-    figure.kind = monster.kind();
-    figure.phase = monster.phase();
-    figure.burning = Afflicted(monster, protocol::AFFLICTION_BURNING);
-    figure.chilled = Afflicted(monster, protocol::AFFLICTION_CHILLED);
-    figure.corrupted = monster.corrupted();
-    figure.faction = monster.faction();
-    figure.faction_color = ColorOf(content_.factions, monster.faction());
-    if (known) {
-      figure.name = figure.corrupted ? CorruptedNameOf(kind->second)
-                                     : NameOf(kind->second);
-      const monsters::Look& look = kind->second.look();
-      figure.color = look.has_tint() ? GetColor(look.tint()) : WHITE;
-      figure.height = look.height();
-      figure.girth = kind->second.fight().girth();
-      figure.swing =
-          static_cast<float>(kind->second.fight().swing_ms()) / 1000.0f;
-      figure.hit = static_cast<float>(kind->second.fight().hit_ms()) / 1000.0f;
-      const monsters::Skill* skill = SkillOf(kind->second, monster.skill());
-      if (skill != nullptr && figure.to == protocol::MOTION_SKILL) {
-        figure.cast = static_cast<float>(skill->telegraph_ms()) / 1000.0f;
-        figure.cast_arc =
-            DEG2RAD *
-            (skill->shape() == monsters::CONE ? skill->arc() : 360.0f);
-      }
-      figure.peaceful = kind->second.peaceful();
-      figure.tower = look.tower();
-      figure.barrier = look.barrier();
-      figure.spider = look.spider();
-      figure.bones = look.bones();
-      Aim(figure, players, kind->second, monster, seconds);
-      if (figure.aim && ground != nullptr) {
-        const auto height = [&](const Vector3& at) {
-          return ground->At(at.x, at.z)
-              .Height({.x = at.x, .z = at.z, .storey = figure.storey});
-        };
-        figure.aim->y = height(*figure.aim) - height(figure.position);
-      }
-    }
-    if (figure.faction_color.a != 0) {
-      figure.color = figure.faction_color;
-    }
-    figure.dissolve = crumbled(figure);
-    monsters[monster.id()] = figure;
-    figures.push_back(std::move(figure));
+    figures.push_back(MonsterOf(monster, players, seconds, ground));
+    monsters[monster.id()] = figures.back();
   }
   for (const protocol::Npc& npc : world.npcs()) {
-    Figure figure =
-        Stand(npcs_, npc, content_, static_cast<int>(world.land()), seconds);
-    npcs[npc.id()] = figure;
-    figures.push_back(std::move(figure));
+    figures.push_back(
+        Stand(npcs_, npc, content_, static_cast<int>(world.land()), seconds));
+    npcs[npc.id()] = figures.back();
   }
   Enclose(figures);
   players_ = std::move(players);
