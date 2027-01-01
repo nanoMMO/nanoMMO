@@ -75,7 +75,7 @@ storey, a small integer that is 0 on the ground, for the reasons in
   player by the way they moved and leaves out a move within one centimeter, since the rounding would
   otherwise turn a player who has just come through a gate beside a site.
 - `World::Reaches` asks `WorldGround::Meets` for blows, skills, monsters' sight, talk, trades, picking up and
-  duels. Two places meet on one storey or within 2 m in height, with no wall and no floor between them at
+  duels. Two places meet on one storey or within 2.5 m in height, with no wall and no floor between them at
   the height of a chest. A swing on the first floor stops at the ceiling of the ground floor.
 - `Route` (`common/terrain/paths.h`) finds a way over the ground in squares of 1 m and through a castle in
   squares of half a meter (`common/terrain/storey_paths.h`), whose neighbors on another storey are those

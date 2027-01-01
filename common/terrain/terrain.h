@@ -525,8 +525,9 @@ class Terrain {
   /// Clearance around buildings. Meters.
   static constexpr float kBuildingRoom = Footprint().room;
 
-  /// Maximum height difference of a melee hit between storeys. Meters.
-  static constexpr float kLevel = 2.0f;
+  /// Height difference that hits cross between storeys, in meters. More than
+  /// the rise of a Dais, since the ground beside one is up to 0.3 m uneven.
+  static constexpr float kLevel = 2.5f;
 
   /// Position::height below which a swimmer counts as under water. Meters.
   static constexpr float kUnder = 0.3f;
