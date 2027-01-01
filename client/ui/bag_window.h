@@ -15,6 +15,11 @@ namespace nanommo {
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack);
 
+/// ItemLines() for the foot of the bag, which has room for three under the
+/// name. The slot that it's worn in gives way to the others.
+std::vector<std::string> FootLines(const ItemTable& items,
+                                   const items::Stack& stack, bool offered);
+
 /// Lowercase, such as "armor".
 const char* StatName(items::Stat stat);
 

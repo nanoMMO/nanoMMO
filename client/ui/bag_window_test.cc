@@ -144,6 +144,22 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
             (std::vector<std::string>{"An item this client doesn't know"}));
 }
 
+TEST(BagWindow, TheSlotGivesWayToWhatAnItemDoes) {
+  EXPECT_EQ(nanommo::FootLines(Items(), Of(kSword), false),
+            (std::vector<std::string>{"Sword", "main hand",
+                                      "15 damage every 2 s, 1.6 m reach"}));
+  nanommo::items::Stack greatsword = Of(kGreatsword);
+  nanommo::items::Modifier* roll = greatsword.add_rolls();
+  roll->set_stat(nanommo::items::STAT_DAMAGE);
+  roll->set_amount(3);
+  EXPECT_EQ(nanommo::FootLines(Items(), greatsword, false),
+            (std::vector<std::string>{
+                "Greatsword", "38 damage every 2.6 s, 2.6 m reach",
+                "+3 damage, rolled", "Takes both hands"}));
+  EXPECT_EQ(nanommo::FootLines(Items(), Of(kPotion), true).back(),
+            "Offered in the trade");
+}
+
 TEST(BagWindow, DoubleClickUsesWearsOrTakesOff) {
   nanommo::protocol::Inventory bag;
   (*bag.mutable_bag())[0] = Of(kPotion, 3);
