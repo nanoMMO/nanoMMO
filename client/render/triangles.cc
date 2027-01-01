@@ -14,14 +14,6 @@ namespace nanommo {
 
 namespace {
 
-template <typename T>
-T* Copy(const std::vector<T>& values) {
-  // raylib's allocator, since UnloadMesh() frees it.
-  T* copy = static_cast<T*>(MemAlloc(values.size() * sizeof(T)));
-  std::ranges::copy(values, copy);
-  return copy;
-}
-
 // Degrees. A hexagonal trunk is smooth, right angles stay sharp.
 constexpr float kCrease = 66.0f;
 // Meters. Vertices closer than this are merged.
@@ -328,7 +320,7 @@ Mesh Triangles::Copied() const {
   if (!extras_.empty()) {
     std::vector<float> extras = extras_;
     extras.resize(12 * faces_.size());
-    mesh.tangents = Copy(extras);
+    mesh.tangents = MeshArray(extras);
   }
   RoundNormals(&mesh);
   if (mesh.texcoords2 == nullptr) {
@@ -380,7 +372,7 @@ void Triangles::AddGrain(Mesh* mesh) const {
   // Not by UploadMesh(), which reads one for each vertex.
   AddBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD, placed, 2,
             RL_FLOAT, false);
-  mesh->texcoords = Copy(placed);
+  mesh->texcoords = MeshArray(placed);
 }
 
 Mesh Triangles::Upload() const {

@@ -159,15 +159,6 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   return course;
 }
 
-// UnloadModel frees it, which calls for raylib's memory.
-template <typename T>
-T* Copied(const std::vector<T>& from) {
-  T* to = static_cast<T*>(
-      MemAlloc(static_cast<unsigned int>(from.size() * sizeof(T))));
-  std::ranges::copy(from, to);
-  return to;
-}
-
 // Mesh of a stream and its fall, a grid of rows along the water:
 //
 //   on the land                 in the air
@@ -245,13 +236,13 @@ class Sheets {
     Mesh mesh{};
     mesh.vertexCount = static_cast<int>(positions_.size() / 3);
     mesh.triangleCount = static_cast<int>(indices_.size() / 3);
-    mesh.vertices = Copied(positions_);
-    mesh.texcoords = Copied(uvs_);
-    mesh.texcoords2 = Copied(feet_);
-    mesh.normals = Copied(normals_);
-    mesh.colors = Copied(colors_);
-    mesh.tangents = Copied(corners_);
-    mesh.indices = Copied(indices_);
+    mesh.vertices = MeshArray(positions_);
+    mesh.texcoords = MeshArray(uvs_);
+    mesh.texcoords2 = MeshArray(feet_);
+    mesh.normals = MeshArray(normals_);
+    mesh.colors = MeshArray(colors_);
+    mesh.tangents = MeshArray(corners_);
+    mesh.indices = MeshArray(indices_);
     UploadMesh(&mesh, false);
     FreeCopies(&mesh);
     Model model = LoadModelFromMesh(mesh);

@@ -1,6 +1,5 @@
 #include "client/render/cells.h"
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -8,6 +7,8 @@
 #include <vector>
 
 #include <raymath.h>
+
+#include "client/render/triangles.h"
 
 namespace nanommo {
 
@@ -19,14 +20,6 @@ constexpr std::array<std::pair<float, float>, 6> kCorners = {{{-1.0f, -1.0f},
                                                               {-1.0f, -1.0f},
                                                               {1.0f, 1.0f},
                                                               {-1.0f, 1.0f}}};
-
-template <typename T>
-T* Copied(const std::vector<T>& from) {
-  T* to = static_cast<T*>(MemAlloc(static_cast<unsigned int>(
-      std::max<std::size_t>(from.size(), 1) * sizeof(T))));
-  std::ranges::copy(from, to);
-  return to;
-}
 
 }  // namespace
 
@@ -114,14 +107,14 @@ Mesh MeshOf(std::span<const Cuboid> cells, std::span<const CellCorner> skin) {
   Mesh mesh{};
   mesh.vertexCount = static_cast<int>(positions.size() / 3);
   mesh.triangleCount = mesh.vertexCount / 3;
-  mesh.vertices = Copied(positions);
-  mesh.normals = Copied(normals);
-  mesh.texcoords = Copied(faces);
-  mesh.texcoords2 = Copied(extents);
-  mesh.tangents = Copied(middles);
-  mesh.colors = Copied(colors);
-  mesh.boneIndices = Copied(bones);
-  mesh.boneWeights = Copied(states);
+  mesh.vertices = MeshArray(positions);
+  mesh.normals = MeshArray(normals);
+  mesh.texcoords = MeshArray(faces);
+  mesh.texcoords2 = MeshArray(extents);
+  mesh.tangents = MeshArray(middles);
+  mesh.colors = MeshArray(colors);
+  mesh.boneIndices = MeshArray(bones);
+  mesh.boneWeights = MeshArray(states);
   UploadMesh(&mesh, false);
   return mesh;
 }

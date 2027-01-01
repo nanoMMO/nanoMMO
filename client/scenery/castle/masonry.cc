@@ -6,12 +6,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <type_traits>
 #include <vector>
 
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/triangles.h"
 #include "common/terrain/noise.h"
 
 namespace nanommo {
@@ -159,16 +159,11 @@ Mesh Masonry::Upload() const {
   Mesh mesh{};
   mesh.vertexCount = corners();
   mesh.triangleCount = triangles();
-  const auto copy = [](const auto& from, auto*& to) {
-    const auto bytes = static_cast<unsigned int>(from.size() * sizeof(from[0]));
-    to = static_cast<std::remove_reference_t<decltype(to)>>(MemAlloc(bytes));
-    std::ranges::copy(from, to);
-  };
-  copy(positions_, mesh.vertices);
-  copy(normals_, mesh.normals);
-  copy(uvs_, mesh.texcoords);
-  copy(light_, mesh.texcoords2);
-  copy(colors_, mesh.colors);
+  mesh.vertices = MeshArray(positions_);
+  mesh.normals = MeshArray(normals_);
+  mesh.texcoords = MeshArray(uvs_);
+  mesh.texcoords2 = MeshArray(light_);
+  mesh.colors = MeshArray(colors_);
   UploadMesh(&mesh, false);
   return mesh;
 }

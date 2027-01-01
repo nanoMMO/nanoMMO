@@ -46,14 +46,6 @@ constexpr float kHairMean = 0.82f;
 // world.frag.
 constexpr float kHairAcross = 180.0f;
 
-template <typename T>
-T* Copy(const std::vector<T>& values) {
-  // UnloadMesh frees it, which calls for raylib's allocator.
-  T* copy = static_cast<T*>(MemAlloc(values.size() * sizeof(T)));
-  std::ranges::copy(values, copy);
-  return copy;
-}
-
 class Builder {
  public:
   Builder() = default;
@@ -142,14 +134,14 @@ class Builder {
     Mesh mesh{};
     mesh.vertexCount = static_cast<int>(positions_.size() / 3);
     mesh.triangleCount = mesh.vertexCount / 3;
-    mesh.vertices = Copy(positions_);
-    mesh.normals = Copy(normals_);
-    mesh.colors = Copy(colors_);
+    mesh.vertices = MeshArray(positions_);
+    mesh.normals = MeshArray(normals_);
+    mesh.colors = MeshArray(colors_);
     if (boned) {
-      mesh.boneIndices = Copy(bones_);
-      mesh.boneWeights = Copy(weights_);
+      mesh.boneIndices = MeshArray(bones_);
+      mesh.boneWeights = MeshArray(weights_);
     }
-    mesh.texcoords2 = Copy(rounded_);
+    mesh.texcoords2 = MeshArray(rounded_);
     if (std::ranges::any_of(surfaces_, [](figures::Surface surface) {
           return surface != figures::BARE;
         })) {
@@ -167,7 +159,7 @@ class Builder {
       marks.push_back(
           CornerMark(static_cast<int>(marks.size() % 3), MarkOf(surface)));
     }
-    return reinterpret_cast<float*>(Copy(marks));
+    return reinterpret_cast<float*>(MeshArray(marks));
   }
 
   // The shape's own normal there, which lights its faces as one round shape

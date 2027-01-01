@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -19,6 +18,7 @@
 
 #include "client/figures/held_poses.h"
 #include "client/render/glsl.h"
+#include "client/render/triangles.h"
 #include "client/scenery/carpentry.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
@@ -103,15 +103,6 @@ struct Vertices {
   }
 };
 
-// UnloadMesh frees it, which calls for raylib's memory.
-template <typename T>
-T* Copied(const std::vector<T>& from) {
-  T* to = static_cast<T*>(
-      MemAlloc(static_cast<unsigned int>(from.size() * sizeof(T))));
-  std::ranges::copy(from, to);
-  return to;
-}
-
 Mesh BuildMesh() {
   Vertices vertices;
   const auto round = [](float along, float share) {
@@ -154,10 +145,10 @@ Mesh BuildMesh() {
   Mesh mesh{};
   mesh.vertexCount = static_cast<int>(vertices.positions.size() / 3);
   mesh.triangleCount = static_cast<int>(vertices.indices.size() / 3);
-  mesh.vertices = Copied(vertices.positions);
-  mesh.texcoords = Copied(vertices.parts);
-  mesh.tangents = Copied(vertices.corners);
-  mesh.indices = Copied(vertices.indices);
+  mesh.vertices = MeshArray(vertices.positions);
+  mesh.texcoords = MeshArray(vertices.parts);
+  mesh.tangents = MeshArray(vertices.corners);
+  mesh.indices = MeshArray(vertices.indices);
   UploadMesh(&mesh, false);
   return mesh;
 }

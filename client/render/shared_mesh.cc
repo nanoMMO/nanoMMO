@@ -1,23 +1,13 @@
 #include "client/render/shared_mesh.h"
 
-#include <algorithm>
 #include <cstdint>
 #include <vector>
 
+#include "client/render/triangles.h"
+
 namespace nanommo {
 
-namespace {
-
-// UnloadModel frees it, which calls for raylib's memory.
-template <typename T>
-T* Copied(const std::vector<T>& from) {
-  T* to = static_cast<T*>(
-      MemAlloc(static_cast<unsigned int>(from.size() * sizeof(T))));
-  std::ranges::copy(from, to);
-  return to;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 int SharedMesh::Add(Vector3 at, Vector3 normal, Color color) {
   positions_.insert(positions_.end(), {at.x, at.y, at.z});
@@ -36,10 +26,10 @@ Mesh SharedMesh::Upload() const {
   Mesh mesh{};
   mesh.vertexCount = corners();
   mesh.triangleCount = static_cast<int>(indices_.size() / 3);
-  mesh.vertices = Copied(positions_);
-  mesh.normals = Copied(normals_);
-  mesh.colors = Copied(colors_);
-  mesh.indices = Copied(indices_);
+  mesh.vertices = MeshArray(positions_);
+  mesh.normals = MeshArray(normals_);
+  mesh.colors = MeshArray(colors_);
+  mesh.indices = MeshArray(indices_);
   UploadMesh(&mesh, false);
   return mesh;
 }

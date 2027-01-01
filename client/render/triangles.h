@@ -1,7 +1,9 @@
 #ifndef NANOMMO_CLIENT_RENDER_TRIANGLES_H_
 #define NANOMMO_CLIENT_RENDER_TRIANGLES_H_
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -57,6 +59,16 @@ float TintRounded(float packed, Color tint);
 /// Adds smooth normals and colors to texcoords2, averaged over adjacent faces
 /// within kCrease, for the styles. Skips indexed meshes.
 void RoundNormals(Mesh* mesh);
+
+/// Copies `values` into an array of a Mesh, in raylib's memory, since
+/// UnloadMesh() and UnloadModel() free it.
+template <typename T>
+T* MeshArray(const std::vector<T>& values) {
+  const std::size_t bytes = std::max<std::size_t>(values.size(), 1) * sizeof(T);
+  T* array = static_cast<T*>(MemAlloc(static_cast<unsigned int>(bytes)));
+  std::ranges::copy(values, array);
+  return array;
+}
 
 /// Frees the copies in RAM that UploadMesh() leaves, for a mesh whose corners
 /// aren't read again. Keeps the indices, since DrawMesh() goes by them. Not for

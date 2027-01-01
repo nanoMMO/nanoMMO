@@ -185,14 +185,8 @@ Mesh CumulusMesh(const std::vector<CloudLobe>& lobes) {
   Mesh mesh{};
   mesh.vertexCount = static_cast<int>(positions.size() / 3);
   mesh.triangleCount = mesh.vertexCount / 3;
-  const auto copy = [](const std::vector<float>& from) {
-    auto* to = static_cast<float*>(
-        MemAlloc(static_cast<unsigned int>(from.size() * sizeof(float))));
-    std::ranges::copy(from, to);
-    return to;
-  };
-  mesh.vertices = copy(positions);
-  mesh.normals = copy(normals);
+  mesh.vertices = MeshArray(positions);
+  mesh.normals = MeshArray(normals);
   UploadMesh(&mesh, false);
   FreeCopies(&mesh);
   return mesh;
