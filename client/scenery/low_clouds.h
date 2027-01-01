@@ -6,6 +6,7 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/territory.h"
 #include "common/terrain/terrain.h"
@@ -58,6 +59,7 @@ class LowClouds {
   };
 
   Shader shader_;
+  Uniforms uniforms_{shader_};
   std::vector<Cloud> clouds_;
   Territory territory_;
 };

@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/render/glimpse.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/falls.h"
@@ -146,6 +147,7 @@ class Sea {
 
   SeaMix sea_;
   Shader shader_;
+  Uniforms uniforms_{shader_};
   float haze_ = 0.0f;
   float seam_glow_ = 0.0f;
   bool mirrors_ = false;

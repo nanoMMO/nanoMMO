@@ -1,7 +1,6 @@
 #include "client/scenery/knots.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -153,10 +152,6 @@ Mesh BuildMesh() {
   return mesh;
 }
 
-void Set(Shader shader, const char* name, const void* value, int type) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
-}
-
 // Rises over kSwallow and falls again behind the player.
 float GulpOf(const Knot& knot) {
   if (!knot.swallowed) {
@@ -303,10 +298,10 @@ int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
     if (draws++ == 0) {
       rlDrawRenderBatchActive();
       rlDisableBackfaceCulling();
-      Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
-      Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-      Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-      Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
+      uniforms_.Set("eye", camera.position);
+      uniforms_.Set("fogColor", atmosphere.sky);
+      uniforms_.Set("fogNear", atmosphere.fog_near);
+      uniforms_.Set("fogFar", atmosphere.fog_far);
     }
     const float size = left * knot.size;
     const Matrix turn =
@@ -321,19 +316,19 @@ int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
     const Vector3 toward = Vector3Normalize(within(knot.from));
     // The bolts still end at the crystals.
     const Vector3 struck = Vector3Scale(knot.struck, 1.0f / left);
-    Set(shader_, "eyeAt", &eye, SHADER_UNIFORM_VEC3);
-    Set(shader_, "toward", &toward, SHADER_UNIFORM_VEC3);
-    Set(shader_, "struck", &struck, SHADER_UNIFORM_VEC3);
+    uniforms_.Set("eyeAt", eye);
+    uniforms_.Set("toward", toward);
+    uniforms_.Set("struck", struck);
     for (const auto& [name, color] :
          {std::pair{"tint", knot.color}, std::pair{"shade", knot.shade},
           std::pair{"spark", knot.sparks}}) {
       const Vector4 tone = ColorNormalize(color);
-      Set(shader_, name, &tone, SHADER_UNIFORM_VEC3);
+      uniforms_.Set(name, Vector3{tone.x, tone.y, tone.z});
     }
-    Set(shader_, "phase", &knot.shown, SHADER_UNIFORM_FLOAT);
-    Set(shader_, "anger", &knot.anger, SHADER_UNIFORM_FLOAT);
-    Set(shader_, "hot", &knot.hot, SHADER_UNIFORM_FLOAT);
-    Set(shader_, "gulp", &gulp, SHADER_UNIFORM_FLOAT);
+    uniforms_.Set("phase", knot.shown);
+    uniforms_.Set("anger", knot.anger);
+    uniforms_.Set("hot", knot.hot);
+    uniforms_.Set("gulp", gulp);
     DrawMesh(
         mesh_, material_,
         MatrixMultiply(turn, MatrixTranslate(knot.at.x, knot.at.y, knot.at.z)));

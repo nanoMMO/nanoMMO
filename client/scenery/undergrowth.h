@@ -9,13 +9,13 @@
 #include <optional>
 #include <set>
 #include <span>
-#include <string>
 #include <utility>
 #include <vector>
 
 #include <raylib.h>
 
 #include "client/render/graphics.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/breeze.h"
@@ -212,7 +212,6 @@ class Undergrowth {
   static Harvestable Shown(uint32_t id, const Node& node);
   void Resize(Node& node, float left);
 
-  void Set(const char* name, const void* value, int type);
   void Gather(const Camera3D& camera, const Matrix& view_projection,
               const Atmosphere& atmosphere, const Tread* tread,
               const Blight& blight, GrassDetail detail);
@@ -225,7 +224,7 @@ class Undergrowth {
   std::set<uint32_t> changing_;
   std::vector<Kind> kinds_;
   Shader shader_;
-  std::map<std::string, int> places_;
+  Uniforms uniforms_{shader_};
   unsigned int vertices_ = 0;
   unsigned int corners_ = 0;
   /// In turns, since the GPU may still draw from the last frame's.

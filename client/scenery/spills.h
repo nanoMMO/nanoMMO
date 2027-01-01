@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/pools.h"
 #include "common/terrain/terrain.h"
@@ -29,6 +30,7 @@ class Spills {
 
  private:
   Shader shader_;
+  Uniforms uniforms_{shader_};
   Model model_{};
 };
 

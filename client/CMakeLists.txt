@@ -168,6 +168,7 @@ add_library(nanommo_client_core
   render/tally.cc
   render/targets.cc
   render/triangles.cc
+  render/uniforms.cc
   render/wires.cc
   scenery/air_shares.cc
   scenery/arch.cc
@@ -794,6 +795,7 @@ add_executable(nanommo_client_tests
   render/standing_glass_test.cc
   render/style_test.cc
   render/triangles_test.cc
+  render/uniforms_test.cc
   render/wires_test.cc
   scenery/arch_test.cc
   scenery/automatons_test.cc

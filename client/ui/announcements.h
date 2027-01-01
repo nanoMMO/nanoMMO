@@ -3,7 +3,6 @@
 
 #include <cstdint>
 #include <deque>
-#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -12,6 +11,7 @@
 #include <raylib.h>
 
 #include "client/platform/touch.h"
+#include "client/render/uniforms.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -59,12 +59,10 @@ class Announcements {
     std::optional<double> goes;
   };
 
-  void Set(const char* name, const void* value, int type);
-
   std::deque<Notice> notices_;
   double now_ = 0.0;
   Shader shader_{};
-  std::map<std::string, int> places_;
+  Uniforms uniforms_{shader_};
 };
 
 /// Detects new levels and completed quests by comparing with the last update.

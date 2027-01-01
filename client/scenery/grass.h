@@ -7,7 +7,6 @@
 #include <functional>
 #include <map>
 #include <span>
-#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -15,6 +14,7 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/breeze.h"
@@ -91,7 +91,6 @@ class Grass {
   void Gather(const Camera3D& camera, const Matrix& view_projection,
               const Atmosphere& atmosphere, GrassDetail detail);
   void Flush(int shape, int blades, const Batch& batch);
-  void Set(const char* name, const void* value, int type, int count = 1);
 
   Meadow meadow_;
   std::function<float(float, float)> lift_;
@@ -105,7 +104,7 @@ class Grass {
   std::vector<int> between_;
   Tread trodden_;
   Shader shader_{};
-  std::map<std::string, int> places_;
+  Uniforms uniforms_{shader_};
   unsigned int vertices_ = 0;
   unsigned int corners_buffer_ = 0;
   unsigned int indices_ = 0;

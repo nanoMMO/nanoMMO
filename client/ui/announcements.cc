@@ -154,20 +154,13 @@ std::string Announcements::Words() const {
 
 void Announcements::Clear() { notices_.clear(); }
 
-void Announcements::Set(const char* name, const void* value, int type) {
-  const auto [place, added] = places_.try_emplace(name, -1);
-  if (added) {
-    place->second = GetShaderLocation(shader_, name);
-  }
-  SetShaderValue(shader_, place->second, value, type);
-}
-
 void Announcements::Draw(const Box& place) {
   if (showing().empty()) {
     return;
   }
   if (shader_.id == 0) {
     shader_ = LoadGlslFiles(nullptr, "chalk.frag");
+    uniforms_ = Uniforms(shader_);
   }
   const Notice& notice = notices_.front();
   const double since = now_ - notice.since.value_or(now_);
@@ -189,24 +182,23 @@ void Announcements::Draw(const Box& place) {
   const float pixels = static_cast<float>(GetRenderWidth()) /
                        std::max(1.0f, ImGui::GetIO().DisplaySize.x);
   const float point = Ui(1.0f);
-  const std::array<float, 3> from{
-      corner.x * pixels,
-      static_cast<float>(GetRenderHeight()) - corner.y * pixels,
-      point * pixels};
-  const std::array<float, 2> reach{room.x / point, room.y / point};
+  const Vector3 from{corner.x * pixels,
+                     static_cast<float>(GetRenderHeight()) - corner.y * pixels,
+                     point * pixels};
+  const Vector2 reach{room.x / point, room.y / point};
   const auto seconds = static_cast<float>(since);
-  const std::array<float, 2> mist{Eased(since / kComes), Eased(going)};
+  const Vector2 mist{Eased(since / kComes), Eased(going)};
   const auto drawn = static_cast<float>((since - 0.35) * kHand);
-  Set("corner", from.data(), SHADER_UNIFORM_VEC3);
-  Set("room", reach.data(), SHADER_UNIFORM_VEC2);
-  Set("seconds", &seconds, SHADER_UNIFORM_FLOAT);
-  Set("mist", mist.data(), SHADER_UNIFORM_VEC2);
-  Set("drawn", &drawn, SHADER_UNIFORM_FLOAT);
-  const std::array<float, 2> beside{corner.x > 0.0f ? 1.0f : 0.0f,
-                                    corner.y > 0.0f ? 1.0f : 0.0f};
-  Set("beside", beside.data(), SHADER_UNIFORM_VEC2);
-  Set("smoke", kSmoke.data(), SHADER_UNIFORM_VEC3);
-  Set("chalk", kChalk.data(), SHADER_UNIFORM_VEC3);
+  uniforms_.Set("corner", from);
+  uniforms_.Set("room", reach);
+  uniforms_.Set("seconds", seconds);
+  uniforms_.Set("mist", mist);
+  uniforms_.Set("drawn", drawn);
+  const Vector2 beside{corner.x > 0.0f ? 1.0f : 0.0f,
+                       corner.y > 0.0f ? 1.0f : 0.0f};
+  uniforms_.Set("beside", beside);
+  uniforms_.Set("smoke", kSmoke);
+  uniforms_.Set("chalk", kChalk);
 
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
   Pass pass{.shader = shader_,

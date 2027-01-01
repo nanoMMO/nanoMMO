@@ -27,10 +27,6 @@ constexpr float kSqrt3 = std::numbers::sqrt3_v<float>;
 // Share of the health that `lit` moves by in a second.
 constexpr float kFollows = 1.5f;
 
-void Set(Shader shader, const char* name, const void* value, int type) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
-}
-
 // A place on the foot of the hexagon, by how many sides it is along it.
 Place Along(const std::array<Place, 6>& corners, float sides) {
   const float whole = std::floor(sides);
@@ -220,11 +216,11 @@ std::pair<int, int> ForceFields::Draw(
       rlDisableBackfaceCulling();
       rlDisableDepthMask();
       rlSetBlendMode(BLEND_ALPHA);
-      Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
-      Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-      Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-      Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-      Set(shader_, "clock", &clock_, SHADER_UNIFORM_FLOAT);
+      uniforms_.Set("eye", camera.position);
+      uniforms_.Set("fogColor", atmosphere.sky);
+      uniforms_.Set("fogNear", atmosphere.fog_near);
+      uniforms_.Set("fogFar", atmosphere.fog_far);
+      uniforms_.Set("clock", clock_);
     }
     const Vector4 color = ColorNormalize(field.color);
     const float risen =
@@ -235,13 +231,12 @@ std::pair<int, int> ForceFields::Draw(
       const Ring& ring = field.rings[k];
       rings[k] = {ring.at.x, ring.at.y, ring.at.z, ring.age / kRings};
     }
-    Set(shader_, "tint", &color, SHADER_UNIFORM_VEC3);
-    Set(shader_, "height", &field.height, SHADER_UNIFORM_FLOAT);
-    Set(shader_, "lit", &field.lit, SHADER_UNIFORM_FLOAT);
-    Set(shader_, "risen", &risen, SHADER_UNIFORM_FLOAT);
-    Set(shader_, "burst", &burst, SHADER_UNIFORM_FLOAT);
-    SetShaderValueV(shader_, GetShaderLocation(shader_, "rings"), rings.data(),
-                    SHADER_UNIFORM_VEC4, static_cast<int>(rings.size()));
+    uniforms_.Set("tint", Vector3{color.x, color.y, color.z});
+    uniforms_.Set("height", field.height);
+    uniforms_.Set("lit", field.lit);
+    uniforms_.Set("risen", risen);
+    uniforms_.Set("burst", burst);
+    uniforms_.SetAll("rings", rings);
     const Mesh& mesh = MeshOf(field);
     DrawMesh(mesh, material_,
              MatrixTranslate(field.middle.x, field.middle.y, field.middle.z));
