@@ -412,7 +412,7 @@ since a short sine is heard as a pitch however fast it dies away, and many of th
 | A recording of rain | 0.17 |
 | Rain, a downpour, drops on water | 0.18, 0.16, 0.21 |
 | The fountain | 0.20 |
-| Drops made of sines, as they were until 0.118.72 | 0.29 to 0.54 |
+| Drops made of sines, for comparison | 0.29 to 0.54 |
 
 ### Loops at a place
 

@@ -6,7 +6,7 @@ in it, and the window with the numbers of a frame.
 `client/main.cc` reads the arguments and the content, opens the window and makes an `App`
 (`client/app/app.h`), whose `Frame()` the loop calls until the window closes. The `App` holds what
 the game keeps from one frame to the next, and a frame goes through its parts in the order they
-need each other. Until 0.118.24 all of it was in `main.cc`, which had grown past 1,400 lines.
+need each other.
 
 A call of `Frame()` is a turn of the [Game Loop](https://gameprogrammingpatterns.com/game-loop.html)
 that Game Programming Patterns describes. It takes the input, moves the client on by the time since
@@ -112,10 +112,9 @@ fills these two before the passes, which then draw the groups that they have in 
   per frame and writes the matrices of its bones, its color and its glow into a texture of 32-bit
   floats, which the shadow map, the reflections and the view all draw from. A vertex fetches its bones
   from there by `gl_InstanceID` (`client/shaders/instances.glsl`), and the figures and weapons that
-  share a mesh are one instanced call. The passes used to pose the figures again and to send up to 128
-  matrices as uniforms per figure, with a raylib call that bound the shader, the texture and the
-  vertices and unbound them again. With 60 players, 40 pets and 50 monsters in the town, the main
-  thread's part of the drawing went from 7.9 to 3.1 ms and the calls from 1,864 to 614.
+  share a mesh are one instanced call. With 60 players, 40 pets and 50 monsters in the town, the main
+  thread's part of the drawing takes 3.1 ms and 614 calls this way. Posing the figures again in each pass
+  and sending up to 128 matrices a figure as uniforms took 7.9 ms and 1,864 calls.
 - Figures, pets and mounts out of the camera's sight are left out of the view, and those outside the
   shadow map's square out of the map (`BodyBatch::Draw`).
 - What is solid is drawn with blending turned off (`Unblended` in `client/render/render_frame.h`), and the

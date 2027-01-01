@@ -144,8 +144,7 @@ leaves, mostly greens, with a share of yellow greens and a few trees in the stra
 of autumn. Taller trees grow thicker trunks for their height, with more boughs, and the land's look
 tints them all. A tree whose lowest leaves would hang under 10 m, between the camera and the player,
 grows up to twice its size and stands on a bare trunk for the rest of the way, which lifts them to
-10 m, while its trunk grows as much thicker as the tree grew. Until 0.116.6 the trees were a model by
-Poly by Google, whose shape and colours the grown ones kept until they took the autumn tree's look.
+10 m, while its trunk grows as much thicker as the tree grew.
 
 A land's `wild` species say which kind of tree a square grows, a broad-leaved tree or a fir
 ([Trees and decorations](world.md#trees-and-decorations)). Trees grow in stands of one species, as they do in
@@ -347,7 +346,7 @@ A land's `channels` ([The world file](world.md#fields-of-an-island)) cut the sea
 after the lake, taking the lower of the land and the channel at each corner. A channel follows its
 `route`, the line through its places from the first, measured along the line from there (`FromRoute`).
 A channel without a route is a fjord, which the seed winds in from the coast to its head 70 m from the
-middle (`FromFjord`), as the Meadows' two fjords were until 0.118.21.
+middle (`FromFjord`).
 
 | Part of a channel | Height |
 |---|---|

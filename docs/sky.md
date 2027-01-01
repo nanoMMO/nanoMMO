@@ -54,8 +54,8 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   Once per frame `Sky::CastShade` draws the shade of the 64 disks
   nearest the camera target into a picture of 128 pixels square over 400 m of land (`Plan`,
   `client/render/plan.h`), by where the way to the sun would meet the sea's level. The world shader
-  follows the way to the sun down to that level and reads the picture once, where it used to go
-  through all 64 for each pixel, which took over a third of a frame. A clear day skips both.
+  follows the way to the sun down to that level and reads the picture once. Going through all 64 disks for
+  each pixel would take over a third of a frame. A clear day skips both.
 - The sea and the clouds run on the renderer's clock, advanced by `Animate`, which a film can slow
   (see [Cinema](cinema.md)).
 

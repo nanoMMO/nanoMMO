@@ -177,9 +177,8 @@ a joint the rig lacks.
 #### Swords
 
 Players hold their weapon in the main hand (see [Items](items.md)). `client/figures/swords.cc`
-builds swords in code, in the proportions of Quaternius's sword, which the game drew until 0.116.7.
-A sword has a pommel, a wrapped grip, a guard with a central wedge, and a bevelled blade narrowing
-to a point.
+builds swords in code, in the proportions of a sword by Quaternius. A sword has a pommel, a wrapped
+grip, a guard with a central wedge, and a bevelled blade narrowing to a point.
 
 - An item's look can set the blade's length, width, swell and point, the guard's width and end
   bend, the grip's turns and the colours, which shapes the Ash Blade and the Bone Sword. The item's

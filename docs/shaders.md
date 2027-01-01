@@ -3,7 +3,7 @@
 The client's shaders are GLSL 3.30 files in `client/shaders`, a `.vert` or a `.frag` each, named
 after what draws with them, such as `world.frag` for the ground, the trees and the figures,
 `sea.vert` with `sea.frag` for the sea, and `fxaa.frag` for the last pass of the
-post-processing. Until 0.118.27 they were string literals in the C++ files that load them.
+post-processing.
 
 - As the client builds, CMake runs `cmake/embed_shaders.cmake` over the folder, which writes the
   bytes of the files into arrays in `shaders.cc` in the build folder, compiled with
@@ -141,7 +141,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   leaves the screen, over half a screen past its edge, and as it sets, which leaves the moon without
   them.
 - The world shader lights a pixel with a fill from the sky above and the ground below, blended by its
-  normal, where it used to have one flat ambient colour. The sky's share is cool and turns blue at
+  normal. The sky's share is cool and turns blue at
   night, and the ground's is warm with the sunlight it bounces up, which colors the shadows.
   `Paint` in `client/scenery/daylight.h` warms the sunlight as the sun gets low, and the
   sun's light wraps a little past the side turned to it, which softens where light turns to shade.

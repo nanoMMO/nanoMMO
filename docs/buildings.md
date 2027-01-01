@@ -287,8 +287,7 @@ chunks of the land.
 - `CrossingScene::bulks` has the boxes of the basalt and of the cloth of the banners, which the follow camera stays
   in front of. A player who comes out of the gate of Candlemere has the tall banner 11 m behind them, closer than the
   camera is by default.
-- A gate on a crossing is the same set of cubes as elsewhere, turned to the center (`Turn` in
-  `client/scenery/gate.cc`).
+- A gate on a crossing is the same set of cubes as elsewhere (`GateCubes`, `client/scenery/gate.cc`).
 
 ### The magic of a gate
 

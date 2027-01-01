@@ -10,10 +10,10 @@ The skeletons of the Ashlands, the Crypt and Candlemere are on the player rig, a
 fall as the players do. Their body in `data/monsters.txtpb` has a bone for each human one plus ribs, hips
 and a head-sized skull, in an off white that the kind tints. A kind's look names the body, its height, the
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
-Skeletons with a weapon swing with [Bone Cleave](#the-blade-of-a-skeleton), timed for the hit of their kind. Until 0.116.7 they were
-Quaternius's skeleton, a model with its own clips. The Meadows belong to animals, which have rigs with
-four legs or more ([Creatures on their own rigs](#creatures-on-their-own-rigs)), and to spiders, whose eight legs
-the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
+Skeletons with a weapon swing with [Bone Cleave](#the-blade-of-a-skeleton), timed for the hit of their kind.
+The Meadows belong to animals, which have rigs with four legs or more
+([Creatures on their own rigs](#creatures-on-their-own-rigs)), and to spiders, whose eight legs the client walks
+with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
 
 ![A Skeleton with its sword in the Ashlands](screens/skeleton.webp)
 

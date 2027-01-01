@@ -68,12 +68,13 @@ The client and the bots therefore take their worlds over UDP by default, which w
 The client reads its UDP socket once a frame, and takes all the datagrams that wait there
 (`TakeDatagrams`, `client/net/datagrams.h`), the oldest first, through a socket that doesn't block.
 
-Until 0.118.63 a frame took one datagram. A server tick is 50 ms, so a client under 20 frames a
-second, or one in a crowd whose world comes as several parts, read slower than the server sent. The
-datagrams waited in the socket's buffer of 786,896 bytes, which holds several seconds of worlds, and
-the client drew a world that many seconds old. On a busy computer the round trip read 6,032 ms with
-100 inputs waiting for an answer, and 101 ms with 3 once a frame took all that waited. The numbers
-are in the client's Stats for nerds window ([Stats for nerds](frame.md#stats-for-nerds)).
+Taking one datagram a frame would fall behind. A server tick is 50 ms, and a client under 20 frames a
+second, or one in a crowd whose world comes as several parts, would read slower than the server sends.
+The datagrams would wait in the socket's buffer of 786,896 bytes, which holds several seconds of worlds,
+and the client would draw a world that many seconds old. Measured on a busy computer, the round trip is
+6,032 ms with one datagram a frame and 100 inputs waiting for an answer, and 101 ms with 3 when a frame
+takes all that wait. The numbers are in the client's Stats for nerds window
+([Stats for nerds](frame.md#stats-for-nerds)).
 
 ## What each player gets
 
@@ -104,8 +105,7 @@ alone.
   grows to take in a new cell, which goes through its cells in order of x and then z, as a
   `std::map` of cells did. The server and the world keep their grids of players, monsters, watched
   cells and views from one tick to the next and fill them again, which reuses the memory of the
-  lists of ids in them and seldom allocates. Until 0.118.23 a tick built a `std::map` of cells to
-  ids, a `std::set` of the watched cells and a `std::map` of views anew.
+  lists of ids in them and seldom allocates.
 - Finding what is near a unit through a grid is the
   [Spatial Partition](https://gameprogrammingpatterns.com/spatial-partition.html) pattern of Game
   Programming Patterns. The chapter moves a unit from cell to cell as it walks, while ours sorts the
@@ -117,8 +117,8 @@ alone.
 - A world keeps its players and monsters in an `IdMap` (`server/world/id_map.h`), a vector of the
   units in the order of their ids beside a vector of the ids alone, which a
   [binary search](https://algs4.cs.princeton.edu/31elementary/) goes through to find one. The loops
-  of a tick walk the units packed together, in the order a `std::map` gave until 0.118.31, which keeps
-  ties and tests deterministic. A unit that comes or goes moves the others in
+  of a tick walk the units packed together and in the order of their ids, which keeps ties and tests
+  deterministic. A unit that comes or goes moves the others in
   memory, which means code that holds a reference to one looks it up again once a unit has been added
   or taken away, as `World::CallAdds` copies the boss before its adds come in. Keeping data side by
   side in the order that a loop goes through it is the
@@ -151,7 +151,7 @@ The bytes per player are $f b k$, and the first three rows send units in the sam
 therefore mean that a player got about 60% of the units within 96 m and 36% within 64 m.
 
 On a VPS with 2 vCPUs and the bots on it too, the game server keeps 20 ticks a second up to about 700
-players, where it used to fall behind past 400.
+players.
 
 ## Places in whole millimetres
 
@@ -159,8 +159,7 @@ The server keeps where a unit stands as whole millimetres east and south of its 
 `Coordinate` of 32 bits (`common/terrain/coordinate.h`), which reaches 2,147 km either way. A float
 holds a place to the millimetre out to 16 km and loses it beyond that, while whole millimetres stay
 exact however far out a land goes. The difference between two places comes from the millimetres
-exactly, as metres in a float, for the game's distances and directions. Until 0.118.32 the server kept
-places as floats and sent them as floats.
+exactly, as metres in a float, for the game's distances and directions.
 
 - `server/world/walking.h` moves a unit to the nearest millimetre, as the client's prediction does
   with the same code. Two machines then disagree about a step in the rare case where their results
@@ -376,8 +375,8 @@ $$
   unit is drawn between its own worlds again. A unit the client has unchanged stands where it is in
   all worlds.
 - One that turned or stopped while it was carried on is somewhere else than it was drawn. The client
-  keeps that difference and closes it over about a quarter of a second (`Interpolation::Eased`),
-  where it used to jump there in one frame. A difference of 1.5 m or more (`kMostWrong`) is a leap,
+  keeps that difference and closes it over about a quarter of a second (`Interpolation::Eased`), since a
+  jump within one frame would show. A difference of 1.5 m or more (`kMostWrong`) is a leap,
   such as through a gate, and is drawn at once. So is a move faster than 60 m/s (`kLeap`) between two
   worlds, such as a monster coming back at its home.
 - A unit faster than 12 m/s (`kSteady`), as in a [dash](movement.md#dashing), is carried on by 1.5 m at most,
@@ -403,9 +402,9 @@ sending 20 worlds a second at that time, which wait in the client until the draw
 
 ## Only what's changed
 
-Worlds used to carry everyone near you whole, 20 times a second, which made a player standing in a
-crowd cost as much as one walking through it. A world now leaves out what hasn't changed since the
-newest world the client has.
+A world leaves out what hasn't changed since the newest world the client has. A player standing in a crowd
+costs a few bytes that way, while whole units 20 times a second would cost as much as for one who walks
+through it.
 
 - Inputs carry which of the last worlds the client has whole, with all their parts, by their send
   times. `seen` is the newest and `seen_before` has up to three before it, for a slow frame or a lost
@@ -437,8 +436,8 @@ newest world the client has.
   help, and all units go whole. So they do to a client that reports no world.
 - Lists lead the world, in pieces of at most 128 ids (`kMostIds`) or 32 moved units (`kMostMoved`),
   which fill up datagrams however many there are. `Split` leaves room in a datagram for the client's
-  own part at its real size, 60 bytes or so, where it left 436 until 0.118.62.
-- Clients' worlds are their own, which ended datagram sharing among the clients in a cell.
+  own part at its real size, 60 bytes or so.
+- Each client gets a world of its own this way, and the clients in a cell can't share their datagrams.
 
 | Message | Field | What |
 |---|---|---|

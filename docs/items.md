@@ -172,7 +172,7 @@ off.
 | It is gone | 3 minutes after the kill, or 5 minutes after a player dropped it from their bag | `kLootTime`, `kGroundTime` |
 | Drops in a land | 500, where one more removes the oldest | `Drops::kMost` |
 | Reach of a click | 4 m, on the same floor | `kTalkReach` |
-| In water | It floats at the surface, up from a diver who drops it | `Bags::Drop`, `client/figures/lying_drops.cc` |
+| In water | It floats at the surface, up from a diver who drops it | `Bags::Drop` in `server/world/bags.cc`, `client/figures/lying_drops.cc` |
 | Reach of the key | 3 m on the server, and 2.5 m in the client, which leaves room for a player who still runs | `kGatherReach`, `kPromptReach` |
 
 - The client names a drop (`ItemAction.pick_up`) or asks for all in reach (`pick_up_all`), and

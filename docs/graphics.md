@@ -24,10 +24,6 @@ joints of the rig, which the client turns into meshes as it loads. A change to h
 then a diff that's reviewed and tested like the rest of the code, while the desktop, browser and
 phone clients draw the world from the same files.
 
-The game started on downloaded models and moved off them, as Mixamo's characters left in 0.60.0,
-Quaternius's sword in 0.116.7, whose proportions the swords made in code still keep, and
-Quaternius's skeleton in 0.116.8.
-
 | Part | Built by | From |
 | --- | --- | --- |
 | Characters, skeletons, their builds, hair and moves | `client/figures/rig.cc`, `figures.cc`, `hair.cc`, `moves.cc` | `data/rig.txtpb`, `data/figures.txtpb`, a monster's body in `data/monsters.txtpb` ([Figures and the rig](characters.md)) |
