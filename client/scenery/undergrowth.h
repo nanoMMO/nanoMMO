@@ -117,9 +117,9 @@ class Blight;
 class Undergrowth {
  public:
   /// Without nodes, a plant that can be harvested elsewhere is scenery here.
-  Undergrowth(const Terrain& terrain, const Survey& survey,
-              const world::Biome& biome, const world::Town& town,
-              const Borderland& borderland = {},
+  Undergrowth(ProgramPool& programs, const Terrain& terrain,
+              const Survey& survey, const world::Biome& biome,
+              const world::Town& town, const Borderland& borderland = {},
               const ResourceNodes* nodes = nullptr);
   ~Undergrowth();
 

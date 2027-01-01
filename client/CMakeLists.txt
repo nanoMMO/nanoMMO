@@ -791,6 +791,7 @@ add_executable(nanommo_client_tests
   render/parting_test.cc
   render/picking_test.cc
   render/postprocess_test.cc
+  render/program_test.cc
   render/reflections_test.cc
   render/renderer_test.cc
   render/rock_cut_test.cc

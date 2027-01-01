@@ -42,8 +42,8 @@ std::vector<LowClouds::Spot> LowClouds::Spots(const Terrain& terrain) {
   return spots;
 }
 
-LowClouds::LowClouds(const Terrain& terrain)
-    : program_("clouds.vert", "clouds.frag") {
+LowClouds::LowClouds(ProgramPool& programs, const Terrain& terrain)
+    : program_(programs, "clouds.vert", "clouds.frag") {
   for (const Spot& spot : Spots(terrain)) {
     // Flatter than those over the land, which keeps them under the islands.
     constexpr float kTall = 0.22f;

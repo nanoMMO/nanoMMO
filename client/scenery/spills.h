@@ -13,7 +13,8 @@ namespace nanommo {
 /// Falling water and pools of a town's fountains, in one mesh.
 class Spills {
  public:
-  Spills(const FountainWater& water, const Liquid& liquid);
+  Spills(ProgramPool& programs, const FountainWater& water,
+         const Liquid& liquid);
   ~Spills();
 
   Spills(const Spills&) = delete;

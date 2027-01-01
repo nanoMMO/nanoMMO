@@ -154,8 +154,8 @@ float LeavesLeft(float metres, LeafDetail detail) {
 
 float LeavesReach(LeafDetail detail) { return DetailOf(detail).reach; }
 
-Foliage::Foliage(std::span<const Leafage> trees)
-    : program_("foliage.vert", "foliage.frag") {
+Foliage::Foliage(ProgramPool& programs, std::span<const Leafage> trees)
+    : program_(programs, "foliage.vert", "foliage.frag") {
   for (const Leafage& tree : trees) {
     if (tree.clumps.empty()) {
       continue;

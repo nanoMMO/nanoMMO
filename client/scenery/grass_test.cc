@@ -64,7 +64,8 @@ class GrassTest : public testing::Test {
     terrain_ =
         std::make_unique<nanommo::Terrain>(1, nanommo::ShapeOf(world, 0));
     grass_ = std::make_unique<nanommo::Grass>(
-        *terrain_, nanommo::GroundPaint(*terrain_, nanommo::LookOf(0)),
+        programs_, *terrain_,
+        nanommo::GroundPaint(*terrain_, nanommo::LookOf(0)),
         nanommo::BiomeOf(0).turf(), nanommo::LandOf(world, 0), 0);
   }
 
@@ -103,6 +104,7 @@ class GrassTest : public testing::Test {
   }
 
   std::unique_ptr<nanommo::Window> window_;
+  nanommo::ProgramPool programs_;
   std::unique_ptr<nanommo::Terrain> terrain_;
   std::unique_ptr<nanommo::Grass> grass_;
   nanommo::Breeze breeze_;

@@ -42,7 +42,7 @@ class Falls {
   /// 1 m here.
   static constexpr float kLeaving = 3.2f;
 
-  Falls(const Terrain& terrain, const Look& look,
+  Falls(ProgramPool& programs, const Terrain& terrain, const Look& look,
         std::span<const Brook> brooks = {});
   ~Falls();
 

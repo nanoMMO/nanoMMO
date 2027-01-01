@@ -107,7 +107,7 @@ class Sea {
   /// As many as sea.frag has room for.
   static constexpr int kMostPlunges = 4;
 
-  Sea(const Terrain& terrain, const SeaMix& sea);
+  Sea(ProgramPool& programs, const Terrain& terrain, const SeaMix& sea);
   ~Sea();
 
   Sea(const Sea&) = delete;

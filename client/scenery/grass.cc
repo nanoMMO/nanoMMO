@@ -213,14 +213,16 @@ float GrassLeft(float metres, GrassDetail detail) {
                   kThinning);
 }
 
-Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
-             const world::Turf& turf, const world::Land& own, int land,
-             std::span<const Brook> brooks, const Borderland& borderland)
+Grass::Grass(ProgramPool& programs, const Terrain& terrain,
+             const GroundPaint& paint, const world::Turf& turf,
+             const world::Land& own, int land, std::span<const Brook> brooks,
+             const Borderland& borderland)
     : meadow_(terrain, turf, own, land, brooks, borderland),
       seed_(terrain.seed()),
       corner_{terrain.corner().x, terrain.corner().z},
       tallest_(TallestOf(turf)),
-      program_(borderland.empty() ? "grass.vert" : "grass_joined.vert",
+      program_(programs,
+               borderland.empty() ? "grass.vert" : "grass_joined.vert",
                borderland.empty() ? "grass.frag" : "grass_joined.frag") {
   vertices_ = rlLoadVertexArray();
   rlEnableVertexArray(vertices_);

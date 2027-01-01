@@ -38,7 +38,12 @@ void main() {
                floats[0] == 1.0 && floats[1] == 2.0 && floats[2] == 0.0 &&
                places[1] == vec3(4.0, 5.0, 6.0) &&
                corners[1] == vec4(5.0, 6.0, 7.0, 8.0);
-  pixel = right ? vec4(0.0, 1.0, 0.0, 1.0) : vec4(1.0, 0.0, 0.0, 1.0);
+  bool unset = count == 0 && one == 0.0 && two == vec2(0.0) &&
+               three == vec3(0.0) && listed == vec3(0.0) && four == vec4(0.0) &&
+               tint == vec4(0.0) && turned == mat4(0.0) &&
+               vec3(floats[0], floats[1], floats[2]) == vec3(0.0) &&
+               places[1] == vec3(0.0) && corners[1] == vec4(0.0);
+  pixel = vec4(0.0, right ? 1.0 : 0.0, unset ? 1.0 : 0.0, 1.0);
 }
 )";
 
@@ -93,6 +98,10 @@ class UniformsTest : public testing::Test {
     return ColorIsEqual(Drawn(shader_), Color{0, 255, 0, 255});
   }
 
+  bool Unset() const {
+    return ColorIsEqual(Drawn(shader_), Color{0, 0, 255, 255});
+  }
+
   std::unique_ptr<nanommo::Window> window_;
   Shader shader_{};
 };
@@ -115,6 +124,20 @@ TEST_F(UniformsTest, GoBackToAnEarlierValue) {
   SetAll(uniforms);
 
   EXPECT_TRUE(Right());
+}
+
+TEST_F(UniformsTest, StartAgainFromZeroAfterClear) {
+  nanommo::Uniforms uniforms(shader_);
+  ASSERT_TRUE(Unset());
+  uniforms.SetAll("floats", std::vector{1.0f, 2.0f, 3.0f});
+  uniforms.SetAll("floats", std::vector{1.0f});
+  uniforms.Clear();
+  EXPECT_TRUE(Unset());
+
+  SetAll(uniforms);
+  EXPECT_TRUE(Right());
+  uniforms.Clear();
+  EXPECT_TRUE(Unset());
 }
 
 }  // namespace

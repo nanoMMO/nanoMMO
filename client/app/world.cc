@@ -372,15 +372,13 @@ void App::PrepareLobby(const protocol::World& world, const Terrain& terrain) {
     const auto faction = you != world.players().end()
                              ? content_.factions.find(you->faction())
                              : content_.factions.end();
-    renderer_.set_hall(std::make_unique<Castle>(
-                           lobby_->Model(faction != content_.factions.end()
-                                             ? faction->second
-                                             : factions::Faction()),
-                           content_.campus.lobby_look(), lobby_->floor()),
-                       lobby_->Bulks());
+    renderer_.AddHall(
+        lobby_->Model(faction != content_.factions.end() ? faction->second
+                                                         : factions::Faction()),
+        content_.campus.lobby_look(), lobby_->floor(), lobby_->Bulks());
   } else {
     lobby_.reset();
-    renderer_.set_hall(nullptr);
+    renderer_.RemoveHall();
   }
 }
 

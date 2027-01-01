@@ -433,7 +433,7 @@ std::vector<Face> SkyUnderside(const SkyIslands& sky, int island,
   return faces;
 }
 
-SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
+SkyLand::SkyLand(ProgramPool& programs, const SkyIslands& sky, const Look& look,
                  const world::Land& own, const world::Biome& biome,
                  Shader shader)
     : sky_(sky) {
@@ -486,14 +486,14 @@ SkyLand::SkyLand(const SkyIslands& sky, const Look& look,
     FreeCopies(&island.model.meshes[0]);
     islands_.push_back(island);
   }
-  foliage_ = std::make_unique<Foliage>(leafage);
+  foliage_ = std::make_unique<Foliage>(programs, leafage);
   if (!biome.plants().empty()) {
-    undergrowth_ =
-        std::make_unique<Undergrowth>(ground, survey, biome, world::Town());
+    undergrowth_ = std::make_unique<Undergrowth>(programs, ground, survey,
+                                                 biome, world::Town());
   }
   if (biome.turf().cover() > 0.0f) {
-    grass_ =
-        std::make_unique<Grass>(ground, paint, biome.turf(), none, kNowhere);
+    grass_ = std::make_unique<Grass>(programs, ground, paint, biome.turf(),
+                                     none, kNowhere);
   }
   if (std::ranges::any_of(sky.islands(), [](const SkyIsland& island) {
         return island.bob > 0.0f;

@@ -46,20 +46,28 @@ class Uniforms {
               std::span<const std::array<float, 3>> values) const;
   void SetAll(const char* name, std::span<const Vector4> values) const;
 
+  /// Sets all of them to 0, as they are in a new shader.
+  void Clear();
+
   const Shader& shader() const { return shader_; }
 
  private:
+  /// What raylib has no type for.
+  static constexpr int kMatrix = -1;
+
   struct Place {
     /// -1 for a name that the shader lacks.
     int at = -1;
-    /// The value of the last call.
+    /// A ShaderUniformDataType or kMatrix.
+    int type = 0;
+    /// The value that the shader has, or nothing for one that was never set.
     std::vector<std::byte> has;
   };
 
   Place& PlaceOf(const char* name) const;
   /// The place of a name whose value is new, which it takes note of.
-  std::optional<int> Renew(const char* name,
-                           std::span<const std::byte> value) const;
+  std::optional<int> Renew(const char* name, std::span<const std::byte> value,
+                           int type) const;
   void Send(const char* name, std::span<const std::byte> value, int type,
             std::size_t count) const;
 

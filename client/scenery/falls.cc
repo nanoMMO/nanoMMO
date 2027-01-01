@@ -765,9 +765,9 @@ std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
 
 }  // namespace
 
-Falls::Falls(const Terrain& terrain, const Look& look,
+Falls::Falls(ProgramPool& programs, const Terrain& terrain, const Look& look,
              std::span<const Brook> brooks)
-    : program_("fall.vert", "fall.frag") {
+    : program_(programs, "fall.vert", "fall.frag") {
   Sheets land;
   const Lip bow = Bow();
   for (const Fall& fall : terrain.shape().falls) {

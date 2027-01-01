@@ -91,12 +91,14 @@ CastleModel ModelAt(const castle::Castle& castle, Place middle,
 
 }  // namespace
 
-Castle::Castle(const castle::Castle& castle, Place middle, const Look& look)
-    : Castle(ModelAt(castle, middle, look), castle.look(),
+Castle::Castle(ProgramPool& programs, const castle::Castle& castle,
+               Place middle, const Look& look)
+    : Castle(programs, ModelAt(castle, middle, look), castle.look(),
              castle.crag().height()) {}
 
-Castle::Castle(CastleModel model, const castle::Look& look, float courts)
-    : program_("castle.vert", "castle.frag"),
+Castle::Castle(ProgramPool& programs, CastleModel model,
+               const castle::Look& look, float courts)
+    : program_(programs, "castle.vert", "castle.frag"),
       noise_(Noise()),
       material_(LoadMaterialDefault()),
       floor_(GetColor(look.flags())) {

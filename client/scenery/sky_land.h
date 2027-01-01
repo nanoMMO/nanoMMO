@@ -45,8 +45,8 @@ class SkyLand {
     int bark = 0;
   };
 
-  SkyLand(const SkyIslands& sky, const Look& look, const world::Land& own,
-          const world::Biome& biome, Shader shader);
+  SkyLand(ProgramPool& programs, const SkyIslands& sky, const Look& look,
+          const world::Land& own, const world::Biome& biome, Shader shader);
   ~SkyLand();
 
   SkyLand(const SkyLand&) = delete;

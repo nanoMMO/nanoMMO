@@ -96,6 +96,8 @@ class LandScene {
     const rig::Rig& rig;
     const std::map<std::string, monsters::Body>& bodies;
     const ResourceTable& resources;
+    /// For its shaders. Has to outlive the scene.
+    ProgramPool& programs;
   };
 
   /// `land` is an index into Lands(). `surface` is SharedShading::surface.

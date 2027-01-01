@@ -37,10 +37,11 @@ TEST(Falls, LandInWaterDeepEnoughToSplash) {
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
   int landed = 0;
+  nanommo::ProgramPool programs;
   for (int land = 0; land < World().lands_size(); ++land) {
     SCOPED_TRACE(land);
     const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), land));
-    const nanommo::Falls falls(terrain, nanommo::LookOf(land));
+    const nanommo::Falls falls(programs, terrain, nanommo::LookOf(land));
     EXPECT_GE(falls.plunges().size(), terrain.shape().falls.size());
     EXPECT_LE(falls.plunges().size(), nanommo::Sea::kMostPlunges);
     EXPECT_LT(falls.triangles(), 30000);
@@ -58,10 +59,11 @@ TEST(Falls, ClearTheCliffTheyLeave) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
+  nanommo::ProgramPool programs;
   for (int land = 0; land < World().lands_size(); ++land) {
     SCOPED_TRACE(land);
     const nanommo::Terrain terrain(1, nanommo::ShapeOf(World(), land));
-    const nanommo::Falls falls(terrain, nanommo::LookOf(land));
+    const nanommo::Falls falls(programs, terrain, nanommo::LookOf(land));
     for (std::size_t k = 0; k < terrain.shape().falls.size(); ++k) {
       const nanommo::Fall& fall = terrain.shape().falls[k];
       const Vector3& at = falls.plunges()[k].at;
