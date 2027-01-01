@@ -23,7 +23,6 @@
 #include "client/render/picking.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/terminals.h"
-#include "client/sound/loot.h"
 #include "client/ui/chat_window.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
@@ -581,11 +580,9 @@ void App::UpdateDrops(Link& connection, const Terrain& terrain) {
                       renderer_.figures(), terrain, connection.world().you(),
                       SeenDrops::Clock::now(), step_);
   renderer_.set_drops(lying_drops_.shown());
-  std::set<Loot> taken;
-  for (const uint32_t item : lying_drops_.TakeGathered()) {
-    taken.insert(LootOf(content_.items, item));
+  if (!lying_drops_.TakeGathered().empty()) {
+    sounds_.PickUp();
   }
-  sounds_.PickUp(taken);
 }
 
 void App::UpdateHarvests(Link& connection) {

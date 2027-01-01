@@ -17,6 +17,7 @@
 #include "client/sound/boom.h"
 #include "client/sound/collapse.h"
 #include "client/sound/devices.h"
+#include "client/sound/loot.h"
 #include "client/sound/pyrotechnics.h"
 #include "client/sound/recordings.h"
 #include "client/sound/strikes.h"
@@ -60,9 +61,6 @@ constexpr int kFireworkTakes = 5;
 constexpr int kCollapseTakes = 3;
 constexpr int kCrumbleTakes = 3;
 constexpr int kDeviceTakes = 2;
-
-// Seconds between the kinds of loot that are taken together.
-constexpr float kBetweenLoot = 0.08f;
 
 // Gain of a Swing() ahead of an Impact(), and of one that no hit follows.
 constexpr float kAir = 0.5f;
@@ -197,12 +195,9 @@ Soundboard::Soundboard(const Content& content, Takes::On on,
               [](uint32_t) { return Stereo{.left = nanommo::Mention()}; });
   takes_.Want({kRush, 0, 0, 0}, kRushTakes,
               [](uint32_t seed) { return Stereo{.left = RushOfAir(seed)}; });
-  for (const Loot loot : kLoots) {
-    takes_.Want({kPickUp, static_cast<uint32_t>(loot), 0, 0}, kPickUpTakes,
-                [loot](uint32_t seed) {
-                  return Stereo{.left = nanommo::PickUp(loot, seed)};
-                });
-  }
+  takes_.Want({kPickUp, 0, 0, 0}, kPickUpTakes, [](uint32_t seed) {
+    return Stereo{.left = nanommo::PickUp(seed)};
+  });
 }
 
 void Soundboard::Learn(const Content& content) {
@@ -896,17 +891,11 @@ void Soundboard::Departure() {
       {.take = takes_.Now({kGate, 0, 0, 0}), .role = Role::kCall, .dry = true});
 }
 
-void Soundboard::PickUp(const std::set<Loot>& taken) {
-  float in = 0.0f;
-  for (const Loot loot : taken) {
-    mixer_.Play(
-        {.take = takes_.Now({kPickUp, static_cast<uint32_t>(loot), 0, 0}),
-         .role = Role::kCall,
-         .in = in,
-         .pitch = dice_.Between(0.94f, 1.06f),
-         .dry = true});
-    in += kBetweenLoot;
-  }
+void Soundboard::PickUp() {
+  mixer_.Play({.take = takes_.Now({kPickUp, 0, 0, 0}),
+               .role = Role::kCall,
+               .pitch = dice_.Between(0.94f, 1.06f),
+               .dry = true});
 }
 
 void Soundboard::Mention() {

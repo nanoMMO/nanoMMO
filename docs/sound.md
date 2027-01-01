@@ -108,14 +108,9 @@ callback of the audio device.
 - The steps of a monster of `BONE` have a [rattle](#bones) of loose joints in the same take, about 5 dB under
   the step, and use a single voice as other steps do.
 
-- `PickUp` (`client/sound/loot.h`) is loot that lands in a leather pouch. Each kind in the table plays once
-  for all of it that is taken together, 80 ms after the one before, with four takes and up to 6% of pitch.
-
-| Loot | Sound |
-|---|---|
-| Coins | Nine coins in 0.2 s, each struck twice, with the bending modes of a free disc from 5 to 7.6 kHz that fade by two thirds in about 25 ms |
-| A potion or another flask | Two taps of a glass vial at about 2.5 kHz, and four bubbles that rise in pitch |
-| Other items | Two pats on leather, the second 8 dB quieter |
+- `PickUp` (`client/sound/loot.h`) is loot that lands in a leather pouch, with two pats of which the second is 8 dB
+  quieter. Coins, potions and other items share it. It plays once for all that is taken together, with four takes
+  and up to 6% of pitch.
 
 - `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](movement.md#dashing), 0.23 s of noise that
   peaks after 60 ms and is 12 dB lower 130 ms later. Its octaves from 2.5 to 10 kHz are level, and what is

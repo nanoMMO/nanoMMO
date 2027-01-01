@@ -18,7 +18,6 @@
 #include "client/sound/ducking.h"
 #include "client/sound/jukebox.h"
 #include "client/sound/loops.h"
-#include "client/sound/loot.h"
 #include "client/sound/score.h"
 #include "client/sound/sound.h"
 #include "client/sound/soundboard.h"
@@ -72,7 +71,7 @@ class Sounds {
   void Play(float seconds, bool in_world, bool covering,
             const Programs::Place& place, const SoundSettings& sound);
 
-  void PickUp(const std::set<Loot>& taken);
+  void PickUp();
 
   void Mention();
 

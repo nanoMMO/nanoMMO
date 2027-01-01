@@ -187,19 +187,14 @@ std::vector<Reel> Reels(const Content& content) {
                        [&content, id = id] { return Cast(content, id); }});
     }
   }
-  for (const auto& [name, loot] : {std::pair{"pick-up-coins", Loot::kCoins},
-                                   std::pair{"pick-up-potion", Loot::kVial},
-                                   std::pair{"pick-up-item", Loot::kOther}}) {
-    reels.push_back({name, [loot = loot] {
-                       Stereo reel;
-                       for (uint32_t take = 1; take <= 3; ++take) {
-                         Mix(reel.left, PickUp(loot, take), 0.8f * (take - 1),
-                             1.0f);
-                       }
-                       reel.right = reel.left;
-                       return reel;
-                     }});
-  }
+  reels.push_back({"pick-up", [] {
+                     Stereo reel;
+                     for (uint32_t take = 1; take <= 3; ++take) {
+                       Mix(reel.left, PickUp(take), 0.8f * (take - 1), 1.0f);
+                     }
+                     reel.right = reel.left;
+                     return reel;
+                   }});
   for (const auto& [name, make] : {std::pair{"firework-liftoff", &Liftoff},
                                    std::pair{"firework-burst", &ShellBurst},
                                    std::pair{"firework-sparkles", &Sparkles}}) {
