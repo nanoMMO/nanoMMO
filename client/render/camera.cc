@@ -246,12 +246,15 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   const float ahead = clear(pitch);
   const float beside =
       std::min(clear(pitch, -kWhisker), clear(pitch, kWhisker));
-  const float least =
-      std::clamp(ahead + kShortOf - kOffTheWall, kSqueezed, kPressed);
   const float open =
       std::clamp(std::min(ahead, 0.5f * (ahead + beside)) / distance_,
-                 std::min(least / distance_, 1.0f), 1.0f);
+                 std::min(kPressed / distance_, 1.0f), 1.0f);
   open_.Update(open, open < open_.goal, kDuck, kRecover, seconds);
+  // Apart from `open_`, which holds on after the wall is gone.
+  tight_ = Damped(tight_,
+                  std::clamp(kPressed - (ahead + kShortOf - kOffTheWall), 0.0f,
+                             kPressed - kSqueezed),
+                  tightens_, kDuck, seconds);
   const auto behind = [&](float distance) {
     return Vector3Add(target, Vector3Scale(way, distance));
   };

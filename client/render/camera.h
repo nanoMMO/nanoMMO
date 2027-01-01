@@ -119,7 +119,9 @@ class FollowCamera {
   Vector3 Relative(Vector3 direction) const;
 
   /// Meters from the player's chest, after collision.
-  float distance() const { return std::min(distance_ * open_.at, room_); }
+  float distance() const {
+    return std::min(distance_ * open_.at - tight_, room_);
+  }
 
   /// The set angles and distance, before collision.
   float yaw() const { return yaw_; }
@@ -162,6 +164,9 @@ class FollowCamera {
   float wanted_ = 15.0f;
   /// Share of the distance clear of houses, and the added pitch in radians.
   Yielding open_{.at = 1.0f, .goal = 1.0f};
+  /// Meters nearer than `open_` goes, with the wall closer to the player.
+  float tight_ = 0.0f;
+  float tightens_ = 0.0f;
   Yielding raised_;
   /// 1 with a wall right behind the player.
   Yielding climbs_;
