@@ -104,7 +104,9 @@ fills these two before the passes, which then draw the groups that they have in 
   `client/figures/outfits.h`), with the colors of the skin, the hair and the clothes in it. A player is
   then one draw call for the body and one each for the weapon and the cloak, where the body, the hair
   and each piece of clothing took one each. `Weld` keeps a corner that several faces share once, which
-  takes the 75,000 corners of a dressed player to about a fifth. The 256 outfits drawn last are kept.
+  takes the 31,700 corners of a dressed player to about 9,400, averaged over 50 players. Flat faces share no
+  normals, and the corner therefore gets its rounded one ([Shaders](shaders.md)), from which `world.frag` takes
+  the side that a face is on. The 256 outfits drawn last are kept.
 - `Instances` (`client/render/instances.h`) draws the figures, pets and mounts with what they hold and
   their cloaks, and the cubes of a land that have a plain color. `Renderer::Gather` poses a figure once
   per frame and writes the matrices of its bones, its color and its glow into a texture of 32-bit

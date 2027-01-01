@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <meshoptimizer.h>
+#include <raymath.h>
 
 #include "client/figures/corner_marks.h"
 #include "client/render/triangles.h"
@@ -98,6 +99,27 @@ Skinned Numbered(const Skinned& welded) {
   return numbered;
 }
 
+// The rounded normals, on the side of their faces. world.frag takes the normal
+// of a corner for that side alone, and neighbors share a rounded one, where
+// flat ones would keep three corners for each face.
+std::vector<Vector3> SharedNormals(const Mesh& mesh) {
+  std::vector<Vector3> normals;
+  normals.reserve(mesh.vertexCount);
+  for (int i = 0; i < mesh.vertexCount; ++i) {
+    const float* at = mesh.normals + 3 * i;
+    const Vector3 flat{at[0], at[1], at[2]};
+    if (mesh.texcoords2 == nullptr) {
+      normals.push_back(flat);
+      continue;
+    }
+    const Vector3 rounded = RoundedNormal(mesh.texcoords2 + 2 * i, flat);
+    normals.push_back(Vector3DotProduct(rounded, flat) < 0.0f
+                          ? Vector3Negate(rounded)
+                          : rounded);
+  }
+  return normals;
+}
+
 std::vector<Vector4> Tangents(const Skinned& skinned) {
   std::vector<Vector4> tangents;
   tangents.reserve(skinned.nths.size());
@@ -135,19 +157,23 @@ Mesh Uploaded(const Skinned& welded) {
 
 Skinned Weld(const Mesh& mesh) {
   const auto corners = static_cast<std::size_t>(mesh.vertexCount);
+  const std::vector<Vector3> normals = SharedNormals(mesh);
   std::vector<unsigned char> marks(corners, kWornMark);
   if (mesh.tangents != nullptr) {
     for (std::size_t i = 0; i < corners; ++i) {
       marks[i] = static_cast<unsigned char>(mesh.tangents[4 * i + 3]);
     }
   }
-  const std::array<meshopt_Stream, 6> streams = {
-      {{mesh.vertices, sizeof(Vector3), sizeof(Vector3)},
-       {mesh.normals, sizeof(Vector3), sizeof(Vector3)},
-       {mesh.colors, sizeof(Color), sizeof(Color)},
-       {mesh.boneIndices, 4, 4},
-       {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)},
-       {marks.data(), 1, 1}}};
+  std::vector<meshopt_Stream> streams = {
+      {mesh.vertices, sizeof(Vector3), sizeof(Vector3)},
+      {normals.data(), sizeof(Vector3), sizeof(Vector3)},
+      {mesh.colors, sizeof(Color), sizeof(Color)},
+      {mesh.boneIndices, 4, 4},
+      {mesh.boneWeights, sizeof(Vector4), sizeof(Vector4)},
+      {marks.data(), 1, 1}};
+  if (mesh.texcoords2 != nullptr) {
+    streams.push_back({mesh.texcoords2, sizeof(Vector2), sizeof(Vector2)});
+  }
   std::vector<unsigned int> kept(corners);
   const std::size_t count = meshopt_generateVertexRemapMulti(
       kept.data(), nullptr, corners, corners, streams.data(), streams.size());
@@ -158,13 +184,11 @@ Skinned Weld(const Mesh& mesh) {
     meshopt_remapVertexBuffer(to.data(), from, corners, sizeof(T), kept.data());
   };
   keep(welded.points, mesh.vertices);
-  keep(welded.normals, mesh.normals);
+  keep(welded.normals, normals.data());
   keep(welded.colors, mesh.colors);
   keep(welded.bones, mesh.boneIndices);
   keep(welded.weights, mesh.boneWeights);
   keep(welded.marks, marks.data());
-  // Corners that are one by the rest have one rounded normal too, and the
-  // weld stays as it is without them.
   if (mesh.texcoords2 != nullptr) {
     keep(welded.rounded, mesh.texcoords2);
   }
