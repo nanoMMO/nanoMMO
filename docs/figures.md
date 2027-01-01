@@ -267,8 +267,8 @@ shafts are bars of rings, as the sword's grip is.
   which the stance turns down. A sword, an axe and a mace lean 20 degrees down, as the first sword
   did, a polearm rises 25 degrees, which puts its head by the player's shoulder and its butt behind
   the heels, and a staff rises 70 degrees to stand upright, held two fifths of the way up so that
-  its foot clears the ground. The Greatsword rises 15 degrees, since at 20 degrees down its 2.2 m went into the
-  ground with the swing of the arm.
+  its foot clears the ground. The Greatsword rises 15 degrees, which keeps its 1.75 m off the ground as the arm
+  swings.
 
 - A look with a `second_grip` is held by the left hand as well while the weapon is drawn, on guard, walking,
   running and in the skills that swing it, which are those with a `TRAIL` or an effect `at: HARVEST`

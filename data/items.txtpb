@@ -712,19 +712,19 @@ items {
   rolls { stat: STAT_DAMAGE min: 0 max: 8 }
   look {
     sword {
-      width: 0.16
-      swell: 0.25
+      width: 0.115
+      swell: 0.2
       point: 0.42
-      guard: 0.34
+      guard: 0.28
       droop: 0.08
       steel: 0x2A2430FF
       edge: 0xFF6A2AFF
       hilt: 0xE0A848FF
       wrap: 0x9A1C1CFF
     }
-    length: 2.2
-    grip: 0.1667
-    second_grip: 0.05
+    length: 1.75
+    grip: 0.18
+    second_grip: 0.06
     raise: 15
   }
 }
