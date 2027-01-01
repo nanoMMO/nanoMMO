@@ -2,10 +2,8 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <iterator>
 #include <span>
 #include <utility>
@@ -13,6 +11,7 @@
 
 #include <raymath.h>
 
+#include "client/render/corner_cache.h"
 #include "client/render/spread.h"
 
 namespace nanommo {
@@ -40,33 +39,6 @@ float Longest(const std::array<Vector3, 3>& corners) {
                    Vector3Distance(corners[1], corners[2]),
                    Vector3Distance(corners[2], corners[0])});
 }
-
-// The moods of the corners that came last, since the triangles of a wall share
-// theirs.
-class Corners {
- public:
-  template <typename Work>
-  Lamplight::Mood Of(Vector3 at, Vector3 normal, const Work& work) {
-    const std::array<float, 6> key = {at.x,     at.y,     at.z,
-                                      normal.x, normal.y, normal.z};
-    std::size_t hash = 0;
-    for (const float part : key) {
-      hash = hash * 0x9E3779B1U + std::bit_cast<uint32_t>(part);
-    }
-    Known& known = known_[(hash ^ hash >> 15U) % known_.size()];
-    if (known.key != key) {
-      known = {.key = key, .mood = work()};
-    }
-    return known.mood;
-  }
-
- private:
-  struct Known {
-    std::array<float, 6> key{};
-    Lamplight::Mood mood;
-  };
-  std::vector<Known> known_ = std::vector<Known>(1024);
-};
 
 }  // namespace
 
@@ -248,7 +220,7 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
       });
   Spread((count + kEach - 1) / kEach, [&](int part) {
     const int last = std::min(stop, as.first + (part + 1) * kEach);
-    Corners known;
+    CornerCache<Mood> known;
     for (int k = as.first + part * kEach; k < last; ++k) {
       const std::array<Vector3, 3> corners = triangles.Corners(k);
       const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);

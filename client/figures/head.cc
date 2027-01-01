@@ -55,9 +55,13 @@ HeadShape::HeadShape(const figures::Head& head, const HeadBall& ball)
     : head_(head), ball_(head.width() > 0.0f ? ball : HeadBall{}) {}
 
 float HeadShape::Reach(Vector3 way) const {
+  // The norm grows in proportion to `reach`, which makes one step exact. Below
+  // the middle the jaw and the chin change with the height, and it converges.
+  const int steps = way.y < 0.0f ? 6 : 1;
+  constexpr float kClose = 1e-6f;
   float reach = 1.0f;
-  // The norm grows nearly in proportion to `reach`, so this converges fast.
-  for (int i = 0; i < 6; ++i) {
+  float norm = 0.0f;
+  for (int i = 0; i < steps && std::fabs(norm - 1.0f) > kClose; ++i) {
     const Vector3 p = Vector3Scale(way, reach);
     const float down = Smooth(0.0f, 1.0f, -p.y / head_.chin());
     const float wide = Lerp(head_.width(), head_.jaw(), down);
@@ -71,7 +75,7 @@ float HeadShape::Reach(Vector3 way) const {
         head_.flat_chin() > 0.0f
             ? Lerp(kRound, head_.flat_chin(), Smooth(-0.3f, 0.5f, p.z))
             : kRound;
-    const float norm =
+    norm =
         Norm(around, std::fabs(p.y) / (p.y > 0.0f ? head_.top() : head_.chin()),
              p.y > 0.0f ? head_.flat_top() : under);
     reach /= std::max(norm, 0.1f);
