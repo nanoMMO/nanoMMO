@@ -85,11 +85,6 @@ uniform float hazeHeight;
 uniform highp sampler2D glowColor;
 uniform highp sampler2D glowFrom;
 uniform vec3 glowPlace;
-// How covered the ground is, how soon it has puddles, its height and how deep
-// in a hollow it is. landHalf is 0 without a land.
-uniform highp sampler2D groundMap;
-uniform float landHalf;
-uniform vec2 landMiddle;
 uniform vec3 seaGlow;
 // The share of the light of lamps, fires and spells that this gets.
 uniform vec3 nearShare;
@@ -115,6 +110,7 @@ uniform float underwater;
 uniform vec3 eye;
 out vec4 pixel;
 
+#include "ground.glsl"
 #include "light_net.glsl"
 #include "wires.glsl"
 #define STYLE_CASTS
@@ -139,6 +135,8 @@ const float kHairAcross = 180.0;
 const vec3 kDamp = vec3(0.6, 0.64, 0.74);
 const vec3 kCoal = vec3(0.1, 0.07, 0.09);
 const vec3 kCoals = vec3(1.2, 0.42, 0.08);
+// In meters, how far a smooth hill is over its triangles at most.
+const float kHillLift = 0.8;
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
 float Clouded() {
@@ -509,12 +507,29 @@ void main() {
 #endif
   float squarely = Squarely(face, facing);
   bool creeper = ragged <= 0.0 && abs(color.a * 255.0 - 248.0) < 0.5;
+  vec4 spot = vec4(0.0, 0.0, -1000.0, 0.0);
+  float over = 1000.0;
+  if (landHalf > 0.0) {
+    spot = GroundAt(world.xz);
+    over = max(world.y - spot.b, 0.0);
+  }
+  float lift = shadowTexel;
+  float hill = 1.0;
+#ifndef MASONRY
+  if (landHalf > 0.0 && shadowStrength > 0.0 &&
+      dot(facing, shadowSun) < 0.6) {
+    float met = MeetsHill(world, spot.b, shadowSun);
+    hill = HillLeaves(met, shadowStrength);
+    // Near the edge of the light, triangles don't shade those beside them.
+    lift += kHillLift * (1.0 - smoothstep(0.2, 0.44, met));
+  }
+#endif
   // The leaves on a wall leave no shadows on one another, and those that turn
   // from the sun are in the shade, as Blocked() leaves that to the light.
   float shade =
       creeper ? Shadowed(facing, squarely, 0.2, towards, across, along) *
                     smoothstep(0.0, 0.2, dot(facing, shadowSun))
-              : Shadowed(face, squarely, shadowTexel, towards, across, along);
+              : Shadowed(face, squarely, lift, towards, across, along) * hill;
 #ifndef MASONRY
   // The walls of a room that the sun grazes are in its shade.
   if (still.x < 0.0) {
@@ -607,14 +622,6 @@ void main() {
   }
 #endif
 
-  // Cover, wetness, height and hollow of the ground below.
-  vec4 spot = vec4(0.0, 0.0, -1000.0, 0.0);
-  float over = 1000.0;
-  if (landHalf > 0.0) {
-    spot = texture(groundMap,
-                   (world.xz - landMiddle) / (2.0 * landHalf) + 0.5);
-    over = max(world.y - spot.b, 0.0);
-  }
   // Eyes used to a lamp see little of the moon beside it.
   float burns = still.x < 0.0 ? max(lamplight, kIndoors) : lamplight;
   float lamps = abs(still.x) * burns;

@@ -73,9 +73,6 @@ uniform vec3 cloudPlace;
 uniform vec2 slant;
 uniform float cloudShade;
 uniform float islandsFrom;
-uniform highp sampler2D groundMap;
-uniform float landHalf;
-uniform vec2 landMiddle;
 uniform vec3 seaGlow;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -109,6 +106,7 @@ const float kCell = 2.0;
 const float kTread = 32.0;
 
 #include "gusts.glsl"
+#include "ground.glsl"
 #include "lamps.glsl"
 
 vec3 Unpacked(float color) {
@@ -316,7 +314,11 @@ void main() {
   vec3 albedo = mix(earth * rooted, color, pow(t, mix(1.0, 1.3, tall)));
 
   vec3 toward = normalize(sun);
+  vec4 soil = landHalf > 0.0 ? GroundAt(at) : vec4(0.0);
   float shade = Shadow(root + vec3(0.0, 0.7 * t * height, 0.0));
+  if (landHalf > 0.0 && shadowStrength > 0.0) {
+    shade *= HillLeaves(MeetsHill(root, soil.b, shadowSun), shadowStrength);
+  }
   if (cloudShade > 0.0) {
     vec2 below = at - slant * root.y;
     vec2 left = textureLod(
@@ -325,10 +327,6 @@ void main() {
   }
   float wrapped = clamp((dot(face, lightFrom) + 0.15) / 1.15, 0.0, 1.0);
   float up = face.y * 0.5 + 0.5;
-  vec4 soil = landHalf > 0.0
-                  ? textureLod(groundMap,
-                               (at - landMiddle) / (2.0 * landHalf) + 0.5, 0.0)
-                  : vec4(0.0);
   vec3 light = (ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up)) *
                    (1.0 - 0.25 * soil.r) +
                sunlight * wrapped * shade +
