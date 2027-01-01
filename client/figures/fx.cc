@@ -1041,11 +1041,9 @@ bool Fx::DrawArts(const Cast& cast, const skills::Skill& skill, Share share,
 
 void Fx::set_light(const Atmosphere& atmosphere) {
   const StyleLight lights = LightOf(atmosphere);
-  for (const Shader& shader : billows_.shaders()) {
-    SetShaderValue(shader, GetShaderLocation(shader, "styleLight"),
-                   lights.light.data(), SHADER_UNIFORM_VEC3);
-    SetShaderValue(shader, GetShaderLocation(shader, "styleShade"),
-                   lights.shade.data(), SHADER_UNIFORM_VEC3);
+  for (const Program* program : billows_.programs()) {
+    program->Set("styleLight", lights.light);
+    program->Set("styleShade", lights.shade);
   }
 }
 

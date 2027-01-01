@@ -18,16 +18,6 @@ float Eased(float from, float to, float value) {
   return t * t * (3.0f - 2.0f * t);
 }
 
-void Set(Shader shader, const char* name, const std::array<float, 3>& value) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), value.data(),
-                 SHADER_UNIFORM_VEC3);
-}
-
-void Set(Shader shader, const char* name, float value) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), &value,
-                 SHADER_UNIFORM_FLOAT);
-}
-
 }  // namespace
 
 float HighSun(const Atmosphere& atmosphere) {
@@ -119,36 +109,34 @@ Atmosphere StyledAir(Atmosphere atmosphere) {
   return atmosphere;
 }
 
-void LightStyle(Shader shader, const Atmosphere& atmosphere) {
+void LightStyle(const Uniforms& shader, const Atmosphere& atmosphere) {
   const StyleLight lights = LightOf(atmosphere);
-  Set(shader, "styleLight", lights.light);
-  Set(shader, "styleShade", lights.shade);
-  Set(shader, "styleFull", lights.full);
+  shader.Set("styleLight", lights.light);
+  shader.Set("styleShade", lights.shade);
+  shader.Set("styleFull", lights.full);
 }
 
-void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
+void ShadeStyle(const Uniforms& shader, const Atmosphere& atmosphere,
                 const Camera3D& camera, float clock) {
   LightStyle(shader, atmosphere);
-  Set(shader, "styleSun", atmosphere.sun);
-  Set(shader, "styleFrom", atmosphere.light_from.value_or(atmosphere.sun));
-  Set(shader, "styleSky", atmosphere.sky);
+  shader.Set("styleSun", atmosphere.sun);
+  shader.Set("styleFrom", atmosphere.light_from.value_or(atmosphere.sun));
+  shader.Set("styleSky", atmosphere.sky);
   const Vector3 eye = camera.position;
-  Set(shader, "styleEye", {eye.x, eye.y, eye.z});
-  Set(shader, "styleClock", clock);
-  Set(shader, "styleSoft", std::max(atmosphere.overcast, atmosphere.veil));
+  shader.Set("styleEye", eye);
+  shader.Set("styleClock", clock);
+  shader.Set("styleSoft", std::max(atmosphere.overcast, atmosphere.veil));
   // Silver pools fade with the moon near the horizon, where dawn is in the inks
   // already.
   const Vector2 pools = {
       atmosphere.pools * (1.0f - atmosphere.overcast) *
           (1.0f - atmosphere.moon),
       atmosphere.moon * Eased(0.04f, 0.28f, atmosphere.sun[1])};
-  SetShaderValue(shader, GetShaderLocation(shader, "stylePools"), &pools,
-                 SHADER_UNIFORM_VEC2);
+  shader.Set("stylePools", pools);
   const std::array<float, 4> print = {kStyle.inks * atmosphere.inked,
                                       kStyle.figure_inks * atmosphere.inked,
                                       kStyle.cuts, atmosphere.moon};
-  SetShaderValue(shader, GetShaderLocation(shader, "stylePrint"), print.data(),
-                 SHADER_UNIFORM_VEC4);
+  shader.Set("stylePrint", print);
   if (print[0] <= 0.0f) {
     return;
   }
@@ -156,21 +144,17 @@ void ShadeStyle(Shader shader, const Atmosphere& atmosphere,
   const Vector3 ahead = Vector3Normalize(Vector3Subtract(camera.target, eye));
   const Vector3 up = Vector3Normalize(
       Vector3CrossProduct(Vector3CrossProduct(ahead, camera.up), ahead));
-  Set(shader, "styleAhead", {ahead.x, ahead.y, ahead.z});
+  shader.Set("styleAhead", ahead);
   const std::array<float, 4> top = {
       up.x, up.y, up.z, 1.0f / std::tan(camera.fovy * DEG2RAD / 2.0f)};
-  SetShaderValue(shader, GetShaderLocation(shader, "styleTop"), top.data(),
-                 SHADER_UNIFORM_VEC4);
-  Set(shader, "styleStone", StoneInk(atmosphere));
+  shader.Set("styleTop", top);
+  shader.Set("styleStone", StoneInk(atmosphere));
   std::array<std::array<float, 3>, 8> inks{};
   for (std::size_t i = 0; i < inks.size(); ++i) {
     inks[i] = InkOf(atmosphere, static_cast<Ink>(i));
   }
-  SetShaderValueV(shader, GetShaderLocation(shader, "styleInks"), inks.data(),
-                  SHADER_UNIFORM_VEC3, static_cast<int>(inks.size()));
-  SetShaderValueV(shader, GetShaderLocation(shader, "styleInksByDay"),
-                  atmosphere.inks_by_day.data(), SHADER_UNIFORM_VEC3,
-                  static_cast<int>(atmosphere.inks_by_day.size()));
+  shader.SetAll("styleInks", inks);
+  shader.SetAll("styleInksByDay", atmosphere.inks_by_day);
 }
 
 }  // namespace nanommo

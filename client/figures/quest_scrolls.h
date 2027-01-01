@@ -10,6 +10,7 @@
 #include "client/figures/glint.h"
 #include "client/figures/held_pass.h"
 #include "client/render/triangles.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/flames.h"
 
 namespace nanommo {
@@ -44,8 +45,8 @@ class QuestScrolls {
   /// Meters around the middle of a scroll.
   static constexpr float kReach = 0.6f;
 
-  /// The shader is world.vert with world.frag.
-  explicit QuestScrolls(Shader shader);
+  /// `surface` is that of RendererPrograms.
+  explicit QuestScrolls(const Uniforms& surface);
   ~QuestScrolls();
 
   QuestScrolls(const QuestScrolls&) = delete;
@@ -58,7 +59,7 @@ class QuestScrolls {
                             const Camera3D& camera, const Filter& shown) const;
 
  private:
-  HeldPass::Program program_;
+  const Uniforms& surface_;
   Mesh closed_;
   Mesh open_;
   Glint glint_;

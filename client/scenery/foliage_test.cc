@@ -14,6 +14,7 @@
 
 #include "client/platform/window.h"
 #include "client/render/graphics.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/leafage.h"
 
@@ -84,16 +85,12 @@ class FoliageTest : public testing::Test {
     ClearBackground(BLACK);
     BeginMode3D(camera);
     const nanommo::Atmosphere atmosphere = nanommo::LookOf(0).atmosphere;
-    constexpr Vector3 kWhite{1.0f, 1.0f, 1.0f};
-    const Shader shader = foliage_->shader();
+    const nanommo::Uniforms& shader = foliage_->program();
     for (const char* name : {"sun", "lightFrom", "styleLight", "styleShade"}) {
-      SetShaderValue(shader, GetShaderLocation(shader, name), &kWhite,
-                     SHADER_UNIFORM_VEC3);
+      shader.Set(name, Vector3{1.0f, 1.0f, 1.0f});
     }
-    constexpr float kFar = 1000.0f;
     for (const char* name : {"fogFar", "hazeHeight"}) {
-      SetShaderValue(shader, GetShaderLocation(shader, name), &kFar,
-                     SHADER_UNIFORM_FLOAT);
+      shader.Set(name, 1000.0f);
     }
     foliage_->Draw(
         camera, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()),

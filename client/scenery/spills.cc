@@ -8,7 +8,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/render/triangles.h"
 #include "client/scenery/shapes.h"
 
@@ -180,7 +179,7 @@ void AddSpill(Grids& grids, const Spill& spill) {
 }  // namespace
 
 Spills::Spills(const FountainWater& water, const Liquid& liquid)
-    : shader_(LoadGlslFiles("spill.vert", "spill.frag")) {
+    : program_("spill.vert", "spill.frag") {
   Grids grids;
   for (const Pool& pool : water.pools) {
     AddPool(grids, pool);
@@ -189,30 +188,27 @@ Spills::Spills(const FountainWater& water, const Liquid& liquid)
     AddSpill(grids, spill);
   }
   model_ = grids.Load();
-  model_.materials[0].shader = shader_;
-  uniforms_.Set("deep", liquid.deep);
-  uniforms_.Set("shallow", liquid.shallow);
-  uniforms_.Set("edge", liquid.edge);
-  uniforms_.Set("glint", liquid.glint);
-  uniforms_.Set("emission", liquid.emission);
+  model_.materials[0].shader = program_.shader();
+  program_.Set("deep", liquid.deep);
+  program_.Set("shallow", liquid.shallow);
+  program_.Set("edge", liquid.edge);
+  program_.Set("glint", liquid.glint);
+  program_.Set("emission", liquid.emission);
 }
 
 // UnloadModel leaves the model's shader alone.
-Spills::~Spills() {
-  UnloadModel(model_);
-  UnloadShader(shader_);
-}
+Spills::~Spills() { UnloadModel(model_); }
 
 void Spills::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                   float seconds) const {
-  uniforms_.Set("sun", atmosphere.sun);
-  uniforms_.Set("sunlight", atmosphere.sunlight);
-  uniforms_.Set("ambient", atmosphere.ambient);
-  uniforms_.Set("fogColor", atmosphere.sky);
-  uniforms_.Set("fogNear", atmosphere.fog_near);
-  uniforms_.Set("fogFar", atmosphere.fog_far);
-  uniforms_.Set("eye", camera.position);
-  uniforms_.Set("seconds", seconds);
+  program_.Set("sun", atmosphere.sun);
+  program_.Set("sunlight", atmosphere.sunlight);
+  program_.Set("ambient", atmosphere.ambient);
+  program_.Set("fogColor", atmosphere.sky);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
+  program_.Set("eye", camera.position);
+  program_.Set("seconds", seconds);
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,

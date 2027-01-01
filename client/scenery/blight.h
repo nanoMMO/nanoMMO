@@ -13,6 +13,7 @@
 
 #include "client/render/cells.h"
 #include "client/render/mesh_pass.h"
+#include "client/render/uniforms.h"
 #include "common/terrain/blight.h"
 #include "common/terrain/terrain.h"
 
@@ -53,7 +54,7 @@ class Blight {
 
   /// For the patches in view.
   MeshPass::Work Draw(
-      Shader shader,
+      const Uniforms& cells,
       const std::function<bool(const BoundingBox&)>& shown) const;
 
   bool empty() const { return patches_.empty(); }
@@ -62,7 +63,7 @@ class Blight {
   bool Covers(float x, float z) const;
 
   /// Sets the maps of GrassLeft() for grass.vert.
-  void Shade(Shader shader) const;
+  void Shade(const Uniforms& shader) const;
 
  private:
   struct Patch {

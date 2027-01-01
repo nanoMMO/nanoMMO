@@ -4,6 +4,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/render/program.h"
 #include "client/render/renderer.h"
 
 namespace nanommo {
@@ -39,7 +40,7 @@ class Portrait {
  private:
   void Resize(int width, int height);
 
-  Shader shader_;
+  Program program_;
   RenderTexture2D model_{};
   RenderTexture2D picture_{};
 };

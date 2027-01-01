@@ -13,7 +13,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/scenery/chunks.h"
 #include "common/terrain/noise.h"
 
@@ -156,7 +155,7 @@ float LeavesLeft(float metres, LeafDetail detail) {
 float LeavesReach(LeafDetail detail) { return DetailOf(detail).reach; }
 
 Foliage::Foliage(std::span<const Leafage> trees)
-    : shader_(LoadGlslFiles("foliage.vert", "foliage.frag")) {
+    : program_("foliage.vert", "foliage.frag") {
   for (const Leafage& tree : trees) {
     if (tree.clumps.empty()) {
       continue;
@@ -210,17 +209,18 @@ Foliage::Foliage(std::span<const Leafage> trees)
       rlEnableVertexAttribute(place);
     }
   };
-  fixed(GetShaderLocationAttrib(shader_, "grows"), offsetof(LeafCorner, grows));
-  fixed(GetShaderLocationAttrib(shader_, "corner"),
+  fixed(GetShaderLocationAttrib(program_.shader(), "grows"),
+        offsetof(LeafCorner, grows));
+  fixed(GetShaderLocationAttrib(program_.shader(), "corner"),
         offsetof(LeafCorner, corner));
   const std::vector<uint16_t> indices = Indices();
   indices_ = rlLoadVertexBufferElement(
       indices.data(), static_cast<int>(indices.size() * sizeof(uint16_t)),
       false);
-  attributes_ = {GetShaderLocationAttrib(shader_, "middle"),
-                 GetShaderLocationAttrib(shader_, "reach"),
-                 GetShaderLocationAttrib(shader_, "crown"),
-                 GetShaderLocationAttrib(shader_, "leaf")};
+  attributes_ = {GetShaderLocationAttrib(program_.shader(), "middle"),
+                 GetShaderLocationAttrib(program_.shader(), "reach"),
+                 GetShaderLocationAttrib(program_.shader(), "crown"),
+                 GetShaderLocationAttrib(program_.shader(), "leaf")};
   for (const int place : attributes_) {
     if (place >= 0) {
       rlEnableVertexAttribute(place);
@@ -244,7 +244,6 @@ Foliage::~Foliage() {
   for (const unsigned int buffer : buffers_) {
     rlUnloadVertexBuffer(buffer);
   }
-  UnloadShader(shader_);
 }
 
 void Foliage::Gather(const Camera3D& camera, const Matrix& view_projection,
@@ -306,20 +305,20 @@ void Foliage::Draw(const Camera3D& camera, const Matrix& view_projection,
     return;
   }
   if (parting != nullptr) {
-    parting->Shade(shader_, false);
+    parting->Shade(program_, false);
   } else {
     constexpr Vector4 kClose{0.3f, 1.0f, 0.0f, 0.0f};
-    uniforms_.Set("lens", camera.position);
-    uniforms_.Set("leavesGive", kClose);
+    program_.Set("lens", camera.position);
+    program_.Set("leavesGive", kClose);
   }
-  uniforms_.Set("eye", camera.position);
+  program_.Set("eye", camera.position);
   const float clock = breeze_.clock();
-  uniforms_.Set("clock", clock);
+  program_.Set("clock", clock);
   const Vector3 wind = breeze_.wind();
-  uniforms_.Set("wind", wind);
+  program_.Set("wind", wind);
   const Vector2 drift = breeze_.drift();
-  uniforms_.Set("drift", drift);
-  uniforms_.Set("mvp", view_projection);
+  program_.Set("drift", drift);
+  program_.Set("mvp", view_projection);
 
   rlDrawRenderBatchActive();
   turn_ = (turn_ + 1) % buffers_.size();
@@ -327,7 +326,7 @@ void Foliage::Draw(const Camera3D& camera, const Matrix& view_projection,
   rlEnableVertexArray(vertices_);
   rlUpdateVertexBuffer(buffers_[turn_], upload_.data(),
                        static_cast<int>(upload_.size() * sizeof(Instance)), 0);
-  rlEnableShader(shader_.id);
+  rlEnableShader(program_.shader().id);
   std::size_t first = 0;
   for (std::size_t nth = 0; nth < shown_.size(); ++nth) {
     const auto count = static_cast<int>(shown_[nth].size());

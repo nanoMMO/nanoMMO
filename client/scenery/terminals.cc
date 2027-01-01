@@ -599,7 +599,7 @@ void Panes::Light(int terminal, float share) {
 }
 
 MeshPass::Work Panes::Draw(
-    Shader shader, double clock,
+    const Uniforms& cells, double clock,
     const std::function<bool(const BoundingBox&)>& shown) const {
   MeshPass pass;
   const auto draw = [&](const Mesh& mesh, const Pane& pane, float x, float y,
@@ -613,10 +613,9 @@ MeshPass::Work Panes::Draw(
                         pane.right.y, pane.up.y, pane.out.y, at.y,
                         pane.right.z, pane.up.z, pane.out.z, at.z,
                         0.0f,         0.0f,      0.0f,       1.0f};
-    SetShaderValue(shader, GetShaderLocation(shader, "grown"), &share,
-                   SHADER_UNIFORM_FLOAT);
+    cells.Set("grown", share);
     pass.Place(placed);
-    pass.Draw(mesh, shader);
+    pass.Draw(mesh, cells.shader());
   };
   for (std::size_t k = 0; k < panes_.size(); ++k) {
     const Pane& pane = panes_[k];

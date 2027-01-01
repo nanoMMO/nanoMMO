@@ -14,7 +14,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/render/steps.h"
 #include "client/render/triangles.h"
 
@@ -768,7 +767,7 @@ std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
 
 Falls::Falls(const Terrain& terrain, const Look& look,
              std::span<const Brook> brooks)
-    : shader_(LoadGlslFiles("fall.vert", "fall.frag")) {
+    : program_("fall.vert", "fall.frag") {
   Sheets land;
   const Lip bow = Bow();
   for (const Fall& fall : terrain.shape().falls) {
@@ -843,7 +842,7 @@ Falls::Falls(const Terrain& terrain, const Look& look,
                         .across = Vector3Scale({-out.y, 0.0f, out.x},
                                                0.6f * brook.pool.radius)});
   }
-  if (const std::optional<Model> model = land.Load(shader_)) {
+  if (const std::optional<Model> model = land.Load(program_.shader())) {
     land_ = Sheet{.model = *model, .boxes = land.boxes()};
   }
   if (terrain.sky() != nullptr) {
@@ -860,7 +859,7 @@ Falls::Falls(const Terrain& terrain, const Look& look,
           FallOf(terrain, stream, brook, top.lasts());
       sky.Add(top.Points());
       sky.Add(BodyOf(drips, OutOf(stream), stream.width, lip));
-      if (const std::optional<Model> model = sky.Load(shader_)) {
+      if (const std::optional<Model> model = sky.Load(program_.shader())) {
         sky_.push_back({.model = *model,
                         .boxes = sky.boxes(),
                         .island = stream.island,
@@ -877,17 +876,17 @@ Falls::Falls(const Terrain& terrain, const Look& look,
   }
   // Two samplers of different types on one unit are an error in WebGL.
   const int slot = DepthLayer::kSlot;
-  uniforms_.Set("layerDepth", slot);
+  program_.Set("layerDepth", slot);
   const Liquid& liquid = look.sea;
-  uniforms_.Set("deep", liquid.deep);
-  uniforms_.Set("shallow", liquid.shallow);
-  uniforms_.Set("edge", liquid.edge);
-  uniforms_.Set("glint", liquid.glint);
-  uniforms_.Set("emission", liquid.emission);
-  uniforms_.Set("crust", liquid.crust);
-  uniforms_.Set("plate", liquid.plate);
-  uniforms_.Set("seam", liquid.seam);
-  uniforms_.Set("seamGlow", liquid.seam_glow);
+  program_.Set("deep", liquid.deep);
+  program_.Set("shallow", liquid.shallow);
+  program_.Set("edge", liquid.edge);
+  program_.Set("glint", liquid.glint);
+  program_.Set("emission", liquid.emission);
+  program_.Set("crust", liquid.crust);
+  program_.Set("plate", liquid.plate);
+  program_.Set("seam", liquid.seam);
+  program_.Set("seamGlow", liquid.seam_glow);
 }
 
 // UnloadModel leaves the model's shader alone.
@@ -898,7 +897,6 @@ Falls::~Falls() {
   for (const Sheet& sheet : sky_) {
     UnloadModel(sheet.model);
   }
-  UnloadShader(shader_);
 }
 
 int Falls::triangles() const {
@@ -942,20 +940,20 @@ int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
                 float seconds, const Parting* gives, DepthLayer* layer) const {
   // The values of `drawn` in fall.frag.
   enum class Drawn { kAll, kWhole, kThinned };
-  uniforms_.Set("sun", atmosphere.sun);
-  uniforms_.Set("sunlight", atmosphere.sunlight);
-  uniforms_.Set("ambient", atmosphere.ambient);
-  uniforms_.Set("fogColor", atmosphere.sky);
-  uniforms_.Set("zenith", atmosphere.zenith);
-  uniforms_.Set("fogNear", atmosphere.fog_near);
-  uniforms_.Set("fogFar", atmosphere.fog_far);
-  uniforms_.Set("seconds", seconds);
+  program_.Set("sun", atmosphere.sun);
+  program_.Set("sunlight", atmosphere.sunlight);
+  program_.Set("ambient", atmosphere.ambient);
+  program_.Set("fogColor", atmosphere.sky);
+  program_.Set("zenith", atmosphere.zenith);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
+  program_.Set("seconds", seconds);
   int draws = 0;
   const auto draw = [&](const Raised& raised, Drawn drawn) {
     const float settling = raised.settled / kLands;
-    uniforms_.Set("settling", settling);
+    program_.Set("settling", settling);
     const int part = static_cast<int>(drawn);
-    uniforms_.Set("drawn", part);
+    program_.Set("drawn", part);
     DrawModel(raised.sheet->model, {0.0f, raised.lift, 0.0f}, 1.0f, WHITE);
     ++draws;
   };
@@ -974,7 +972,7 @@ int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
       draw(raised, Drawn::kAll);
     }
     layer->End();
-    gives->Shade(shader_, false);
+    gives->Shade(program_, false);
   } else {
     thinned.clear();
   }

@@ -5,6 +5,8 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
+
 namespace nanommo {
 
 /// Standard rendering, wireframe over it, or wireframe alone.
@@ -35,7 +37,7 @@ class Wires {
   std::optional<float> reach() const;
 
   /// Sets the uniforms of wires.glsl. `pixels` is the frame's height.
-  void Shade(Shader shader, int pixels) const;
+  void Shade(const Uniforms& shader, int pixels) const;
 
  private:
   WireLook look_ = WireLook::kPicture;

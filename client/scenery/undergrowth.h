@@ -15,7 +15,7 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/breeze.h"
@@ -127,7 +127,7 @@ class Undergrowth {
   Undergrowth& operator=(const Undergrowth&) = delete;
 
   /// For the light, the shadow map and the fog, as Grass::shader.
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
   void Update(float seconds, const Breeze& breeze);
 
@@ -223,8 +223,7 @@ class Undergrowth {
   std::map<uint32_t, Node> nodes_;
   std::set<uint32_t> changing_;
   std::vector<Kind> kinds_;
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   unsigned int vertices_ = 0;
   unsigned int corners_ = 0;
   /// In turns, since the GPU may still draw from the last frame's.

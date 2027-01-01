@@ -269,13 +269,10 @@ void GroundMap::Bind() const {
   rlActiveTextureSlot(0);
 }
 
-void GroundMap::Shade(Shader shader) const {
-  SetShaderValue(shader, GetShaderLocation(shader, "groundMap"), &kSlot,
-                 SHADER_UNIFORM_INT);
-  SetShaderValue(shader, GetShaderLocation(shader, "landHalf"), &half_size_,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "landMiddle"), &middle_,
-                 SHADER_UNIFORM_VEC2);
+void GroundMap::Shade(const Uniforms& shader) const {
+  shader.Set("groundMap", kSlot);
+  shader.Set("landHalf", half_size_);
+  shader.Set("landMiddle", middle_);
 }
 
 }  // namespace nanommo

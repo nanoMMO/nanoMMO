@@ -12,9 +12,14 @@ post-processing.
   its name, and a saved or added file builds `shaders.cc` again at the next build.
 - `LoadGlslFiles(vertex, fragment)` loads a pair by their names through `LoadGlsl`, which heads
   them for a browser or Android, and takes raylib's own shader for a null name, as the
-  post-processing does for its vertex shader. The renderer, the sky, the sea, the weather, the fx,
-  the post-processing and the reinforcement learning viewer (`machine-learning/drawing.cc`)
-  load theirs this way.
+  post-processing does for its vertex shader. The client calls it from `Program`, and the viewer
+  for reinforcement learning from `machine-learning/drawing.cc`.
+- A class that draws with a shader owns it as a `Program` (`client/render/program.h`), which loads the pair, compiles
+  it again for `--watch` and unloads it. `Set(name, value)` sets a uniform. It takes the GLSL type from the type of
+  the value, and looks up the place of a name once.
+- `RendererPrograms` (`client/render/renderer_programs.h`) has the shaders that the lands share. Functions that give
+  several shaders the same light, such as `SetAtmosphere` and `ShadeStyle`, take a `const Uniforms&`, which a
+  `Program` is.
 - With `--watch`, the client reads the shaders from the `client/shaders` beside the content folder
   it watches, such as `data`, and looks at their modification times twice a second. Once a `.vert`
   or `.frag` there is saved, the renderer, the sky, the weather and the post-processing load theirs
@@ -25,8 +30,6 @@ post-processing.
 - A line `#include "wires.glsl"` in a shader stands for the text of that file from the same folder,
   which `WithIncludes` puts in its place before the shader is compiled. The files shared this way
   end in `.glsl`, are embedded with the others, and are watched with them.
-- A class that draws with a shader sets its uniforms through `Uniforms` (`client/render/uniforms.h`). It takes the
-  GLSL type from the type of the value, and looks up the place of a name once.
 - In VS Code, the extension `slevesque.shader` (Shader languages support for VS Code) colors the
   GLSL in these files.
 
@@ -43,13 +46,13 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 
 | Files | What they draw | Loaded in |
 |---|---|---|
-| `world.vert`, `world.frag` | The ground, the trees and the buildings, with the light, the shadows and the fog | `client/render/renderer.cc` |
-| `instanced.vert`, `instanced.frag` | Figures and small meshes, many in a draw | `client/render/renderer.cc` |
-| `depth.frag`, `instanced_depth.vert` | The shadow map | `client/render/renderer.cc` |
-| `bark.vert`, `bark.frag` | Trunks and branches, in the coordinates of their wood | `client/render/renderer.cc` |
-| `parting.frag` | What gives way between the camera and the player | `client/render/renderer.cc` |
-| `submerged.vert`, `submerged.frag` | Figures under water, seen from above it | `client/render/renderer.cc` |
-| `cells.vert`, `cells_instanced.vert`, `cells.frag` | The cells of corruption on ground and bodies | `client/render/renderer.cc` |
+| `world.vert`, `world.frag` | The ground, the trees and the buildings, with the light, the shadows and the fog | `client/render/renderer_programs.h` |
+| `instanced.vert`, `instanced.frag` | Figures and small meshes, many in a draw | `client/render/renderer_programs.h` |
+| `depth.frag`, `instanced_depth.vert` | The shadow map | `client/render/renderer_programs.h` |
+| `bark.vert`, `bark.frag` | Trunks and branches, in the coordinates of their wood | `client/render/renderer_programs.h` |
+| `parting.frag` | What gives way between the camera and the player | `client/render/renderer_programs.h` |
+| `submerged.vert`, `submerged.frag` | Figures under water, seen from above it | `client/render/renderer_programs.h` |
+| `cells.vert`, `cells_instanced.vert`, `cells.frag` | The cells of corruption on ground and bodies | `client/render/renderer_programs.h` |
 | `glow.vert`, `glow.frag` | The light of lamps and fires, added up into a picture of the land from above | `client/render/glow.cc` |
 | `bright.frag`, `spread.frag`, `shafts.frag`, `combine.frag`, `fxaa.frag` | The passes over the whole frame ([Post-processing](#post-processing)) | `client/render/postprocess.cc` |
 | `sky.vert`, `sky.frag`, `clouds.vert`, `clouds.frag` | The sky with its sun, moon and stars, and the clouds | `client/scenery/sky.cc`, `low_clouds.cc` |

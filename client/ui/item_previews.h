@@ -9,6 +9,7 @@
 #include <raylib.h>
 
 #include "client/render/offscreen.h"
+#include "client/render/program.h"
 #include "client/render/renderer.h"
 #include "common/content/items.h"
 
@@ -74,7 +75,7 @@ class ItemPreviews {
   ItemTable items_;
   /// Along a side of a picture. The canvas of a page has a pixel per point.
   int pixels_;
-  Shader shader_;
+  Program program_;
   RenderTexture2D small_;
   RenderTexture2D model_;
   std::map<uint32_t, RenderTexture2D> prints_;

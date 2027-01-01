@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include "client/figures/vertex_stream.h"
+#include "client/render/program.h"
 #include "client/render/triangles.h"
 
 namespace nanommo {
@@ -53,13 +54,9 @@ class Pieces {
   using How = Finish;
 
   Pieces();
-  ~Pieces();
-
-  Pieces(const Pieces&) = delete;
-  Pieces& operator=(const Pieces&) = delete;
 
   /// By the names that world.frag gives the light and the fog.
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
   void Clear() {
     corners_.clear();
@@ -123,8 +120,7 @@ class Pieces {
   static std::vector<VertexStream::Attribute> Attributes();
   static std::array<uint8_t, 4> Bytes(const How& how);
 
-  Shader shader_;
-  int mvp_ = -1;
+  Program program_;
   std::vector<std::vector<Corner>> shapes_;
   std::vector<Vertex> corners_;
   std::vector<Vertex> clear_;

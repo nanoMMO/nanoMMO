@@ -6,7 +6,7 @@
 
 #include <raylib.h>
 
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/territory.h"
 #include "common/terrain/terrain.h"
@@ -47,7 +47,7 @@ class LowClouds {
   /// Leaves out the clouds over another land.
   void set_territory(const Territory& territory) { territory_ = territory; }
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
  private:
   struct Cloud {
@@ -58,8 +58,7 @@ class LowClouds {
     Model model{};
   };
 
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   std::vector<Cloud> clouds_;
   Territory territory_;
 };

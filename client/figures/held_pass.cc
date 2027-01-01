@@ -2,14 +2,14 @@
 
 namespace nanommo {
 
-HeldPass::HeldPass(const Program& program) : program_(program) {
-  program_.uniforms.Set("rimmed", 1.0f);
+HeldPass::HeldPass(const Uniforms& surface) : surface_(surface) {
+  surface_.Set("rimmed", 1.0f);
 }
 
-HeldPass::~HeldPass() { program_.uniforms.Set("rimmed", 0.0f); }
+HeldPass::~HeldPass() { surface_.Set("rimmed", 0.0f); }
 
 void HeldPass::Light(float emission) const {
-  program_.uniforms.Set("emission", emission);
+  surface_.Set("emission", emission);
 }
 
 }  // namespace nanommo

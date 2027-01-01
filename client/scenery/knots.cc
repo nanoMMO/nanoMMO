@@ -16,7 +16,6 @@
 #include <rlgl.h>
 
 #include "client/figures/held_poses.h"
-#include "client/render/glsl.h"
 #include "client/render/triangles.h"
 #include "client/scenery/carpentry.h"
 #include "common/content/world.h"
@@ -165,16 +164,15 @@ float GulpOf(const Knot& knot) {
 }  // namespace
 
 Knots::Knots()
-    : shader_(LoadGlslFiles("knot.vert", "knot.frag")),
+    : program_("knot.vert", "knot.frag"),
       mesh_(BuildMesh()),
       material_(LoadMaterialDefault()) {
-  material_.shader = shader_;
+  material_.shader = program_.shader();
 }
 
 Knots::~Knots() {
   UnloadMesh(mesh_);
-  // Frees the shader as well.
-  UnloadMaterial(material_);
+  MemFree(material_.maps);
 }
 
 void Knots::Hang(const Terrain& terrain, int land) {
@@ -298,10 +296,10 @@ int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
     if (draws++ == 0) {
       rlDrawRenderBatchActive();
       rlDisableBackfaceCulling();
-      uniforms_.Set("eye", camera.position);
-      uniforms_.Set("fogColor", atmosphere.sky);
-      uniforms_.Set("fogNear", atmosphere.fog_near);
-      uniforms_.Set("fogFar", atmosphere.fog_far);
+      program_.Set("eye", camera.position);
+      program_.Set("fogColor", atmosphere.sky);
+      program_.Set("fogNear", atmosphere.fog_near);
+      program_.Set("fogFar", atmosphere.fog_far);
     }
     const float size = left * knot.size;
     const Matrix turn =
@@ -316,19 +314,19 @@ int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
     const Vector3 toward = Vector3Normalize(within(knot.from));
     // The bolts still end at the crystals.
     const Vector3 struck = Vector3Scale(knot.struck, 1.0f / left);
-    uniforms_.Set("eyeAt", eye);
-    uniforms_.Set("toward", toward);
-    uniforms_.Set("struck", struck);
+    program_.Set("eyeAt", eye);
+    program_.Set("toward", toward);
+    program_.Set("struck", struck);
     for (const auto& [name, color] :
          {std::pair{"tint", knot.color}, std::pair{"shade", knot.shade},
           std::pair{"spark", knot.sparks}}) {
       const Vector4 tone = ColorNormalize(color);
-      uniforms_.Set(name, Vector3{tone.x, tone.y, tone.z});
+      program_.Set(name, Vector3{tone.x, tone.y, tone.z});
     }
-    uniforms_.Set("phase", knot.shown);
-    uniforms_.Set("anger", knot.anger);
-    uniforms_.Set("hot", knot.hot);
-    uniforms_.Set("gulp", gulp);
+    program_.Set("phase", knot.shown);
+    program_.Set("anger", knot.anger);
+    program_.Set("hot", knot.hot);
+    program_.Set("gulp", gulp);
     DrawMesh(
         mesh_, material_,
         MatrixMultiply(turn, MatrixTranslate(knot.at.x, knot.at.y, knot.at.z)));

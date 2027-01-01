@@ -25,7 +25,6 @@
 #include "client/figures/rig.h"
 #include "client/figures/strides.h"
 #include "client/figures/summons.h"
-#include "client/render/glsl.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
 #include "client/render/targets.h"
@@ -259,15 +258,8 @@ float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 Renderer::Renderer(const Content& content)
     : knots_(std::make_unique<Knots>()),
       force_fields_(std::make_unique<ForceFields>()),
-      cube_shader_(LoadGlslFiles("world.vert", "world.frag")),
-      character_shader_(LoadGlslFiles("instanced.vert", "instanced.frag")),
-      depth_shader_(LoadGlslFiles("instanced_depth.vert", "depth.frag")),
-      submerged_shader_(LoadGlslFiles("submerged.vert", "submerged.frag")),
-      cell_shaders_(LoadCellShaders()),
-      bark_shader_(LoadGlslFiles("bark.vert", "bark.frag")),
-      parting_shader_(LoadGlslFiles("bark.vert", "parting.frag")),
-      characters_(std::make_unique<Characters>(content.rig, character_shader_,
-                                               content.figures)),
+      characters_(std::make_unique<Characters>(
+          content.rig, programs_.instanced.shader(), content.figures)),
       cloaks_(std::make_unique<Cloaks>(content.items)),
       fx_(std::make_unique<Fx>(content.skills, content.items,
                                content.rig.leaps().dust())),
@@ -281,27 +273,22 @@ Renderer::Renderer(const Content& content)
       glow_map_(std::make_unique<GlowMap>()),
       content_(content) {
   FitSpots();
-  UseShaders();
+  UsePrograms();
   Dress();
 }
 
-std::array<Shader, 2> Renderer::LoadCellShaders() {
-  return {LoadGlslFiles("cells_instanced.vert", "cells.frag"),
-          LoadGlslFiles("cells.vert", "cells.frag")};
-}
-
-void Renderer::UseShaders() {
-  cubes_drawn_.set_shader(cube_shader_);
-  for (const Shader& shader :
-       {cube_shader_, character_shader_, bark_shader_, parting_shader_}) {
-    shadow_map_->Shade(shader, 0.0f);
-    glow_map_->Shade(shader);
+void Renderer::UsePrograms() {
+  cubes_drawn_.set_surface(programs_.surface);
+  for (const Program* program : {&programs_.surface, &programs_.instanced,
+                                 &programs_.bark, &programs_.parting}) {
+    shadow_map_->Shade(*program, 0.0f);
+    glow_map_->Shade(*program);
   }
 }
 
 void Renderer::Reload(const Content& content) {
-  characters_ = std::make_unique<Characters>(content.rig, character_shader_,
-                                             content.figures);
+  characters_ = std::make_unique<Characters>(
+      content.rig, programs_.instanced.shader(), content.figures);
   cloaks_ = std::make_unique<Cloaks>(content.items);
   fx_ = std::make_unique<Fx>(content.skills, content.items,
                              content.rig.leaps().dust());
@@ -318,23 +305,8 @@ void Renderer::Reload(const Content& content) {
 }
 
 void Renderer::Reshade(const Content& content) {
-  UnloadShader(cube_shader_);
-  UnloadShader(character_shader_);
-  UnloadShader(depth_shader_);
-  UnloadShader(submerged_shader_);
-  UnloadShader(bark_shader_);
-  UnloadShader(parting_shader_);
-  for (const Shader& shader : cell_shaders_) {
-    UnloadShader(shader);
-  }
-  cell_shaders_ = LoadCellShaders();
-  cube_shader_ = LoadGlslFiles("world.vert", "world.frag");
-  character_shader_ = LoadGlslFiles("instanced.vert", "instanced.frag");
-  depth_shader_ = LoadGlslFiles("instanced_depth.vert", "depth.frag");
-  submerged_shader_ = LoadGlslFiles("submerged.vert", "submerged.frag");
-  bark_shader_ = LoadGlslFiles("bark.vert", "bark.frag");
-  parting_shader_ = LoadGlslFiles("bark.vert", "parting.frag");
-  UseShaders();
+  programs_.Reload();
+  UsePrograms();
   sky_dome_->Reshade();
   weather_->Reshade();
   fires_ = std::make_unique<Fires>();
@@ -413,8 +385,8 @@ void Renderer::Dress() {
   }
   drop_models_ = std::make_unique<DropModels>(
       content_.items, [this](uint32_t item) { return FacesOf(item); },
-      cube_shader_);
-  scrolls_ = std::make_unique<QuestScrolls>(cube_shader_);
+      programs_.surface);
+  scrolls_ = std::make_unique<QuestScrolls>(programs_.surface);
 }
 
 const rig::Rig& Renderer::RigOf(const monsters::Body& body) const {
@@ -429,7 +401,7 @@ std::unique_ptr<Characters> Renderer::MonsterLooks(uint32_t id) {
   const rig::Rig& own = RigOf(body);
   auto looks = std::make_unique<Characters>(
       look.hunch() > 0.0f ? Hunched(own, look.hunch()) : own, body,
-      look.height(), character_shader_);
+      look.height(), programs_.instanced.shader());
   // m/s. The players' speed is the default.
   const monsters::Fight& fight = kind.fight();
   looks->MoveAt(fight.walk_speed() > 0.0f ? fight.walk_speed()
@@ -459,7 +431,7 @@ std::unique_ptr<Characters> Renderer::LooksOf(const monsters::Body& body,
   const rig::Rig& rig = RigOf(body);
   auto looks = std::make_unique<Characters>(
       heels ? KeepingUp(rig, height, kWalkSpeed, kRunSpeed) : rig, body, height,
-      character_shader_);
+      programs_.instanced.shader());
   if (looks->size() == 0) {
     return nullptr;
   }
@@ -467,19 +439,7 @@ std::unique_ptr<Characters> Renderer::LooksOf(const monsters::Body& body,
   return looks;
 }
 
-// UnloadModel() keeps the shader, since models can share it.
-Renderer::~Renderer() {
-  lands_.Clear();
-  UnloadShader(character_shader_);
-  UnloadShader(depth_shader_);
-  UnloadShader(submerged_shader_);
-  UnloadShader(cube_shader_);
-  UnloadShader(bark_shader_);
-  UnloadShader(parting_shader_);
-  for (const Shader& shader : cell_shaders_) {
-    UnloadShader(shader);
-  }
-}
+Renderer::~Renderer() { lands_.Clear(); }
 
 void Renderer::set_terrain(const Terrain& terrain, int land) {
   const auto built = [this](std::string_view part) {
@@ -505,13 +465,13 @@ std::unique_ptr<LandScene> Renderer::Build(const Terrain& terrain, int land,
                          .rig = content_.rig,
                          .bodies = content_.monsters.bodies,
                          .resources = content_.resources},
-      cube_shader_, aloft, progress_);
+      programs_.surface.shader(), aloft, progress_);
 }
 
 void Renderer::Add(std::unique_ptr<LandScene> scene) {
   const LandScene& added = *scene;
-  for (const Shader& shader : added.ShadowedShaders()) {
-    shadow_map_->Shade(shader, 0.0f);
+  for (const Program* program : added.ShadowedPrograms()) {
+    shadow_map_->Shade(*program, 0.0f);
   }
   if (lands_.empty()) {
     atmosphere_ = added.look().atmosphere;
@@ -954,23 +914,24 @@ void Renderer::set_lit_pane(int terminal, float share) {
   }
 }
 
-std::vector<Shader> Renderer::SharedShaders() const {
-  std::vector<Shader> shaders = {cube_shader_, character_shader_};
+std::vector<const Program*> Renderer::SharedPrograms() const {
+  std::vector<const Program*> programs = {&programs_.surface,
+                                          &programs_.instanced};
   if (!lands_.empty()) {
-    shaders.push_back(bark_shader_);
+    programs.push_back(&programs_.bark);
   }
   if (std::ranges::any_of(lands_.all(), &LandScene::parts)) {
-    shaders.push_back(parting_shader_);
+    programs.push_back(&programs_.parting);
   }
-  return shaders;
+  return programs;
 }
 
-std::vector<Shader> Renderer::WorldShaders() const {
-  std::vector<Shader> shaders = SharedShaders();
+std::vector<const Program*> Renderer::WorldPrograms() const {
+  std::vector<const Program*> programs = SharedPrograms();
   for (const LandScene& scene : lands_.all()) {
-    std::ranges::copy(scene.WorldShaders(), std::back_inserter(shaders));
+    std::ranges::copy(scene.WorldPrograms(), std::back_inserter(programs));
   }
-  return shaders;
+  return programs;
 }
 
 void Renderer::set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks) {
@@ -979,7 +940,7 @@ void Renderer::set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks) {
     return;
   }
   if (hall) {
-    shadow_map_->Shade(hall->shader(), 0.0f);
+    shadow_map_->Shade(hall->program(), 0.0f);
   }
   here->set_hall(std::move(hall), std::move(bulks));
 }
@@ -1032,13 +993,11 @@ RenderFrame Renderer::Over(const LandScene& land,
   return over;
 }
 
-void Renderer::ShadeLand(Shader shader, const LandScene& land,
+void Renderer::ShadeLand(const Uniforms& shader, const LandScene& land,
                          const Atmosphere& air) {
   land.ground_map().Shade(shader);
-  SetShaderValue(shader, GetShaderLocation(shader, "snowed"), air.snowed.data(),
-                 SHADER_UNIFORM_VEC4);
-  SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
-                 air.sea_glow.data(), SHADER_UNIFORM_VEC3);
+  shader.Set("snowed", air.snowed);
+  shader.Set("seaGlow", air.sea_glow);
 }
 
 RenderFrame Renderer::Enter(const LandScene& land,
@@ -1049,15 +1008,14 @@ RenderFrame Renderer::Enter(const LandScene& land,
   }
   entered_ = &land;
   land.ground_map().Bind();
-  for (const Shader& shader : SharedShaders()) {
-    ShadeLand(shader, land, over.seen);
+  for (const Program* program : SharedPrograms()) {
+    ShadeLand(*program, land, over.seen);
   }
-  const Vector4 ember =
+  const Vector4 edge =
       ColorNormalize(GetColor(BiomeOf(land.land()).flakes().edge()));
-  for (const Shader& shader : {cube_shader_, character_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "ember"), &ember,
-                   SHADER_UNIFORM_VEC3);
-  }
+  const Vector3 ember{edge.x, edge.y, edge.z};
+  programs_.surface.Set("ember", ember);
+  programs_.instanced.Set("ember", ember);
   return over;
 }
 
@@ -1097,7 +1055,7 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
   }
   if (parts_.props) {
     work_.shadow_draws += cubes_drawn_.Draw(
-        depth_shader_,
+        programs_.instanced_depth.shader(),
         [&map](Vector3 at, float reach) { return map.Covers(at, reach); });
     work_.shadow_draws +=
         drop_models_
@@ -1120,11 +1078,11 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
     fx_->DrawSolid(Billows::Pass::kShadow);
   }
   if (parts_.figures) {
-    work_.shadow_draws +=
-        bodies_drawn_.Draw(depth_shader_, cell_shaders_[0],
-                           BodyBatch::Pass::kShadow, [&](const Figure& figure) {
-                             return map.Covers(DrawnAt(figure), kFigureReach);
-                           });
+    work_.shadow_draws += bodies_drawn_.Draw(
+        programs_.instanced_depth.shader(), programs_.instanced_cells.shader(),
+        BodyBatch::Pass::kShadow, [&](const Figure& figure) {
+          return map.Covers(DrawnAt(figure), kFigureReach);
+        });
   }
   map.End();
 }
@@ -1160,10 +1118,9 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
     return false;
   }
   const auto look = [this](const Vector3& eye, const Atmosphere& air) {
-    for (const Shader& shader : WorldShaders()) {
-      SetFog(shader, air);
-      SetShaderValue(shader, GetShaderLocation(shader, "eye"), &eye,
-                     SHADER_UNIFORM_VEC3);
+    for (const Program* program : WorldPrograms()) {
+      SetFog(*program, air);
+      program->Set("eye", eye);
     }
   };
   mirror.shows = [&](const BoundingBox& box, float farthest) {
@@ -1196,14 +1153,16 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
       return Stands(land, at) && mirror.shows_near(at, reach);
     };
     if (parts_.props) {
-      work_.reflected_draws += cubes_drawn_.Draw(character_shader_, shown);
       work_.reflected_draws +=
-          land->DrawAutomatons(character_shader_, mirror.shows_near).calls;
+          cubes_drawn_.Draw(programs_.instanced.shader(), shown);
+      work_.reflected_draws +=
+          land->DrawAutomatons(programs_.instanced.shader(), mirror.shows_near)
+              .calls;
     }
     if (parts_.figures) {
       work_.reflected_draws += bodies_drawn_.Draw(
-          character_shader_, cell_shaders_[0], BodyBatch::Pass::kColor,
-          [&](const Figure& figure) {
+          programs_.instanced.shader(), programs_.instanced_cells.shader(),
+          BodyBatch::Pass::kColor, [&](const Figure& figure) {
             return shown(DrawnAt(figure), kFigureReach);
           });
     }
@@ -1434,12 +1393,7 @@ RenderFrame Renderer::StartFrame() const {
                     .grass = grass_detail_,
                     .leaves = leaf_detail_,
                     .parts = parts_,
-                    .shading = {.surface = cube_shader_,
-                                .bark = bark_shader_,
-                                .parting = parting_shader_,
-                                .instanced = character_shader_,
-                                .instanced_depth = depth_shader_,
-                                .cells = cell_shaders_[1],
+                    .shading = {.programs = &programs_,
                                 .shadows = shadow_map_.get(),
                                 .glow = glow_map_.get(),
                                 .sky = sky_dome_.get()},
@@ -1497,10 +1451,9 @@ void Renderer::GatherEffects(const Atmosphere& atmosphere) const {
 void Renderer::GatherEffects(Fx& fx, const Fx::Scene& scene,
                              const Camera3D& camera) {
   fx.Gather(scene, camera);
-  for (const Shader& shader : fx.shaders()) {
-    SetAtmosphere(shader, scene.atmosphere);
-    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera.position,
-                   SHADER_UNIFORM_VEC3);
+  for (const Program* program : fx.programs()) {
+    SetAtmosphere(*program, scene.atmosphere);
+    program->Set("eye", camera.position);
   }
   fx.set_light(scene.atmosphere);
 }
@@ -1518,38 +1471,36 @@ Camera3D Renderer::ShakenCamera() const {
   return camera;
 }
 
-std::vector<Shader> Renderer::FrameShaders() const {
-  std::vector<Shader> shaders = SharedShaders();
-  shaders.push_back(sky_dome_->dome_shader());
-  shaders.push_back(sky_dome_->cloud_shader());
-  shaders.push_back(submerged_shader_);
-  shaders.insert(shaders.end(), cell_shaders_.begin(), cell_shaders_.end());
+std::vector<const Program*> Renderer::FramePrograms() const {
+  std::vector<const Program*> programs = SharedPrograms();
+  programs.insert(
+      programs.end(),
+      {&sky_dome_->dome_program(), &sky_dome_->cloud_program(),
+       &programs_.submerged, &programs_.instanced_cells, &programs_.cells});
   for (const LandScene& scene : lands_.all()) {
-    std::ranges::copy(scene.Shaders(), std::back_inserter(shaders));
+    std::ranges::copy(scene.Programs(), std::back_inserter(programs));
   }
   if (!knots_->all().empty() || !tower_magic_.knots().empty()) {
-    shaders.push_back(knots_->shader());
+    programs.push_back(&knots_->program());
   }
-  return shaders;
+  return programs;
 }
 
 void Renderer::ShadeFrame(const RenderFrame& frame) const {
-  const std::vector<Shader> world = WorldShaders();
-  for (const Shader& shader : world) {
-    SetAtmosphere(shader, frame.seen);
+  const std::vector<const Program*> world = WorldPrograms();
+  for (const Program* program : world) {
+    SetAtmosphere(*program, frame.seen);
   }
-  for (const Shader& shader : cell_shaders_) {
-    SetAtmosphere(shader, frame.seen);
-    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
-                   SHADER_UNIFORM_VEC3);
-    SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
-                   SHADER_UNIFORM_FLOAT);
-    SetShaderValue(shader, GetShaderLocation(shader, "hairline"), &hairline_,
-                   SHADER_UNIFORM_VEC3);
+  for (const Program* program :
+       {&programs_.instanced_cells, &programs_.cells}) {
+    SetAtmosphere(*program, frame.seen);
+    program->Set("eye", camera_.position);
+    program->Set("clock", clock_);
+    program->Set("hairline", hairline_);
   }
-  for (const Shader& shader : FrameShaders()) {
-    wires_.Shade(shader, TargetHeight());
-    ShadeStyle(shader, frame.atmosphere, camera_, clock_);
+  for (const Program* program : FramePrograms()) {
+    wires_.Shade(*program, TargetHeight());
+    ShadeStyle(*program, frame.atmosphere, camera_, clock_);
   }
   for (const LandScene& scene : lands_.all()) {
     if (!scene.sea().mirrors() && skies_.shares().Of(scene.land()) < 1.0f) {
@@ -1559,44 +1510,38 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
       Atmosphere air = frame.atmosphere;
       air.inks = own.inks;
       air.inks_by_day = own.inks_by_day;
-      ShadeStyle(scene.sea().shader(), air, camera_, clock_);
+      ShadeStyle(scene.sea().program(), air, camera_, clock_);
     }
   }
   CastLights(frame);
   const float below = frame.underwater ? LightUnder(frame.atmosphere) : 0.0f;
   const float leafed = LeavesReach(frame.leaves);
-  for (const Shader& shader : world) {
-    SetShaderValue(shader, GetShaderLocation(shader, "leafed"), &leafed,
-                   SHADER_UNIFORM_FLOAT);
-    glow_map_->Shade(shader);
-    SetShaderValue(shader, GetShaderLocation(shader, "clock"), &clock_,
-                   SHADER_UNIFORM_FLOAT);
-    SetShaderValue(shader, GetShaderLocation(shader, "underwater"), &below,
-                   SHADER_UNIFORM_FLOAT);
-    SetShaderValue(shader, GetShaderLocation(shader, "eye"), &camera_.position,
-                   SHADER_UNIFORM_VEC3);
-    shadow_map_->Shade(shader, frame.strength);
+  for (const Program* program : world) {
+    program->Set("leafed", leafed);
+    glow_map_->Shade(*program);
+    program->Set("clock", clock_);
+    program->Set("underwater", below);
+    program->Set("eye", camera_.position);
+    shadow_map_->Shade(*program, frame.strength);
   }
-  for (const Shader& shader : fx_->lamplit_shaders()) {
-    ShadeStyle(shader, frame.atmosphere, camera_, clock_);
-    glow_map_->Shade(shader);
-    shadow_map_->Shade(shader, frame.strength);
+  for (const Program* program : fx_->lamplit_programs()) {
+    ShadeStyle(*program, frame.atmosphere, camera_, clock_);
+    glow_map_->Shade(*program);
+    shadow_map_->Shade(*program, frame.strength);
   }
   const float wind = Vector2Length(skies_.wind());
   const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
                          0.35f + 0.1f * std::min(wind, 6.0f)};
-  for (const Shader& shader : {cube_shader_, parting_shader_}) {
-    SetShaderValue(shader, GetShaderLocation(shader, "swing"), &swing,
-                   SHADER_UNIFORM_VEC2);
-  }
+  programs_.surface.Set("swing", swing);
+  programs_.parting.Set("swing", swing);
   const LandScene* here = Here();
   if (here == nullptr) {
     return;
   }
   LightFigures(here->OnFigures(frame.seen));
   for (const LandScene& scene : lands_.all()) {
-    for (const Shader& shader : scene.WorldShaders()) {
-      ShadeLand(shader, scene, Over(scene, frame).seen);
+    for (const Program* program : scene.WorldPrograms()) {
+      ShadeLand(*program, scene, Over(scene, frame).seen);
     }
   }
   Enter(*here, frame);
@@ -1604,8 +1549,8 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
 }
 
 void Renderer::LightFigures(const Atmosphere& atmosphere) const {
-  SetAtmosphere(character_shader_, atmosphere);
-  LightStyle(character_shader_, atmosphere);
+  SetAtmosphere(programs_.instanced, atmosphere);
+  LightStyle(programs_.instanced, atmosphere);
 }
 
 void Renderer::CastLights(const RenderFrame& frame) const {
@@ -1622,10 +1567,10 @@ void Renderer::CastLights(const RenderFrame& frame) const {
 }
 
 void Renderer::ShadeByClouds(const RenderFrame& frame,
-                             std::span<const Shader> shaders) const {
+                             std::span<const Program* const> programs) const {
   sky_dome_->CastShade(frame.camera, frame.atmosphere, clock_);
-  for (const Shader& shader : shaders) {
-    sky_dome_->Shade(shader, frame.atmosphere);
+  for (const Program* program : programs) {
+    sky_dome_->Shade(*program, frame.atmosphere);
   }
   // No cloud shadow under a roof.
   for (const LandScene& scene : lands_.all()) {
@@ -1633,11 +1578,8 @@ void Renderer::ShadeByClouds(const RenderFrame& frame,
     if (castle == nullptr || scene.indoors() <= 0.5f) {
       continue;
     }
-    constexpr float kNone = 0.0f;
-    for (const Shader& shader : {character_shader_, castle->shader()}) {
-      SetShaderValue(shader, GetShaderLocation(shader, "cloudShade"), &kNone,
-                     SHADER_UNIFORM_FLOAT);
-    }
+    programs_.instanced.Set("cloudShade", 0.0f);
+    castle->program().Set("cloudShade", 0.0f);
   }
 }
 
@@ -1645,9 +1587,10 @@ void Renderer::DrawProps(const RenderFrame& frame) const {
   LightFigures(frame.seen);
   entered_ = nullptr;
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
-    cubes_drawn_.Draw(character_shader_, [&](Vector3 at, float reach) {
-      return Stands(land, at) && frame.InView(at, reach);
-    });
+    cubes_drawn_.Draw(programs_.instanced.shader(),
+                      [&](Vector3 at, float reach) {
+                        return Stands(land, at) && frame.InView(at, reach);
+                      });
   });
   const auto magic_in_view = [&](const BoundingBox& box) {
     return frame.InView(box);
@@ -1657,8 +1600,8 @@ void Renderer::DrawProps(const RenderFrame& frame) const {
                                  false, magic_in_view);
   frame.Count(knots, knots * knots_->triangles());
   ForLands(frame, [&](const LandScene& land, const RenderFrame&) {
-    const Instances::Drawn figures =
-        land.DrawAutomatons(character_shader_, [&](Vector3 at, float reach) {
+    const Instances::Drawn figures = land.DrawAutomatons(
+        programs_.instanced.shader(), [&](Vector3 at, float reach) {
           return frame.InView(at, reach) && !land.CutAway(at);
         });
     frame.Count(figures.calls, figures.triangles);
@@ -1683,8 +1626,8 @@ void Renderer::DrawFigures(const RenderFrame& frame) const {
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame& over) {
     LightFigures(land != nullptr ? land->OnFigures(over.seen) : over.seen);
     work_.draws += bodies_drawn_.Draw(
-        character_shader_, cell_shaders_[0], BodyBatch::Pass::kColor,
-        [&](const Figure& figure) {
+        programs_.instanced.shader(), programs_.instanced_cells.shader(),
+        BodyBatch::Pass::kColor, [&](const Figure& figure) {
           if ((figure.you && !head_shown) || !Stands(land, figure.position)) {
             return false;
           }
@@ -1831,7 +1774,7 @@ void Renderer::DrawEffects(const RenderFrame& frame) const {
       frame.camera, frame.seen,
       [&](const BoundingBox& box) { return frame.InView(box); });
   frame.Count(fields, triangles);
-  fx_->DrawGhosts(*characters_, character_shader_);
+  fx_->DrawGhosts(*characters_, programs_.instanced.shader());
   if (here != nullptr) {
     fx_->DrawLight(frame.atmosphere);
     // The alpha of a distortion is its kind, read by combine.frag.
@@ -1937,18 +1880,13 @@ void Renderer::Draw() const {
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
 }
 
-void Renderer::LightAlone(std::span<const Shader> shaders) const {
-  constexpr float kNone = 0.0f;
-  constexpr Vector3 kNowhere{0.0f, 0.0f, 0.0f};
-  for (const Shader& shader : shaders) {
-    glow_map_->Shade(shader);
-    for (const char* name : {"cloudShade", "landHalf"}) {
-      SetShaderValue(shader, GetShaderLocation(shader, name), &kNone,
-                     SHADER_UNIFORM_FLOAT);
-    }
-    SetShaderValue(shader, GetShaderLocation(shader, "glowPlace"), &kNowhere,
-                   SHADER_UNIFORM_VEC3);
-    shadow_map_->Shade(shader, 0.0f);
+void Renderer::LightAlone(std::span<const Program* const> programs) const {
+  for (const Program* program : programs) {
+    glow_map_->Shade(*program);
+    program->Set("cloudShade", 0.0f);
+    program->Set("landHalf", 0.0f);
+    program->Set("glowPlace", Vector3{0.0f, 0.0f, 0.0f});
+    shadow_map_->Shade(*program, 0.0f);
   }
 }
 
@@ -1971,12 +1909,12 @@ void Renderer::BeginPreview(const Camera3D& camera, bool lit) const {
                .sun = preview.sun,
                .ambient = {1.0f, 1.0f, 1.0f}};
   }
-  SetAtmosphere(cube_shader_, preview);
-  SetAtmosphere(character_shader_, preview);
-  const std::array shaders = {cube_shader_, character_shader_};
-  LightAlone(shaders);
-  for (const Shader& shader : shaders) {
-    ShadeStyle(shader, preview, camera, clock_);
+  const std::array<const Program*, 2> programs = {&programs_.surface,
+                                                  &programs_.instanced};
+  LightAlone(programs);
+  for (const Program* program : programs) {
+    SetAtmosphere(*program, preview);
+    ShadeStyle(*program, preview, camera, clock_);
   }
   BeginMode3D(camera);
 }
@@ -1997,9 +1935,9 @@ void Renderer::DrawPreview(const std::vector<Figure>& figures, Fx& fx,
                  .atmosphere = look.atmosphere,
                  .look = [&look](Vector3) { return look; }},
                 camera);
-  LightAlone(fx.lamplit_shaders());
-  for (const Shader& shader : fx.lamplit_shaders()) {
-    ShadeStyle(shader, PreviewAir(), camera, clock_);
+  LightAlone(fx.lamplit_programs());
+  for (const Program* program : fx.lamplit_programs()) {
+    ShadeStyle(*program, PreviewAir(), camera, clock_);
   }
   BeginPreview(camera);
   for (const Figure& figure : figures) {
@@ -2011,7 +1949,7 @@ void Renderer::DrawPreview(const std::vector<Figure>& figures, Fx& fx,
     AddBlaze(figure, [](float, float) { return Terrain::kSeaLevel; }, *fires_);
   }
   fires_->Draw(look.atmosphere);
-  fx.DrawGhosts(*characters_, character_shader_);
+  fx.DrawGhosts(*characters_, programs_.instanced.shader());
   fx.DrawLight(look.atmosphere);
   EndMode3D();
 }
@@ -2120,7 +2058,7 @@ void Renderer::DrawFigure(const Figure& figure) const {
   alone_.Clear();
   AddFigure(figure, alone_);
   alone_.Send();
-  alone_.Draw(character_shader_);
+  alone_.Draw(programs_.instanced.shader());
 }
 
 Color Renderer::TowerRock(const LandScene* land) const {
@@ -2232,17 +2170,14 @@ void Renderer::DrawSubmerged(const LandScene& land,
   const Vector3 taken = {1.0f - deep.x / most, 1.0f - deep.y / most,
                          1.0f - deep.z / most};
   const float clear = sea.plate > 0.0f ? kThickClear : kWaterClear;
-  const auto set = [this](const char* name, const void* value, int type) {
-    SetShaderValue(submerged_shader_,
-                   GetShaderLocation(submerged_shader_, name), value, type);
-  };
-  set("eye", &frame.camera.position, SHADER_UNIFORM_VEC3);
-  set("seconds", &clock_, SHADER_UNIFORM_FLOAT);
-  set("height", &sea.height, SHADER_UNIFORM_FLOAT);
-  set("taken", &taken, SHADER_UNIFORM_VEC3);
-  set("clear", &clear, SHADER_UNIFORM_FLOAT);
+  const Program& submerged = programs_.submerged;
+  submerged.Set("eye", frame.camera.position);
+  submerged.Set("seconds", clock_);
+  submerged.Set("height", sea.height);
+  submerged.Set("taken", taken);
+  submerged.Set("clear", clear);
   const auto draw = [&] {
-    bodies_drawn_.DrawBlended(submerged_shader_, [&](const Figure& figure) {
+    bodies_drawn_.DrawBlended(submerged.shader(), [&](const Figure& figure) {
       return swims(figure) &&
              frame.InView(figure.position,
                           std::max(kFigureReach, 1.5f * figure.height));

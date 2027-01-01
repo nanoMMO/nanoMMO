@@ -8,7 +8,6 @@
 
 #include <raymath.h>
 
-#include "client/render/glsl.h"
 #include "client/scenery/cumulus.h"
 #include "client/scenery/shapes.h"
 
@@ -44,7 +43,7 @@ std::vector<LowClouds::Spot> LowClouds::Spots(const Terrain& terrain) {
 }
 
 LowClouds::LowClouds(const Terrain& terrain)
-    : shader_(LoadGlslFiles("clouds.vert", "clouds.frag")) {
+    : program_("clouds.vert", "clouds.frag") {
   for (const Spot& spot : Spots(terrain)) {
     // Flatter than those over the land, which keeps them under the islands.
     constexpr float kTall = 0.22f;
@@ -52,7 +51,7 @@ LowClouds::LowClouds(const Terrain& terrain)
                 .phase = 2.0f * PI * Roll(spot.seed, 5, 11),
                 .model = LoadModelFromMesh(
                     CumulusMesh(CumulusLobes(spot.seed, kTall)))};
-    cloud.model.materials[0].shader = shader_;
+    cloud.model.materials[0].shader = program_.shader();
     clouds_.push_back(cloud);
   }
 }
@@ -62,7 +61,6 @@ LowClouds::~LowClouds() {
   for (const Cloud& cloud : clouds_) {
     UnloadModel(cloud.model);
   }
-  UnloadShader(shader_);
 }
 
 void LowClouds::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
@@ -70,13 +68,13 @@ void LowClouds::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   if (aloft <= 0.0f) {
     return;
   }
-  uniforms_.Set("eye", camera.position);
-  uniforms_.Set("sun", atmosphere.sun);
-  uniforms_.Set("clouds", atmosphere.clouds);
-  uniforms_.Set("under", atmosphere.under);
-  uniforms_.Set("horizon", atmosphere.sky);
-  uniforms_.Set("fadeNear", 0.25f * atmosphere.fog_far);
-  uniforms_.Set("fadeFar", atmosphere.fog_far);
+  program_.Set("eye", camera.position);
+  program_.Set("sun", atmosphere.sun);
+  program_.Set("clouds", atmosphere.clouds);
+  program_.Set("under", atmosphere.under);
+  program_.Set("horizon", atmosphere.sky);
+  program_.Set("fadeNear", 0.25f * atmosphere.fog_far);
+  program_.Set("fadeFar", atmosphere.fog_far);
   for (const Cloud& cloud : clouds_) {
     if (!territory_.Has(cloud.spot.at.x, cloud.spot.at.z)) {
       continue;

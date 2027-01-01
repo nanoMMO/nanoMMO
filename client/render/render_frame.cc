@@ -40,50 +40,31 @@ void RenderFrame::Count(const MeshPass::Work& drawn) const {
   Count(drawn.draws, drawn.triangles);
 }
 
-void SetFog(Shader shader, const Atmosphere& atmosphere) {
-  SetShaderValue(shader, GetShaderLocation(shader, "fogColor"),
-                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "fogNear"),
-                 &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "fogFar"),
-                 &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
+void SetFog(const Uniforms& shader, const Atmosphere& atmosphere) {
+  shader.Set("fogColor", atmosphere.sky);
+  shader.Set("fogNear", atmosphere.fog_near);
+  shader.Set("fogFar", atmosphere.fog_far);
 }
 
-void SetAtmosphere(Shader shader, const Atmosphere& atmosphere) {
+void SetAtmosphere(const Uniforms& shader, const Atmosphere& atmosphere) {
   SetFog(shader, atmosphere);
-  SetShaderValue(shader, GetShaderLocation(shader, "zenith"),
-                 atmosphere.zenith.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "raining"),
-                 &atmosphere.raining, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "snowed"),
-                 atmosphere.snowed.data(), SHADER_UNIFORM_VEC4);
-  SetShaderValue(shader, GetShaderLocation(shader, "sun"),
-                 atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
+  shader.Set("zenith", atmosphere.zenith);
+  shader.Set("raining", atmosphere.raining);
+  shader.Set("snowed", atmosphere.snowed);
+  shader.Set("sun", atmosphere.sun);
   const Vector3 from = LightFrom(atmosphere);
-  SetShaderValue(shader, GetShaderLocation(shader, "lightFrom"), &from,
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "sunlight"),
-                 atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "ambient"),
-                 atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "wetness"),
-                 &atmosphere.wetness, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "skyTint"),
-                 atmosphere.sky_tint.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "groundTint"),
-                 atmosphere.ground_tint.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "bounce"),
-                 atmosphere.bounce.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "haze"), &atmosphere.haze,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "hazeHeight"),
-                 &atmosphere.haze_height, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "seaGlow"),
-                 atmosphere.sea_glow.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "nearShare"),
-                 atmosphere.near_share.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "lamplight"),
-                 &atmosphere.lamplight, SHADER_UNIFORM_FLOAT);
+  shader.Set("lightFrom", from);
+  shader.Set("sunlight", atmosphere.sunlight);
+  shader.Set("ambient", atmosphere.ambient);
+  shader.Set("wetness", atmosphere.wetness);
+  shader.Set("skyTint", atmosphere.sky_tint);
+  shader.Set("groundTint", atmosphere.ground_tint);
+  shader.Set("bounce", atmosphere.bounce);
+  shader.Set("haze", atmosphere.haze);
+  shader.Set("hazeHeight", atmosphere.haze_height);
+  shader.Set("seaGlow", atmosphere.sea_glow);
+  shader.Set("nearShare", atmosphere.near_share);
+  shader.Set("lamplight", atmosphere.lamplight);
 }
 
 Atmosphere AboveLand(Atmosphere atmosphere) {

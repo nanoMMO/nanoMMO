@@ -13,7 +13,6 @@
 #include "client/figures/animator.h"
 #include "client/figures/swords.h"
 #include "client/platform/device.h"
-#include "client/render/glsl.h"
 #include "client/render/targets.h"
 #include "client/ui/ui_state.h"
 
@@ -85,7 +84,7 @@ ItemView ViewOf(const items::Item& item) {
 ItemPreviews::ItemPreviews(ItemTable items)
     : items_(std::move(items)),
       pixels_(OnThePage() ? 256 : 512),
-      shader_(LoadGlslFiles(nullptr, "print.frag")),
+      program_(nullptr, "print.frag"),
       small_(LoadRenderTexture(kMeasured, kMeasured)),
       model_(LoadPictureWithDepth(2 * pixels_, 2 * pixels_)) {}
 
@@ -93,7 +92,6 @@ ItemPreviews::~ItemPreviews() {
   Clear();
   UnloadRenderTexture(model_);
   UnloadRenderTexture(small_);
-  UnloadShader(shader_);
 }
 
 void ItemPreviews::Clear() {
@@ -241,21 +239,16 @@ RenderTexture2D ItemPreviews::Print(const Renderer& renderer, const Figure& you,
   EndTextureMode();
 
   RenderTexture2D print = LoadPicture(pixels_, pixels_);
-  const auto set = [this](const char* name, const auto& value, int type) {
-    SetShaderValue(shader_, GetShaderLocation(shader_, name), &value, type);
-  };
-  constexpr float kDeepest = 2.0f * kAway;
-  set("ink", kInk, SHADER_UNIFORM_VEC4);
-  set("outer", kOuter, SHADER_UNIFORM_FLOAT);
-  set("inner", kInner, SHADER_UNIFORM_FLOAT);
-  set("gap", kGap, SHADER_UNIFORM_FLOAT);
-  set("deepest", kDeepest, SHADER_UNIFORM_FLOAT);
+  program_.Set("ink", kInk);
+  program_.Set("outer", kOuter);
+  program_.Set("inner", kInner);
+  program_.Set("gap", kGap);
+  program_.Set("deepest", 2.0f * kAway);
   BeginTextureMode(print);
   ClearBackground(BLANK);
   rlDisableColorBlend();
-  BeginShaderMode(shader_);
-  SetShaderValueTexture(shader_, GetShaderLocation(shader_, "depths"),
-                        model_.depth);
+  BeginShaderMode(program_.shader());
+  program_.Set("depths", model_.depth);
   const auto drawn = static_cast<float>(model_.texture.width);
   const auto side = static_cast<float>(pixels_);
   DrawTexturePro(model_.texture, {0.0f, 0.0f, drawn, -drawn},

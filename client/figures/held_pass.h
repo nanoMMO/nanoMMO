@@ -14,15 +14,8 @@ class HeldPass {
  public:
   using Work = MeshPass::Work;
 
-  /// The shader, for all passes with it.
-  struct Program {
-    explicit Program(Shader shader) : shader(shader), uniforms(shader) {}
-
-    Shader shader;
-    Uniforms uniforms;
-  };
-
-  explicit HeldPass(const Program& program);
+  /// RendererPrograms::surface.
+  explicit HeldPass(const Uniforms& surface);
   ~HeldPass();
 
   HeldPass(const HeldPass&) = delete;
@@ -32,12 +25,12 @@ class HeldPass {
   void Place(const Matrix& at) { meshes_.Place(at); }
   void Light(float emission) const;
 
-  void Draw(const Mesh& mesh) { meshes_.Draw(mesh, program_.shader); }
+  void Draw(const Mesh& mesh) { meshes_.Draw(mesh, surface_.shader()); }
 
   const Work& work() const { return meshes_.work(); }
 
  private:
-  const Program& program_;
+  const Uniforms& surface_;
   MeshPass meshes_;
 };
 

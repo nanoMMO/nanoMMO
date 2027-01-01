@@ -9,7 +9,7 @@
 
 #include "client/render/depth_layer.h"
 #include "client/render/parting.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/brooks.h"
 #include "common/terrain/sky_islands.h"
@@ -63,7 +63,7 @@ class Falls {
   const std::vector<Plunge>& plunges() const { return plunges_; }
   int triangles() const;
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
  private:
   struct Sheet {
@@ -87,8 +87,7 @@ class Falls {
   int Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
            float seconds, const Parting* gives, DepthLayer* layer) const;
 
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   std::optional<Sheet> land_;
   std::vector<Sheet> sky_;
   std::vector<Plunge> plunges_;

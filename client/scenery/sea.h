@@ -10,7 +10,7 @@
 #include <raylib.h>
 
 #include "client/render/glimpse.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/falls.h"
@@ -131,7 +131,7 @@ class Sea {
   /// sky alone. It fades out as less of the water is in sight of `camera`.
   float Reflecting(const Camera3D& camera) const;
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
   bool InView(Vector3 eye, const Matrix& view_projection, float farthest) const;
 
@@ -146,8 +146,7 @@ class Sea {
   void ShadeMix() const;
 
   SeaMix sea_;
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   float haze_ = 0.0f;
   float seam_glow_ = 0.0f;
   bool mirrors_ = false;

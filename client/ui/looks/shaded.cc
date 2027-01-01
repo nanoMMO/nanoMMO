@@ -1,7 +1,6 @@
 #include "client/ui/looks/shaded.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -9,7 +8,6 @@
 #include <raylib.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/ui/theme.h"
 
 namespace nanommo::looks {
@@ -65,34 +63,23 @@ Texture2D NoiseTexture() {
 
 }  // namespace
 
-Shaded LoadShaded(const char* fragment) {
-  const Shader shader = LoadGlslFiles(nullptr, fragment);
-  return {.shader = shader,
-          .noise = GetShaderLocation(shader, "noise"),
-          .screen = GetShaderLocation(shader, "screen"),
-          .box = GetShaderLocation(shader, "box")};
-}
-
-void BeginShaded(const Shaded& shaded, ImVec2 min, ImVec2 max) {
+void BeginShaded(const Program& program, ImVec2 min, ImVec2 max) {
   // Kept until the process ends.
   static const Texture2D noise = NoiseTexture();
   // ImGui works in units of the display, gl_FragCoord in pixels.
   const float point = Ui(1.0f);
-  const std::array<float, 2> screen{
-      static_cast<float>(GetRenderHeight()),
-      point * static_cast<float>(GetRenderWidth()) /
-          std::max(1.0f, ImGui::GetIO().DisplaySize.x)};
-  const std::array<float, 4> box{min.x / point, min.y / point,
-                                 (max.x - min.x) / point,
-                                 (max.y - min.y) / point};
-  BeginShaderMode(shaded.shader);
-  SetShaderValue(shaded.shader, shaded.screen, screen.data(),
-                 SHADER_UNIFORM_VEC2);
-  SetShaderValue(shaded.shader, shaded.box, box.data(), SHADER_UNIFORM_VEC4);
+  const Vector2 screen{static_cast<float>(GetRenderHeight()),
+                       point * static_cast<float>(GetRenderWidth()) /
+                           std::max(1.0f, ImGui::GetIO().DisplaySize.x)};
+  const Vector4 box{min.x / point, min.y / point, (max.x - min.x) / point,
+                    (max.y - min.y) / point};
+  BeginShaderMode(program.shader());
+  program.Set("screen", screen);
+  program.Set("box", box);
   // GuiRenderer empties the batch after a callback, which would drop a texture
-  // set through SetShaderValueTexture.
+  // set through Uniforms.
   constexpr int kSlot = 1;
-  SetShaderValue(shaded.shader, shaded.noise, &kSlot, SHADER_UNIFORM_INT);
+  program.Set("noise", kSlot);
   rlActiveTextureSlot(kSlot);
   rlEnableTexture(noise.id);
   rlActiveTextureSlot(0);

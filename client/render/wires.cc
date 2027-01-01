@@ -67,7 +67,7 @@ std::optional<float> Wires::reach() const {
   return ReachAt(*since_);
 }
 
-void Wires::Shade(Shader shader, int pixels) const {
+void Wires::Shade(const Uniforms& shader, int pixels) const {
   const std::optional<float> out = reach();
   const std::array<float, 4> wave = {
       from_.x, from_.y, out.value_or(2.0f * (kReach + kSettles)), kReach};
@@ -77,10 +77,8 @@ void Wires::Shade(Shader shader, int pixels) const {
   const std::array<float, 3> wires = {
       static_cast<float>(inside), static_cast<float>(outside),
       kWidth * static_cast<float>(pixels) / 1080.0f};
-  SetShaderValue(shader, GetShaderLocation(shader, "wave"), wave.data(),
-                 SHADER_UNIFORM_VEC4);
-  SetShaderValue(shader, GetShaderLocation(shader, "wires"), wires.data(),
-                 SHADER_UNIFORM_VEC3);
+  shader.Set("wave", wave);
+  shader.Set("wires", wires);
 }
 
 }  // namespace nanommo

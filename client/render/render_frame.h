@@ -5,7 +5,9 @@
 
 #include "client/render/graphics.h"
 #include "client/render/mesh_pass.h"
+#include "client/render/renderer_programs.h"
 #include "client/render/tally.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 
 namespace nanommo {
@@ -52,18 +54,7 @@ struct DrawWork {
 
 /// Shaders and maps of the renderer that the lands share.
 struct SharedShading {
-  /// world.frag, on what a land is built of.
-  Shader surface{};
-  /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
-  /// The other surfaces go without its cost.
-  Shader bark{};
-  /// world.frag with a discard, for geometry that Parting dissolves.
-  Shader parting{};
-  /// For Instances, in the view and in the shadow map.
-  Shader instanced{};
-  Shader instanced_depth{};
-  /// For still cells.
-  Shader cells{};
+  const RendererPrograms* programs = nullptr;
   const ShadowMap* shadows = nullptr;
   const GlowMap* glow = nullptr;
   const Sky* sky = nullptr;
@@ -109,9 +100,9 @@ struct RenderFrame {
 };
 
 /// Sets the fog of a shader with the lighting of world.frag.
-void SetFog(Shader shader, const Atmosphere& atmosphere);
+void SetFog(const Uniforms& shader, const Atmosphere& atmosphere);
 /// Sets the light, the fog and the weather too.
-void SetAtmosphere(Shader shader, const Atmosphere& atmosphere);
+void SetAtmosphere(const Uniforms& shader, const Atmosphere& atmosphere);
 /// For floating islands, which have their outlines against the sky.
 Atmosphere AboveLand(Atmosphere atmosphere);
 

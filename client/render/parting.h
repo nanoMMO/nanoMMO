@@ -8,6 +8,8 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
+
 namespace nanommo {
 
 /// Dissolves trees and buildings close to the lens, and thins leaves in a cone
@@ -25,7 +27,7 @@ class Parting {
   bool Reaches(const BoundingBox& box, bool built) const;
 
   /// `built` selects the parameters for buildings instead of trees.
-  void Shade(Shader shader, bool built) const;
+  void Shade(const Uniforms& shader, bool built) const;
 
  private:
   /// Meters. Distances from the camera where it's gone and where it's opaque,

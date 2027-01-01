@@ -13,7 +13,6 @@
 #include <rlgl.h>
 
 #include "client/figures/growth.h"
-#include "client/render/glsl.h"
 
 namespace nanommo {
 
@@ -107,9 +106,9 @@ std::array<Vector4, kBumps> Bumps() {
 }  // namespace
 
 Billows::Billows()
-    : whole_(LoadGlslFiles("billows.vert", "billows.frag")),
-      torn_(LoadGlslFiles("billows.vert", "billows_torn.frag")),
-      shadow_(LoadGlslFiles("billows.vert", "billows_shadow.frag")) {
+    : whole_("billows.vert", "billows.frag"),
+      torn_("billows.vert", "billows_torn.frag"),
+      shadow_("billows.vert", "billows_shadow.frag") {
   Sphere sphere;
   sphere.Split();
   sphere.Split();
@@ -127,9 +126,8 @@ Billows::Billows()
       indices.data(), static_cast<int>(indices.size() * sizeof(uint16_t)),
       false);
   const std::array<Vector4, kBumps> bumps = Bumps();
-  for (const Shader& shader : {whole_, torn_, shadow_}) {
-    SetShaderValueV(shader, GetShaderLocation(shader, "bumps"), bumps.data(),
-                    SHADER_UNIFORM_VEC4, kBumps);
+  for (const Program* program : {&whole_, &torn_, &shadow_}) {
+    program->SetAll("bumps", bumps);
   }
 }
 
@@ -144,9 +142,6 @@ Billows::~Billows() {
   }
   rlUnloadVertexBuffer(corners_);
   rlUnloadVertexBuffer(indices_);
-  for (const Shader& shader : {whole_, torn_, shadow_}) {
-    UnloadShader(shader);
-  }
 }
 
 void Billows::Clear() {
@@ -243,15 +238,14 @@ void Billows::Draw(Pass pass) const {
   rlDisableShader();
 }
 
-void Billows::Draw(const Batch& batch, const Shader& shader,
+void Billows::Draw(const Batch& batch, const Program& program,
                    const Ball& ball) const {
   if (batch.lobes.empty()) {
     return;
   }
-  rlEnableShader(shader.id);
-  rlSetUniformMatrix(
-      shader.locs[SHADER_LOC_MATRIX_MVP],
-      MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+  rlEnableShader(program.shader().id);
+  program.Set("mvp",
+              MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
   rlEnableVertexArray(batch.arrays[sent_]);
   rlDrawVertexArrayElementsInstanced(ball.first, ball.count, nullptr,
                                      static_cast<int>(batch.lobes.size()));

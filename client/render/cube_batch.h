@@ -10,6 +10,7 @@
 
 #include "client/render/cube.h"
 #include "client/render/instances.h"
+#include "client/render/uniforms.h"
 
 namespace nanommo {
 
@@ -33,7 +34,7 @@ class CubeBatch {
   CubeBatch& operator=(const CubeBatch&) = delete;
 
   /// world.frag, for DrawAlone(). It stays the caller's.
-  void set_shader(Shader shader);
+  void set_surface(const Uniforms& surface);
 
   /// Adds one that belongs to a figure.
   void Add(const Cube& cube, const Matrix& place, float dissolve,
@@ -56,6 +57,7 @@ class CubeBatch {
 
   /// By Shape.
   std::array<Model, 9> models_;
+  const Uniforms* surface_ = nullptr;
   Instances plain_;
   /// By the groups of plain_.
   std::vector<const Cube*> added_;

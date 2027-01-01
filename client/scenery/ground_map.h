@@ -6,6 +6,7 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "common/terrain/terrain.h"
@@ -46,7 +47,7 @@ class GroundMap {
   GroundMap& operator=(const GroundMap&) = delete;
 
   void Bind() const;
-  void Shade(Shader shader) const;
+  void Shade(const Uniforms& shader) const;
 
  private:
   float half_size_;

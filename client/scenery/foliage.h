@@ -12,7 +12,7 @@
 
 #include "client/render/graphics.h"
 #include "client/render/parting.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/breeze.h"
 #include "client/scenery/leafage.h"
@@ -54,7 +54,7 @@ class Foliage {
   Foliage& operator=(const Foliage&) = delete;
 
   /// For the light and the fog, as Grass::shader(), and for Parting.
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
   void set_breeze(const Breeze& breeze) { breeze_ = breeze; }
 
@@ -106,8 +106,7 @@ class Foliage {
   /// Of the trees in their order, with all of their leaves.
   std::vector<Instance> clumps_;
   std::function<float(float, float)> lift_;
-  Shader shader_{};
-  Uniforms uniforms_{shader_};
+  Program program_;
   unsigned int vertices_ = 0;
   unsigned int pattern_ = 0;
   unsigned int indices_ = 0;

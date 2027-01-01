@@ -186,26 +186,21 @@ bool ShadowMap::Covers(Vector3 at, float reach) const {
   return std::abs(seen.x) <= edge && std::abs(seen.y) <= edge;
 }
 
-void ShadowMap::Shade(Shader shader, float strength) const {
+void ShadowMap::Shade(const Uniforms& shader, float strength) const {
   const float shown = ready() ? strength : 0.0f;
-  SetShaderValue(shader, GetShaderLocation(shader, "shadowStrength"), &shown,
-                 SHADER_UNIFORM_FLOAT);
+  shader.Set("shadowStrength", shown);
   // Set without a map too, since two sampler types can't share unit 0.
   const int slot = kSlot;
-  SetShaderValue(shader, GetShaderLocation(shader, "shadowMap"), &slot,
-                 SHADER_UNIFORM_INT);
+  shader.Set("shadowMap", slot);
   if (!ready()) {
     return;
   }
-  SetShaderValueMatrix(shader, GetShaderLocation(shader, "lightSpace"), light_);
+  shader.Set("lightSpace", light_);
   const float texel = 2.0f * reach_ / static_cast<float>(size_);
-  SetShaderValue(shader, GetShaderLocation(shader, "shadowTexel"), &texel,
-                 SHADER_UNIFORM_FLOAT);
+  shader.Set("shadowTexel", texel);
   const float depth = kTowardsSun + kPastMiddle;
-  SetShaderValue(shader, GetShaderLocation(shader, "shadowDepth"), &depth,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(shader, GetShaderLocation(shader, "shadowSun"), &toward_,
-                 SHADER_UNIFORM_VEC3);
+  shader.Set("shadowDepth", depth);
+  shader.Set("shadowSun", toward_);
 }
 
 }  // namespace nanommo

@@ -16,7 +16,6 @@
 #include <rlgl.h>
 #include "absl/strings/str_cat.h"
 
-#include "client/render/glsl.h"
 #include "client/ui/theme.h"
 
 namespace nanommo {
@@ -36,8 +35,7 @@ constexpr std::array<float, 3> kChalk{0.95f, 0.91f, 0.83f};
 constexpr std::array<float, 3> kGoldChalk{1.0f, 0.77f, 0.36f};
 
 struct Pass {
-  Shader shader;
-  int wash_place;
+  const Program* program;
   float wash;
 };
 
@@ -76,9 +74,8 @@ float Eased(double share) {
 
 void Begin(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   const Pass& pass = *static_cast<const Pass*>(command->UserCallbackData);
-  BeginShaderMode(pass.shader);
-  SetShaderValue(pass.shader, pass.wash_place, &pass.wash,
-                 SHADER_UNIFORM_FLOAT);
+  BeginShaderMode(pass.program->shader());
+  pass.program->Set("wash", pass.wash);
 }
 
 void End(const ImDrawList* /*list*/, const ImDrawCmd* /*command*/) {
@@ -102,12 +99,6 @@ void Ruled(ImDrawList* draw, ImVec2 from, float length, ImU32 color, int seed) {
 }
 
 }  // namespace
-
-Announcements::~Announcements() {
-  if (shader_.id != 0) {
-    UnloadShader(shader_);
-  }
-}
 
 void Announcements::Announce(std::string title, std::string under, Tone tone) {
   const bool waits = std::ranges::any_of(notices_, [&](const Notice& notice) {
@@ -158,9 +149,8 @@ void Announcements::Draw(const Box& place) {
   if (showing().empty()) {
     return;
   }
-  if (shader_.id == 0) {
-    shader_ = LoadGlslFiles(nullptr, "chalk.frag");
-    uniforms_ = Uniforms(shader_);
+  if (!program_) {
+    program_.emplace(nullptr, "chalk.frag");
   }
   const Notice& notice = notices_.front();
   const double since = now_ - notice.since.value_or(now_);
@@ -189,21 +179,19 @@ void Announcements::Draw(const Box& place) {
   const auto seconds = static_cast<float>(since);
   const Vector2 mist{Eased(since / kComes), Eased(going)};
   const auto drawn = static_cast<float>((since - 0.35) * kHand);
-  uniforms_.Set("corner", from);
-  uniforms_.Set("room", reach);
-  uniforms_.Set("seconds", seconds);
-  uniforms_.Set("mist", mist);
-  uniforms_.Set("drawn", drawn);
+  program_->Set("corner", from);
+  program_->Set("room", reach);
+  program_->Set("seconds", seconds);
+  program_->Set("mist", mist);
+  program_->Set("drawn", drawn);
   const Vector2 beside{corner.x > 0.0f ? 1.0f : 0.0f,
                        corner.y > 0.0f ? 1.0f : 0.0f};
-  uniforms_.Set("beside", beside);
-  uniforms_.Set("smoke", kSmoke);
-  uniforms_.Set("chalk", kChalk);
+  program_->Set("beside", beside);
+  program_->Set("smoke", kSmoke);
+  program_->Set("chalk", kChalk);
 
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  Pass pass{.shader = shader_,
-            .wash_place = GetShaderLocation(shader_, "wash"),
-            .wash = 1.0f};
+  Pass pass{.program = &*program_, .wash = 1.0f};
   draw->AddCallback(Begin, &pass, sizeof(pass));
   draw->AddRectFilled(corner, {corner.x + room.x, corner.y + room.y},
                       IM_COL32_WHITE);

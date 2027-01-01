@@ -156,16 +156,15 @@ bool Parting::Reaches(const BoundingBox& box, bool built) const {
   return false;
 }
 
-void Parting::Shade(Shader shader, bool built) const {
-  const auto set = [&](const char* name, const void* value, int type) {
-    SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
+void Parting::Shade(const Uniforms& shader, bool built) const {
+  const auto give = [&](const char* name, const Give& give) {
+    shader.Set(name, Vector4{give.gone, give.whole, give.wide, give.tall});
   };
-  const std::array<float, 4> to_player = {way_.x, way_.y, way_.z, far_};
-  set("lens", &lens_, SHADER_UNIFORM_VEC3);
-  set("toPlayer", to_player.data(), SHADER_UNIFORM_VEC4);
-  set("upward", &up_, SHADER_UNIFORM_VEC3);
-  set("leavesGive", built ? &built_ : &leaves_, SHADER_UNIFORM_VEC4);
-  set("woodGives", built ? &built_ : &wood_, SHADER_UNIFORM_VEC4);
+  shader.Set("lens", lens_);
+  shader.Set("toPlayer", Vector4{way_.x, way_.y, way_.z, far_});
+  shader.Set("upward", up_);
+  give("leavesGive", built ? built_ : leaves_);
+  give("woodGives", built ? built_ : wood_);
 }
 
 bool TrunkFades::AtRest(const Camera3D& camera, float seconds) const {

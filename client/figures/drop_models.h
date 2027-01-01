@@ -15,6 +15,7 @@
 #include "client/figures/held_pass.h"
 #include "client/figures/lying_drops.h"
 #include "client/render/triangles.h"
+#include "client/render/uniforms.h"
 #include "common/content/items.h"
 
 namespace nanommo {
@@ -47,8 +48,8 @@ class DropModels {
   using FacesOf = std::function<Characters::ItemFaces(uint32_t item)>;
   using Filter = std::function<bool(Vector3)>;
 
-  /// The shader is world.vert with world.frag. Meshes are built on first use.
-  DropModels(ItemTable items, FacesOf faces, Shader shader);
+  /// `surface` is that of RendererPrograms. Meshes are built on first use.
+  DropModels(ItemTable items, FacesOf faces, const Uniforms& surface);
   ~DropModels();
 
   DropModels(const DropModels&) = delete;
@@ -81,7 +82,7 @@ class DropModels {
 
   ItemTable items_;
   FacesOf faces_;
-  HeldPass::Program program_;
+  const Uniforms& surface_;
   Glint glint_;
   mutable std::map<Key, Shape> shapes_;
 };

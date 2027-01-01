@@ -13,6 +13,7 @@
 
 #include "client/platform/window.h"
 #include "client/render/graphics.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/ground_paint.h"
 #include "client/scenery/tread.h"
@@ -41,17 +42,13 @@ int Changed(const std::vector<Color>& a, const std::vector<Color>& b) {
   return changed;
 }
 
-void Light(Shader shader) {
-  constexpr Vector3 kWhite{1.0f, 1.0f, 1.0f};
+void Light(const nanommo::Uniforms& shader) {
   for (const char* name :
        {"lightFrom", "sunlight", "ambient", "skyTint", "groundTint"}) {
-    SetShaderValue(shader, GetShaderLocation(shader, name), &kWhite,
-                   SHADER_UNIFORM_VEC3);
+    shader.Set(name, Vector3{1.0f, 1.0f, 1.0f});
   }
-  constexpr float kFar = 1000.0f;
   for (const char* name : {"fogFar", "hazeHeight"}) {
-    SetShaderValue(shader, GetShaderLocation(shader, name), &kFar,
-                   SHADER_UNIFORM_FLOAT);
+    shader.Set(name, 1000.0f);
   }
 }
 
@@ -83,7 +80,7 @@ class GrassTest : public testing::Test {
     BeginTextureMode(target);
     ClearBackground(BLACK);
     BeginMode3D(camera);
-    Light(grass_->shader());
+    Light(grass_->program());
     grass_->Draw(
         camera, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()),
         atmosphere, detail);
