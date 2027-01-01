@@ -335,6 +335,7 @@ void App::DrawNeighbor() {
   const bool aloft = std::ranges::any_of(tiles_, [](const Terrain& one) {
     return !one.shape().sky_islands.empty();
   });
+  renderer_.BuildLooks(land);
   renderer_.Add(renderer_.Build(tile, land, aloft));
   harvests_shown_.reset();
 #endif
