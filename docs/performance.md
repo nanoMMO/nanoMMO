@@ -1,9 +1,9 @@
 # Performance
 
 A server has 50 ms for a tick, since it runs 20 a second, and a client has 16.7 ms for a frame at 60 frames a
-second. This page has what both take on the machines below, measured on December 31, 2026 with builds of the
-`release` preset. [Benchmarking and profiling](benchmarking.md) describes the programs behind the numbers and
-[Measurements behind decisions](measurements.md) has what single changes saved.
+second. This page has what both take on the machines below, measured on December 31, 2026 and January 1, 2027
+with builds of the `release` preset. [Benchmarking and profiling](benchmarking.md) describes the programs behind
+the numbers and [Measurements behind decisions](measurements.md) has what single changes saved.
 
 ## Machines
 
@@ -92,6 +92,23 @@ TODO load.sh
 
 TODO nanommo_client_bench
 
+## Loading a land
+
+`nanommo_client_bench lands` builds each land as the client does behind the loading screen. These are from the
+desktop, the fastest of three runs beside a running game.
+
+| | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
+|---|---|---|---|---|---|
+| The terrain from its seed | 23 ms | 13 ms | 8 ms | 18 ms | 16 ms |
+| The scene, up to the buffers on the GPU | 1,075 ms | 170 ms | 362 ms | 208 ms | 1,064 ms |
+| Vertices on the GPU | 326 MB | 51 MB | 175 MB | 72 MB | 422 MB |
+| The most in RAM while it's built | 472 MB | 71 MB | 175 MB | 54 MB | 387 MB |
+
+- The ground, the trees, the rocks and the houses take half of the time in the Meadows, and the castle 45% of the
+  time in Candlemere. [What a land costs the client](benchmarking.md#what-a-land-costs-the-client) has all parts.
+- The normals of large meshes and the light of lamps and of the rooms in a castle are worked out on up to eight
+  threads. A browser does this work on one.
+
 ## Repeating the measurements
 
 | Section | Command |
@@ -100,6 +117,7 @@ TODO nanommo_client_bench
 | A crowd in one field | `./build/bin/nanommo_network_bench data crowds` |
 | Players with connections | `docker compose up -d --build`, then `tools/bench/load.sh 100 10` |
 | Frames | `./build/bin/nanommo_client_bench` |
+| Loading a land | `./build/bin/nanommo_client_bench lands 3` |
 
 Close other programs first, and build with `cmake --preset release && cmake --build --preset release`. The
 benches of the crowd and the frames move their clocks by fixed steps, which makes two runs of the same code do the
