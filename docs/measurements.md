@@ -181,7 +181,7 @@ numbers are medians, and other jobs on the computer make the same frame vary by 
 - `LyingDrops::Update` takes 4 µs a frame for the 200.
 - Shadows of drops reached 16 m at first, where 200 drops took 12.8 ms of the GPU.
 
-## What saving a walk once a second saves
+## Saving positions once a second
 
 Players walk most of the time, and the server saved each player who had moved after each tick. A change of the
 place alone now goes to Redis once in 20 ticks per player, with the turns spread over the ticks
@@ -196,7 +196,7 @@ M4 Pro with Redis 8 in Docker and a video stream on the same machine.
 | Sent to Redis a second | 498 and 510 KiB | 49 and 50 KiB |
 | Redis, share of a core | 2.8% and 2.8% | 1.1% and 1.3% |
 
-## What a frame tells the graphics card twice
+## Redundant OpenGL calls
 
 Most uniforms of a frame repeat the value that the shader has already, such as the light, the fog and the shadow
 map. Three changes leave the repeats out, and the picture stays the same to the pixel.
@@ -220,5 +220,5 @@ These are the calls in one frame of the town at 1280×720 with three players, on
 - The instructions are the difference between runs of 700 and 100 frames in `/usr/bin/time -l`, divided by 600. Two
   rounds agree within 0.2%.
 - The time of a frame moved by less than it varies between runs, with a video stream on the same machine.
-- Each call that a browser makes goes through checks of its own. Chromium takes 195 ns for `getUniformLocation`, and
+- A browser checks each call before the driver gets it. Chromium takes 195 ns for `getUniformLocation`, and
   `Uniforms` finds a name that it remembers in 70 ns.
