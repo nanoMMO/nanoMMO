@@ -7,6 +7,7 @@
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <queue>
 #include <span>
 #include <unordered_map>
@@ -86,6 +87,17 @@ Paths::Paths(const WorldGround& ground)
   // A square is open if the nine points on it are walkable.
   open_.resize(squares);
   water_.resize(squares);
+  // Up to four squares share a point.
+  std::vector<std::optional<bool>> afloat(walkable_.size());
+  const auto floats = [&](int point) {
+    if (!afloat[point]) {
+      const Place at = Point(point);
+      const Terrain& tile = ground.At(at.x, at.z);
+      afloat[point] = tile.Passable(at.x, at.z, Terrain::kAnyDepth,
+                                    tile.Rest({.x = at.x, .z = at.z}));
+    }
+    return *afloat[point];
+  };
   const Place outer = ground.middle();
   for (int square = 0; square < squares; ++square) {
     const int corner =
@@ -109,12 +121,7 @@ Paths::Paths(const WorldGround& ground)
     if (!open_[square] && liquid.floats > 0.0f &&
         std::abs(middle.x - outer.x) < ground.reach_x() - liquid.current_from &&
         std::abs(middle.z - outer.z) < ground.reach_z() - liquid.current_from) {
-      water_[square] = all([&](int point) {
-        const Place at = Point(point);
-        const Terrain& tile = ground.At(at.x, at.z);
-        return tile.Passable(at.x, at.z, Terrain::kAnyDepth,
-                             tile.Rest({.x = at.x, .z = at.z}));
-      });
+      water_[square] = all(floats);
     }
   }
   cost_.resize(squares);

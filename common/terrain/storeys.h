@@ -6,9 +6,11 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
+#include "common/terrain/box_grid.h"
 #include "common/terrain/height_field.h"
 
 namespace nanommo {
@@ -206,16 +208,7 @@ class Storeys {
     float height = 0.0f;
   };
 
-  struct Bounds {
-    float x0 = 0.0f;
-    float z0 = 0.0f;
-    float x1 = 0.0f;
-    float z1 = 0.0f;
-
-    bool Has(float x, float z) const {
-      return x >= x0 && x <= x1 && z >= z0 && z <= z1;
-    }
-  };
+  using Bounds = nanommo::Bounds;
 
   /// A plan with a uniform grid over it.
   class Site {
@@ -262,14 +255,7 @@ class Storeys {
   const std::vector<Site>& sites() const { return sites_; }
 
   /// Whether a site covers the position. Elsewhere there's the ground alone.
-  bool Has(float x, float z) const {
-    for (const Site& site : sites_) {
-      if (site.bounds_.Has(x, z)) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool Has(float x, float z) const;
 
   /// Whether a site is within `room` meters of the box around a segment.
   bool Near(float from_x, float from_z, float to_x, float to_z,
@@ -314,12 +300,20 @@ class Storeys {
   /// Heights by storey from kLowest. NaN without a floor or ground.
   using Heights = std::array<float, kMost>;
 
+  /// Those that can cover the position, in the order of the plans.
+  auto SitesBy(float x, float z) const {
+    return grid_.Around(x, z) |
+           std::views::transform(
+               [this](uint16_t k) -> const Site& { return sites_[k]; });
+  }
+
   Heights At(float x, float z, bool swims = false, bool cut = false) const;
   bool Inside(float x, float y, float z, float room, bool cut) const;
   bool Crosses(const std::array<float, 3>& from, const std::array<float, 3>& to,
                bool cut) const;
 
   std::vector<Site> sites_;
+  BoxGrid grid_;
   std::vector<int> storeys_;
 };
 

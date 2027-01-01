@@ -60,6 +60,9 @@ constexpr float kRockFlat = 0.3f;
 // foot. Meters.
 constexpr float kLeastTop = 0.12f;
 
+// Side of the squares that know which canyons are close. Meters.
+constexpr float kCanyonSquare = 8.0f;
+
 float LakeAngle(uint32_t seed) {
   return 2.0f * std::numbers::pi_v<float> * Fraction(Hash(seed + 600, 0, 0));
 }
@@ -201,17 +204,8 @@ struct Cut {
 };
 
 Cut CutAt(uint32_t seed, const Canyons& canyons, LocalPlace at) {
-  const auto [x, z] = at;
-  float ragged = std::numeric_limits<float>::max();
-  float even = ragged;
-  for (const Canyons::Court& court : canyons.courts) {
-    float& out = court.even ? even : ragged;
-    out = std::min(out, court.Away({.x = x, .z = z}));
-  }
-  for (const Canyons::Way& way : canyons.ways) {
-    ragged = std::min(ragged, FromRoute(way.through, x, z).first - way.half);
-  }
-  ragged += canyons.ragged * Fractal(seed + 5300, x / 9.0f, z / 9.0f, 2);
+  auto [even, ragged] = canyons.From(at);
+  ragged += canyons.ragged * Fractal(seed + 5300, at.x / 9.0f, at.z / 9.0f, 2);
   return {.out = std::min(even, ragged), .even = even};
 }
 
@@ -669,6 +663,43 @@ float Canyons::Court::Away(Place at) const {
                     radius;
 }
 
+Canyons::Away Canyons::From(LocalPlace at) const {
+  Away away;
+  for (const Court& court : courts) {
+    float& out = court.even ? away.even : away.ragged;
+    out = std::min(out, court.Away({.x = at.x, .z = at.z}));
+  }
+  for (const Way& way : ways) {
+    away.ragged = std::min(away.ragged,
+                           FromRoute(way.through, at.x, at.z).first - way.half);
+  }
+  return away;
+}
+
+Canyons Canyons::Near(LocalPlace middle, float reach) const {
+  // One that is farther from the middle than the closest by more than this is
+  // the farther one in all of the reach. The last bits of the distances differ.
+  const float over = 2.0f * reach + 0.01f;
+  const Away closest = From(middle);
+  Canyons near = *this;
+  near.ways.clear();
+  std::erase_if(near.courts, [&](const Court& court) {
+    return court.Away({.x = middle.x, .z = middle.z}) >
+           (court.even ? closest.even : closest.ragged) + over;
+  });
+  for (const Way& way : ways) {
+    for (std::size_t k = 1; k < way.through.size(); ++k) {
+      Way leg{.half = way.half,
+              .through = {way.through[k - 1], way.through[k]}};
+      if (FromRoute(leg.through, middle.x, middle.z).first - leg.half <=
+          closest.ragged + over) {
+        near.ways.push_back(std::move(leg));
+      }
+    }
+  }
+  return near;
+}
+
 uint32_t TreeSeed(LocalPlace at) {
   return (std::bit_cast<uint32_t>(at.x) * 73856093u) ^
          (std::bit_cast<uint32_t>(at.z) * 19349663u);
@@ -763,6 +794,11 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
              .z = shape.old_wood.out * std::sin(angle)};
     wood_reach_ = shape.old_wood.across / 2.0f;
   }
+  town_nearest_ = shape.town.radius * (1.0f - shape.town.bulge);
+  town_farthest_ = shape.town.Farthest();
+  if (!local_canyons_.empty()) {
+    IndexCanyons();
+  }
   const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
   for (int j = 0; j <= cells_; ++j) {
     for (int i = 0; i <= cells_; ++i) {
@@ -787,11 +823,6 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
       placed.yaw = yaw + given.yaw;
       placed.way = -1;
     }
-    footprints_reach_ = std::max(
-        footprints_reach_,
-        std::max(std::abs(placed.x), std::abs(placed.z)) +
-            std::hypot(placed.half_x, placed.round ? 0.0f : placed.half_z) +
-            kBuildingRoom);
     footprints_.push_back(placed);
     tops_.push_back(std::numeric_limits<float>::infinity());
     if (placed.top > 0.0f) {
@@ -801,6 +832,7 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
       }
     }
   }
+  IndexFootprints();
   std::vector<StoreyPlan> plans = shape.storeys;
   const GroundHeight ground = [this](float x, float z) { return Height(x, z); };
   for (Bridge bridge : shape.bridges) {
@@ -955,7 +987,41 @@ void Terrain::MoveTo(Place middle) {
   MoveEach(footprints_, middle);
   MoveEach(trees_, middle);
   MoveEach(rocks_, middle);
+  IndexFootprints();
   middle_ = middle;
+}
+
+void Terrain::IndexFootprints() {
+  // Covers what the sums round off. Meters.
+  constexpr float kOver = 0.01f;
+  std::vector<Bounds> boxes;
+  boxes.reserve(footprints_.size());
+  for (const Footprint& footprint : footprints_) {
+    // The circle around it.
+    const float reach =
+        std::hypot(footprint.half_x + footprint.room,
+                   footprint.round ? 0.0f : footprint.half_z + footprint.room) +
+        kOver;
+    boxes.push_back({footprint.x - reach, footprint.z - reach,
+                     footprint.x + reach, footprint.z + reach});
+  }
+  footprints_in_ = BoxGrid(boxes);
+}
+
+void Terrain::IndexCanyons() {
+  constexpr float kHalf = kCanyonSquare / 2.0f;
+  canyon_squares_ =
+      static_cast<int>(std::ceil(2.0f * half_size() / kCanyonSquare));
+  canyons_near_.reserve(static_cast<std::size_t>(canyon_squares_) *
+                        static_cast<std::size_t>(canyon_squares_));
+  for (int j = 0; j < canyon_squares_; ++j) {
+    for (int i = 0; i < canyon_squares_; ++i) {
+      canyons_near_.push_back(local_canyons_.Near(
+          {.x = static_cast<float>(i) * kCanyonSquare + kHalf - half_size(),
+           .z = static_cast<float>(j) * kCanyonSquare + kHalf - half_size()},
+          kHalf * std::numbers::sqrt2_v<float>));
+    }
+  }
 }
 
 void Terrain::Sew() {
@@ -1409,16 +1475,20 @@ bool Terrain::Passable(float x, float z, float deepest, float level) const {
 
 bool Terrain::Free(float x, float z, float ground, float deepest,
                    float level) const {
+  return Clear(x, z, ground, deepest) &&
+         (storeys() == nullptr ||
+          (storeys()->GroundOpen(x, z, ground < kSeaLevel - shape_.wading) &&
+           !storeys()->Blocked(x, z, level)));
+}
+
+bool Terrain::Clear(float x, float z, float ground, float deepest) const {
   if (!OnTheGrid(x, z) || !HasGround(x, z) || ground < kSeaLevel - deepest ||
       InATree(x, z) || OnABoulder(x, z) || OnAFootprint(x, z, false) ||
       AtATerminal(x, z)) {
     return false;
   }
   // The foot of the cliff is under water, which a swimmer reaches.
-  const bool deep = ground < kSeaLevel - shape_.wading;
-  return (deep || !OnTheCliff(x, z)) &&
-         (storeys() == nullptr || (storeys()->GroundOpen(x, z, deep) &&
-                                   !storeys()->Blocked(x, z, level)));
+  return ground < kSeaLevel - shape_.wading || !OnTheCliff(x, z);
 }
 
 bool Terrain::Swimmable(float x, float z) const {
@@ -1467,17 +1537,15 @@ bool Terrain::Carry(float x, float z, float level, Room& room) const {
     }
     return true;
   };
-  if (ByAFootprint(x, z)) {
-    for (std::size_t k = 0; k < footprints_.size(); ++k) {
-      const Footprint& footprint = footprints_[k];
-      if (footprint.hollow) {
-        continue;
-      }
-      const Past past = PastOf(footprint, x, z);
-      if (past.inside && !passes(tops_[k], footprint.carries, past.away,
-                                 past.off_x, past.off_z)) {
-        return false;
-      }
+  for (const uint16_t k : footprints_in_.Around(x, z)) {
+    const Footprint& footprint = footprints_[k];
+    if (footprint.hollow) {
+      continue;
+    }
+    const Past past = PastOf(footprint, x, z);
+    if (past.inside && !passes(tops_[k], footprint.carries, past.away,
+                               past.off_x, past.off_z)) {
+      return false;
     }
   }
   // Off the middle of a round solid that's flat up to `flat` from there.
@@ -1598,8 +1666,17 @@ float Terrain::FromCrag(float x, float z) const {
 }
 
 float Terrain::FromCanyons(float x, float z) const {
-  return local_canyons_.empty() ? -std::numeric_limits<float>::infinity()
-                                : CutAt(seed_, local_canyons_, Local(x, z)).out;
+  if (local_canyons_.empty()) {
+    return -std::numeric_limits<float>::infinity();
+  }
+  const LocalPlace at = Local(x, z);
+  const float half = half_size();
+  if (!(std::abs(at.x) < half && std::abs(at.z) < half)) {
+    return CutAt(seed_, local_canyons_, at).out;
+  }
+  const int i = static_cast<int>((at.x + half) / kCanyonSquare);
+  const int j = static_cast<int>((at.z + half) / kCanyonSquare);
+  return CutAt(seed_, canyons_near_[j * canyon_squares_ + i], at).out;
 }
 
 bool Terrain::OnACrag(float x, float z) const {
@@ -1697,8 +1774,7 @@ std::optional<int> Terrain::Step(Position from, Coordinate to_x,
   }
   const float ground = Height(x, z);
   if (storeys() == nullptr || !storeys()->Has(x, z)) {
-    return from.storey == 0 && Free(x, z, ground, deepest, ground) &&
-                   !InTheWall(x, z)
+    return from.storey == 0 && Clear(x, z, ground, deepest) && !InTheWall(x, z)
                ? std::optional<int>(0)
                : std::nullopt;
   }
@@ -1713,9 +1789,10 @@ std::optional<int> Terrain::Step(Position from, Coordinate to_x,
   if (!found) {
     return std::nullopt;
   }
-  const bool open = found->storey == 0
-                        ? Free(x, z, ground, deepest, under) && !InTheWall(x, z)
-                        : !storeys()->Blocked(x, z, found->height);
+  // The height found on the ground is `under`.
+  const bool open = (found->storey != 0 ||
+                     (Clear(x, z, ground, deepest) && !InTheWall(x, z))) &&
+                    !storeys()->Blocked(x, z, found->height);
   return open ? std::optional<int>(found->storey) : std::nullopt;
 }
 
@@ -1795,6 +1872,11 @@ bool Terrain::InTheWall(float x, float z) const {
     return false;
   }
   const float from_middle = FromMiddle(x, z);
+  // A meter across the wall is less than two away from the middle.
+  if (from_middle < town_nearest_ - 2.0f * town.wall_in ||
+      from_middle > town_farthest_ + 2.0f * town.wall_out) {
+    return false;
+  }
   const float past = (from_middle - TownEdge(x, z)) * town.Square(Local(x, z));
   if (past < -town.wall_in || past > town.wall_out) {
     return false;
@@ -1842,18 +1924,13 @@ bool Terrain::InABuilding(float x, float z) const {
 }
 
 bool Terrain::OnAFootprint(float x, float z, bool hollow) const {
-  if (!ByAFootprint(x, z)) {
-    return false;
-  }
-  return std::ranges::any_of(footprints_, [&](const Footprint& footprint) {
+  return std::ranges::any_of(footprints_in_.Around(x, z), [&](uint16_t k) {
+    const Footprint& footprint = footprints_[k];
     return (hollow || !footprint.hollow) && PastOf(footprint, x, z).inside;
   });
 }
 
 int Terrain::RoomWith(float x, float z, float grow) const {
-  if (!ByAFootprint(x, z)) {
-    return -1;
-  }
   for (std::size_t k = 0; k < rooms_.size(); ++k) {
     if (rooms_[k].Has(x, z, grow)) {
       return static_cast<int>(k);
@@ -1969,6 +2046,12 @@ float Terrain::FromTrunks(float x, float z, float far) const {
     }
   }
   return nearest;
+}
+
+bool Terrain::InTown(float x, float z) const {
+  const float from_middle = FromMiddle(x, z);
+  return town() > 0.0f && from_middle < town_farthest_ &&
+         (from_middle < town_nearest_ || from_middle < TownEdge(x, z));
 }
 
 float Terrain::TownEdge(float x, float z) const {

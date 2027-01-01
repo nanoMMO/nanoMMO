@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/terrain/box_grid.h"
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/dunes.h"
@@ -100,7 +101,19 @@ struct Canyons {
   std::vector<Way> ways;
   std::vector<Court> courts;
 
+  /// Meters to the closest of them, negative inside, without the noise of the
+  /// walls.
+  struct Away {
+    float even = std::numeric_limits<float>::max();
+    /// To a way or a court that isn't even.
+    float ragged = std::numeric_limits<float>::max();
+  };
+
   bool empty() const { return ways.empty() && courts.empty(); }
+  Away From(LocalPlace at) const;
+  /// The legs of the ways and the courts that are the closest to a place within
+  /// `reach` of the middle. From() gives the same there.
+  Canyons Near(LocalPlace middle, float reach) const;
 };
 
 /// See Lake in common/content/world.proto.
@@ -730,9 +743,7 @@ class Terrain {
   /// elsewhere.
   float LowestFlight(float x, float z) const;
 
-  bool InTown(float x, float z) const {
-    return town() > 0.0f && FromMiddle(x, z) < TownEdge(x, z);
-  }
+  bool InTown(float x, float z) const;
   /// Meters to the edge of the closest road over a neck, negative on it.
   /// Infinity for a separate land.
   float FromNeckRoads(float x, float z) const {
@@ -854,10 +865,14 @@ class Terrain {
   const Terminal* TerminalAt(float x, float z) const;
   /// Passable() without the town wall. `ground` is Height(x, z).
   bool Free(float x, float z, float ground, float deepest, float level) const;
+  /// Free() without the structures.
+  bool Clear(float x, float z, float ground, float deepest) const;
   /// Runs after Plant(), since rocks avoid trees.
   void Scatter();
   bool OnABoulder(float x, float z) const { return BoulderAt(x, z) != nullptr; }
   const Rock* BoulderAt(float x, float z) const;
+  void IndexFootprints();
+  void IndexCanyons();
   bool OnAFootprint(float x, float z, bool hollow) const;
   /// Within meters of a seam. A trunk over it would be in the way on one of its
   /// sides.
@@ -866,11 +881,6 @@ class Terrain {
     const LocalPlace at = Local(x, z);
     return std::abs(at.x) <= edge() &&
            (std::abs(at.z) <= edge() || BySeam(z, half_size() - edge()));
-  }
-  bool ByAFootprint(float x, float z) const {
-    const LocalPlace at = Local(x, z);
-    return std::abs(at.x) <= footprints_reach_ &&
-           std::abs(at.z) <= footprints_reach_;
   }
   /// OnTheCliff() without the dykes.
   bool OnACrag(float x, float z) const;
@@ -888,6 +898,9 @@ class Terrain {
   // As they were given, for the noise of their edges.
   Crag local_crag_;
   Canyons local_canyons_;
+  // By square, the parts of them that are the closest there.
+  std::vector<Canyons> canyons_near_;
+  int canyon_squares_ = 0;
   std::vector<Basin> basins_;
   std::vector<Bridge> bridges_;
   std::vector<HouseRoom> rooms_;
@@ -909,10 +922,13 @@ class Terrain {
   std::vector<Footprint> footprints_;
   // Levels of their tops. Infinity for one that's closed at all heights.
   std::vector<float> tops_;
+  // Least and most of TownEdge().
+  float town_nearest_ = 0.0f;
+  float town_farthest_ = 0.0f;
   // Highest top in the town.
   float town_top_ = 0.0f;
-  // Largest |x| or |z| of a footprint from the middle, for an early out.
-  float footprints_reach_ = 0.0f;
+  // By index into footprints_, with their clearance.
+  BoxGrid footprints_in_;
   std::vector<Rock> rocks_;
   // Tops of the boulders as levels, with their slopes along the land's axes.
   std::vector<RockTop> rock_tops_;

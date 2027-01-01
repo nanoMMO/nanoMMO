@@ -60,6 +60,9 @@ storey, a small integer that is 0 on the ground, for the reasons in
   [decision 70](decisions/0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) has the
   reasons. The rules below hold within a site's bounds or close to them, and the rest of the land walks
   as one with the ground alone.
+- A step asks the sites that overlap a square of 8 m around it, which `BoxGrid` (`common/terrain/box_grid.h`)
+  lists. In the Meadows, which have 52 sites, a square has up to five. The ground plans of the buildings that
+  stop a walker in a town are found in the same way.
 - `Terrain::Step` takes a place and the place a step leads to, and finds the floor there nearest in
   height to the walker's feet, up to 0.6 m up or down. The storey changes where that floor belongs to
   another one, which happens at the ends of a stair. A stair is a floor like the others whose height goes

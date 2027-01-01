@@ -423,6 +423,48 @@ TEST(Terrain, RunsASquareWallStraightBetweenItsCorners) {
   EXPECT_NEAR(square.Farthest(), 1.1f * (30.0f * diagonal + 10.0f), 1e-3f);
 }
 
+TEST(Terrain, IsInTheTownUpToItsEdge) {
+  const nanommo::Terrain island = Island(1, 0);
+  int inside = 0;
+  for (float z = -70.0f; z <= 70.0f; z += 0.5f) {
+    for (float x = -70.0f; x <= 70.0f; x += 0.5f) {
+      const bool in_town = island.FromMiddle(x, z) < island.TownEdge(x, z);
+      ASSERT_EQ(island.InTown(x, z), in_town) << x << ", " << z;
+      inside += in_town ? 1 : 0;
+    }
+  }
+  EXPECT_GT(inside, 10000);
+}
+
+TEST(Canyons, KeepTheClosestWaysAndCourtsNearAPlace) {
+  constexpr float kReach = 6.0f;
+  int cut = 0;
+  for (int land = 0; land < std::ssize(nanommo::Lands()); ++land) {
+    const nanommo::Canyons canyons = Shape(land).canyons;
+    if (canyons.empty()) {
+      continue;
+    }
+    ++cut;
+    std::size_t most = 0;
+    for (float z = -120.0f; z <= 120.0f; z += 2.0f * kReach) {
+      for (float x = -120.0f; x <= 120.0f; x += 2.0f * kReach) {
+        const nanommo::Canyons near = canyons.Near({.x = x, .z = z}, kReach);
+        most = std::max(most, near.ways.size() + near.courts.size());
+        for (int k = 0; k < 24; ++k) {
+          const float angle = 0.9f * static_cast<float>(k);
+          const float out = kReach * static_cast<float>(k) / 23.0f;
+          const nanommo::LocalPlace at{.x = x + out * std::cos(angle),
+                                       .z = z + out * std::sin(angle)};
+          ASSERT_EQ(near.From(at).even, canyons.From(at).even);
+          ASSERT_EQ(near.From(at).ragged, canyons.From(at).ragged);
+        }
+      }
+    }
+    EXPECT_LT(most, 20) << nanommo::Lands()[land].name;
+  }
+  EXPECT_GT(cut, 0);
+}
+
 TEST(Terrain, CutsTheMeadowsRiverWithFordsWhereTheWaysCrossIt) {
   const nanommo::Terrain meadows = Island(1, 0);
   const float wading = Shape(0).wading;
