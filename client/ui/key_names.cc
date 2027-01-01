@@ -67,8 +67,14 @@ std::string KeyName(int key) {
   if (key >= KEY_KP_0 && key <= KEY_KP_9) {
     return absl::StrCat(Tr("Pad"), " ", key - KEY_KP_0);
   }
-  // In the layout of the keyboard. Empty in a browser and without a window.
+#ifdef __EMSCRIPTEN__
+  // raylib has no names in a browser, and a call writes a warning to the
+  // console of the page.
+  const char* printed = nullptr;
+#else
+  // In the layout of the keyboard.
   const char* printed = IsWindowReady() ? GetKeyName(key) : nullptr;
+#endif
   if (printed != nullptr && *printed != '\0') {
     return absl::AsciiStrToUpper(printed);
   }
