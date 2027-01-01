@@ -55,8 +55,8 @@ struct Outing {
   std::vector<Stop> stops;
 };
 
-/// The members of a group get the same outing for a `turn`, each with their own
-/// place at its stops.
+/// The members of a group get the same outing for a `turn`, each with a
+/// separate place at its stops.
 Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
                   uint32_t turn);
 

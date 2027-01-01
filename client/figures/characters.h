@@ -188,7 +188,7 @@ class Characters {
     Rear hood_rear;
   };
 
-  /// A hand, how many straps lie under its own, and the garments under them.
+  /// A hand, how many straps lie under its strap, and the garments under them.
   struct StrapKey {
     std::size_t hand = 0;
     int layer = 0;
@@ -254,7 +254,7 @@ class Characters {
     std::array<std::array<float, 2>, kMotions> footfalls{};
     float scale = 1.0f;
     bool leans = false;
-    /// In m/s, with 0 for the rig's own speed.
+    /// In m/s, with 0 for the rig's speed.
     float walk_speed = 0.0f;
     float run_speed = 0.0f;
     float walks_at = 0.0f;
@@ -394,7 +394,7 @@ class Characters {
 
   Matrix Placed(const Character& character, const Figure& figure) const;
 
-  /// From a shield's own space to the model's.
+  /// From a shield's space to the model's.
   static Matrix OnForearm(const Character& character, const ArmBones& arm);
   static Matrix InHand(const Character& character, int hand_bone,
                        const Matrix& grip);
@@ -408,14 +408,14 @@ class Characters {
     /// Leather around it while it hangs on the back, in meters from its grip.
     std::optional<Mesh> bands;
     float light = 0.0f;
-    /// From the model's own units to meters from its grip, and from there to
+    /// From the model's units to meters from its grip, and from there to
     /// each of the hands.
     Matrix sized;
     std::array<Matrix, 2> grips;
     Sling sling;
     /// Where the left hand holds it as well, in meters from the grip.
     std::optional<float> second;
-    /// In the model's own units.
+    /// In the model's units.
     Vector3 hilt;
     Vector3 tip;
     float lean;
@@ -473,7 +473,7 @@ class Characters {
   Vector2 half_{0.3f, 0.3f};
   Color coat_ = WHITE;
   mutable Outfits outfits_;
-  /// Of the figure posed last, from its own space to the model's.
+  /// Of the figure posed last, from its space to the model's.
   mutable std::array<Matrix, 2> carried_{};
   std::map<uint32_t, Weapon> weapons_;
   /// Skills that swing the weapon, without a path for the left hand.

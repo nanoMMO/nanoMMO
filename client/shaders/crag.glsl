@@ -1,5 +1,5 @@
 // Bare rock on the hills of a land, in blocks some 3 m across. A block leans
-// its own way, which puts it in the light or in the shade as a whole.
+// a different way, which puts it in the light or in the shade as a whole.
 //
 //   ~~~~\_,~~~~~\__,~~    turf with a ragged edge, whose shade is on the rock
 //     \~~~/ \~    /       and which grows along the cracks of level rock
@@ -77,7 +77,7 @@ Crag CragAt(vec3 at, vec3 facing, vec3 toward, float share, float pixel_size) {
   float apart = max(length(between), 1e-3);
   // Meters to the edge of the block.
   float edge = 0.5 * (second - nearest) / apart;
-  // Turf grows along the cracks, less so away from its own edge.
+  // Turf grows along the cracks, less so away from its edge.
   past += 0.16 * rough - 0.72 * level * exp(-edge / 0.13);
   crag.shows = smoothstep(-soft, soft, past);
 

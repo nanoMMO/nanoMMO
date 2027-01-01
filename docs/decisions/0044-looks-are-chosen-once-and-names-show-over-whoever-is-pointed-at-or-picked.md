@@ -17,7 +17,7 @@ the characters, reads no content, and can't tell how many builds or hairs there 
 becomes of the characters there are, whose ids have picked their looks since they were made.
 
 The screen had filled up too. Every name within 50 metres was over its head, a player's or a
-monster's with its level and its health, and a player's guild, and an NPC's on its own, which in a
+monster's with its level and its health, and a player's guild, and an NPC's alone, which in a
 crowd hid the land, and the fight in it, under the names. The game's name was over the worlds and the
 characters, a plate with the land's name over the minimap, and the windows had lines a player reads
 once and then has on the screen for good. They were the bag's count of its slots used and how to
@@ -113,7 +113,7 @@ throw an item away, and the map's line on clicking to walk.
 - A monster's skill on its way has its bar and its name under the monster's health only while that
   monster's name shows, so one that's neither picked nor pointed at shows its skill by the shape on
   the ground alone.
-- Your own name doesn't show, unless You is on.
+- Your name doesn't show, unless You is on.
 - The land's name is the loading screen's as you arrive, and the map's title, and on the screen
   nowhere else.
 - The help is words in `client/ui/help_window.cc`, which a change to how something plays has to change

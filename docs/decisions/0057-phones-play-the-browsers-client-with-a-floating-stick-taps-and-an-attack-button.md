@@ -19,7 +19,7 @@ Android build and an iPhone app around this page, take the same controls.
 
 ## Decision
 
-- **Our own fingers.** `Fingers` (`client/platform/touch.h`) keeps each finger by its id, from raylib's
+- **Our fingers.** `Fingers` (`client/platform/touch.h`) keeps each finger by its id, from raylib's
   touch points, and each belongs to what it landed on, a window, a touch control, the stick's zone
   or the world, until it lifts. A tap is 0.3 s and 12 points, past which a finger drags, and a long
   press is half a second still.
@@ -32,7 +32,7 @@ Android build and an iPhone app around this page, take the same controls.
   and two pinch it in and out.
 - **An attack button with the skills round it.** The swing is a disc 72 points across in the
   bottom right, and the other skills sit round it on two arcs of discs 52 across, seven at a time,
-  with a button for the next page. The touch controls are in the screen's own points, whatever the
+  with a button for the next page. The touch controls are in the screen's points, whatever the
   interface's scale.
 - **Windows.** The GUI keeps the first finger as its mouse, as a touch screen, with a long press for
   the right button and the mouse taken off the screen after a lift. A phone has the bag's and the
@@ -52,7 +52,7 @@ Android build and an iPhone app around this page, take the same controls.
   is how you walk, and losing the pick would cost a second tap on the monster.
 - The hotbar along the bottom, as on a computer. Its fourteen slots don't fit a phone's width at
   the smallest scale, and the bottom corners are the thumbs'.
-- raylib's own gestures, and its touch points read straight. Its page calls the second finger the
+- raylib's gestures, and its touch points read straight. Its page calls the second finger the
   right button and its gestures follow one finger, so a thumb on the stick and a tap on a skill
   couldn't both act.
 

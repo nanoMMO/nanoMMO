@@ -21,7 +21,7 @@ constexpr float kPitch = kBlightPitch;
 constexpr float kStep = kBlightStep;
 constexpr int kHalfSide = Blight::kSide / 2;
 
-// Texture unit of the maps. grass.vert has 0 to 4 for its own.
+// Texture unit of the maps. grass.vert uses 0 to 4.
 constexpr int kMapUnit = 6;
 constexpr int kMapFormat = RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
 

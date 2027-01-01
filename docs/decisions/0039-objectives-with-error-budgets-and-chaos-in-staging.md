@@ -22,7 +22,7 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
   twice.
 - A saver killed mid-flush left 88 players' rows in MySQL behind Redis for good, while the saver
   said nobody was waiting.
-- The login server frozen for twenty seconds made every login wait twenty seconds, and its own
+- The login server frozen for twenty seconds made every login wait twenty seconds, and its
   metrics counted each as answered in time.
 - MySQL frozen for fifteen seconds cost the worlds nothing, as nobody could join without the login
   server, which needed MySQL first. Alloy frozen for a minute cost them nothing either.
@@ -43,8 +43,8 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
   budget left.
 - A spent budget means the next episode is about reliability, whatever was planned.
 - Chaos experiments run in staging, on the Compose stack on one machine, with `bench/chaos.sh`.
-  They try one fault at a time, with a steady state checked before and after, a fault that takes
-  itself out, and a report of what the metrics, logs and traces saw. The script refuses a
+  They try one fault at a time, with a steady state checked before and after, a fault that ends
+  by a timer, and a report of what the metrics, logs and traces saw. The script refuses a
   deployment's stack. We never break production on purpose.
 - What an experiment finds that matters, such as a dupe or players dropped, gets a postmortem, in
   `docs/postmortems/`, blameless, after the SRE book's Appendix D.
@@ -62,7 +62,7 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
   all of it. A burn rate over two windows does neither.
 - The logins' indicator from Tempo's span metrics, which the traces give us already. They'd make
   the objective depend on Alloy and Tempo, which the telemetry experiment takes down, and Alloy
-  keeps a tenth of the quick traces. The login server counts its own.
+  keeps a tenth of the quick traces. The login server counts its requests.
 - Netflix's Chaos Monkey, which kills instances in production at random. It works because each of
   their services runs many instances behind a balancer, so losing one should be invisible, and the
   monkey checks that it is. We run one instance of each world, on one server, so any kill is an

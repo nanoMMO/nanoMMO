@@ -11,7 +11,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 |---|---|---|
 | Direction, `x` and `z` | Scaled to unit length when longer, and ignored when a number isn't finite (`World::SetInput`) | [Movement](movement.md) |
 | Vertical part, `rise` | Clamped to [-1, 1], and ignored when it isn't finite | [Swimming](movement.md#swimming) |
-| Numbered inputs | Applied one a tick from a queue of five (`Inputs`, `server/world/inputs.h`) | [Your own moves](networking.md#your-own-moves-before-the-server-answers) |
+| Numbered inputs | Applied one a tick from a queue of five (`Inputs`, `server/world/inputs.h`) | [Your moves](networking.md#your-own-moves-before-the-server-answers) |
 | Skill | Starts if the player knows it and its cooldown is over on the server, and lands on targets in reach | [Skills](skills.md) |
 | `target_player` | Kept for the opponent in a started duel or an enemy at war, and dropped otherwise | [Duels](duels.md) |
 | `drawn`, the time that a client says it was drawing | Clamped to the last 200 ms (`kMostRewind`) | [Lag compensation](networking.md#blows-where-the-attacker-saw-them) |
@@ -19,7 +19,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
 | Guild founding | The server reserves the fee from the character's bag and accepts one founding request per character until MySQL answers | [Guilds](guilds.md) |
 | Aurei for a guild's bank | A deposit up to the aurei in the bag. A withdrawal by the leader, up to the aurei in the bank, with the rank and the balance read under a lock on the guild | [The bank](guilds.md#the-bank) |
-| A friend by name | Refused unless a character of the world has the name, for the player's own, for one listed already and past 100. A list shows whether someone plays and their land, which a player can't opt out of | [Friends](friends.md) |
+| A friend by name | Refused unless a character of the world has the name, for the name of the player, for one listed already and past 100. A list shows whether someone plays and their land, which a player can't opt out of | [Friends](friends.md) |
 | A seat to sit down on | Refused past 2 m or behind a wall, on a seat that somebody has, and for a player who rides, flies, swims or uses a skill | [Sitting down](movement.md#sitting-down) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
@@ -54,7 +54,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 ## The red-team client
 
 `nanommo_cheat` (`tools/cheat/main.cc`) is the server's red-team client, a windowless player that
-breaks one client rule at a time and prints what it gets. It runs beside the servers with its own
+breaks one client rule at a time and prints what it gets. It runs beside the servers with a separate
 account, as `nanommo_cheat <name> <password> <cheat>`. For a trade, a duel or a war it also names a
 partner, as `nanommo_cheat <name> <password> <cheat> <partner>`, and the partner runs `take` for a
 trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a war.
@@ -68,9 +68,9 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 | reach | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first |
 | rapid | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps |
 | cancel | Its weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) |
-| swap | Its sword offered, then, with the partner ready, a move of the sword to another slot and its own ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) |
-| run | Its sword offered, then, with the partner ready, its own ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) |
-| twice | A hello to the world's second instance with its own token, once a second for 20 s until let in, while it trades its sword away on the first and leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | A character plays on the instance holding its lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) |
+| swap | Its sword offered, then, with the partner ready, a move of the sword to another slot and its ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) |
+| run | Its sword offered, then, with the partner ready, its ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) |
+| twice | A hello to the world's second instance with its token, once a second for 20 s until let in, while it trades its sword away on the first and leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | A character plays on the instance holding its lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) |
 | stale | In a duel, a `drawn` a second before its newest world (a client says 60 to 150 ms), to hit its opponent where they were a second ago | Capped at 200 ms since lag compensation came in 0.82.0 (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints its claim, the opponent's distance then and now, and the blows that land. The gain over a client beside the server, which draws 60 ms in the past, is about 140 ms, or 0.65 m on a runner |
 | farm | In a war with a friend in the other guild, who runs `feed` (stands still until killed, respawns at once and walks back), picks them and swings each tick | 2 kills of 17 scored in 6.5 minutes, as a victim scores for a war once per five minutes at most (`Wars.AVictimScoresOnceEveryFiveMinutes`). The kills still happen |
 
@@ -123,7 +123,7 @@ master can `/kick`, `/mute` and `/ban`, and the login server turns a banned acco
 
 ## What isn't covered
 
-- A client that keeps the rules while a program plays it, as our own bots do, isn't detected.
+- A client that keeps the rules while a program plays it, as our bots do, isn't detected.
 - Walls and hills don't count in what a client is sent, which lets a modified one show the units behind
   them.
 

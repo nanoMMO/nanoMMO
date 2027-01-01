@@ -20,7 +20,7 @@
 namespace nanommo {
 
 /// The sky, the light and the weather around the camera, from those of the
-/// lands there. A land has its own weather, which clears up to the seam with
+/// lands there. A land has its weather, which clears up to the seam with
 /// the next one (WeatherShare()). The wind and the time of day are those of all
 /// lands.
 ///

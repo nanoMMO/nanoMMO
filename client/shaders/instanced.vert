@@ -62,7 +62,7 @@ void main() {
   depth = gl_Position.w;
   int nth = gl_VertexID % 3;
   // A mesh that shares its corners says in its tangents which each is, with a
-  // 2 that raylib's own tangents don't have.
+  // 2 that raylib's tangents don't have.
   nth = cloak ? int(mark + 0.5) - 7 : nth;
   corner = mark > 1.5 && !cloak
       ? vertexTangent.xyz

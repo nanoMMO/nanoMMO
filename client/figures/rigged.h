@@ -95,7 +95,7 @@ struct Mark {
 class Rigging {
  public:
   Rigging() = default;
-  /// Without a build, points on the body are at the rig's own girth.
+  /// Without a build, points on the body are at the rig's girth.
   Rigging(const rig::Rig& rig, const std::optional<rig::Build>& build,
           const Model& model);
 

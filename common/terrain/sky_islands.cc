@@ -406,7 +406,7 @@ std::vector<StoreyPlan> PlansOf(const SkyIslands& sky, const Terrain& land) {
         const float z = field.z0 + static_cast<float>(j) * kCell;
         const float out = ground.OutAt(left + i, top + j);
         field.heights.push_back(ground.Corner(left + i, top + j));
-        // The grid can reach over a neighbor, which has a plan for itself.
+        // The grid can reach over a neighbor, which has a separate plan.
         const bool own = sky.At(x, z) == k;
         field.outs.push_back(own ? out : std::abs(out));
         bottoms.push_back(own && out <= -kRim ? sky.Underside(x, z)

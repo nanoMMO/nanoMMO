@@ -9,7 +9,7 @@ Accepted
 Episode 74 added trading in a simple version (`server/world/trades.h`). An offer kept a copy of each
 stack offered, and the trade gave those copies, and took as many off each place, ignoring a place
 that was empty by then. A ready was for whatever was offered when it arrived. Each bag was then
-saved with its own player, after the next tick ([0013](0013-save-players-through-redis.md)).
+saved with its player, after the next tick ([0013](0013-save-players-through-redis.md)).
 
 In episode 75 the red-team client ([0025](0025-the-server-checks-what-a-client-asks-for.md)) found
 two ways to keep a sword it gave, each three swords from two.
@@ -54,7 +54,7 @@ that both bags of a trade are saved, or neither.
   but every way a trade ends, a cancel, a leave, a gate or a handover, would have to give it back,
   and a crash in between would lose it.
 - Saving the two bags in one pipeline, as the tick did. A pipeline is one round trip, but Redis
-  runs each command on its own, so a connection lost half way saves one bag and not the other.
+  runs each command separately, so a connection lost half way saves one bag and not the other.
 - Saving a trade in MySQL, as one transaction, as guilds are
   ([0021](0021-guilds-in-mysql-transactions.md)). The world's thread would wait for MySQL at each
   trade, and the bags would be newer in MySQL than in Redis, which a player is loaded from first.

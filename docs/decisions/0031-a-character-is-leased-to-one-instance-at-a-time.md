@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 A world runs as two instances while it hands its players over to the next one
-([0016](0016-deploy-with-compose-to-one-server.md)), and each instance knew only its own players.
+([0016](0016-deploy-with-compose-to-one-server.md)), and each instance knew only its players.
 `Server::HandleHello` turned away a character who was playing on that instance, but nothing stopped
 one playing on two, each with a token from the login server. Each instance loaded the character
 from Redis, and saved them as it had them ([0013](0013-save-players-through-redis.md)), over what
@@ -34,14 +34,14 @@ that an item's copy can't be told from the item. Nothing kept a record of trades
   (`Players::kLease`), and `Server::RenewLeases` renews all of an instance's leases each second,
   in one round trip. `Server::Leave` saves the player and lets go of their lease.
 - `Server::HandOver` saves its players, hands each lease to the next instance, with a new number,
-  and only then tells the clients to move. An instance takes a lease handed to it as its own.
+  and only then tells the clients to move. An instance takes over a lease handed to it.
 - Taking, renewing, letting go and handing over are Lua scripts, which Redis runs with nothing in
   between, so each reads the lease and writes it as one, and touches only a lease that's still the
   one the instance took. A refused hello takes no number.
 - The leases fence the saves. `Players::Save` writes its players only if each one's lease is still
   the one the instance took, instance and number, which `Redis::TransactionIf`'s script checks
   before it runs the save's commands, all in one round trip, and runs none of them if one isn't.
-  An instance that finds a lease isn't its own any more, as it saves or renews, drops the player
+  An instance that finds a lease has gone to another, as it saves or renews, drops the player
   without saving them (`Server::Drop`). A trade whose save is refused drops both its players.
 - Each item that doesn't stack has a serial, `items.Stack.serial`, 64 random bits from
   `std::random_device`, from `World::Give`, the kit, and, at a join, for an item saved before
@@ -64,7 +64,7 @@ that an item's copy can't be told from the item. Nothing kept a record of trades
   the leases have to be read before the transaction, and an `EXEC` that Redis aborts, as a lease
   changed, doesn't say which one, so the instance can't tell whom to drop.
 - A fencing number that each write compares against the highest it's seen, as a storage service
-  that keeps its own would. Redis has the lease itself, so a save checks that the lease is still
+  that keeps leases would. Redis has the lease, so a save checks that the lease is still
   the instance's, number and all, which is as strong, and needs nothing else kept.
 - A lock in MySQL, a row for each character playing, as guilds are changed
   ([0021](0021-guilds-in-mysql-transactions.md)). The saves go into Redis, which a lock in MySQL

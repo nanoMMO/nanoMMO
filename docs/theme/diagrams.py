@@ -99,7 +99,7 @@ CLIENT = {
         {"id": "session", "col": 0, "y": 72, "title": "Session", "sub": "login, entering, moves", "page": "accounts.md#logging-in-from-the-client"},
         {"id": "connection", "col": 0, "y": 190, "title": "Connection", "sub": "TLS, worlds over UDP", "page": "networking.md#packet-loss-over-tcp-and-udp", "group": "link"},
         {"id": "websocket", "col": 0, "y": 256, "title": "WebSocket link", "sub": "to the gateway", "page": "web.md#online-through-the-gateway", "group": "link"},
-        {"id": "local", "col": 0, "y": 322, "title": "Own world", "sub": "offline, in the client", "page": "web.md#offline", "group": "link"},
+        {"id": "local", "col": 0, "y": 322, "title": "Local world", "sub": "offline, in the client", "page": "web.md#offline", "group": "link"},
         {"id": "prediction", "col": 1, "y": 190, "title": "Prediction", "sub": "you, before the server", "page": "networking.md#your-own-moves-before-the-server-answers"},
         {"id": "interpolation", "col": 1, "y": 256, "title": "Interpolation", "sub": "others, two ticks back", "page": "networking.md#everyone-else-a-moment-in-the-past"},
         {"id": "reload", "col": 2, "y": 72, "title": "Hot reload", "sub": "content and shaders", "page": "content.md#editing-with-the-game-open"},
@@ -444,12 +444,12 @@ FLOWS = {
             ],
             [
                 {"at": "client", "title": "The damage rises", "sub": "over the target"},
-                {"at": "others", "title": "The damage rises", "sub": "smaller than their own"},
+                {"at": "others", "title": "The damage rises", "sub": "smaller than for their blows"},
             ],
         ],
     },
     "moves": {
-        "label": "How your own moves reach the server and the other clients",
+        "label": "How your moves reach the server and the other clients",
         "page": "networking.md#your-own-moves-before-the-server-answers",
         "spread": 280,
         "lanes": [

@@ -6,7 +6,7 @@
 
 namespace nanommo {
 
-/// Wall clock, since clients compare it with their own.
+/// Wall clock, since clients compare it with theirs.
 inline int64_t NowMicros() {
   return std::chrono::duration_cast<std::chrono::microseconds>(
              std::chrono::system_clock::now().time_since_epoch())

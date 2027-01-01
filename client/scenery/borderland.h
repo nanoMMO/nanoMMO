@@ -16,7 +16,7 @@
 namespace nanommo {
 
 /// The way from a tile into its neighbors. It reads the content, since a
-/// neighbor may not be loaded, and it's empty for a land on its own.
+/// neighbor may not be loaded, and it's empty for a separate land.
 ///
 /// ```
 ///   grounds   northern land   stretch   stretch   southern land

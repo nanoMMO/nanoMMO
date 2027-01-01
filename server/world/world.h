@@ -186,7 +186,7 @@ class World {
   bool Dashing(uint32_t id) const;
 
   /// Sets the target of attacks and skills, 0 for none. A skill under way keeps
-  /// its own, and the next one starts on this.
+  /// its target, and the next one starts on this.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
 
   /// Not clamped here, Inputs caps it.
@@ -263,7 +263,7 @@ class World {
   Paths* paths() { return paths_.get(); }
 
   const WorldGround& ground() const { return scene_.ground(); }
-  /// Of a land on its own. CHECK-fails for joined ones.
+  /// Of a separate land. CHECK-fails for joined ones.
   const Terrain& terrain() const;
 
   void Build(Built built) { scene_.Build(std::move(built)); }

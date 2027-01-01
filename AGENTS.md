@@ -35,7 +35,7 @@ docker build --target docs --output site .  # the docs site, which fails on a br
 | Command | What it does |
 |---|---|
 | `./build/bin/nanommo_client --watch data` | Plays offline and reads the content and the shaders again as they are saved |
-| `./build/bin/nanommo_client --view data "Woolly Mammoth"` | Shows a creature, a skill, an item or a land on its own ([The content viewer](docs/content.md#the-content-viewer)) |
+| `./build/bin/nanommo_client --view data "Woolly Mammoth"` | Shows a creature, a skill, an item or a land alone ([The content viewer](docs/content.md#the-content-viewer)) |
 | `./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out shots=earthsplitter still=2.5` | Writes a frame of a film as a PNG through a hidden window ([Without a window](docs/headless.md)) |
 
 ## Where to start

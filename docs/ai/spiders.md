@@ -40,7 +40,7 @@ and `Settle` therefore raises it to the ground under four points of the body.
 ![A Spider from the front, with eight amber eyes, ivory fangs and banded legs with an ankle in each](../screens/spider.webp)
 
 `AddBody` and `AddLeg` build a spider from 26 parts for the body and seven for each leg. Most are balls
-stretched into ellipsoids, and two shapes have their own faces.
+stretched into ellipsoids, and two shapes have their faces.
 
 | Part | How it's built |
 |---|---|

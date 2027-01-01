@@ -14,7 +14,7 @@
 
 namespace nanommo {
 
-/// The castle's materials in its own colors.
+/// The castle's materials in its colors.
 struct Quarry {
   explicit Quarry(const castle::Look& look);
 
@@ -92,7 +92,7 @@ Gap GapOf(const CastleOpening& opening);
 /// For a round face, whose opening is by the turn.
 Gap GapOf(const CastleOpening& opening, float radius);
 
-/// The frame's u is the wall's own length from its start, on the outer side of
+/// The frame's u is the wall's length from its start, on the outer side of
 /// its left or of its right.
 WallFrame FaceOf(const CastleWall& wall, bool left);
 
@@ -117,7 +117,7 @@ void AddWing(Works& works, const Quarry& quarry, const castle::Castle& castle,
              const CastlePlan& plan, int wing);
 void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
              const castle::Wing& wing);
-/// The roof's own timber, from inside.
+/// The roof's timber, from inside.
 void AddRafters(Masonry& masonry, const Quarry& quarry,
                 const castle::Castle& castle, const castle::Wing& wing);
 void AddBattlements(Works& works, const Quarry& quarry, const CastleWall& wall);

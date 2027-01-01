@@ -26,7 +26,7 @@ struct Land {
   bool proper = false;
   /// Whether it's a tile of the joined world.
   bool joined = false;
-  /// Terrain::middle() of that tile. 0, 0 for a land on its own.
+  /// Terrain::middle() of that tile. 0, 0 for a separate land.
   Place middle = {};
 };
 
@@ -55,7 +55,7 @@ const std::vector<Land>& Lands();
 /// The content checks guarantee a gate in the opposite direction for each.
 const std::vector<Gate>& Gates();
 
-/// Of the lands on their own, and with the tiles of the continent joined.
+/// Of the separate lands, and with the tiles of the continent joined.
 /// UseWorld() makes both.
 void SetLands(LandTable apart, LandTable joined);
 
@@ -67,7 +67,7 @@ void JoinLands(bool joined);
 bool LandsAreJoined();
 
 /// A position in the world from one around the middle of its land, as saves and
-/// chat marks have it, and back. Exact, and the same for a land on its own.
+/// chat marks have it, and back. Exact, and the same for a separate land.
 Position InWorld(int land, Position local);
 Position InLand(int land, Position at);
 

@@ -87,7 +87,7 @@ The records by what they're about, each group in the order they were written.
 | [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | A unit's place goes apart from the rest of it, and a world is its changes alone | Accepted | 0.118.63 |
 | [0067](0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md) | A place has a storey, and a step finds the floor it lands on | Accepted | 0.118.63 |
 | [0069](0069-loot-lies-on-the-ground-in-the-worlds-memory-and-goes-to-clients-over-tls-when-it-changes.md) | Loot lies on the ground in the world's memory, and goes to clients over TLS when it changes | Accepted | 0.118.63 |
-| [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings its own floors, and a land holds several | Accepted | 0.118.63 |
+| [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings its floors, and a land holds several | Accepted | 0.118.63 |
 | [0073](0073-the-instances-of-a-world-share-their-chat-through-a-redis-stream.md) | The instances of a world share their chat through a Redis stream | Accepted | 0.118.70 |
 
 ### Saving
@@ -120,11 +120,11 @@ The records by what they're about, each group in the order they were written.
 | [0006](0006-draw-the-client-with-vulkan.md) | Draw the client with Vulkan | Superseded by [0007](0007-draw-the-client-with-raylib-and-imgui.md) | 2, as first written |
 | [0007](0007-draw-the-client-with-raylib-and-imgui.md) | Draw the client with raylib, and its interface with Dear ImGui | Accepted | 2 |
 | [0029](0029-the-client-in-a-browser-with-emscripten.md) | The client in a browser, with Emscripten and WebGL 2 | Accepted | 76 |
-| [0030](0030-offline-the-client-runs-the-worlds-rules.md) | Offline, the client runs the world's rules itself | Accepted | 78 |
+| [0030](0030-offline-the-client-runs-the-worlds-rules.md) | Offline, the client runs the world's rules | Accepted | 78 |
 | [0044](0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md) | Looks are chosen once, as places in the content's lists, and names show over whoever's pointed at or picked | Accepted | 94 |
 | [0045](0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md) | The client translates with gettext's PO files, as it shows each string, and the content stays English | Accepted | 95 |
 | [0057](0057-phones-play-the-browsers-client-with-a-floating-stick-taps-and-an-attack-button.md) | Phones play the browser's client with a floating stick, taps and an attack button | Accepted | 110 |
-| [0058](0058-phones-lay-the-hud-out-in-landscape-and-type-through-the-pages-own-text-field.md) | Phones lay the HUD out in landscape, and type through the page's own text field | Accepted | 111 |
+| [0058](0058-phones-lay-the-hud-out-in-landscape-and-type-through-the-pages-own-text-field.md) | Phones lay the HUD out in landscape, and type through the page's text field | Accepted | 111 |
 | [0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md) | The Android client is the desktop client built with the NDK, in an APK made without Gradle | Accepted | 112 |
 | [0060](0060-on-android-text-fields-type-through-a-bar-the-client-draws-with-the-keyboard-asked-for-over-jni.md) | On Android, text fields type through a bar the client draws, with the keyboard asked for over JNI | Accepted | 113 |
 | [0061](0061-the-iphone-app-is-the-browsers-client-in-a-wkwebview-from-a-scheme-of-the-apps-own.md) | The iPhone app is the browser's client in a WKWebView, from a custom URL scheme | Accepted | 114 |

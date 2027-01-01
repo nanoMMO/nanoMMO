@@ -20,7 +20,7 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
 ## Decision
 
 - Each World keeps where each of its players is after each step, for the last second
-  (`server/world/history.h`), by its own clock, which goes on a step at a time.
+  (`server/world/history.h`), by its clock, which goes on a step at a time.
 - Each numbered input says when, on the server's clock, its client was drawing everyone else
   (`Input.drawn`, 21, from `Interpolation::Drawn`). As the input is applied, `Inputs` takes how far
   behind the server's clock that is, and the World keeps it for the player.
@@ -53,7 +53,7 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
 
 - A blow that looked in reach on the attacker's screen lands, up to 200 milliseconds back
   (`Duels.AHitOnWhereTheyWereLands`, `ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`).
-- The cost falls on the player who's hit. Running off, out of reach on their own screen, they can
+- The cost falls on the player who's hit. Running off, out of reach on their screen, they can
   still be hit up to 0.62 metres behind them at a run.
 - Any client can say it's the most behind, so a modified one gets 200 milliseconds whatever its
   network. That's about 100 more than a client beside the server, 0.31 metres on a runner.
@@ -61,6 +61,6 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
   before.
 - Each world records a place a tick for each of its players, and each numbered input carries ten
   more bytes.
-- The client draws its own swing as the server sends it, a round trip late, so on a slow network
+- The client draws its swing as the server sends it, a round trip late, so on a slow network
   the blow shows on the attacker's screen after the moment it was checked at, with the opponent
   further on.

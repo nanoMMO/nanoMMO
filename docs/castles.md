@@ -70,7 +70,7 @@ storey, a small integer that is 0 on the ground, for the reasons in
   runner from stepping over a wall or past a floor's edge.
 - Within 4 m of a site (`kRounded`) a player's place is rounded to a whole centimeter after each tick on
   both sides (`RoundOff`), since places are sent in centimeters. The client's prediction then starts from
-  the server's own place and ends up in the same one, storey included. The 4 m take a rider over half
+  the server's place and ends up in the same one, storey included. The 4 m take a rider over half
   a second, in which the client hears of a rounded place before a stair or a rail comes up. `World::Go` turns a
   player by the way they moved and leaves out a move within one centimeter, since the rounding would
   otherwise turn a player who has just come through a gate beside a site.
@@ -189,7 +189,7 @@ off, a dark pane stands in each doorway in their place.
 - Figures indoors, with their blades and cloaks, get 42% of the light of the sky, 15% of the sun's and warmth
   from the torches round the player (`Castle::Torchlit`, `LandScene::OnFigures`).
   `Renderer::LightFigures` sets it for the figures of a land before they are drawn. The torches
-  shine on them from their own sides on top of that, by way of the `GlowMap`
+  shine on them from their sides on top of that, by way of the `GlowMap`
   ([Post-processing](shaders.md#post-processing)).
 - The glow map is seen from above and would light one floor by the torches of another. While the player is
   indoors, `Castle::Lights` puts the lights between the floor and the ceiling of their storey in it
@@ -262,7 +262,7 @@ out in some games instead, which shows a room from above and hides what makes it
 | `Wings` (`server/world/air_test.cc`) | Flights over and around the castle in all directions, one over the lake and under the bridge, and riders dropped over all of it, who end up in the open, in the lake or in a room with a way to the gate |
 | `Storeys` (`common/terrain/storeys_test.cc`) | Floors of each shape and slope, turned rails, sites one over the other |
 | `Paths.CrossARiverOverADeck`, `Paths.FarFromADeckAreThoseOfTheLandWithoutIt` | A structure on the way, and one that isn't |
-| `Budget`, `Parts` | A storey that travels with a place, whole or on its own, though worlds are lost |
+| `Budget`, `Parts` | A storey that travels with a place, whole or alone, though worlds are lost |
 | `Footing`, `FollowCamera` | Figures without a jump where storeys meet, and a camera on the player's side of walls and ceilings |
 | `CastleScenery` | Meshes with doorways that are open and floors where players walk |
 | `CastlePrint` | The storey the map shows inside, and the roofs for those in the open |

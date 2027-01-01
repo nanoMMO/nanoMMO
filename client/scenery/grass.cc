@@ -85,7 +85,7 @@ float Fraction(double value) {
 }
 
 // Each blade's place in its tile, the way it leans as a share of a turn, and
-// its clump's number plus its own from 0 to 1. The first of them are spread as
+// its clump's number plus one from 0 to 1. The first of them are spread as
 // evenly as all of them.
 std::vector<float> Pattern() {
   constexpr uint32_t kSeed = 90001;

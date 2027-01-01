@@ -172,7 +172,7 @@ bool App::PlayPrologue() {
     SteerCinematic(false);
     ShowCinematic({}, *terrain_, std::min(window_.step(), kLongest));
   } else {
-    // Fades to the login, which has set its own sky.
+    // Fades to the login, which has set its sky.
     cinema_.Update(window_.step(), now_.layout.portrait, nerd_.look(), {});
   }
   if (!cinema_.playing()) {

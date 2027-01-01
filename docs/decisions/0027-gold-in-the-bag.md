@@ -41,4 +41,4 @@ changes it ([0013](0013-save-players-through-redis.md)).
   as one.
 - Each kill now changes the bag, so each kill sends the player their whole bag and marks it for
   the saver, which writes its rows again. Most kills did already, for what they dropped.
-- A trade changes two players, and each one's bag is saved with its own player, as any bag is.
+- A trade changes two players, and each one's bag is saved with its player, as any bag is.

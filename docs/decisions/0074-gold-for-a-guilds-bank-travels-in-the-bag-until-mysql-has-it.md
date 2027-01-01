@@ -50,6 +50,6 @@ together, that isn't good enough.
 - A deposit takes up to about five seconds to reach the bank, and the page says that it is on its way.
 - The world servers read the payouts that wait at ten-second intervals, and once a second while a player has a
   move to settle, on the storage thread ([0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)).
-- Redis writes to disk once a second. When Redis itself crashes, a bag can go back by a second, as before, and
+- Redis writes to disk once a second. When Redis crashes, a bag can go back by a second, as before, and
   its moves go back with it.
 - A tax on the gold of members can use the same moves, with the ids and the saver as they are.

@@ -26,7 +26,7 @@ struct Body {
   Position at;
   /// Meters. Two bodies keep the mean of theirs between them.
   float room = kRoomOnFoot;
-  /// Seconds since it last moved by itself.
+  /// Seconds since it last moved without a push.
   float stood = 0.0f;
   /// It gives way to newcomers too, see Bodies::Aside().
   bool fights = false;

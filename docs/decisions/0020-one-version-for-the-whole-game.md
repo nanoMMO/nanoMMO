@@ -38,11 +38,11 @@ they're playing.
 - A deploy that changes the minor version turns away the clients built before it, at their next
   login. 0.62.0's worlds say how high each monster is, which a client of 0.61 can't read, so the
   login server turns that client away.
-- A version CMake takes, such as 0.60 without its patch, would turn away every client, our own too,
-  so a test checks that our own version is compatible with itself.
+- A version CMake takes, such as 0.60 without its patch, would turn away every client, ours too,
+  so a test checks that our version accepts the same version.
 - The bots log in through the login server, so they send the version too, or a deploy would turn
   away the load test.
 - While a deploy hands the worlds over, `nanommo_build_info` shows which instances run the new
   version ([0016](0016-deploy-with-compose-to-one-server.md)).
-- Each episode that changes code moves the minor version, in its own step or with its first
+- Each episode that changes code moves the minor version, in a separate step or with its first
   change, and adds what changed to the changelog before its end.

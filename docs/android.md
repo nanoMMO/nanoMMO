@@ -43,7 +43,7 @@ toolchain file in `build-android`, ending with `build-android/bin/nanommo.apk`.
 | Piece | For Android |
 |---|---|
 | Client alone | `NANOMMO_CLIENT_ONLY`, on for Android and Emscripten, leaves out the servers, bots, tools and their libraries |
-| raylib | Its Android platform on OpenGL ES 3.0, whose `android_main` runs our `main` on its own thread |
+| raylib | Its Android platform on OpenGL ES 3.0, whose `android_main` runs our `main` on a separate thread |
 | OpenSSL | `cmake/openssl-android.cmake` builds the static libraries of 3.5.10 with the NDK, pinned by archive hash, because Android provides none for apps. Its version is bumped by hand, since `scripts/dependencies.py` reads `CMakeLists.txt` alone |
 | rlImGui | `tools/patches/rlimgui-android-display.patch` takes the screen size from raylib's window, since raylib's Android platform reports a 0 by 0 monitor |
 | The library | `libmain.so`, linked with the static C++ runtime, loaded by Android's `NativeActivity` by its manifest name |
@@ -132,13 +132,13 @@ adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity
 
 - `scripts/certificates.sh tls 10.0.2.2` adds the dialled address to the server certificate,
   signed by the same authority.
-- The login server hands out the address a world registers as its own, `localhost` unless
+- The login server hands out the address a world registers, `localhost` unless
   `NANOMMO_PUBLIC_HOST` is set.
 - The APK carries the authority's `ca.crt` when the repository has one, trusted through OpenSSL
   ahead of an authority the player trusted ([decision 14](decisions/0014-tls-with-an-authority-of-our-own.md)),
   bypassing Android's trust store and network security config. `ca.key` and the server key stay in
   `tls`. The APK is repacked on each build with the current certificate, and since each clone has
-  its own authority, an APK plays on the stack it was built beside.
+  a separate authority, an APK plays on the stack it was built beside.
 - An APK built without `tls/ca.crt` warns at build time, and at its first login shows the
   fingerprint of the authority the server sent, with Trust, as a downloaded client does
   ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)),
@@ -166,7 +166,7 @@ emulator, on arm64 images of Android 13 and 16.
 | Typing | The keyboard | A bar at the top (`client/platform/text_bar.h`) opened by a tap on a field, with Android's keyboard shown through `InputMethodManager` over JNI. Our handler in front of raylib's maps keys to characters with `KeyCharacterMap` (`client/ports/android/keyboard.h`) |
 | Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then acts as Escape |
 | The safe area | The whole window | The display inside Android's insets (cutout and visible bars), reread once a second because Android reports little when a phone turns end over end (`client/ports/android/insets.h`) |
-| A texture read back | In its own format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
+| A texture read back | In its format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Music and weather sound effects | In `client/assets` when present | Left out, with weather sounds synthesised |
 
 The servers, the protocol and the offline world are the same as on a computer.

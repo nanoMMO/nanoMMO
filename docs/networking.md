@@ -60,7 +60,7 @@ The client and the bots therefore take their worlds over UDP by default, which w
 - Players and monsters go out in parts of up to 1,200 bytes, which keeps a part in one packet and
   avoids IP fragmentation, where the loss of one fragment loses the lot. A lost part leaves its
   players and monsters where they were for a tick. `common/protocol/parts.h` splits the world and
-  reassembles it. Parts end with the player's own data (id, experience, seed, land, cooldowns and
+  reassembles it. Parts end with the player's data (id, experience, seed, land, cooldowns and
   known skills) and leave room for it with the nine skills a hotbar holds.
 
 ### Reading the worlds
@@ -95,7 +95,7 @@ alone.
 
 - `Cells` (`server/world/cells.h`) sorts players and monsters into 32 m cells per tick, and the NPCs as they
   spawn and when one walks into another cell. `Views` (`server/net/interest.h`) puts together what the players of a
-  cell are sent. A player gets their own cell and two cells out in each direction
+  cell are sent. A player gets their cell and two cells out in each direction
   (`kInterestCells`), which covers everyone within 64 m and some further out. Units therefore come
   into view beyond the 50 m nameplate range, partly in the fog. A monster in a cell that no player
   receives thinks once a second instead of per tick (`Watched`), and a monster looks for players in
@@ -174,7 +174,7 @@ exactly, as metres in a float, for the game's distances and directions.
 
 A unit's place goes in whole centimetres, as the `sint32` fields `x_cm` and `z_cm`, from the world's
 `origin`, 36, which the server sets to the middle of the 32 m cell the client's player stands in and
-sends in the client's own part of all datagrams. The units a client gets are within two and a half
+sends in the client's part of all datagrams. The units a client gets are within two and a half
 cells of that middle, 80 m, where a zigzag varint takes two bytes, which with the field's tag makes a
 coordinate three bytes where a float took five. A coordinate of zero takes none.
 
@@ -240,9 +240,9 @@ events, delivered once each, which the client floats over their unit as combat t
 - A dead monster loses its nameplate, and a bot hunting it thinks again as soon as its world shows it
   dead, which stops it swinging at the body.
 
-## Your own moves, before the server answers
+## Your moves, before the server answers { #your-own-moves-before-the-server-answers }
 
-The server decides where everyone is, which on its own would move you a round trip after a key press,
+The server decides where everyone is, which alone would move you a round trip after a key press,
 a noticeable lag at 150 ms. The client walks you at once by the server's rules, and the server's
 answer corrects it.
 
@@ -276,13 +276,13 @@ describes networked games that way. Where the chapter gives a command an `execut
   predicts along with the direction. Without a direction, a swimmer still floats up and drifts with the current, which
   the prediction and `Prediction::Lead` apply as well ([Swimming](movement.md#swimming)).
 - A jump is a counter of presses and whether the key is held (`Input.jumps` and `Input.jump`). The counter
-  repeats in the next inputs, which gets a press through when the input it came with is skipped. The own
-  part of a world has the exact state (`Air`, in millimetres) in the air, and on foot when the place isn't
+  repeats in the next inputs, which gets a press through when the input it came with is skipped. The
+  player's part of a world has the exact state (`Air`, in millimetres) in the air, and on foot when the place isn't
   at whole centimetres. The client replays its inputs from there, and the jump runs in the code that both
   share (`Move` in `server/world/air.h`). How tired a mount with wings is (`World.tired`) comes on foot as well,
   while it recovers.
 - A dash is a counter of presses as well, with its direction in radians (`Input.dashes` and
-  `Input.dash_yaw`). The own part of a world has the seconds left of the dash and of its cooldown (`Dash`), and
+  `Input.dash_yaw`). The player's part of a world has the seconds left of the dash and of its cooldown (`Dash`), and
   the client replays its inputs from them. On the client a dash starts from the place drawn in the frame
   before, with the correction spread over two ticks, which keeps the longest step of a frame under 1.2 m at 60
   frames a second. A correction during a dash closes in the same way up to 8 m (`kDashed`), since the server
@@ -375,7 +375,7 @@ $$
   the worlds it came in. The client leaves held-back units out of a world's snapshot, since its copy
   of their places is stale. Without a later world, a held-back unit is carried on for up to 0.5 s past its
   last world (`kMostHeld`), then waits there, as its next world can be a while. Once that world arrives the
-  unit is drawn between its own worlds again. A unit the client has unchanged stands where it is in
+  unit is drawn between its worlds again. A unit the client has unchanged stands where it is in
   all worlds.
 - One that turned or stopped while it was carried on is somewhere else than it was drawn. The client
   keeps that difference and closes it over about a quarter of a second (`Interpolation::Eased`), since a
@@ -421,7 +421,7 @@ through it.
   halves to merge them.
 - A place that changed goes until a world with it has come, 20 times a second while the unit moves. A
   name or the rest goes once, and again if its world turns out to be lost, which shows when a later
-  one came whole and that one didn't. In the player's own fight it goes per tick until it has come.
+  one came whole and that one didn't. In the player's fight it goes per tick until it has come.
 - A unit whose place alone changed goes as four numbers in `moved_players` or `moved_monsters` (`AddMoved` in
   `common/protocol/parts.h`), about 7 bytes against 35. They are its id as the gap from the one before
   it, an `x_cm` and a `z_cm` from the world's origin, and a gait that packs the yaw to 1.4 degrees with
@@ -435,12 +435,12 @@ through it.
   `gone_players` or `gone_monsters`, until a world that says it has come.
 - Before that, a unit the client has unchanged goes by its id in `still_players` or `still_monsters`,
   and in a whole world, a unit in neither list and not held back by the budget (below) is gone.
-- A world older than the last 32, or one from another copy of a land, whose ids are its own, is no
+- A world older than the last 32, or one from another copy of a land, which has other ids, is no
   help, and all units go whole. So they do to a client that reports no world.
 - Lists lead the world, in pieces of at most 128 ids (`kMostIds`) or 32 moved units (`kMostMoved`),
   which fill up datagrams however many there are. `Split` leaves room in a datagram for the client's
-  own part at its real size, 60 bytes or so.
-- Each client gets a world of its own this way, and the clients in a cell can't share their datagrams.
+  part at its real size, 60 bytes or so.
+- Each client gets a separate world this way, and the clients in a cell can't share their datagrams.
 
 | Message | Field | What |
 |---|---|---|
@@ -469,7 +469,7 @@ a server makes per client.
 | Message | Field | What |
 |---|---|---|
 | `Hello` | `drops`, 3 | The client takes `World.drops`. Without it, the server sends all items near the player once a second in `World.ground`, 33 |
-| `World` | `drops`, 45 | A `Drops`, on its own in the message |
+| `World` | `drops`, 45 | A `Drops`, alone in the message |
 | `Drops` | `fresh`, 1 | The list starts over, as after joining or in another land |
 | `Drops` | `items`, 2 | New drops, and those of a stack that shrank, as `GroundItem` |
 | `Drops` | `taken`, 3, and `takers`, 4 | Drops that a player took, and that player at the same index, for the flight to them |
@@ -480,7 +480,7 @@ a server makes per client.
 | `GroundItem` | `monster`, 11 | The monster it hops out of, in its first second |
 | `ItemAction` | `pick_up`, 5, and `pick_up_all`, 6 | A drop by its id, or all in reach |
 
-- A client has the drops of the 5×5 cells around its own, as it has the units of those cells
+- A client has the drops of the 5×5 cells around the player's cell, as it has the units of those cells
   (`Near`). `DropNews` (`server/net/drop_news.h`) makes the message for a client from the changes of the
   land in this tick, and from the cells that came into view when the player crossed into another one.
 - With its frame, a drop takes 31 to 39 bytes as it falls and 14 as it's taken. One that comes into view
@@ -499,7 +499,7 @@ client's world now works to a budget, as Ryzom Core's frontend does
 
 - A world carries at most 2,400 bytes of players and monsters a tick (`kBudget` in
   `server/net/budget.h`), two datagrams, 48 KB a second. A moved unit counts as 7 bytes (`kMovedSize`).
-  Lists of ids, the client's own part in each datagram and the NPCs (once a second) don't count.
+  Lists of ids, the client's part in each datagram and the NPCs (once a second) don't count.
 - For each tick a part of a unit waits, because the client lacks it as it is, its priority grows by
   `Growth`, after Olivier Cado's 2002 design of Ryzom's frontend, where $d$ is the distance from the player
   in millimetres. The place has one priority, and the name and the rest share another. Whatever goes
@@ -518,7 +518,7 @@ $$
   it, which lets a unit of whatever size go. At the full budget that is about 260 places a tick, and
   with less than a quarter waiting to go whole, places take up the slack.
 - The player's fight goes regardless of the budget and is counted against it first. That covers the
-  player's own unit, the monster and player they've picked, a monster coming for them, a player who
+  player's unit, the monster and player they've picked, a monster coming for them, a player who
   has picked them, and a monster using a skill whose shape reaches them, which lets them see it in
   time to step out.
 - Units whose place the budget holds back go by their ids in `held_players` or `held_monsters`. The
@@ -602,7 +602,7 @@ move, while the client names the recipe and leaves the rest to the server.
 |---|---|---|
 | `Input` | `craft`, 22 | A `CraftAction` with `start`, a recipe by its id, or `stop`, once, over TCP. Three at once, then one a second |
 | `Quests` | `professions`, 5 | Your experience per profession, by its number in `recipes.Profession`, which comes with your quests as `World`'s `quests`, 17, at the revision a craft moves them to. The client works out your levels from it as the servers do |
-| `World` | `crafting`, 29 | While you're making something, a `Crafting` with the `recipe` id and `done`, the milliseconds spent on it, from which the client fills its bar using the recipe's seconds from its content. In your own part of all worlds, as `respawn` is, up to 15 bytes, which datagrams leave room for. Empty while you're idle |
+| `World` | `crafting`, 29 | While you're making something, a `Crafting` with the `recipe` id and `done`, the milliseconds spent on it, from which the client fills its bar using the recipe's seconds from its content. In your part of all worlds, as `respawn` is, up to 15 bytes, which datagrams leave room for. Empty while you're idle |
 
 The result goes into the bag, which is sent as usual once its revision moves. Success or the reason
 for a failure is a line from nobody.
@@ -632,10 +632,10 @@ numbered over all lands, and the square of the land in the lower 24.
 |---|---|---|
 | `Hello` | `harvests`, 4 | The client takes `World.harvests`. Without it, the server leaves that message out |
 | `Input` | `harvest`, 62 | The node to harvest, once, over TCP, under crafting's limit of three at once and then one a second |
-| `World` | `harvests`, 48 | A `Harvests`, on its own in the message and over TLS, when it changes |
+| `World` | `harvests`, 48 | A `Harvests`, alone in the message and over TLS, when it changes |
 | `Harvests` | `fresh`, 1 | The list starts over, as after joining or in another land |
 | `Harvests` | `gone`, 2, and `back`, 3 | The nodes that were harvested, and those that grew back |
-| `World` | `harvesting`, 49 | While you're harvesting, a `Harvesting` with the milliseconds `done` and those that it `takes`, in the own part of all worlds, as `crafting` is |
+| `World` | `harvesting`, 49 | While you're harvesting, a `Harvesting` with the milliseconds `done` and those that it `takes`, in the player's part of all worlds, as `crafting` is |
 | `Player` | `harvesting`, 27 | The node that a player harvests, to which the clients draw the chips and the petals. The `weapon` is the tool meanwhile |
 
 - A client hears of the harvested nodes of its whole land, or of all [joined lands](worlds.md#joined-lands).
@@ -648,7 +648,7 @@ numbered over all lands, and the square of the land in the lower 24.
 | Message | Field | What |
 |---|---|---|
 | `Input` | `sit`, 75 | The id of the seat ([Sitting down](movement.md#sitting-down)), once, over TCP, three at once and then one a second |
-| `World` | `seat`, 63 | The seat that the player sits on, is on the way to or gets up from, in the own part of all worlds. The client leaves out its prediction meanwhile |
+| `World` | `seat`, 63 | The seat that the player sits on, is on the way to or gets up from, in the player's part of all worlds. The client leaves out its prediction meanwhile |
 | `Player` | `emote`, 22 | The pose on the seat, which others see beside the position |
 
 Getting up has no message, since the movement keys, a jump, a dash, a `walk_to`, an attack and a skill do it. The reason
@@ -667,7 +667,7 @@ all clients in a world, and leaves the servers to check that it fits its column
 |---|---|---|
 | `LoginRequest` | `looks`, 13 | With `create_character` and the name, the chosen looks. Absent, as from a bot, the character's id picks them |
 | `CharacterListing` | `looks`, 9 | Each character's, for the characters screen to draw them in, unless it predates looks |
-| `Player` | `looks`, 17 | Of everyone near you, with the name as they come into view, which the client keeps as it keeps the name. A player with a name and no looks predates them. Your own part of a world leaves them out, as it does your name |
+| `Player` | `looks`, 17 | Of everyone near you, with the name as they come into view, which the client keeps as it keeps the name. A player with a name and no looks predates them. Your part of a world leaves them out, as it does your name |
 
 ## Giving up a quest
 
@@ -727,7 +727,7 @@ the herald, and players near see the faction as they see a guild.
 | Message | Field | What |
 |---|---|---|
 | `Input` | `enlist`, 24 | A herald, by the NPC's id, once, over TCP. The world checks it as it does a trainer, for an NPC in your land, within talking reach, who is a herald, and for you to be in no faction yet. Zero, the default, swears to none |
-| `Player` | `faction`, 18 | The faction id, from the factions file, of players near you, with the name as they come into view or it changes, which the client keeps as it does a guild. A player with a name and no faction is in none. Your own part of a world leaves it out, as it does your name |
+| `Player` | `faction`, 18 | The faction id, from the factions file, of players near you, with the name as they come into view or it changes, which the client keeps as it does a guild. A player with a name and no faction is in none. Your part of a world leaves it out, as it does your name |
 | `Arg` | `faction`, 11 | A faction in a server sentence, by its id, which the client names in its player's language, in the context `faction 1` |
 
 A refusal (not a herald here, too far away, or sworn already) is a line from nobody. A faction is a
@@ -745,9 +745,9 @@ player goes there and back with a `Move`, as in a handover ([Worlds](worlds.md#c
 | `Input` | `through`, 55 | The gate to go through, once, by the place in the world file of the land it leads to. The first land has the place 0, which makes the field `optional`. The world checks the gate, the distance and the storey, and that you are alive ([Lands](worlds.md#lands)) |
 | `Input` | `lobby`, 42 | Beside a game master's `battle`, the minutes of lobbies before the fight, where 0 opens it without them. Absent, the campus file's `lobby_minutes` |
 | `World` | `move`, 15 | A host, a port and a token, as a handover sends, to Campus Martius from the herald, and back to the world as it closes or as the Campus Martius instance stops |
-| `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your own part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. For an opening with lobbies, `lobby`, 6, holds the seconds to the fight, in the world and in Campus Martius, which are 0 once it has started, and `waiting`, 7, the players in each faction's lobby. Up to 150 bytes, which datagrams leave room for. Absent while closed |
+| `World` | `battle`, 30 | While Campus Martius is open, a `Battle` in your part of all worlds, as the sky is, both in the world and in Campus Martius. It has `left`, the seconds left, and in Campus Martius alone `kills` per faction id, `points`, 3, the faction holding each standard by the standard's id in the campus file (none while its warden holds it), `score`, 4, per faction, and `towers`, 5, the towers standing per faction. For an opening with lobbies, `lobby`, 6, holds the seconds to the fight, in the world and in Campus Martius, which are 0 once it has started, and `waiting`, 7, the players in each faction's lobby. Up to 150 bytes, which datagrams leave room for. Absent while closed |
 | `Input` | `use`, 73 | A device of the dungeon's current stage, from 1, once. The world checks the stage, that the device isn't in use, the distance and the walls between, and that you are alive (`Delve::Use`) |
-| `World` | `dungeon`, 61 | In a dungeon that closes or has [stages](dungeons.md#stages), a `Dungeon` in your own part, with `left`, 1, the seconds until it closes, `cleared`, 2, the stages behind you, `lit`, 3, a bit per device in use, `killed`, 4, the monsters killed for this stage, `used`, 5, the device used last, and `uses`, 6, how many uses there were. Absent elsewhere |
+| `World` | `dungeon`, 61 | In a dungeon that closes or has [stages](dungeons.md#stages), a `Dungeon` in your part, with `left`, 1, the seconds until it closes, `cleared`, 2, the stages behind you, `lit`, 3, a bit per device in use, `killed`, 4, the monsters killed for this stage, `used`, 5, the device used last, and `uses`, 6, how many uses there were. Absent elsewhere |
 | `Monster` | `faction`, 15 | The faction a unit of the field fights for, a standard's guardian or a tower, by its id, and none for a warden or other monsters. In all pieces, as it's two bytes on the few that have one |
 | `Arg` | `point`, 12 | A standard in Campus Martius, by its id in the campus file, in a sentence such as "$0 has taken the $1.", which the client names in its player's language |
 
@@ -783,12 +783,12 @@ Running at 5.2 m/s with a round trip of 50 to 200 ms and the 60 ms of an even li
 looked out of reach to land. The server makes up for it (lag compensation) for blows in a duel or a
 war.
 
-- A World keeps where its players were after each step for the last second, by its own step clock
+- A World keeps where its players were after each step for the last second, by its step clock
   (`server/world/history.h`), and gives where they were at a time in that second, between the ticks on
   either side, which a [binary search](https://algs4.cs.princeton.edu/31elementary/) finds.
 - A numbered input carries when, on the server clock, its client was drawing everyone else (`drawn`),
   by its clock offset and its delay (`Interpolation::Drawn`). As the input
-  is applied, the server takes how far behind its own clock that is.
+  is applied, the server takes how far behind its clock that is.
 - A player's blows on their duel opponent or an enemy at war are checked against where that player
   was that long before, for the reach and the arc, while the aim and the run-up go by where the
   picked player is now. The history is read alone, and no one is moved.
@@ -807,7 +807,7 @@ $$
 - A monster is hit where it is, since a blow pushes and throws it from there. It stands still to swing
   and comes to whoever hurt it, which keeps where a client drew it a moment ago near enough.
 
-The cost falls on the player who is hit. Running off, out of reach on their own screen, they can still
+The cost falls on the player who is hit. Running off, out of reach on their screen, they can still
 be hit where they were up to 200 ms before, 1.04 m behind them at a run. What a modified client gains by
 claiming the maximum is under `stale` in [Anti-cheat](anti-cheat.md#the-red-team-client). Over a round
 trip of 100 ms, a player still has to lead a runner a little, as before.
@@ -819,7 +819,7 @@ player run out of reach as a blow comes.
 
 ## The sky
 
-A player's own part of the world carries the sky over their land, `World`'s `sky` (28), with the time
+A player's part of the world carries the sky over their land, `World`'s `sky` (28), with the time
 of day, the weather, its strength and the wind ([Graphics](sky.md#day-and-night),
 [decision 0037](decisions/0037-the-server-owns-the-sky.md)). The server computes it from the wall
 clock (`server/world/weather.h`), which leaves no state to keep, and at about 25 bytes it goes in all

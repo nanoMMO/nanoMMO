@@ -11,7 +11,7 @@ post-processing.
   in the client this way, as a computer does. `EmbeddedGlsl("world.frag")` gives a file's text by
   its name, and a saved or added file builds `shaders.cc` again at the next build.
 - `LoadGlslFiles(vertex, fragment)` loads a pair by their names through `LoadGlsl`, which heads
-  them for a browser or Android, and takes raylib's own shader for a null name, as the
+  them for a browser or Android, and takes raylib's shader for a null name, as the
   post-processing does for its vertex shader. The client calls it from `Program`, and the viewer
   for reinforcement learning from `machine-learning/drawing.cc`.
 - A class that draws with a shader owns it as a `Program` (`client/render/program.h`), which loads the pair, compiles
@@ -168,7 +168,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   light as for hundreds, and work out how far a face is turned to the light and how high it is over it. A
   light fades out over its reach and wraps a little round the side turned away, the campfires flicker out
   of step with each other, and a glowing sea lights what's low beside it in the colour of its shallows.
-- A light shows its own color on land that has little of it. The shader mixes the color of the ground and of
+- A light shows its color on land that has little of it. The shader mixes the color of the ground and of
   what stands on it 60% of the way to its brightness before a lamp lights it, since a green meadow would
   reflect hardly any of a fire's red, and a figure's 10% of the way, which keeps clothes in their colors.
 - `GroundMap` (`client/scenery/ground_map.h`) is a picture of 512 pixels square of the whole land, worked
@@ -229,7 +229,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   reflects the way to the camera off four small waves that it adds, which lean different ways, and
   raises how closely it meets the light to a high power, which breaks the path into sparks. Foam
   runs along the shore in a laced line that comes and goes.
-- Heat shimmers over lava. Before drawing its own colours, the sea's shader draws into an eight-bit
+- Heat shimmers over lava. Before drawing its colours, the sea's shader draws into an eight-bit
   heat frame that shares the frame's depth, writing which way and how much the air over each of its
   pixels bends, fading out past 25 m. The final pass moves where it reads the frame by up to 0.4% of the screen,
   by the strongest heat at the pixel or a little way below it, so the air over the lava wobbles too.
@@ -240,7 +240,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   browser or on a phone). It covers 48 m across the sun's view, or up to 96 m with the camera far out,
   and `SpanOf` centers it ahead of what the camera looks at by as much as keeps the ground at the lower edge
   of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves. The world's
-  own shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
+  shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
   shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
   through a shadow sampler, whose linear filter compares a depth with the four texels round a point and
   blends the answers. It reads 4 points of a disc of 8 cm radius, turned by an angle that changes from
@@ -248,7 +248,7 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   golden-angle spiral, which gives a shadow a soft edge about 16 cm wide.
   The depth a point is compared with is the one the surface has there, found from how its depth in
   the map changes between neighbouring pixels, with 2 cm to spare, which keeps a surface from
-  casting stripes of shadow on its own face. A face turned nearly edge on to the map's sun fades out
+  casting stripes of shadow on its face. A face turned nearly edge on to the map's sun fades out
   of the map's shade, since the map holds its flat triangle while the light follows the normals
   smoothed between triangles. The map is cast from the sun while it's 27° up or higher, and below
   that from a sun on the same way across the ground lifted to 27° (`ShadowSun`), which keeps a

@@ -26,12 +26,12 @@ of what each player's blows had taken from it
   landed the last blow (`Taker`, in `server/world/field.h`). A player who leaves in the middle of the fight
   still counts for their faction. On a tie, whichever of the tied factions struck last takes it, so
   the killing blow decides only what the damage can't.
-- As Campus Martius opens, a Warden of Mars holds each standard, the field's own, which fights
+- As Campus Martius opens, a Warden of Mars holds each standard, which belongs to the field and fights
   anyone. The faction that beats it takes the standard, which everyone there hears, and five seconds
   later, once its fall has played out, a Guardian rises there for that faction, at full health, with
-  a new id. Another faction takes it by beating the guardian the same way, and its own
+  a new id. Another faction takes it by beating the guardian the same way, and its
   guardian rises.
-- A guardian fights its faction's rivals and spares its own. Its skills don't land on them, and
+- A guardian fights its faction's rivals and spares its players. Its skills don't land on them, and
   their blows don't hurt it, nor count.
 - A boss that goes home, as nobody who hurt it is left within its leash, starts its tally again, as
   it heals.

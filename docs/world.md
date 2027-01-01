@@ -13,7 +13,7 @@ one `biomes` entry per biome. The
 lands are in the order of the file, which the server and the client agree on, as the server tells a
 client its land by its place in it, and the first is where new players start. A part of an island
 that a land's entry leaves out, such as `trees` or `rocks`, comes whole from the defaults, so that a
-land with its own `trees` block sets all of its tree fields. `wading`, `clearing` and
+land with a `trees` block sets all of its tree fields. `wading`, `clearing` and
 `coast.stretch` keep a value of 0 that a land writes. Lengths and heights are in metres, shares go
 from 0 to 1, colours of the ground are 0xRRGGBBAA, and places are `x` east and `z` south of the
 land's middle.
@@ -67,7 +67,7 @@ a land.
 | `necks.north`, `necks.south` | | The road from one land to the other, in the middle of the neck. Its two parts meet at the seam and have a `width`, an `earth` color and a spacing of `lanterns` each, as other roads do |
 | `necks.dyke` (`width`, `lowest`, `highest`, `gap`) | m | Rock along the seam, with its width at the narrowest places, the range of its crest and the width of the way through it |
 | `necks.stretches` | | The ground, the grass and the trees on the way between the two lands, in the order of `at` ([From one land to the next](island.md#from-one-land-to-the-next)). A neck without them goes from one land to the other directly |
-| `stretches.at` | share | Where a stretch is on its own, from 0 in the northern land to 1 in the southern one |
+| `stretches.at` | share | Where a stretch is alone, from 0 in the northern land to 1 in the southern one |
 | `stretches.trees`, `stretches.wild` | | Sizes and number of its trees, with what is left out as in the northern land, and their species |
 | `stretches.soil`, `stretches.patches`, `stretches.turf` | | The colors of its ground, and its grass, as in a biome's `floor` and `turf` |
 
@@ -78,7 +78,7 @@ a land.
 | `wading` | m | 0.4 | terrain | how deep paths, monsters' camps, NPCs and scenery go into the sea on foot |
 | `liquid` | | below | terrain | how players swim in the land's sea, and whether it burns ([Water and lava](#water-and-lava)) |
 | `clearing` | m | 16 | terrain, content checks | the treeless middle, and the Campus Martius field its bases, standards and towers stand in |
-| `clearing_fade`, `clearing_flat` | m, share | 24, 0.15 | terrain | how far the gentle middle takes to give way to the land's own slopes, from 4 m inside the clearing, and the share of the hills' height the middle keeps |
+| `clearing_fade`, `clearing_flat` | m, share | 24, 0.15 | terrain | how far the gentle middle takes to give way to the land's slopes, from 4 m inside the clearing, and the share of the hills' height the middle keeps |
 | `relief.height`, `relief.hills`, `relief.peaks` | m | 3, 7, 60 | terrain | the land's base height, how far the hills' noise lifts and sinks it, and how high the squared noise of the peaks lifts it |
 | `relief.hill_scale`, `relief.peak_scale` | m | 90, 140 | terrain | the size of a hill and of a mountain in the noise, above 0 |
 | `relief.coast_falls` | share of half the island | 0.55 | terrain | how far out the land starts sinking into the sea, over the next 0.4 |
@@ -172,7 +172,7 @@ A land's `falls` are waterfalls of its sea, water, lava or ooze as its biome has
 | `pool` | m | how far across the pool at its foot is, from the cliff out, wider than the stream |
 
 A land's `sky_islands` hang over it ([Floating islands](island.md#floating-islands)). Their shape
-comes from the numbers and the `seed` of their own entry, which keeps it the same in worlds of
+comes from the numbers and the `seed` of their entry, which keeps it the same in worlds of
 different seeds. A field that is left out is 0, apart from `wide`.
 
 | Field | Unit | Meaning |
@@ -352,7 +352,7 @@ passage as wide as the way, and the wall, of either kind, stops inside its tower
 | | `awning`, `stripe`, `wood`, `goods` | red, cream, brown, red, green and orange | its colours, and the goods in its crates, a crate for each colour, up to 16 |
 | `flag` | `height`, `fly`, `drop`, `tails`, `emblem` | 6, 1.6, 0.9, 2, none | the pole's height, how far the cloth flies and hangs, and how many tails its end is cut into, from 1 to 8. With the `emblem` of a faction, its flag hangs from a bar in the color `cloth`, `drop` long |
 | | `cloth`, `band`, `pole` | blue, gold, brown | its colours, the band along the cloth's edges 0 for none |
-| `tree` | `species`, `fir`, `broadleaf` | | a tree of one of the world's species, by its name, its shape the species' with the parts its own `fir` or `broadleaf` gives in their place ([Trees and decorations](#trees-and-decorations)) |
+| `tree` | `species`, `fir`, `broadleaf` | | a tree of one of the world's species, by its name, its shape the species' with the parts its `fir` or `broadleaf` gives in their place ([Trees and decorations](#trees-and-decorations)) |
 
 The ground floor of a house is a room (`HouseRoom` in `common/terrain/house_rooms.h`) where it leaves 2.4 m or more
 between the walls and its door is as high as a player. `PlanOf` turns the room into a `StoreyPlan`, as a bridge and
@@ -531,7 +531,7 @@ The world's `species` are the kinds of trees, each with a `name` and a shape, a 
 (`wild { species: "fir" weight: 1 }`), each by its name. A tree or a wild one can give parts
 of a shape, which take the place of the species', such as `fir { height: 3 }` for a
 smaller fir, and a part neither gives comes from the first fir or broad-leaved tree. A wild tree's
-numbers are for a tree of the usual size, which its own size multiplies, and the land's biome
+numbers are for a tree of the usual size, which its size multiplies, and the land's biome
 multiplies its colours. `LandOf` fills each land's trees, wild ones and buildings' decorations in
 from the names, so that the terrain, the server and the client read the filled ones.
 
@@ -639,7 +639,7 @@ A biome holds what a land looks, sounds and feels like, which lands name and can
 
 | Field | Read by | Meaning |
 |---|---|---|
-| `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and how many degrees across it is overhead (`disc_across`), `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1. The client hash leaves the skies out. `lamps` is how far lanterns and windows are lit, and `pools` how far sun and shade are apart under broken clouds, both from 0 to 1 ([Dark days](art-styles.md#dark-days)). `inks` holds the eight inks that a print of the land is made with at that hour (`paper`, `key`, `ground`, `earth`, `foliage`, `shadow`, `accent` and `sky`), which the woodblock print style pulls the land's own to, and a land without them is printed in its own |
+| `day` | client | The sky by day, with `horizon` (the colour the fog fades into), `zenith`, `sun`, `sunlight`, `ambient`, the sun's `disc` and how many degrees across it is overhead (`disc_across`), `clouds`, `cloudiness`, `stars` and the fog from `fog_near` to `fog_far`, colours as red, green and blue from 0 to 1. The client hash leaves the skies out. `lamps` is how far lanterns and windows are lit, and `pools` how far sun and shade are apart under broken clouds, both from 0 to 1 ([Dark days](art-styles.md#dark-days)). `inks` holds the eight inks that a print of the land is made with at that hour (`paper`, `key`, `ground`, `earth`, `foliage`, `shadow`, `accent` and `sky`), which the woodblock print style pulls the colors of the land to, and a land without them keeps its colors |
 | `hues` | client | Eight colors with the names of the `inks`, which the colors of the land are matched to. Each is printed in the ink of the hour with its name, and a biome without them matches to the inks of its `day`. The client hash leaves them out |
 | `figure_light` | client | The light on players, monsters and NPCs as a share of the light on the land, as red, green and blue, for a land whose stone is painted dark ([Light on figures](art-styles.md#light-on-figures)). 1 unset. The client hash leaves it out |
 | `dawn`, `dusk`, `night` | client, server | The skies the day turns through ([Day and night](sky.md#day-and-night)). A biome without them keeps its day sky at all hours, as the Crypt's does, and its mist comes at any hour |
@@ -726,7 +726,7 @@ A biome's `flyers` move on the client, without the servers ([Flocks](scenery.md#
 | `CLIMATE_CALM` | Nothing falls and nothing sounds, as in Campus Martius |
 
 A climate is code (`client/scenery/weather.cc`, `client/sound/ambience.cc`), so a new biome picks one
-the client knows, while its sky, colours, sea, sounds and weather are its own. The Ashlands biome has
+the client knows, while its sky, colours, sea, sounds and weather can differ. The Ashlands biome has
 a red sun in the smoke, ash underfoot, a slow sea of lava that gives off light, and fire on 7 parts
 in 20 of its weather.
 
@@ -749,7 +749,7 @@ the terrain, server and client tests, the fuzzer and the client bench build.
 | World server (`server/world/copies.cc`) | `ShapeOf(content.world, land)` |
 | Client (`client/app/world.cc`) and offline play (`client/net/local_connection.cc`) | `ShapeOf(content.world, land)` |
 | Cinema (`tools/cinema`) | the content it reads, or `ReadWorld` for `heights` and `scout` |
-| Tests, fuzzer, client bench | `PlainShape`, or `ShapeOf` for a land's own island |
+| Tests, fuzzer, client bench | `PlainShape`, or `ShapeOf` for a land's island |
 
 The client reads the rest of a land's entry when it builds the land's meshes. `Palisade`,
 `StoneWall`, `PlaceBuildings`, `RaiseTown`, `LayCobbles` and `CampfireSpots` take the entry's `town`, and `StonesOf` turns its

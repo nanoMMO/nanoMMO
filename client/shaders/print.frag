@@ -3,7 +3,7 @@
 // its parts meet and in cuts down the side that's turned from the light.
 
 in vec2 fragTexCoord;
-// Its own colors, unlit, and how deep it is in widths of the picture.
+// Its colors, unlit, and how deep it is in widths of the picture.
 uniform sampler2D texture0;
 uniform sampler2D depths;
 uniform float deepest;
@@ -42,7 +42,7 @@ float Deep(vec2 at) {
   return texture(depths, at).r * deepest;
 }
 
-// From the lesser of the two slopes beside it, which keeps to its own part.
+// From the lesser of the two slopes beside it, which keeps to its part.
 vec3 Facing(vec2 at) {
   const float kStep = 0.005;
   float here = Deep(at);

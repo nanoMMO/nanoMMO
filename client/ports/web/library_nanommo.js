@@ -262,7 +262,7 @@ addToLibrary({
       nanommoKeys.composer = composer;
     },
 
-    // The text bar of a touch screen edits its own text.
+    // The text bar of a touch screen edits its text.
     elsewhere: (event) =>
       event.target instanceof HTMLInputElement && event.target !== nanommoKeys.composer,
 

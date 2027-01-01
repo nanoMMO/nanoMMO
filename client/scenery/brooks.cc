@@ -29,8 +29,8 @@ constexpr float kNarrow = 0.45f;
 constexpr float kWide = 0.8f;
 constexpr float kWidest = 2.0f;
 
-// Cheapest way for water from a place down to the land's own, over squares of a
-// meter. It costs the most to rise, then to cross a slope.
+// Cheapest way for water from a place down to that of the land, over squares of
+// a meter. It costs the most to rise, then to cross a slope.
 class Way {
  public:
   Way(const Terrain& terrain, const Survey& survey)

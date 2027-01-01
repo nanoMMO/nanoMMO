@@ -125,7 +125,7 @@ Castle::~Castle() {
     Free(part.shut);
   }
   UnloadTexture(noise_);
-  // The material's own texture and shader aren't its to unload.
+  // The material's texture and shader aren't its to unload.
   MemFree(material_.maps);
 }
 
@@ -196,7 +196,7 @@ std::optional<Vector2> Castle::StoreyAt(Vector3 at) const {
 }
 
 float Castle::Torchlit(Vector3 at) const {
-  // Light that has bounced about a room goes further than a torch's own.
+  // Light that has bounced about a room goes further than that of a torch.
   constexpr float kFurther = 2.0f;
   float light = 0.0f;
   for (const Lamp& lamp : lamps_) {

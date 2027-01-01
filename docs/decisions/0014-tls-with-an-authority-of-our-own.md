@@ -26,7 +26,7 @@ and the token on its way back. Anyone between a player and our servers could rea
 
 - A public authority, such as Let's Encrypt, as browsers trust. It checks that you control a
   domain, so it signs nothing for `localhost` or the names inside Docker, and we ship the client,
-  so it can carry our own authority (episode 14).
+  so it can carry our authority (episode 14).
 - RSA keys of 2,048 bits, which a lot of servers still use. Their signatures are a lot slower than
   ECDSA's, and the game server shakes hands on the thread that runs the tick (episode 14).
 - DTLS, which is TLS for datagrams, or encrypting each datagram with a key agreed over TLS, for the

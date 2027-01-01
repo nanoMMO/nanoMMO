@@ -24,7 +24,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
   the texture are spread as evenly as all of them, which lets a far tile draw fewer of them and still
   look even.
 - The shader reads the ground's height, normal and color from a texture with a texel per corner of the
-  ground, on the same triangle that the ground draws. A blade starts from the ground's own color and
+  ground, on the same triangle that the ground draws. A blade starts from the ground's color and
   runs to the color of its tip, which varies by patches.
 - Past 7.5 to 10 m, by the setting, blades shrink into the ground one by one as others grow wider, and
   their color fades into the ground's. A blade is 5 triangles near the camera, 3 from there and 1 far
@@ -381,7 +381,7 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
   it with the clouds' shade, which costs the frame one more channel of a read it already does. A test
   walks the sun over the Meadows and checks that the shade stays off the squares of the town.
 - An island throws a sharp shadow from the shadow map once the camera looks at a place over its
-  lowest point, for its trees on its own top. On the ground it stays out of the map.
+  lowest point, for the trees on its top. On the ground it stays out of the map.
 
 ![The fall of an island spreads into foam where it lands in a river](screens/island-fall.webp)
 

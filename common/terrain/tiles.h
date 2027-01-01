@@ -96,7 +96,7 @@ struct NeckRoad {
   std::vector<Place> through;
 };
 
-/// What a tile has that the land on its own hasn't. Its places are in the
+/// What a tile has that the separate land hasn't. Its places are in the
 /// world, which gives both tiles of a seam the same numbers to compute with.
 struct TileJoin {
   /// Index into Lands().

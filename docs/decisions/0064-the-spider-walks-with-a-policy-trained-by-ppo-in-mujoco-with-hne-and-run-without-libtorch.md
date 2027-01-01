@@ -42,7 +42,7 @@ threads. HNE's training, which needs LibTorch, builds when `NANOMMO_SPIDER_TRAIN
 - **Legs placed by inverse kinematics.** Each foot steps to a point on the ground ahead, on a pattern,
   which is how games usually walk a spider, and costs less than a physics step. It's a good fallback,
   and it may yet be what spiders far from the player use. It places feet without weighing balance,
-  so a body it carries walks on where a real one would stumble and catch itself.
+  so a body it carries walks on where a real one would stumble and recover.
 - **Training in Python with Stable-Baselines3.** It trained the proof's first spider to the same
   result, in 45 minutes where HNE took 16, and it would leave the trainer in another language from
   the game's, with the environment written twice.

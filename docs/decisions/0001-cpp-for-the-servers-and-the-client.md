@@ -16,7 +16,7 @@ record says what came with the choice rather than why it won.
   server, the saver, the recorder, the bots, the client and the cinema tool. The standard is
   required and the compilers' extensions are off, so the code stays portable, and
   `-Wall -Wextra -Wpedantic` have been on since the first commit. The website (Laravel, episode
-  12) and the storyteller (Python, episode 25) sit beside them, in their own languages.
+  12) and the storyteller (Python, episode 25) sit beside them, in their languages.
 - The code follows Google's C++ style guide, from the first line (see
   [Code style and checks](../checks.md)). The guide doesn't use exceptions, so a function that can
   fail returns `absl::Status` or `absl::StatusOr`, as `TickInterval` did first, in episode 1.
@@ -32,7 +32,7 @@ record says what came with the choice rather than why it won.
 
 ## Consequences
 
-- The client runs the server's own code where it has to agree with it. That's the bag's rules, to
+- The client runs the server's code where it has to agree with it. That's the bag's rules, to
   show a move before the server answers (0.64.0), and walking, for prediction (0.68.0, see
   [0022](0022-numbered-inputs-and-client-side-prediction.md)). Floats have to round alike on a Mac
   and on Linux for that, so `nanommo_terrain` and `nanommo_walking` build with

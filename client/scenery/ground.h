@@ -38,7 +38,7 @@ float GrassShare(float height, float up, const Belts& belts = {},
 /// steep it is.
 float BareShare(float height, float up, const Belts& belts);
 
-/// The share of the corners' own normals in a face's, which softens its facets.
+/// The share of the corners' normals in a face's, which softens its facets.
 inline constexpr float kGroundSmooth = 0.4f;
 
 /// At a corner of the terrain's cells.

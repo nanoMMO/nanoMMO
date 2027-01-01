@@ -47,7 +47,7 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
   | Linux and Android | None yet, and the switch in the game does it |
 
 - WCAG 2.3.1 allows three flashes within a second. Stormcaller, Scorched Earth and Heart of Stone have one
-  each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of its own player alone.
+  each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of its player alone.
   A bolt lights the land up twice in 0.45 s, and the next one comes 3.3 s later or more (`Weather::Update`).
 
 ## Text
@@ -273,7 +273,7 @@ Ctrl stops the line, as it does in the usual screen readers.
 
 ## The pages
 
-The page of the browser client, the website and these docs are HTML, which a screen reader reads on its own.
+The page of the browser client, the website and these docs are HTML, which a screen reader reads without extra work.
 
 | Page | What helps |
 |---|---|

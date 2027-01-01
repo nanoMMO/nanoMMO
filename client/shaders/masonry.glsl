@@ -13,7 +13,7 @@ uniform vec3 torchTint;
 struct Stonework {
   vec3 facing;
   vec3 color;
-  // Its own light, or for `own` at 0 a share of the sky's.
+  // The light it gives off, or for `own` at 0 a share of the sky's.
   vec3 glow;
   float own;
   float sky;
@@ -135,7 +135,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     work.color = color.rgb * tone;
     work.color = mix(work.color, color.rgb * vec3(0.6, 0.57, 0.53), 0.85 * joint * seen);
     if (flags) {
-      // Paler where feet have worn it, by its own tint, and dark at the joints.
+      // Paler where feet have worn it, by its tint, and dark at the joints.
       work.color *= 0.9 + 0.22 * broad.g;
       work.gloss = 0.05;
       float green = work.outdoors * smoothstep(0.55, 0.8, broad.b + 0.25 * joint - 0.12);
@@ -191,7 +191,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     return work;
   }
   if (Is(4.0) || Is(5.0)) {
-    // Panes in lead, leaning a little each its own way.
+    // Panes in lead, leaning a little each a different way.
     vec2 at = vec2(uv.x + uv.y * 0.62, uv.x - uv.y * 0.62) / 0.3;
     vec2 pane = floor(at);
     vec2 f = fract(at);
@@ -321,7 +321,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     return work;
   }
   if (Is(15.0)) {
-    // Books, six shelves to a case, standing by their own widths and heights.
+    // Books, six shelves to a case, standing with different widths and heights.
     float shelf = floor(uv.y / 0.4);
     float y = fract(uv.y / 0.4) * 0.4;
     float x = uv.x / 0.055 + 9.0 * Dice(vec2(shelf, 1.0));
@@ -372,7 +372,7 @@ float Indoors(Stonework work, vec3 face, vec3 world, mat4 lightSpace,
   }
   vec4 seen = lightSpace * vec4(world, 1.0);
   vec2 edge = abs(seen.xy / seen.w);
-  // Short of where the map's own shadows fade out into sunlight, at its edge
+  // Short of where the map's shadows fade out into sunlight, at its edge
   // and on faces edge-on to the sun.
   return strength * (1.0 - smoothstep(0.72, 0.88, max(edge.x, edge.y))) *
          smoothstep(0.25, 0.45, dot(face, shadowSun));

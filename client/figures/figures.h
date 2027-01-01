@@ -26,7 +26,7 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
 /// thighs less so. The belly hangs, which keeps the back at its height.
 monsters::Body Fattened(monsters::Body body, float girth);
 
-/// The parts' mesh, for what goes over the model's own.
+/// The parts' mesh, for what goes over that of the model.
 Mesh Parts(const Model& model, const std::vector<figures::Part>& parts,
            float metre, const HeadShape& head = {});
 

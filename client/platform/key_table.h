@@ -81,7 +81,7 @@ class KeyTable {
   /// key that MayHave() refuses.
   bool Give(Action action, int key);
 
-  /// Without the keys that the game needs itself, such as Escape, Enter, Tab
+  /// Without the keys that the game needs, such as Escape, Enter, Tab
   /// and those held for a shortcut.
   static bool MayHave(int key);
 

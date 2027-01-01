@@ -22,7 +22,7 @@ gdb doesn't run, and LLDB is Apple's debugger.
   deployed.
 - The `debug` preset builds what we debug at `-O0`, with `-g3` and `-gz`, in `build-debug/`. Every
   build has frame pointers already, from `CMakeLists.txt`.
-- `.gdbinit` holds gdb's settings for the game, and `scripts/gdb/nanommo.py` prints our own types,
+- `.gdbinit` holds gdb's settings for the game, and `scripts/gdb/nanommo.py` prints our types,
   a player, a monster and a world as a line each and a protobuf message as its name, with `pb` to
   print one as text. The printers read memory alone, so they work on a core. As the image is
   built, gdb runs a test and checks what they say (`GdbPrinters.Server`).
@@ -35,16 +35,16 @@ gdb doesn't run, and LLDB is Apple's debugger.
 - LLDB everywhere, as on the Mac. Apple's lldb reaches a Linux build through gdbserver, but on
   GCC's debug information, in a small program built the way the game is, a breakpoint on a
   function's name stopped before the function had stored its arguments, and printed them wrong,
-  and lldb couldn't read GCC 15's `std::string`. gdb reads GCC's own output.
+  and lldb couldn't read GCC 15's `std::string`. gdb reads GCC's output.
 - The release images built with `-g`, so that a production core has its symbols. Every image would
   carry the debug information to each server, for crashes we haven't had, and `-O2`'s code moves
   and drops variables, so stepping through it says less. Keeping the release build's debug
   information apart is the better way to that, and it's left for later.
 - An IDE's debugger, such as VS Code's or CLion's. Each is a front end with gdb or lldb underneath,
-  set up its own way, and the commands are the same ones the IDE sends.
-- Docker's own seccomp profile, with `set disable-randomization off` in `.gdbinit`. It keeps the
+  set up differently, and the commands are the same ones the IDE sends.
+- Docker's seccomp profile, with `set disable-randomization off` in `.gdbinit`. It keeps the
   profile, at the cost of addresses that change from one run to the next. The override is for our
-  own machines, and stays out of production, so seccomp goes off there alone.
+  machines, and stays out of production, so seccomp goes off there alone.
 
 ## Consequences
 

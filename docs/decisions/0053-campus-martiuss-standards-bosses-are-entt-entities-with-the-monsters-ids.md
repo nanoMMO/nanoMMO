@@ -16,10 +16,10 @@ a tally of each faction's damage besides.
 Until then, each kind of thing in a `World` was a struct with everything it might need, in a map by
 id, `players_`, `monsters_` and `npcs_` (`server/world/world.h`). Veloren, which we compared ours with,
 keeps its game's state in an entity component system, specs, where an entity is an id and each of
-its parts is a component in its own storage, and a system runs over the entities that have
+its parts is a component in a separate storage, and a system runs over the entities that have
 the components it asks for. Its book has our layout as the "traditional" way that an ECS takes
 further. Adrian chose to try one for the new kinds first, with EnTT, and to leave the players and
-the monsters as they are, until it's proved itself.
+the monsters as they are, until it has proved to work.
 
 ## Decision
 
@@ -29,13 +29,13 @@ the monsters as they are, until it's proved itself.
   offline client's and the browser's builds compile it too.
 - The battle land's world has a `Field` (`server/world/field.h`), its units in an EnTT registry,
   which nothing else has, so the open world's lands and the offline client's pay nothing for it.
-- A standard's boss is an entity made of components, the `Monster` its kind makes, the world's own
+- A standard's boss is an entity made of components, the `Monster` its kind makes, the world's
   boss whole, with its threat, skills and phases, the standard it `Holds`, the `Side` it fights for,
   none for a warden and a faction's for a guardian, its `Contest`, what each faction's blows have
   taken from it, and its `Unit`, the id the clients know it by. A fallen one is `Fallen` too.
-- Each tick, the world's own code runs over them as systems. A player's blow that reaches one goes
+- Each tick, the world's code runs over them as systems. A player's blow that reaches one goes
   to `Wound`, `Settle` gives a standard whose boss fell to the faction that took the most and
-  raises its next boss, and each boss thinks every tick through the monsters' own `Act`, among the
+  raises its next boss, and each boss thinks every tick through the monsters' `Act`, among the
   players its side fights, as the world's bosses do.
 - A unit's id comes from the same count as the world's monsters' ids, so no unit has a monster's
   id, and it goes to the clients as a monster, with the monsters' key in what the server

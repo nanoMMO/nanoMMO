@@ -12,7 +12,7 @@ and a head-sized skull, in an off white that the kind tints. A kind's look names
 item held in the right hand (drawn as a player's sword is) and the skill whose move it swings with.
 Skeletons with a weapon swing with [Bone Cleave](#the-blade-of-a-skeleton), timed for the hit of their kind.
 The Meadows belong to animals, which have rigs with four legs or more
-([Creatures on their own rigs](#creatures-on-their-own-rigs)), and to spiders, whose eight legs the client walks
+([Creatures on other rigs](#creatures-on-their-own-rigs)), and to spiders, whose eight legs the client walks
 with a custom gait and inverse kinematics ([Spiders](ai/spiders.md)).
 
 ![A Skeleton with its sword in the Ashlands](screens/skeleton.webp)
@@ -102,7 +102,7 @@ walks on (`Wander` in `server/world/monsters.cc`).
 
 ## Near and far
 
-A monster thinks on all ticks while it is in the cells some player is sent, their own and two each way,
+A monster thinks on all ticks while it is in the cells some player is sent, theirs and two each way,
 which covers 64 m round them and some further (see
 [What each player gets](networking.md#what-each-player-gets)). Further out no player is within its
 sight or leash and no client receives it, which leaves it resting, wandering, cooling down and
@@ -191,7 +191,7 @@ kind's `fight`. A kind as slim as a person leaves it out, and the edge is then i
 refuses a girth past the reach of the monster, which couldn't hit back from there. A monster that runs up to a
 player stops at 80% of its reach, or at its girth where that is more (`StopsAt`).
 
-| Kind | Girth | Its own reach |
+| Kind | Girth | Its reach |
 |---|---|---|
 | Warden of Mars, Guardian | 2.6 m | 4.4 m |
 | Brood Mother | 2.4 m | 4.4 m |
@@ -231,7 +231,7 @@ just swing, which lets new players learn that first.
 - The shape stays where and how it was aimed at the start (`World::LandSkill`, and `InShape` in
   `common/content/monsters.h`). A push neither stops the skill nor moves its shape, while a throw
   cancels it, as it does a swing.
-- A player's own swing or skill holds them in place until it ends (Strike for 1.1 s), which means
+- A player's swing or skill holds them in place until it ends (Strike for 1.1 s), which means
   letting go of Strike as a monster winds up to step out in time.
 - The world tests the shape against server positions as it lands. Keys take half a round trip to
   arrive and the landing takes half a round trip to reach the client, which means a player has to be
@@ -398,7 +398,7 @@ The file also holds `spawns`, monsters with a fixed home `x` metres east and `z`
 middle of a land, `camps`, a `count` of a kind in places the land's seed picks, `bodies`, the parts
 of a body that a look names, on the players' rig or on the `rig` it names, with the `pieces` that
 come off it ([Pieces that come off](#pieces-that-come-off)), and `rigs`, skeletons of other shapes
-with their own legs, gaits, idle and death, of the message in [the rig file](characters.md).
+with their legs, gaits, idle and death, of the message in [the rig file](characters.md).
 
 ### An example
 
@@ -410,7 +410,7 @@ drops one to three Bones (item 3) six times in ten, and from 1 to 5 aurei.
 --8<-- "data/monsters.txtpb:skeleton"
 ```
 
-## Creatures on their own rigs
+## Creatures on other rigs { #creatures-on-their-own-rigs }
 
 The Wildcat is a monster on four legs, made in the content alone. Its kind runs faster than a player
 and pounces with a skill made for it, and the Meadows ask for 23 camps of it.
@@ -602,14 +602,14 @@ The skeleton's body starts with its pieces.
 | | `RightClaw` | 30% | |
 
 The kinds drawn with a body share its pieces, which gives the skeleton's to the Ash Skeleton, the
-Crypt Skeleton and the Bone Colossus at their own heights. A piece
+Crypt Skeleton and the Bone Colossus at their heights. A piece
 stays clear of what the kind fights with, which is why the skeleton keeps its sword arm, the hound
 its jaw and the scorpion its tail.
 
 | When | What the client does |
 |---|---|
-| A monster's health falls to a piece's share or under | The piece leaves the body where its bone is drawn, with the monster's own motion, 1.6 m/s up, a spin of up to 5 rad/s about each axis and 1.8 m/s away from the blow. A piece out to a side of its monster goes outward as well, and one in front of it goes to its own side, where a claw falls beside its scorpion |
-| The piece has been off for 8 s (`Limbs::kLies`) | It crumbles over a second into a quarter of a burst of flakes in its own color, as a dead body does ([Crumbling away](figures.md#crumbling-away)) |
+| A monster's health falls to a piece's share or under | The piece leaves the body where its bone is drawn, with the monster's motion, 1.6 m/s up, a spin of up to 5 rad/s about each axis and 1.8 m/s away from the blow. A piece out to a side of its monster goes outward as well, and one in front of it goes to its side, where a claw falls beside its scorpion |
+| The piece has been off for 8 s (`Limbs::kLies`) | It crumbles over a second into a quarter of a burst of flakes in its color, as a dead body does ([Crumbling away](figures.md#crumbling-away)) |
 | The monster dies | A body that `falls_apart` drops the pieces it still has. What is left of the monster crumbles as before, and its pieces crumble with it, in the air or on the ground |
 | The monster is back at full health, at its home or after its respawn | It has all its pieces again, and those on the ground crumble |
 | A monster heals part of the way | It stays without its pieces until it is back at full health |
@@ -671,7 +671,7 @@ A kind keeps its id for good, as monsters go to clients by kind. The ids, names 
 their skills without `damage`, `cooldown_ms` and `range`, the health their phases start at, and the
 bodies and rigs go into the content hash, which makes a new look or name a client rebuild while damage, sight and leash
 change with a restart of the world servers ([Content](content.md#client-hash)). A body's `pieces` and
-`falls_apart` stay out of the hash, since the client drops the pieces by its own count and the
+`falls_apart` stay out of the hash, since the client drops the pieces by its count and the
 servers read them for their checks alone, and so does the `material` of a body or a look. The `idle`
 of a rig and the `idles` of rigs and bodies stay out as well, since they change the picture alone
 ([Idles](characters.md#idles)).

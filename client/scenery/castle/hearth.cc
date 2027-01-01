@@ -310,7 +310,7 @@ class HearthBuilder {
     }
   }
 
-  // A shield with the crescent over a flame, which is Candlemere's own.
+  // A shield with the crescent over a flame, which is the sign of Candlemere.
   void AddArms() {
     const float room = h_ - 0.3f - shelf_;
     const float tall = 0.42f * room;

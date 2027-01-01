@@ -54,7 +54,7 @@ class Builder {
   // By the shape's normals, as the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
            Color color, int bone, figures::Surface surface = figures::BARE) {
-    // A corner on a crease takes the normal of its own side.
+    // A corner on a crease takes the normal of its side.
     constexpr float kAside = 0.1f;
     const Vector3 middle =
         Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
@@ -162,7 +162,7 @@ class Builder {
     return reinterpret_cast<float*>(MeshArray(marks));
   }
 
-  // The shape's own normal there, which lights its faces as one round shape
+  // The shape's normal there, which lights its faces as one round shape
   // under the looks of style.h.
   void Round(Vector3 at, Vector3 normal, Color color) {
     const Vector3 out = Vector3Normalize(Vector3Subtract(at, middle_));

@@ -408,7 +408,7 @@ void GameMenu::DrawHealth(const MenuPage& page) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const ImVec2 screen = ImGui::GetIO().DisplaySize;
   const float foot = screen.y - ScreenSafeArea().bottom;
-  // The Character tab shows the health itself.
+  // The Character tab shows the health too.
   const float shown = tab_ == MenuTab::kCharacter
                           ? 0.0f
                           : std::clamp((kTells - since_) / kFades, 0.0f, 1.0f);

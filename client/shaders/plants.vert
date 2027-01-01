@@ -57,7 +57,7 @@ out vec3 ink;
 out vec3 which;
 out vec2 where;
 out float fogged;
-// These are for style.glsl, as grass.vert has them. A plant is its own mass.
+// These are for style.glsl, as grass.vert has them. A plant is a separate mass.
 out vec4 mass;
 out float lightly;
 out vec3 lamped;

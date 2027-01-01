@@ -112,7 +112,7 @@ class App {
     Layout layout;
     Board board = Board::kNone;
     bool escape = false;
-    // The own player has arrived and the terrain matches its world.
+    // The client's player has arrived and the terrain matches its world.
     bool in_world = false;
     bool dead = false;
     Vector3 here{0.0f, 0.0f, 0.0f};
@@ -137,14 +137,14 @@ class App {
   // True while the login UI is visible, also as the loading screen fades in.
   bool LoggingIn() const;
   void MoveLogin();
-  // The town behind the login takes as much as the game itself. Without it on
+  // The town behind the login takes as much as the game. Without it on
   // low graphics and after a crash, until there are characters to stand in it.
   bool ShowsLoginScene() const;
   // Settles the land behind the login.
   const Terrain& SettleLogin();
   // Picks the graphics for this machine, unless the player has.
   void PickGraphics();
-  // Lowers the client's own pick while frames are slow.
+  // Lowers the client's pick while frames are slow.
   void EaseGraphics();
   void FollowFullScreen();
   void FollowSystem();
@@ -378,7 +378,7 @@ class App {
   // Its content, around the middle of terrain_.
   world::Land own_land_;
   std::vector<Seat> seats_;
-  // The own player has arrived in terrain_.
+  // The client's player has arrived in terrain_.
   bool arrived_ = false;
   std::optional<Lobby> lobby_;
   FollowCamera camera_;
@@ -400,7 +400,7 @@ class App {
   bool attack_due_ = false;
   // The mouse button went down on a monster in reach.
   bool click_attacks_ = false;
-  // The own player is alive and too deep to stand.
+  // The client's player is alive and too deep to stand.
   bool swims_ = false;
   bool sits_ = false;
   /// The server walks the player to a place or a target.

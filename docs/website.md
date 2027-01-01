@@ -62,7 +62,7 @@ npm build, and all files come from `web/public`, which lets it work without the 
 - The tables come from the Flyway migrations in `db/` (see [Migrations](saving.md#migrations)), and
   the website has none, which keeps the tables described in one place.
 - `APP_KEY` in `compose.yaml` encrypts the website's cookies and, like the MySQL password beside it,
-  is for your own machine. On a server, `scripts/deploy.sh` makes a new one (see
+  is for your machine. On a server, `scripts/deploy.sh` makes a new one (see
   [Deployment](deployment.md)). To make one yourself, run
   `docker compose run --rm --no-deps web php artisan key:generate --show`, and keep it out of git.
 

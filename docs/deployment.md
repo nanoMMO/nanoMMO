@@ -22,7 +22,7 @@ both.
   from the address it deploys to when missing.
 - Services restart after a crash or a reboot (`restart: unless-stopped`).
 
-The certificates come from your own authority, made on your machine with the server's address
+The certificates come from your authority, made on your machine with the server's address
 on them. `scripts/deploy.sh` sends the servers their certificate and key, the authority's key stays
 with you, and the clients and bots trust the authority's certificate.
 
@@ -85,7 +85,7 @@ players over to its next instance instead.
 
 <!-- diagram: handover -->
 
-- The next instance starts beside it on its own port and registers with Consul as the world's newest
+- The next instance starts beside it on a separate port and registers with Consul as the world's newest
   instance, which the login server lists.
 - On `SIGTERM` a world leaves Consul and asks it for the world's newest instance, now the next one. If
   there is one and the world has players, it stops ticking and taking players, saves each into Redis
@@ -115,10 +115,10 @@ waits for that.
   the login screen.
 - It stops the world, which hands its players over, starts the world again and waits for it, and stops
   the next instance, which hands them back.
-- The world ends up on its own port with the next instance stopped, because two instances of a world
+- The world ends up on its usual port with the next instance stopped, because two instances of a world
   both taking players would split them.
 - Leases name the instance by its port, which makes the restarted world a new instance under the same
-  name that takes the handed-back leases as its own.
+  name that takes over the handed-back leases.
 - Alloy gives the next instances' log lines a level like the worlds', and the dashboard's log panels
   include them.
 
@@ -166,7 +166,7 @@ docker compose logs campus    # "Campus Martius is open until 19:40 UTC"
 
 A deploy restarts each Campus Martius with everything else, before the worlds' handovers. That ends
 the battle, since stopping it hands its players to their world by their herald as a close does, and
-its kills are lost. A world's own handover leaves Campus Martius alone. On a server Compose publishes
+its kills are lost. A world's handover leaves Campus Martius alone. On a server Compose publishes
 its ports as the worlds', TCP and UDP.
 
 ## Deploying on push
@@ -177,7 +177,7 @@ leaving the server's ports closed. Its image in `tools/runner/` is GitHub's runn
 Docker Compose, and it reaches the server's Docker through the socket, owned by the server's `docker`
 group, whose number `tools/runner/start.sh` passes to the container, which lacks the group.
 
-The runner lives in its own Compose project, `nanommo-runner`, which keeps a deploy that recreates
+The runner lives in a separate Compose project, `nanommo-runner`, which keeps a deploy that recreates
 the game's containers away from the runner it runs on. On first start it registers with the repository
 using a registration token that lasts an hour, and the container keeps the registration through
 restarts and reboots. This starts it on a server the game runs on.
@@ -318,7 +318,7 @@ The client runs in a page too ([The client in a browser](web.md)). The `web` pre
 few static files that a web server serves as they are, which is all a page needs offline. Online, a
 page reaches the servers through the gateway, which a deploy starts with the rest, on port 8090 over
 `ws://`. A page served over HTTPS may open `wss://` alone, with a certificate the browser trusts, which
-your own authority's isn't. The gateway therefore needs a reverse proxy with a public certificate in
+your authority's isn't. The gateway therefore needs a reverse proxy with a public certificate in
 front of it, such as Caddy, taking `wss://` on port 443 and passing it to 8090, and the page is built
 for the proxy ([Online, through the gateway](web.md#online-through-the-gateway)) or names it in its
 address as `?gateway=wss://` and its host. A deploy serves neither the page nor the

@@ -2,7 +2,7 @@
 // land, and finish.glsl the lines and the paper of the whole frame. The values
 // come from Style in style.h.
 
-// On a white surface, the light in the open and the shade's own color.
+// On a white surface, the light in the open and the shade's color.
 uniform vec3 styleLight;
 uniform vec3 styleShade;
 // The most the sun and the sky give together, past which a light is a lamp's.
@@ -79,7 +79,7 @@ vec3 StyleFacing(vec3 facing, vec3 rounded) {
   return dot(round, facing) < 0.0 ? -round : round;
 }
 
-// A blade's color as the vertex shader lit and fogged it, and its own. The
+// A blade's color as the vertex shader lit and fogged it, and its plain color. The
 // rest is as FlatGrass takes it.
 vec3 StyledGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
                  vec2 where, float fogged, vec2 placed) {

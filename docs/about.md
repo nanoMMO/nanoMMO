@@ -38,10 +38,10 @@ happened in.
 I should say first that it might not scale in the end, for one reason or another.
 
 What interests me is dynamic intelligence, and a world that evolves. I'd like to end up with something like
-Sword Art Online, in the sense of a world that can adapt of its own volition. Later on, perhaps, an AI agent
+Sword Art Online, in the sense of a world that can adapt without being told to. Later on, perhaps, an AI agent
 could generate quests on the fly, made for a specific player, and items too. And there are features I'd like
-to see exist even if they're impractical for most games, such as a system for players to create their own
-skills.
+to see exist even if they're impractical for most games, such as a system for players to create skills
+.
 
 The first small step is already there. In [episode 25](https://nanommo.github.io/ep025-storyteller/), a
 storyteller NPC writes you a story from a few words, with [mvGPT](https://mvgpt.nenuadrian.com), the small GPT

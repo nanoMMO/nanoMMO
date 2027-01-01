@@ -43,7 +43,7 @@ The Docker stage `docs-site` installs Doxygen, and the C++ build image no longer
 - **Sphinx with Breathe.** The usual way to put a C++ API into written docs, from the same XML. It
   would mean moving the guide, about 40 pages with its theme and its hooks, from MkDocs to Sphinx,
   to get what a generator of a few hundred lines gives in MkDocs.
-- **mkdoxy.** A MkDocs plugin that does this from Doxygen's XML. Its pages follow Doxygen's own
+- **mkdoxy.** A MkDocs plugin that does this from Doxygen's XML. Its pages follow Doxygen's
   layout, a page per class and per file, and its templates would be ours to override to match the
   guide's areas and style, with the strict build depending on a plugin's version.
 - **Writing the reference by hand.** It would read best, and drift from the code the first time

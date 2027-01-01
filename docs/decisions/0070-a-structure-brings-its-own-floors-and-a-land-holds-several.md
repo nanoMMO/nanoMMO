@@ -1,4 +1,4 @@
-# 70. A structure brings its own floors, and a land holds several
+# 70. A structure brings its floors, and a land holds several
 
 ## Status
 
@@ -40,14 +40,14 @@ should keep their walking to the millimeter, their traffic and the cost of their
   of the river. Most of its cells would be empty, and all walkers of the land would follow the rules of a
   castle.
 - A bridge as raised ground, a dam in the height field. It takes no code, and the river would end at it.
-- Bridges as a kind of their own in the terrain, with a height function and a rail. It would be less code
+- Bridges as a separate kind in the terrain, with a height function and a rail. It would be less code
   than a general floor, and the islands in the sky would need the same again.
 - The ground and all storeys in one graph for the paths. A crossing leaves the search on the ground as
   small as it was, since a deck that isn't on the way costs an edge.
 
 ## Consequences
 
-- A new structure is a plan in `IslandShape::storeys`, or a shape of its own that the terrain turns into
+- A new structure is a plan in `IslandShape::storeys`, or a separate shape that the terrain turns into
   one, as it does with bridges. Walking, prediction, paths, sight, fights, rain and the camera follow.
 - Two structures on the same storey have to stay apart, which their checks in `common/content` look after.
 - A site's `ways_in` need open ground under them, which holds for a castle's yard and a leveled bank and

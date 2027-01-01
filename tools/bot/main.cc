@@ -769,7 +769,7 @@ class Swarm {
   // Gives mounts with wings to as many as fly, and more for those whose turn
   // it is to go about. One at a time.
   //
-  //   keeper  gives itself one -> drops it ----.
+  //   keeper  creates one ------> drops it ----.
   //   bot     is summoned to the keeper --> takes it, puts it in its slot
   void Saddle() {
     if (town_.empty() || keeper_.empty() || streamer_.empty() || flyers_ == 0 ||

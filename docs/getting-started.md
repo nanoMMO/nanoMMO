@@ -1,7 +1,7 @@
 # Getting started
 
 A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
-building from source, on macOS or Ubuntu 24.04, runs your own servers too. The live game needs no download
+building from source, on macOS or Ubuntu 24.04, runs your servers too. The live game needs no download
 and opens in a browser at [nanommo-live.nenuadrian.com/play](https://nanommo-live.nenuadrian.com/play/),
 beside its [website](https://nanommo-live.nenuadrian.com/) with the rankings, the guilds and the shop.
 
@@ -110,7 +110,7 @@ ctest --preset release
 ```
 
 The release preset builds into `build/`. `cmake --list-presets` lists the others, the sanitizers
-and the rest of [the checks](checks.md), each in its own folder.
+and the rest of [the checks](checks.md), each in a separate folder.
 
 | Where | Tests |
 |---|---|
@@ -247,7 +247,7 @@ NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
 
 - A downloaded client at the same version takes `192.168.1.20` in the Server field and, at the first
   login, shows the server authority fingerprint with Trust for when the two match.
-- A client built from another clone checks an untrusted server against its own `tls/ca.crt`, which
+- A client built from another clone checks an untrusted server against its `tls/ca.crt`, which
   doesn't match. A copy of the server's authority in the authorities folder for that address takes
   precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux, in
   `~/Library/Application Support/nanoMMO/authorities` on macOS, and in
@@ -300,7 +300,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | Another authority, whose file holds no certificate | The saved file was truncated or garbled | Compare the new fingerprint with the owner's, and Trust it |
 | `the server sends its certificate without its authority` | The server certificate predates 0.116.0 | `scripts/certificates.sh` on the server, then restart the servers |
 | `Ember says it's at localhost` | The world was started without its address | `NANOMMO_PUBLIC_HOST=<its address> ./build/bin/nanommo_server` |
-| `couldn't serve metrics on port 9464` | Another world runs on this machine | Give this one its own port and `NANOMMO_METRICS_PORT` |
+| `couldn't serve metrics on port 9464` | Another world runs on this machine | Give this one another port and `NANOMMO_METRICS_PORT` |
 | `This client is 0.64.0, and the servers are 0.65.0` | The client and servers were built at different versions | Build both at the same tag |
 | `No route to host`, on macOS | The terminal may not use the local network | System Settings, Privacy & Security, Local Network |
 | The storyteller doesn't offer a story | Stories are off by default | [Turning it on](ai/storyteller.md#turning-it-on) |

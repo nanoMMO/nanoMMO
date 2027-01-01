@@ -34,7 +34,7 @@ absl::StatusOr<std::string> TrustedFile(const ServerAddress& address) {
       address.host, address.port);
 }
 
-// Comes with the client, for servers such as our own.
+// Comes with the client, for servers such as ours.
 absl::StatusOr<std::string> ShippedFile(const ServerAddress& address) {
   return AuthorityFile(absl::StrCat(AppFolder(), "authorities"), address.host,
                        address.port);

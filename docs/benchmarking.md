@@ -158,7 +158,7 @@ connects (on a Mac `brew install tracy`, then `localhost`, port 8086). Tracy's `
 `csvexport`, built from source, record from the command line and export zone times.
 
 The broadcast once serialized the whole world per client, quadratic in players. It now serializes
-each player and monster once a tick, and sessions write those bytes plus the client's own id. Most
+each player and monster once a tick, and sessions write those bytes plus the client's id. Most
 of the tick is the kernel sending packets, which is why a player gets what is near them
 ([What each player gets](networking.md#what-each-player-gets)).
 
@@ -190,7 +190,7 @@ cells, as they were kept in a `std::set` at the time.
 | 400 within 170 m | 197 µs | 231 µs | 100 µs |
 | 1,000 within 170 m | 683 µs | 744 µs | 187 µs |
 
-- Thinking less on its own (measured earlier that day) took the war's monsters from 326 to 241 µs
+- Thinking less alone (measured earlier that day) took the war's monsters from 326 to 241 µs
   and moved 400 spread bots' from 214 to 241 µs, because the sleepers were cheap monsters in lands
   with one player or none, while those near players still scanned the whole land. Searching cells
   took the 400 to 149 µs.
@@ -225,7 +225,7 @@ world per datagram).
   sharing the Mac in one).
 - In Tracy at 1,200 bots with both changes, sending takes 39 ms of a 72 ms tick and the delta 6.6 ms.
 
-Versions from episode 46 to 102, each built and run by its own compose file and loaded to 600 bots,
+Versions from episode 46 to 102, each built and run by its compose file and loaded to 600 bots,
 had these mean ticks at 400 bots.
 
 | Episode | 46 | 69 | 70, delta worlds | End of 70 | 82, 83, 90 | 101 | 102, server change | 102, both |

@@ -22,8 +22,8 @@ class Mounts;
 class Weather;
 
 /// The pets that walk with players, and the animals of a town that players
-/// stroke. The server sends what a player wears, and the clients move the pets
-/// each on their own.
+/// stroke. The server sends what a player wears, and each client moves the
+/// pets separately.
 ///
 /// A pet stays away while its owner rides, flies or swims, and forms again next
 /// to them on the ground.

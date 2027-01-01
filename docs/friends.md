@@ -57,6 +57,6 @@ change.
 | `friends` (74) | `Input` | A `FriendAction`, either `add` or `remove` with a name, or `look` to read the list again, sent once |
 | `friends` (62) | `World` | `Friends`, by name, each with id, name, level, `online`, and `land` for one on this instance. Sent at login and as it changes |
 
-A name can be in either case to `add`. The server refuses a name that nobody in the world has, the player's own
+A name can be in either case to `add`. The server refuses a name that nobody in the world has, the player's
 name, a friend who is listed already and a list that is full, with a line in the chat. The table is on the page
 about [saving](saving.md#friends).

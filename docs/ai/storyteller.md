@@ -10,7 +10,7 @@ English, as the model writes it ([Translations](../translations.md#what-stays-en
 
 The stories come from [nanoMMO-storyteller](https://huggingface.co/nenuadrian/nanoMMO-storyteller), a language model
 with 110 million parameters on the Hugging Face Hub, at its `v1` tag. It started from a model of
-[mvGPT](https://github.com/nenuadrian/mvGPT), which is built from scratch in its own series, and learned to write
+[mvGPT](https://github.com/nenuadrian/mvGPT), which is built from scratch in a separate series, and learned to write
 about the lands of the game from three words ([Trained models](models.md#the-storyteller)). `storyteller/` is mvGPT's
 completions server from its `ep014/end` tag, an OpenAI-style `POST /v1/completions` on port 8000 that batches
 concurrent requests, up to 16 at once (`storyteller/README.md`).
@@ -68,7 +68,7 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
   each word that a player types.
 - `MVGPT_REPO` and `MVGPT_REVISION`, set in `storyteller/Dockerfile`, name another model on the Hub.
 - A player who is too far away or asks too soon gets an unnamed line saying so.
-- The server asks from its own 16 threads, which keeps the tick from waiting on the model. A story
+- The server asks from 16 separate threads, which keeps the tick from waiting on the model. A story
   takes 3.5 to 4.3 s on one core of an AMD EPYC server, eight asked for at the same moment take up to 9.1 s, and the
   service uses up to 475 MB of memory. One that runs past 10 s fails, as do all requests while the storyteller is
   down, and the NPC then says it can't think of a story. A client from before `tells_stories` gets the

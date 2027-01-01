@@ -2216,7 +2216,7 @@ lands {
   castle {
     x: 0 z: 0 storey: 5.4 buried: true
     crag { half_x: 60 half_z: 214 corner: 8 height: 8 cliff: 2 bed: -2 shore: 14 }
-    # From south to north. Each wing has its own walls, which stand back to back at a door.
+    # From south to north. Each wing has its walls, which stand back to back at a door.
     wings { name: "the threshold" in { x0: -8.2 z0: -6 x1: 8.2 z1: 14.4 } wall: 1.2 hall: 7.2 roof: HIPPED vault { x: 14 z: 6 spring: 2.8 } }
     wings { name: "the gallery of the dead" in { x0: -5.7 z0: -44.4 x1: 5.7 z1: -6 } wall: 1.2 hall: 6.6 roof: HIPPED vault { x: 9 z: 6 spring: 2.6 } }
     wings { name: "the chapel of the rats" in { x0: -16.7 z0: -21.1 x1: -5.7 z1: -10.1 } wall: 1.2 hall: 5.6 roof: HIPPED vault { x: 8.6 z: 8.6 spring: 2.4 } }
@@ -3486,7 +3486,7 @@ biomes {
     size { smallest: 1.3 spread: 1.5 }
     spacing: 9 share: 0.3 lowest: 0.1 highest: 0.8 nearest: 3 seen: 60
   }
-  # Ambient animals. Each client simulates its own, unsynchronized.
+  # Ambient animals. Each client simulates them separately.
   flyers { name: "finches" colors: [0xB08050FF, 0x8C6A4AFF, 0xD08A5AFF] span: 0.42 body: 0.62 groups: 8 count: 4 startle: 7 circle: 9 high: 6.5 pace: 7 beat: 6 hours: DAY lowest: 1 highest: 8 }
   flyers { name: "crows" colors: [0x26242CFF, 0x302E38FF] span: 0.85 body: 0.55 groups: 3 count: 3 startle: 9 circle: 13 high: 9 pace: 7.5 beat: 3 hours: DAY lowest: 1 highest: 9 }
   flyers { name: "gulls" colors: [0xF4F6F8FF, 0xDCE2E8FF] span: 1.3 body: 0.45 groups: 4 count: 3 circle: 15 high: 11 pace: 7 beat: 1.6 hours: DAY lowest: -2.4 highest: 0.4 }

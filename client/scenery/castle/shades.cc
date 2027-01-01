@@ -17,7 +17,7 @@ namespace nanommo {
 
 namespace {
 
-// Leaves the shape inside its mesh, whose far side is then in its own shade.
+// Leaves the shape inside its mesh, whose far side is then in its shade.
 constexpr float kInside = 0.9f;
 
 float Smooth(float t) {
@@ -379,7 +379,7 @@ float Beside(const std::vector<Blocker>& blockers, Vector3 at, Vector3 normal) {
     if (off > kReach) {
       continue;
     }
-    // None on its own faces, which turn away from it.
+    // None on its faces, which turn away from it.
     const bool under =
         normal.y > 0.9f && at.y < blocker.middle.y - blocker.half.y + 0.1f;
     const float turned =

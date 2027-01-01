@@ -36,8 +36,8 @@ class SlowTime {
   /// Seconds between the drawn world and the newest one.
   double behind() const { return behind_; }
 
-  /// Starts as the own player dies, and goes to the newest snapshot at once as
-  /// they come back. `now` is local time in seconds, as for Due().
+  /// Starts as the client's player dies, and goes to the newest snapshot at
+  /// once as they come back. `now` is local time in seconds, as for Due().
   void Follow(const protocol::World& newest, double now);
 
   /// The snapshot to draw, `newest` at full speed.
@@ -57,7 +57,7 @@ class SlowTime {
 
   void Start();
 
-  /// The own player was alive in the last snapshot.
+  /// The client's player was alive in the last snapshot.
   bool alive_ = false;
   bool slows_ = false;
   /// Seconds since the death.

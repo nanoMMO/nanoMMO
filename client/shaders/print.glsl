@@ -33,7 +33,7 @@ float PrintDice(float n) {
   return fract(sin(n * 91.345) * 47453.5453);
 }
 
-// The dark side of an ink. A color times itself keeps its hue as it darkens,
+// The dark side of an ink. A squared color keeps its hue as it darkens,
 // where green mixed with the violet of the shadow's block would turn gray. The
 // block prints the shade of what has little hue, such as stone and snow.
 vec3 PrintShade(vec3 ink) {
@@ -130,7 +130,7 @@ float PrintGrain(vec2 at) {
 
 // The sky wiped by hand from its deep ink at the top of the picture to pale at
 // the horizon, with a band of the accent along it while the sun is low and a
-// wide moon by night. `sky` is the game's own and `own` what it has without
+// wide moon by night. `sky` is that of the game and `own` what it has without
 // its sun, moon and stars, which are kept.
 vec3 PrintSky(vec3 sky, vec3 own, vec3 look, float clear) {
   float up = max(look.y, 0.0);

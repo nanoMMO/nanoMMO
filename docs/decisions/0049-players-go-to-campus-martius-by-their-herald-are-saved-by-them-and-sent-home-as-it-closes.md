@@ -22,7 +22,7 @@ it outside it, where they went in.
 
 ## Decision
 
-- A sworn player goes there from their own faction's herald, whose window has the way in while
+- A sworn player goes there from their faction's herald, whose window has the way in while
   it's open with over a minute left, and says when it opens while it's closed (`Input`'s `march`,
   a herald's id). The world checks it as it checks an oath (`World::MayMarch`), for a herald in the
   player's land, within talking reach, and the player alive and sworn to the herald's faction.
@@ -63,7 +63,7 @@ it outside it, where they went in.
 ## Consequences
 
 - A deploy of Campus Martius sends those in it home early, by their herald, as they're handed over
-  to their world, and a world's own deploy leaves it alone. Sending players back to a world that's
+  to their world, and a world's deploy leaves it alone. Sending players back to a world that's
   in the middle of a handover can drop them to the login screen, saved by their herald.
 - A modified client that says hello to Campus Martius with a token from the login server is turned
   away unless it's sworn, and then it's at its base, as a march would have it, and saved by its

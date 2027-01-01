@@ -95,7 +95,7 @@ float AngleAt(const float* vertices, int corner) {
 constexpr int kOnePaint = 96;
 
 // In meters over the ground, up to where a corner has the ground's normal, and
-// from where on it keeps its own.
+// from where on it keeps its normal.
 constexpr float kBuried = 0.03f;
 constexpr float kFree = 0.35f;
 

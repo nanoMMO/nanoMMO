@@ -122,7 +122,7 @@ ids.
 | Redis frozen 5 s (`redis-pause 5`) | Ember froze, its world 5.9 s old at worst. It replayed the 100 owed ticks and counted 1 missed | Timeouts alone (0.89.0 step 1): 3 ticks a second, world 0.7 s old, 88 ticks missed. With failing fast (step 2, measured with all fixes): 4 ticks missed, world 0.3 s old at worst, nobody dropped |
 | Redis frozen 12 s | Ember froze and dropped all 101 players when Redis returned, their leases expired. 1 tick missed by the count. Steady 38 s later. [The postmortem](postmortems/2026-11-18-a-redis-pause-dropped-everyone-in-ember.md) | Ember ticked on, 10 missed, world 0.5 s old at worst, and still dropped all 101, their leases having expired in Redis, as leases do when Redis is gone longer than they last. Open, in the postmortem |
 | Redis stopped 15 s (`redis-down 15`) | Worlds ticked on, calls failing at once. Ember dropped all 101 when Redis returned. 28 logins failed | The same, with 29 logins failed |
-| A trade while Redis is down, for 1.1 s | Giver and taker both kept the sword. One serial in two bags in MySQL, twice out of twice, `ItemsDuplicated` fired | Called off. The save failed, both were dropped unsaved and returned with their own sword. No duplicate serial |
+| A trade while Redis is down, for 1.1 s | Giver and taker both kept the sword. One serial in two bags in MySQL, twice out of twice, `ItemsDuplicated` fired | Called off. The save failed, both were dropped unsaved and returned with their sword. No duplicate serial |
 | MySQL frozen 15 s (`mysql-pause 15`) | Worlds unaffected. Joins failed as the login server, needing MySQL first, hung. It timed one login at 13.7 s and the rest as quick | Logins failed after MySQL's 3 s, then at once for 5 s. 43 failures counted, `LoginsBurningBudget` paged. The saver fell 25 s behind, under the 30 s that counts against saves. Worlds unaffected |
 | MySQL 50 ms slower for a minute (`mysql-slow 60`) | Joins held Ember's thread between ticks, invisible to the tick indicator. No tick missed, world 0.23 s old at worst, from 0.06 | Much the same, 8 ticks missed, world 0.27 s at worst. Loading players off the tick thread is open |
 | The saver killed mid-flush (`saver-kill 8`) | 88 bots' MySQL rows stayed behind Redis permanently, while the saver reported nobody waiting and fresh flushes | The restarted saver put the batch back and saved it. No row behind |
@@ -152,7 +152,7 @@ scores after the saver catches up.
 
 The batch was counted twice in all three runs. After the fix the saver reread as often, MySQL
 skipped 30 duplicates over the three runs (by `INSERT IGNORE` warnings), and scores matched kills.
-Trade records had their own ids from the start ([Saving players](saving.md#guild-wars)).
+Trade records had ids from the start ([Saving players](saving.md#guild-wars)).
 
 ### What changed
 
@@ -170,7 +170,7 @@ Trade records had their own ids from the start ([Saving players](saving.md#guild
 - A login gives up after 5 s, and the bots count theirs by result from outside.
 - The login server falls back to the worlds it listed in the last half minute when Consul doesn't
   answer.
-- From episode 92, a war kill has its own id and is a row in MySQL, which a reread batch inserts
+- From episode 92, a war kill has an id and is a row in MySQL, which a reread batch inserts
   once, as with trade records.
 - From 0.118.20, a session lets its client go once over a megabyte waits in its outbox, which had no
   bound before ([Networking](networking.md#a-client-that-stops-reading)).

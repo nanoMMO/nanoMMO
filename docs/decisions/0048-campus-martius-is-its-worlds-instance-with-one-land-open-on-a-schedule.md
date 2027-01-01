@@ -11,7 +11,7 @@ meant nothing in a fight, as there was nowhere yet for them to fight
 ([0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md)).
 Episode 98 adds that place, Campus Martius, a field for the factions, for half an hour a day. It
 had to settle where it runs, as a battle of hundreds in one place is the heaviest load a world can
-get and its players are the world's own characters, along with when it's open and who can open it. How
+get and its players are the world's characters, along with when it's open and who can open it. How
 players go in and come out, and what's saved of them while they're there, wait for the episode
 that sends them, and who may hurt whom there for the one in which the factions fight.
 
@@ -32,11 +32,11 @@ world's name, so a server with another name holds other characters.
   instances run every other land. Compose has `campus`, on 7779, and `frost-campus`, on 7789.
 - It registers with Consul as an instance of its world, `Ember-7779`, with `campus` and `closes` in
   its Meta. `Consul::Worlds` leaves it out, so the login server, and a world that's handing its
-  players over, find the world's own newest instance. `Consul::Campus` finds it by its world's
+  players over, find the world's newest instance. `Consul::Campus` finds it by its world's
   name, for the world's instances, and the gateway's instances keep it.
 - It's open on its hours, in the content, `content/campus.txtpb`, which are each day at 19:00 UTC,
   for 30 minutes. An admin opens it out of them, until a time, with a key in Redis, `campus:<world>`, set
-  with `EXAT`, so that it runs out by itself (`server/storage/battles.h`, `scripts/campus.sh`). It reads both
+  with `EXAT`, so that it expires (`server/storage/battles.h`, `scripts/campus.sh`). It reads both
   once a second, in its tick (`ClosesAt`), and Consul carries when it closes to its world.
 - Stopping it hands anyone in it over to the world's newest instance, as any instance's stopping
   does.
@@ -51,7 +51,7 @@ world's name, so a server with another name holds other characters.
   ([0008](0008-one-thread-for-the-world.md)), so a battle would slow the Meadows and the Ashlands
   for everyone not in it, and a battle's load test would be the world's. A server for each land was
   the road not taken for every land; Campus Martius is the one land where it pays.
-- A new world under another name, as Frost is. Each world's characters are its own, by its name,
+- A new world under another name, as Frost is. Characters belong to one world, by its name,
   in the rows, the hashes and the leases, so a player would arrive there as a character
   they don't have, and taking theirs across would be a transfer between worlds, which nothing does.
   Another instance of the world is a handover, which the servers, the client and the bots already
@@ -68,11 +68,11 @@ world's name, so a server with another name holds other characters.
 
 ## Consequences
 
-- Its load is its own server's, and everyone on the field is in one interest neighbourhood, so the
+- Its load is on a separate server, and everyone on the field is in one interest neighbourhood, so the
   field sends each player everyone there. Hundreds there is a load test's question.
-- A deploy of Campus Martius hands anyone in it over to their world, and a world's own deploy
+- A deploy of Campus Martius hands anyone in it over to their world, and a world's deploy
   leaves it alone.
-- A world's chat and a guild's are each instance's own, so Campus Martius doesn't hear the world's,
+- A world's chat and a guild's stay within an instance, so Campus Martius doesn't hear the world's,
   as during a handover.
 - The hours are the servers' clock's, in UTC, and an admin's call is the clock of the machine that
   makes it, so the two have to agree.

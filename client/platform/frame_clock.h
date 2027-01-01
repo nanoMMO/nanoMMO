@@ -53,7 +53,7 @@ class FrameClock {
 };
 
 /// Picks the refreshes of a display to draw a frame for, where the display's
-/// own rate isn't known and the wait is always for its next refresh.
+/// rate isn't known and the wait is always for its next refresh.
 ///
 /// ```
 ///  refresh   |-----|-----|-----|-----|-----|-----|     144 Hz

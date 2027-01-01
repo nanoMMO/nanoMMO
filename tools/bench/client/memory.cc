@@ -19,7 +19,7 @@ namespace nanommo {
 
 namespace {
 
-// OpenGL's numbers, which rlgl.h keeps to itself.
+// OpenGL's numbers, which rlgl.h keeps private.
 constexpr unsigned int kTexture2D = 0x0DE1;
 constexpr unsigned int kTextureBinding = 0x8069;
 constexpr unsigned int kTextureWidth = 0x1000;

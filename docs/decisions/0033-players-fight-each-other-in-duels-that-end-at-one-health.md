@@ -14,7 +14,7 @@ land, at full health, and the dead are saved as they'll come back, in the middle
 
 Episode 81 is the first where players fight each other, and it had to settle three things. They
 were who may hit whom, what a blow that would kill does, and how a client says which player it
-means, as players' ids are their characters' in MySQL, and monsters' a world's own count from one,
+means, as players' ids are their characters' in MySQL, and monsters' a world's count from one,
 so the same number can be both.
 
 ## Decision
@@ -57,7 +57,7 @@ so the same number can be both.
   isn't its opponent picks nobody, which `Duels.OthersCantHitADuelist` checks.
 - A duel is between two players in one copy of a land, so going through a gate, leaving the game,
   or the world handing its players over to its next instance calls it off, with nobody winning.
-- A duel's blows don't push or throw a player, as their own keys move them, and the client's fx
+- A duel's blows don't push or throw a player, as their keys move them, and the client's fx
   hold still for a blow that lands on a monster, not on a player.
 - The client keeps both targets, and `Picked` in `client/render/picking.h` says which figure is the one
   picked, for the ring, the frame, the hotbar and the fx. The compass and the map mark a monster

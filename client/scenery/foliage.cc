@@ -176,7 +176,7 @@ Foliage::Foliage(ProgramPool& programs, std::span<const Leafage> trees)
           own.box.max,
           Vector3Add(clump.middle,
                      {wide, clump.reach.y + 2.0f * tree.leaf, wide}));
-      // Leaves of the clump's own color would break up a crown in one ink.
+      // Leaves of the clump's color would break up a crown in one ink.
       const Color color = ColorLerp(tree.crown.color, clump.color, 0.45f);
       const auto nth = static_cast<int>(clumps_.size());
       clumps_.push_back(

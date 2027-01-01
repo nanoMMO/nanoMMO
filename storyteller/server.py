@@ -40,7 +40,7 @@ def write(model, batch, pad_id, eos_id):
     top_k = torch.tensor([[r.top_k] for r in batch])
     past, writing = None, list(batch)
     for _ in range(max(r.max_tokens for r in batch)):
-        # A row's positions count its own tokens, not the padding in front of them.
+        # A row's positions count its tokens, not the padding in front of them.
         positions = (mask.cumsum(1) - 1).clamp(min=0)[:, -x.size(1):]
         out = model(x, attention_mask=mask, position_ids=positions, past_key_values=past, use_cache=True)
         past = out.past_key_values
@@ -80,7 +80,7 @@ def serve(model, tokenizer, requests, max_batch, wait):
 
 
 def decode(tokenizer, ids):
-    # WordPiece's own decode puts spaces around punctuation.
+    # WordPiece's decode puts spaces around punctuation.
     if type(tokenizer.backend_tokenizer.model).__name__ == "WordPiece":
         return detokenize(tokenizer.convert_ids_to_tokens(ids))
     return tokenizer.decode(ids)

@@ -431,7 +431,7 @@ jobs:
           git -C "$GITHUB_WORKSPACE" archive HEAD | tar -x -C nanommo.next
           nanommo.next/scripts/release.sh
 
-  # The docs have a job of their own, which puts a change on the website within minutes of a merge.
+  # The docs have a separate job, which puts a change on the website within minutes of a merge.
   docs:
     needs: gate
     if: needs.gate.outputs.build == 'true' && needs.gate.outputs.private == 'false'

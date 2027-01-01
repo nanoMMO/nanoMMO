@@ -14,7 +14,7 @@ on trips across the island, so they'd spread out as players would.
 ## Decision
 
 - `server/world/cells.h` sorts the players and the monsters into cells of 32 by 32 metres each tick,
-  and the NPCs once, as they stand still. A player gets their own cell and two cells each way
+  and the NPCs once, as they stand still. A player gets their cell and two cells each way
   around it (`kInterestCells`), so everyone within 64 metres, and some further out. This is called
   interest management.
 - Each player and monster is serialized once a tick, into a piece, and a cell's world is its
@@ -39,7 +39,7 @@ on trips across the island, so they'd spread out as players would.
   up to about 700 players, where before it fell behind past 400.
 - A player who comes into view does it past the nameplates, which show within 50 metres, and partly
   in the fog.
-- The players in a cell shared one world, and over UDP its datagrams, until each client's world
-  became its own in episode 70 ([0024](0024-leave-out-what-has-not-changed.md)).
+- The players in a cell shared one world, and over UDP its datagrams, until clients got
+  separate worlds in episode 70 ([0024](0024-leave-out-what-has-not-changed.md)).
 - What happens near a player, the events, goes by the same cells (episode 49).
 - How far a player sees is one constant, and so is the cell's size.

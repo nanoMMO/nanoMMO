@@ -8,7 +8,7 @@ Accepted
 
 Episode 66 gave the game guilds, the first thing one player changes for others. A leader who
 leaves makes someone else the leader, and in episode 67, an officer removes a member. Until then,
-each player was saved by their own world, into Redis
+each player was saved by their world, into Redis
 ([0013](0013-save-players-through-redis.md)), as nobody else changed them.
 
 ## Decision
@@ -22,7 +22,7 @@ each player was saved by their own world, into Redis
 - A statement waits two seconds at most for a lock, and fails then as `Aborted`, and the player is
   told to try again.
 - Invitations are in Redis, as `guild_invite:<character>`, set with `SET ... NX EX 60`, so a
-  player is asked by one guild at a time, from any instance, and the ask runs out by itself.
+  player is asked by one guild at a time, from any instance, and the ask expires.
 - The roster is read from MySQL once a tick at most for each guild, and each world adds who's
   playing there, and their level as it is (episode 67).
 
@@ -39,7 +39,7 @@ each player was saved by their own world, into Redis
 - Locking in one order can't deadlock. A test runs a kick and a leave at once, on two connections,
   and whichever goes second finds the player gone (episode 67).
 - A guild action runs in the world's tick, which waits for MySQL
-  ([0008](0008-one-thread-for-the-world.md)). MySQL's own wait for a lock is fifty seconds, which
+  ([0008](0008-one-thread-for-the-world.md)). MySQL's wait for a lock is fifty seconds, which
   would freeze the world, so ours is two, still a very long tick.
 - The roster's levels come from MySQL, a few seconds behind the game, but for the players online
   in the world, whose levels it has as they are.

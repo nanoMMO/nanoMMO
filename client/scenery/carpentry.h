@@ -122,7 +122,7 @@ struct BuiltParts {
   Leafage leafage;
   /// The top of the rod on a spire, which leans away from the middle.
   std::optional<Vector3> tip;
-  /// Lets the lamplight by, as a lamp's own post and a lit tree's boughs do.
+  /// Lets the lamplight by, as a lamp's post and a lit tree's boughs do.
   bool open = false;
 };
 
@@ -144,7 +144,7 @@ struct Side {
   float out = 0.0f;
 };
 
-/// Builds in a building's own meters, x to the right of its front, y up from
+/// Builds in a building's meters, x to the right of its front, y up from
 /// its floor and z out of its front, and bends what it builds as the building
 /// leans. What touches the ground stays where it is, for the footprint to fit.
 class Carpenter {

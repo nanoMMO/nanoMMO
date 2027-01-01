@@ -2,7 +2,7 @@
 
 ## The skills
 
-`skills/` has the sounds of the 23 skills of a player, made for the game on our own machine with
+`skills/` has the sounds of the 23 skills of a player, made for the game on our machine with
 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0), an open model for sound effects
 under the Apache 2.0 license. They're ours, under the game's [license](../../../LICENSE), and need no credit.
 
@@ -32,8 +32,8 @@ The rain, the fire, the gust and the teleport are sound effects from [Pixabay](h
 | `gust.ogg` | "Wind Gust" | [DRAGON-STUDIO](https://pixabay.com/users/dragon-studio-38165424/) | 386158 |
 | `teleport.ogg` | "Transform" | [freesound_community](https://pixabay.com/users/freesound_community-46691455/) | 103819 |
 
-Pixabay's licence lets us use them in the game, but not hand out the files on their own, so they
-stay out of git, and you make your own copies. Find each on Pixabay by its id, download it, and make
+Pixabay's licence lets us use them in the game, but not hand out the files separately, so they
+stay out of git, and you make your copies. Find each on Pixabay by its id, download it, and make
 the file the game plays into this folder:
 
 ```sh

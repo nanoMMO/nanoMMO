@@ -173,7 +173,7 @@ message Input {
   string start_over = 76;
 }
 
-// Exact state of a player for their own prediction, see Air in
+// Exact state of a player for their prediction, see Air in
 // server/world/air.h. A centimeter can be the difference between a place beside
 // a solid and one inside it. Absent on foot at whole centimeters.
 message Air {
@@ -248,7 +248,7 @@ message Whisper {
   string text = 2;
 }
 
-// State of the player's own game master commands. Unset for other players.
+// State of the player's game master commands. Unset for other players.
 message GameMaster {
   bool invisible = 1;
   bool invincible = 2;
@@ -607,7 +607,7 @@ message Blight {
   bool fog = 6;
 }
 
-// Server to client. A snapshot has the player's own fields, unit deltas and,
+// Server to client. A snapshot has the player's fields, unit deltas and,
 // once a second, NPCs and blights. Fields marked TLS arrive apart from it.
 message World {
   // Superseded by moved_players and moved_monsters.

@@ -39,14 +39,14 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
 
 ## Alternatives considered
 
-- OpenTelemetry's C++ SDK. It builds its own protobuf and curl, which our build would compile beside
+- OpenTelemetry's C++ SDK. It builds another protobuf and curl, which our build would compile beside
   the protobuf it has, and its exporter writes JSON by way of protobuf anyway. We have nlohmann's
   json and cpp-httplib already, and a span is small enough to write and show. The tracer is about
   550 lines, comments and all. Speaking OpenTelemetry's formats, Alloy and Tempo read it as they
   would the SDK's, and swapping it for the SDK later changes how spans are made, not where they go.
 - Jaeger or Zipkin to keep the traces. Tempo keeps them the way Loki keeps logs, cheaply, by their
   ids, sits in the Grafana we have, beside Loki and Pyroscope, makes the service graph and the
-  span metrics itself, and searches with TraceQL.
+  span metrics, and searches with TraceQL.
 - Tracing the tick. It isn't a request, and nobody waits on one alone, while a span for each, 20 a
   second in each world, would be 1.7 million a day for what Tracy and the tick's histogram already
   show.

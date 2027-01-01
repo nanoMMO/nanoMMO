@@ -188,7 +188,7 @@ Chosen Choose(Remembered& remembered, std::span<const Serialized* const> units,
     const bool rest = name || lacks(known.rest);
     const bool moved = !known.place.has;
     const bool own = unit->kind == Piece::Kind::kPlayer && unit->id == you;
-    // The own part of the snapshot carries the player's combat state.
+    // The player's part of the snapshot carries the player's combat state.
     if (own ? !name : !rest && !moved) {
       ++tally.still;
       if (!chosen.changes && !own) {

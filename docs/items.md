@@ -157,7 +157,7 @@ off.
 | Brood Mother | Bone 1 (2–5), Health Potion 0.8 (1–3), Greater Health Potion 0.5 (1–2), Strength Potion 0.3, Ash Blade 0.4, Ash Shield 0.4, Leather Cap 0.3, Crystal Staff 0.05, Crystal Sword 0.05, Morning Star 0.1 |
 
 - Bones, crystals and herbs are what recipes are made from (see [Crafting](crafting.md)).
-- Items that stack drop as a stack, the others one at a time, each with its own rolls, which makes
+- Items that stack drop as a stack, the others one at a time, each with separate rolls, which makes
   two Ash Blades seldom alike, and a serial unique to it.
 - A chat line names the drops at the kill. The world collects those lines as it steps and the server
   sends them after the tick.
@@ -311,7 +311,7 @@ The Health Potion stacks ten to a slot, heals 40 with a 10 s cooldown, and is dr
 --8<-- "data/items.txtpb:potion"
 ```
 
-The Bone Sword is a weapon in the main hand, with its own blade and bone-white colours.
+The Bone Sword is a weapon in the main hand, with its blade and bone-white colours.
 
 ```protobuf
 --8<-- "data/items.txtpb:bone-sword"
@@ -374,6 +374,6 @@ Across files, an item goes in `SLOT_PET` when its look has a `pet` and in anothe
 none, and the pet has a height and a body from the monsters file (`common/content/content.cc`).
 
 Items without their `weapon` go into the content hash that the login server lists with each world,
-and a client marks a world whose hash differs from its own and doesn't log in to it
+and a client marks a world whose hash differs from its and doesn't log in to it
 ([Content](content.md#client-hash)). A new look or name therefore takes a client rebuild, while a
 weapon's numbers change with a restart of the world servers.

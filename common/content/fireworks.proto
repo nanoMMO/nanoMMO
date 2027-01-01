@@ -38,7 +38,7 @@ message Layer {
   float tail = 7;
   // Meters.
   float wide = 8;
-  // Speed at which stars sink once they've lost their own, in m/s.
+  // Speed at which stars sink once they've lost their launch speed, in m/s.
   float sinks = 9;
   // Sparkles per star, late in its life and shortly after.
   uint32 glints = 10;

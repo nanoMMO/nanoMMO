@@ -26,7 +26,7 @@ NPCs the same, and more content was coming, with items, skills, quests and, late
 - Ids start at one, and an item or a kind keeps its id for good, as they're saved and sent by id.
   `retired` lists the ids that are gone, which no item can take again.
 - Each world registers a hash of what the client reads with Consul, and a client stays off a world
-  whose content isn't its own (episode 27).
+  whose content differs (episode 27).
 
 ## Alternatives considered
 

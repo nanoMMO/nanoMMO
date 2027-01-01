@@ -20,7 +20,7 @@ are made.
 | `nanommo_monsters_thinking`, `nanommo_monsters_duration_seconds` | | Monsters that thought in the last tick, and their time a tick |
 | `nanommo_broadcast_duration_seconds` | | Putting the worlds together and sending them, a tick |
 | `nanommo_delta_duration_seconds` | | The part of that finding what each client has already |
-| `nanommo_world_bytes` | | Each client's world a tick, its datagrams with the client's own part (histogram) |
+| `nanommo_world_bytes` | | Each client's world a tick, its datagrams with the client's part (histogram) |
 | `nanommo_world_pieces_total` | `how` | Players and monsters in the clients' worlds, sent `whole`, sent as a place alone when they `moved`, `still` as the client has them, or `held` back by the budget |
 | `nanommo_save_duration_seconds` | | Saving players, a tick |
 | `nanommo_storage_duration_seconds` | | From asking the storage thread for a login or a MySQL change to its answer, with the wait in its queue |
@@ -200,7 +200,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   alone, somebody near or the view, and picks anew after 7 to 21 s. Since the server faces a player
   where it moves, a turn is a row of steps of a centimeter (`Turning`). Groups shift by up to half a
   meter after 45 to 95 s, and the crowd shows one emote in about 20 s, whatever its size.
-- When the player pets a pet with `/pet`, the followers who own one pet theirs too, each after 0.3 to 2 s
+- When the player pets a pet with `/pet`, the followers who have one pet theirs too, each after 0.3 to 2 s
   (`Gestures`), sitting ones included. They also do it now and then among their other emotes. A `pet` line
   asks one bot for it, or all of them in the name of the keeper, as in `Skykeeper pet`.
 
@@ -211,7 +211,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   them without a message, and goes on to the next seat when somebody else is on it or after 15 s on the way. Those left
   without one stay in the crowd. They get up when the player walks off.
 - The crowd stays while the player moves within 4.5 m. Past that, bots set off after 0.1 to 2.5 s,
-  each at its own pace between 82% and 100% of the full speed, on a line that bends and sways, and
+  each at its pace between 82% and 100% of the full speed, on a line that bends and sways, and
   walk until they fall 3 to 7 m behind. They take their places again once the player has stood for
   0.3 to 1.8 s. More than 14 m from its place, or blocked on the way, a bot asks the world to walk it
   there, which goes round trees, rocks and walls.
@@ -229,7 +229,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   the border when their turn ends. A bot that finds no way there spends the turn where it is.
 - `NANOMMO_TOWN_FLYERS` is the number of followers that fly with the player, 6 by default and 8 at
   most, while 0 keeps them on the ground (`tools/bot/escort.h`). The places go to the nearest
-  followers who own a mount with wings (`FillWing`). They get on once the player sits on such a mount
+  followers who have a mount with wings (`FillWing`). They get on once the player sits on such a mount
   outside the town, take off up to 1.5 s after the player, and get off again when the player does.
   The other followers wait below.
 - A flyer holds a place 6 to 20 m from the player, beside or ahead, up to 2.6 m higher or lower, and
@@ -243,7 +243,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   as lost, and the keeper summons it to the player, which ends the flight.
 - With `NANOMMO_TOWN_KEEPER` set, the keeper hands out the mounts (`Swarm::Saddle`), one character at
   a time, to as many as `NANOMMO_TOWN_FLYERS` divided by the share that follows, which is 10 by
-  default. It gives itself the first item of `items.txtpb` whose mount has wings, summons the
+  default. It gives its character the first item of `items.txtpb` whose mount has wings, summons the
   character and drops the item, which the character picks up once the world has saved the bag of the
   keeper, and equips. A character with a full bag throws down the item in its last slot first and
   picks it up again afterwards. The characters keep their mounts in the database.
@@ -267,8 +267,8 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   or 8 s have passed without a swing, a hit or a blow. `stroll` sends a bot back round the town until
   its next login.
 - A bot picks up what it earned as it goes, without a stop. With the keys it walks by, it asks for all
-  drops in reach once a second while one of them is its own, and out of a fight it walks to a drop of
-  its own within 12 m, once per drop (`tools/bot/gather.h`). It leaves other players' drops.
+  drops in reach once a second while one of them belongs to it, and out of a fight it walks to one of
+  its drops within 12 m, once per drop (`tools/bot/gather.h`). It leaves other players' drops.
 - `hunt` takes a bot out to quests and fights near the town for two minutes, and `duel` has it
   challenge another viewer's character, picked at random, for a minute. `say` speaks a line from a
   short list, such as `hi` or `gg`, while `skill` uses one of its skills at random, at the monster
@@ -277,7 +277,7 @@ starts, each `<name> <command> [<word>]`, which the watcher of a stream's chat w
   list, logs in first and vanishes. It changes the `weather`, the `time` of day and the `wind` when
   a viewer asks, printing the weather once it changes. The sky belongs to a land, and with
   `NANOMMO_TOWN_FOLLOW` set the keeper joins the followed player with `/summon` before each change.
-  A line in its own name, such as `Skykeeper battle 5,15`, opens Campus Martius with 5 minutes of
+  A line in its name, such as `Skykeeper battle 5,15`, opens Campus Martius with 5 minutes of
   lobbies and 15 of fighting, like `/battle 5 15` from a game master.
 - `NANOMMO_TOWN_CROWD` names a second file of names, which join after those of the town.
 - The bots read both files again every 10 s. A character whose name is gone from them for two reads in a
@@ -450,7 +450,7 @@ each with a start, a duration and a parent, and shows where a slow request spent
   second, the slowest durations by kind, and traces over 100 ms, which open in Explore. Anonymous
   visitors can edit, which Explore requires.
 
-The tracer is our own, `server/telemetry/tracing.h`, with W3C `traceparent` (`00-<trace id>-<span id>-01`)
+The tracer is ours, `server/telemetry/tracing.h`, with W3C `traceparent` (`00-<trace id>-<span id>-01`)
 and OTLP JSON.
 
 - A thread's open span parents spans started on it.
@@ -605,8 +605,8 @@ millions of rows by a few columns fast.
   events are read first after a failure or restart, which keeps them through a ClickHouse outage.
 - ClickHouse creates the table from `monitoring/clickhouse/events.sql` on first start with an empty
   `clickhouse` volume, sorted by kind and time, partitioned by month and kept a year. Later changes
-  need their own `ALTER TABLE`.
-- `monitoring/clickhouse.yaml` turns off the tables that ClickHouse keeps about its own work, such as
+  need a separate `ALTER TABLE`.
+- `monitoring/clickhouse.yaml` turns off the tables that ClickHouse keeps about its work, such as
   `metric_log` and `trace_log`, which grew by 560 MB a day beside 105 KB of events. `query_log` stays.
 - Grafana reads ClickHouse through its plugin. The game dashboard, http://localhost:3000/d/nanommo-game,
   shows active players, kills a minute by monster, quests taken against done, items gained against

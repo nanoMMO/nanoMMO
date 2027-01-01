@@ -83,7 +83,7 @@ the skills file. The client works out from the height it draws whether a figure 
 | `land` | For a landing, over the walk or the standing pose, deeper with a harder impact |
 
 A figure in the air takes no steps, which stops the sound of its footsteps, and a landing plays one step.
-The own player leaves the ground in the frame of the key, which puts the crouch into the first moments
+The client's player leaves the ground in the frame of the key, which puts the crouch into the first moments
 in the air.
 
 ## Flight
@@ -177,7 +177,7 @@ follows by two-bone inverse kinematics (`client/figures/rigged.cc`).
 | `bend` | Direction of the elbow in the frame of the chest |
 | `loose` | A foot in the air, which follows the turns of its leg |
 
-A key or a place with a `repeat` plays the `last` entries up to it, itself included, `times` more
+A key or a place with a `repeat` plays the `last` entries up to and including it, `times` more
 times, each `every_ms` later, which writes a shake from side to side as two keys.
 
 Feet without a track stay where they stand while the body moves over them, and the body comes down

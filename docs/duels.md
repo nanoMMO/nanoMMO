@@ -23,13 +23,13 @@ after thirty seconds.
 - A player is in one duel at a time, from ask to end. `/duel yield` before the fight cancels it, as
   does either player leaving the land or the game, or the world handing its players to its next
   instance.
-- A blow on a player neither pushes nor throws, as their own keys move them, and a duel gives no
+- A blow on a player neither pushes nor throws, as their keys move them, and a duel gives no
   experience or drops.
 
 Both players are in the same copy of a land, which lets each world keep its duels (`server/world/duels.h`).
 The client sends each action in `Input`'s `duel` once, and the world applies it on arrival or refuses
 with a chat line from nobody. A player has three actions at once, then one a second. After the tick,
-players whose duel was asked for, counted down a second, started or ended get it on its own, over
+players whose duel was asked for, counted down a second, started or ended get it in a separate message, over
 TCP, as `World`'s `duel`, empty once it's over. The picked player comes with each input as `Input`'s
 `target_player`, beside the monster `target`, and the world keeps it for an opponent in a started duel
 or an enemy at war, in place of a monster, and clears it for others. Why a duel ends at one health,

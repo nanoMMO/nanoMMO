@@ -13,8 +13,8 @@ Windows' on Windows.
 | `raylib-empty-batches.patch` | raylib 6.2 | A flush without vertices moves on to the next vertex buffer, so the ring of `Window` comes round within a frame and the game waits for the GPU |
 | `rlimgui-android-display.patch` | rlImGui at 5c17e70 | raylib reports a 0 by 0 monitor on Android, which breaks the size and scale of the interface |
 | `rlimgui-web-density.patch` | rlImGui at 5c17e70 | rlImGui takes one pixel per point in a browser, so on a dense screen the interface is cut to a quarter of the page and its letters are blurry |
-| `mujoco-static.patch` | MuJoCo 4.2.0 | MuJoCo builds as a shared library and installs itself, while the tools of `machine-learning/` link it as a static one |
-| `civetweb-stop-flag.patch` | civetweb 1.16, in prometheus-cpp 1.3.0 | A data race on the flag that stops its threads, which ThreadSanitizer reports in CI's sanitize job (civetweb's own fix, a87a7aaffd, on its main branch since April 2025) |
+| `mujoco-static.patch` | MuJoCo 4.2.0 | MuJoCo builds as a shared library and installs its files, while the tools of `machine-learning/` link it as a static one |
+| `civetweb-stop-flag.patch` | civetweb 1.16, in prometheus-cpp 1.3.0 | A data race on the flag that stops its threads, which ThreadSanitizer reports in CI's sanitize job (civetweb's fix, a87a7aaffd, on its main branch since April 2025) |
 
 A patch goes once a release of its library has the fix. Move the library's `URL` and `URL_HASH` to
 that release, delete the patch and its `PATCH_COMMAND`, and remove its row here.

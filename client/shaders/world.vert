@@ -45,7 +45,7 @@ void main() {
   extent = vec3(length(matModel[0].xyz), length(matModel[1].xyz),
                 length(matModel[2].xyz));
   // A mesh that shares its corners says in its tangents which each is, with a
-  // 2 that raylib's own tangents don't have.
+  // 2 that raylib's tangents don't have.
   bool shares = vertexTangent.w > 1.5;
   still = shares ? vec2(0.0) : vertexTangent.xy;
   vec3 at = vertexPosition;

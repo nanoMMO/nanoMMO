@@ -21,7 +21,7 @@ constexpr float kToss = 1.6f;
 constexpr float kAside = 0.7f;
 // In radians a second.
 constexpr float kSpin = 5.0f;
-// In m/s, the most of a monster's own motion that a piece takes along.
+// In m/s, the most of a monster's motion that a piece takes along.
 constexpr float kFastest = 8.0f;
 // Of its monster's height. A piece this far from the middle of its monster
 // goes outward as much as it goes away from the blow.
@@ -136,7 +136,7 @@ void Limbs::Drop(const Figure& figure, const Shaped& part, Vector3 velocity,
       Hash(figure.id, part.bone, static_cast<int32_t>(drops_ & 0xffffU));
   lost.where = placed(figure, part.bone);
   lost.dropped = ++drops_;
-  // One in front of its monster would go through it, and goes to its own side.
+  // One in front of its monster would go through it, and goes to its side.
   Vector3 out{lost.where.at.x - figure.position.x, 0.0f,
               lost.where.at.z - figure.position.z};
   const float off = Vector3Length(out);

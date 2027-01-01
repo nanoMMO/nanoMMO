@@ -1,6 +1,6 @@
 name: Website
 
-# Pushes a part of the website to nanoMMO/nanommo.github.io, whose own workflow joins the parts and
+# Pushes a part of the website to nanoMMO/nanommo.github.io, whose workflow joins the parts and
 # deploys them. Each part is a branch with a single commit, since it can be made again from here.
 on:
   workflow_call:

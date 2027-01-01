@@ -199,7 +199,7 @@ xcrun simctl launch --console booted com.nenuadrian.nanommo -gateway ws://localh
 - The simulator shares the Mac network, making `localhost` the Mac. For a stack on another computer,
   `ssh -R 8090:localhost:8090 <the Mac>` from there forwards the port.
 - The servers must match the app's major and minor version, which the login server checks.
-- The app scheme gives the page its own origin outside a secure context, which permits `ws://`.
+- The app scheme gives the page a separate origin outside a secure context, which permits `ws://`.
   `NSAllowsLocalNetworking` allows a LAN gateway without TLS, by name (`mac.local`) or address. The
   simulator reached `localhost` without it.
 

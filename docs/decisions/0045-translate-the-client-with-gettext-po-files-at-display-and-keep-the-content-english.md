@@ -57,11 +57,11 @@ error, or what a world says in the chat, are English glued together on the serve
 
 ## Alternatives considered
 
-- GNU gettext itself, with libintl and `.mo` files compiled from the PO files. It's a library
+- GNU gettext, with libintl and `.mo` files compiled from the PO files. It's a library
   for each platform and the web build, a compile step for each language, and a locale picked by the
   environment, where a game picks its language in its settings. Reading the PO files, which are
   text, takes the client a few hundred lines, and the files are the same ones.
-- gettext's own tools, `xgettext` and `msgmerge`, for the template and the merge. They don't know
+- gettext's tools, `xgettext` and `msgmerge`, for the template and the merge. They don't know
   our helpers, which take English, or the content files, and they aren't in the lint stage's
   Python image. `scripts/po.py` does both in a file, with nothing to install.
 - JSON files, a key and its string each (not weighed in an episode). There's no plural, no
@@ -73,7 +73,7 @@ error, or what a world says in the chat, are English glued together on the serve
 - Mozilla's Fluent. A translator can say more in it than in a PO file, as each language's grammar
   needs, but its libraries are Rust's, JavaScript's and Python's, and few editors know it.
 - Keys, such as `settings.sound`, in place of the English. The code would read less plainly, and
-  English would need its own file, where now an untranslated string shows its English.
+  English would need a separate file, where now an untranslated string shows its English.
 - Translating the content files, a name for each language in each entry. `ClientHash` would hash
   the language, and a client in Romanian couldn't play in a world with one in English, and the
   lands' names are keys.

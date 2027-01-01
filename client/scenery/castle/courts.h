@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// The ground between a castle's walls, which its own mesh covers in place of
+/// The ground between a castle's walls, which its mesh covers in place of
 /// the land's.
 class Courts {
  public:

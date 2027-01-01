@@ -79,7 +79,7 @@ class WorldGround {
 
  private:
   std::span<const Terrain> tiles_;
-  /// Of tiles_, for BlendAt(). Empty for a land on its own.
+  /// Of tiles_, for BlendAt(). Empty for a separate land.
   std::vector<Tile> row_;
   /// Highest ceiling of the lands, which one without counts below 0.
   float highest_ = 0.0f;

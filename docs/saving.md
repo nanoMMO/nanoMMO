@@ -139,7 +139,7 @@ docker compose logs saver
 ## One instance at a time
 
 During a handover a world runs as two instances (see
-[Deploying without downtime](deployment.md#deploying-without-downtime)), each knowing its own
+[Deploying without downtime](deployment.md#deploying-without-downtime)), each knowing its
 players, and a character could say hello to both and be saved by each over the other, which copied
 items (`twice` in [Anti-cheat](anti-cheat.md#the-red-team-client)). A character therefore plays on the
 one instance that holds their lease.
@@ -151,7 +151,7 @@ one instance that holds their lease.
 | Lasts | 10 s (`PlayerCache::kLease`), renewed once a second |
 
 - The instance takes the lease on hello, before loading the player, in a Lua script. A free lease
-  becomes its own with the next number. A lease held elsewhere turns the player away with
+  goes to the instance with the next number. A lease held elsewhere turns the player away with
   `refused player 7: they're playing on Ember-7777`, and takes no number.
 - Renewal is one script per second for all its players, each lease renewed while it is still the one
   taken. A crashed instance, or one stopped without letting go, keeps its players for ten seconds at
@@ -159,8 +159,8 @@ one instance that holds their lease.
 - A leaving player is saved and their lease deleted by a script that checks it is still this
   instance's, which frees them to play elsewhere at once.
 - In a handover the instance saves its players, issues each a token, hands each lease to the next
-  instance with a new number in one script, and then tells the clients. The next instance takes a
-  handed lease as its own. Moves to and from the world's Campus Martius work the same way
+  instance with a new number in one script, and then tells the clients. The next instance takes
+  over a handed lease. Moves to and from the world's Campus Martius work the same way
   (`HeldPlayers::Move`), between `Ember-7777` and `Ember-7779`. The token comes before the lease moves, which
   keeps a player whose token Redis couldn't issue in place with their lease. Input a moved player sends
   before leaving belongs to the other instance and is dropped.
@@ -338,7 +338,7 @@ that took the aurei would see the world write them back, which is why the websit
 
 - A world server claims the deliveries of the players it holds as they join and at ten-second
   intervals, on a dedicated MySQL connection and thread (`Deliveries`,
-  `server/storage/deliveries.h`), as the storyteller has its own threads, which keeps MySQL out of
+  `server/storage/deliveries.h`), as the storyteller has separate threads, which keeps MySQL out of
   the tick. A claim is an `UPDATE` of the row `WHERE delivered_at IS NULL`, which one instance wins.
 - The claimed rows come back to the tick's thread between ticks, where `Bags::Deliver` takes the
   price from a copy of the bag, puts the items in the copy and swaps it in once both worked. The aurei

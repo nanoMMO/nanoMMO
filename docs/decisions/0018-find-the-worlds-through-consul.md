@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Episode 21 gave the game more than one world, each a game server with its own players. The
+Episode 21 gave the game more than one world, each a game server with its players. The
 client had to find the worlds, and the login server list them, including after one crashed or a
 new one started.
 
@@ -32,7 +32,7 @@ new one started.
   behind, and players are sent to a server that's gone (episode 21).
 - DNS, which can give several addresses for a name, and says nothing of a world's health or its
   players (episode 21).
-- etcd or ZooKeeper, other registries, or Kubernetes, which does this for its own containers
+- etcd or ZooKeeper, other registries, or Kubernetes, which does this for its containers
   (episode 21).
 
 ## Consequences

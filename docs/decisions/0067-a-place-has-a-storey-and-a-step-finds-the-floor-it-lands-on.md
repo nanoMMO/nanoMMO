@@ -8,7 +8,7 @@ Accepted
 
 The server knows a place by its x and z, and one height goes with them, `Terrain::Height`, which each
 machine works out alike from the seed. Walking, prediction, paths, blows, interest and the wire rest on
-that. A castle with four floors, towers and a stair that turns over its own foot has several places at
+that. A castle with four floors, towers and a stair that turns over its foot has several places at
 one x and z, and a blow on the first floor would land on whoever stands in the cellar under it.
 
 Most lands have the ground alone, and they send 20 worlds a second to each player from a budget of

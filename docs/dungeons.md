@@ -57,7 +57,7 @@ A device is a brazier or a bell that players use with F from up to 3 m (`kDevice
 | The client finds the nearest one of the stage that isn't in use | `DeviceBy` (`common/content/dungeon.h`), `App::DeviceNear` |
 | It sends its number in `Input.use`, 73 | `App::OfferKey` (`client/app/hud.cc`) |
 | The server checks the stage, the distance and the walls between | `Delve::Use` |
-| The own part of each update has the state in `Dungeon` | `Delve::Shown`, [`World.dungeon`](networking.md) |
+| The player's part of each update has the state in `Dungeon` | `Delve::Shown`, [`World.dungeon`](networking.md) |
 
 A stage has up to 32 devices, one per bit of `Dungeon.lit`.
 

@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Episode 95 translated the client's own words ([0045](0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md))
+Episode 95 translated the client's words ([0045](0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md))
 and left the servers' sentences English. They were a login server's errors, such as a name that's
 taken, and what a world says in the chat, its refusals, such as a bag that's full, a trade's, a
 duel's and a war's news, a guild's, what a monster dropped, a quest's progress and prizes, and a
@@ -60,7 +60,7 @@ the login server's English to hear which version to get.
   English is about as long as the line it replaces, on TCP, a few lines a second at most.
 - Translating on the servers, in a language the client sends as it logs in. Each world would read
   every language's file, the servers would keep each player's language, and the chat would stay in
-  the one they logged in with when they changed it in the settings, where the client's own words
+  the one they logged in with when they changed it in the settings, where the client's words
   change at once.
 - Sending the English beside the message, for the logs. The servers keep it beside the message, in
   a `Sentence`, a `Notice` and a status, so it needn't cross the wire, but for a login reply's
@@ -75,7 +75,7 @@ the login server's English to hear which version to get.
   English had. Romanian puts its article after the noun, as "Scheletul", in a form that depends on
   the noun's gender, which the content doesn't say. So many of an item takes the plural of that
   item, which a translator writes, and a name that would need an article goes in quotes, or after a
-  word that takes none, as `De la $0:`, as the client's own sentences do.
+  word that takes none, as `De la $0:`, as the client's sentences do.
 - ICU's MessageFormat, with plurals and selects inside each sentence. It's as large for the servers'
   sentences as [0045](0045-translate-the-client-with-gettext-po-files-at-display-and-keep-the-content-english.md)
   found it for the client's, and PO files' plurals do what they need.

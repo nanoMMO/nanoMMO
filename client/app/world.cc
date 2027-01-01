@@ -207,7 +207,7 @@ void App::Arrive(Link& connection) {
     std::cout << "nanommo client: we're player " << world.you() << ", "
               << nearby_ << " nearby" << '\n';
   }
-  // The land isn't known until the own player arrives.
+  // The land isn't known until the client's player arrives.
   const bool arrived = world.you() != 0;
   const bool new_land =
       arrived && (!arrived_ || !terrain_ || terrain_->seed() != world.seed());

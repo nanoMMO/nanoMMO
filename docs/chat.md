@@ -37,7 +37,7 @@ answers it and sends no line. The list goes below the lines that are there at th
 lines go below it (`HelpSpot`).
 
 Tabs in the top row of the chat, beside its close button and in place of a title, show all the
-lines, the guild's, whispers, or the server's own sentences with the game events (`InTab`). A tab
+lines, the guild's, whispers, or the server's sentences with the game events (`InTab`). A tab
 out of view has the count of lines that came into it since it was shown. A line from another player
 with the player's name in it as a word, in any case, lights up in gold, chimes two soft bell notes a
 fifth apart (`Mention` in `client/sound/foley.cc`), and marks the tabs it's in with a dot while
@@ -129,13 +129,13 @@ thousand entries.
 | A whisper that waits | `whisper`, the name | The one with the character takes the whispers from its list |
 | A mute | `mute`, `until` | Keep the character muted until then |
 
-- An entry has the instance that wrote it in `from`, and an instance leaves out its own.
+- An entry has the instance that wrote it in `from`, and an instance leaves out those it wrote.
 - The entry goes to Redis in the transaction that adds the line to its list, which keeps it at one round
   trip for the tick.
 - `ChatFeed` (`server/net/chat_feed.h`) waits for entries on a thread and a Redis connection used for this
   alone. An entry arrives as it is written, and `nanommo_chat_relay_duration_seconds` has the time it
   took.
-- A server that loses Redis for a while goes on from the last entry it read. Its own players read each
+- A server that loses Redis for a while goes on from the last entry it read. Its players read each
   other all the while.
 - The text of a whisper stays in the list of its character and out of the stream.
 - Nearby lines, emotes, rolls and parties stay on one instance, as the players around the speaker do.
@@ -164,7 +164,7 @@ the speaker, the speaker among them. A plain Enter stays world chat.
 A line said nearby also shows in a bubble over the head of the speaker, on a dark strip,
 for 4 s and a quarter of a second more per word after the first, fading over its
 last second. A player shows their two newest lines at most, the newest pointing down at the head with
-the older one over it, and a third line pushes the oldest out. The speaker sees their own bubble too.
+the older one over it, and a third line pushes the oldest out. The speaker sees their bubble too.
 
 - `BubbleRows` (`client/ui/bubbles.h`) wraps a line at its spaces into rows of up to 30 bytes,
   cutting a longer word where a UTF-8 character starts, and ends the third row in "…" when more would
@@ -223,12 +223,12 @@ tap, to be struck with a number key, a click or a finger anywhere.
 - `scripts/po.py extract` takes the sentences from `says` into the template, and the client
   translates them as it does other server sentences.
 - The emotes are part of the content pack and of `ClientHash`. Offline, `World::Emote` runs in the
-  client, which puts the sentence into its own chat.
+  client, which puts the sentence into its chat.
 
 ## Item links
 
 Shift and a click on an item in the bag puts its name in brackets at the end of the chat field,
-opening the chat with the cursor after it. Readers see the name in their own language, in the colour
+opening the chat with the cursor after it. Readers see the name in their language, in the colour
 of its rarity, and hovering it shows the tooltip of the bag, with the turning item, its stats and
 what it rolled. Links work in world, nearby and guild lines and in whispers.
 
@@ -258,7 +258,7 @@ what it rolled. Links work in world, nearby and guild lines and in whispers.
 of the field, "[Meadows 12, -40]", as an item link does. Readers see it in sky blue, and a click on
 it pins the place on the map and the minimap and opens the map, while the compass points at the pin,
 held at its ends while the pin is behind you. The pin goes once the player comes within 4 m of it or
-clicks the mark again, and it shows in its own land alone.
+clicks the mark again, and it shows in its land alone.
 
 - The line goes with `[]` turned into `{}` where the bracketed place was, and `mark` (51) set in
   the input. The server fills `mark` (8) of `Chat`, a `Mark` with the land by its place in the
@@ -266,14 +266,14 @@ clicks the mark again, and it shows in its own land alone.
   a client from marking a place it made up. A line whose bracketed place was taken out of the field
   goes out unmarked.
 - World, nearby and guild lines and whispers take marks, and a line can hold an item link and a mark
-  together. Offline, the client marks its own player's place.
+  together. Offline, the client marks its player's place.
 - The client names the land in its player's language and rounds the place to whole metres
   (`MarkName`). A speech bubble shows the mark in brackets as well (`MarkedText`).
 
 ## Dice
 
 `/roll` rolls from 1 to 100, and `/roll 20` from 1 to 20. The client sends the most as `roll` (50)
-in the input, and `World::Roll` rolls it with the world's own generator and returns "Arthur rolls 42
+in the input, and `World::Roll` rolls it with the world's generator and returns "Arthur rolls 42
 (1 to 100).", which `ChatService::Roll` sends to the players nearby in grey, as an emote's line. A client
 can't fake a roll, since the number comes from the server.
 

@@ -37,7 +37,7 @@ LINK = re.compile(r"(\]\()([^)\s]+)")
 # Row of the index of decisions, which starts with a link to the record.
 RECORD = re.compile(r"^\|\s*\[\d+\]\(([^)]+\.md)\)")
 DIAGRAM = re.compile(r"<!--\s*diagram:\s*([a-z]+)\s*-->")
-# Parts of a page whose code stays as it is, or code on its own.
+# Parts of a page whose code stays as it is, or code alone.
 CODE = re.compile(r"<(a|pre|h[1-6])\b.*?</\1>|<code>([^<\s]+)</code>", re.S)
 TO_GITHUB = re.compile(rf'<a (?![^>]*\btarget=)(?=[^>]*\bhref="{re.escape(REPOSITORY)}(?:blob|tree)/)')
 # (page of the diagram, linked page, heading), checked in on_post_build.

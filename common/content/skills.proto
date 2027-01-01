@@ -400,7 +400,7 @@ message Look {
   repeated Cast casts = 10;
   // In order of time. With Effect.hops, one for each blow and the way home.
   repeated Spot spots = 11;
-  // In the corner of the icon of a player's own skill, from its element's `icon`
+  // In the corner of the icon of a player's skill, from its element's `icon`
   // and color. Not for the skills file.
   uint32 mark = 12;
   uint32 mark_color = 13;

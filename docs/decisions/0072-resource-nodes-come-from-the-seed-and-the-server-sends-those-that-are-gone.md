@@ -21,7 +21,7 @@ Ashlands have 7,509 fire lilies. A handful of them are harvested at a time.
   a resource an id from its square of the land and its number among those of all lands, which
   [joined lands](../worlds.md#joined-lands) need in one world.
 - The server sends the ids of the nodes that were harvested and of those that grew back, for the whole land
-  and over TLS (`World.harvests`). The client draws the others where its own copy has them.
+  and over TLS (`World.harvests`). The client draws the others where its copy has them.
 - The plants that a resource names are in the content hash, which stops a client with other places for them
   from logging in to a world.
 - The client hides the nodes that a building, a road or a rock covers and those that thin out towards a

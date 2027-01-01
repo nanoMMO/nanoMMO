@@ -19,7 +19,7 @@ deployment.
 - Dear ImGui, through rlImGui, for every window. It's immediate mode. Each frame, a call for each
   widget draws it and says whether it was used, so a window is plain code. rlImGui has no releases,
   so it's pinned to a commit.
-- When we want to go lower, raylib's own lower layer, rlgl, is close to OpenGL.
+- When we want to go lower, raylib's lower layer, rlgl, is close to OpenGL.
 
 ## Alternatives considered
 
@@ -43,8 +43,8 @@ deployment.
   (episode 7), keeps the first 31 characters of a clip's name, and binds a mesh where its bones
   rest, which Quaternius's skeleton needed its inverse bind matrices read for (episode 10). In
   episode 28 LeakSanitizer found what it left behind unloading a model with bones, and 6.2's
-  `UnloadModel` frees that itself, so the client's own free became a double free (0.59.0).
-- ImGui carried the interface from a debug menu, in episode 2, to the game's own look, with panels,
+  `UnloadModel` frees that, so the client's free became a double free (0.59.0).
+- ImGui carried the interface from a debug menu, in episode 2, to the game's look, with panels,
   fonts and a scale that follows the window, in 0.63.0, without a second UI library.
 - The post-processing, bloom, cel shading and FXAA, is raylib's render textures and our shaders
   (episode 33, [Graphics and sound](../graphics.md)).

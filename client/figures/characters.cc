@@ -862,7 +862,7 @@ void Characters::Loosen(const monsters::Body& body) {
         off_at[bone] = bone;
       }
     }
-    // A parent comes before its bones, and a bone's own piece goes before its
+    // A parent comes before its bones, and a bone's piece goes before its
     // parent's.
     for (int bone = 0; bone < count; ++bone) {
       const int parent = model.skeleton.bones[bone].parent;
@@ -932,7 +932,7 @@ Placing Characters::BoneAt(const Figure& figure, int bone) const {
   PoseAs(character, figure);
   const Vector3 joint = character.model.skeleton.bindPose[bone].translation;
   const float size = 1.0f / character.scale;
-  // From a piece's own meters to the model's rest, its pose and the world.
+  // From a piece's meters to the model's rest, its pose and the world.
   const Matrix placed = MatrixMultiply(
       MatrixMultiply(MatrixMultiply(MatrixScale(size, size, size),
                                     MatrixTranslate(joint.x, joint.y, joint.z)),
@@ -1971,7 +1971,7 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
   }
 
   if (!parts.empty()) {
-    // One on its own takes its tint as it's drawn.
+    // A single one takes its tint as it's drawn.
     look.color = parts.size() == 1 ? parts[0].color : WHITE;
     if (parts.size() == 1) {
       parts[0].color = WHITE;
@@ -2129,7 +2129,7 @@ void Characters::DrawItem(uint32_t item) const {
   const Vector3 middle{(box.min.x + box.max.x) / 2.0f, box.max.y - shown / 2.0f,
                        (box.min.z + box.max.z) / 2.0f};
   const float scale = 1.0f / shown;
-  // A long one is a hair's breadth on a tile at its own proportions.
+  // A long one is a hair's breadth on a tile at its proportions.
   constexpr float kSlender = 0.2f;
   constexpr float kThickest = 2.0f;
   const float thick = held->second.picture

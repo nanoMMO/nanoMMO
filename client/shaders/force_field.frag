@@ -1,6 +1,6 @@
 #version 330
-// A tile of a force field, a pane of light with a bright rim. It gives off its
-// own light by day and by night.
+// A tile of a force field, a pane of light with a bright rim. It gives off
+// light by day and by night.
 
 in vec3 world;
 in vec3 normal;

@@ -189,7 +189,7 @@ void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
              quarry.slate, seed + 3, in);
     return;
   }
-  // In its own way along the ridge and across it.
+  // In its frame, along the ridge and across it.
   const bool east = wing.roof() == castle::Wing::GABLE_EAST;
   const float half = (east ? z1 - z0 : x1 - x0) / 2.0f;
   const float length = east ? x1 - x0 : z1 - z0;

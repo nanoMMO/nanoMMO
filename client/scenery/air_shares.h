@@ -41,7 +41,7 @@ class AirShares {
 };
 
 /// How far the weather of a land with this share is out, from 0 to 1. The sky
-/// clears where two lands meet, since each of them has its own weather.
+/// clears where two lands meet, since each of them has its weather.
 ///
 /// ```
 ///   weather  1 ------.             .------ 1

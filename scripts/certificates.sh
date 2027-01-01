@@ -50,7 +50,7 @@ fingerprint() {
 
 names="DNS:localhost, IP:127.0.0.1, DNS:login, DNS:server"
 for name in "$@"; do
-  # IP addresses need their own type of subject alternative name.
+  # IP addresses need a separate type of subject alternative name.
   case $name in
     *:*) names="$names, IP:$name" ;;
     *[!0-9.]*) names="$names, DNS:$name" ;;

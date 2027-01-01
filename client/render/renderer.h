@@ -251,7 +251,7 @@ class Renderer {
   const std::vector<Knot>& knots() const { return knots_->all(); }
   /// Puts the knots of a land's gates to sleep that these flags don't open.
   void OpenGates(int land, const std::set<std::string>& flags);
-  /// Pulls the own figure into the closest knot, and lets it form again on
+  /// Pulls the client's figure into the closest knot, and lets it form again on
   /// false.
   void set_swallowed(bool swallowed);
 

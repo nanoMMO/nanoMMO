@@ -22,7 +22,7 @@ struct PlantCorner {
   Vector2 grain{};
 };
 
-/// The corner takes the color that its plant drew, times its own.
+/// The corner takes the color that its plant drew, times the corner's.
 inline constexpr float kTinted = 1.0f;
 /// It gives off the plant's glow.
 inline constexpr float kGlowing = 2.0f;

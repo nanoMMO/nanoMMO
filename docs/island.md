@@ -1,7 +1,7 @@
 # The island
 
-A land's island comes from a seed, the game server's `NANOMMO_WORLD_SEED` (1 by default) plus the
-land's own (see [Lands](worlds.md#lands)). The server sends the seed to each client with its id, and
+A land's island comes from a seed, the game server's `NANOMMO_WORLD_SEED` (1 by default) plus
+that of the land (see [Lands](worlds.md#lands)). The server sends the seed to each client with its id, and
 both build the same island from it in `common/terrain/`, which keeps the island off the network.
 
 | | |
@@ -52,7 +52,7 @@ or stretched coast, and changes $y'$ for the rest.
   do, 3 m from its middle along x and along z (`kGatePillars`), round each of which players are kept 0.78 m away. A town's
   wall stands in their way from 0.45 m inside its line to 0.7 m outside it for a palisade, whose logs
   lean out, and half its thickness either side for a stone wall, leaving its four ways in open
-  (`Terrain::InTheWall`). The wall itself stands where the ground is free of the rest
+  (`Terrain::InTheWall`). The wall stands where the ground is free of the rest
   (`Terrain::GroundFree`). A step into the sea, a tree, a building or the wall goes
   right up to it, eight halvings of the step finding the last open place within 1.4 mm, and what is
   left of it slides along (`Slide` in `server/world/slide.h`). That part goes along x or z alone, or
@@ -65,7 +65,7 @@ or stretched coast, and changes $y'$ for the rest.
 
 Each land's entry in `data/world.txtpb` ([The world file](world.md)) has a shape, which `ShapeOf` turns into the `IslandShape` that `Terrain` takes, and which changes its island past 50 m from
 the middle and leaves the middle as the round island had it, to the bit, for the people, monsters and
-gates that stand there. The dunes begin at the edge of the clearing. A crossing outside the middle brings its own level ground ([Crossings](world.md#crossings)). The shapes are made from these.
+gates that stand there. The dunes begin at the edge of the clearing. A crossing outside the middle brings its level ground ([Crossings](world.md#crossings)). The shapes are made from these.
 
 | Field | What it does | Lands |
 |---|---|---|
@@ -95,10 +95,10 @@ that has the color of grass ([Grass](scenery.md#grass)). The biome's `floor` and
 the land's roads tint the ground, and plants, logs and crystals stand on it
 ([Undergrowth](scenery.md#undergrowth)).
 
-The sea has its own shader, in `client/scenery/sea.h`, on a square of ground cells around the camera, 320
+The sea has a separate shader, in `client/scenery/sea.h`, on a square of ground cells around the camera, 320
 metres across and split as the ground's are, which follows the camera a whole cell at a time.
 
-- Three waves, each with its own direction and length and the speed of a sea wave of that length, move
+- Three waves, each with a separate direction and length and the speed of a sea wave of that length, move
   the corners in the vertex shader.
 - The fragment shader lights each triangle flat with its face normal, from screen-space derivatives of
   the world position, which makes the sea faceted like the ground.
@@ -148,7 +148,7 @@ grows up to twice its size and stands on a bare trunk for the rest of the way, w
 
 A land's `wild` species say which kind of tree a square grows, a broad-leaved tree or a fir
 ([Trees and decorations](world.md#trees-and-decorations)). Trees grow in stands of one species, as they do in
-a wood that seeds itself. `StandRoll` (`common/terrain/groves.h`) splits the land into patches about 26 m
+a wild wood. `StandRoll` (`common/terrain/groves.h`) splits the land into patches about 26 m
 across, and four trees in five take the roll of their patch while the fifth has a separate one, which mixes a birch
 or two into the oaks. The rolls of the patches follow a sequence that keeps neighbors apart and meets the
 weights of a land with few patches. The species has a separate die roll, which leaves each tree's place, facing
@@ -224,11 +224,11 @@ const world::Land content = LandAt(JoinedLandOf(world, land), tile->middle);
   the volcano over about half of its length.
 - The necks are part of the heights before trees, rocks and bridges are placed. Trees and rocks keep 3 m off
   their roads and stay off the dyke. `Terrain::FromNeckRoads` gives the distance to these roads.
-- `JoinedLandOf` adds the roads over the necks to the land's own, up to 6 m past the seam, and takes away
+- `JoinedLandOf` adds the roads over the necks to those of the land, up to 6 m past the seam, and takes away
   the landmarks where a neck comes up, which is one group of basalt columns in the Ashlands.
 - A bridge levels the ground around its ends and rounds all the other heights on the way. `Terrain::Sew`
   writes the corners at the seams again after the bridges.
-- The ground is the same as that of the land on its own from about 120 m beside the middle of a neck and
+- The ground is the same as that of the separate land from about 120 m beside the middle of a neck and
   80 m from a seam.
 - `BlendAt` gives the shares of the two closest lands at a place, which go from 1 to 0 over a band of 192 m
   around a seam and add up to 1. The client draws [the way from one land to the next](#from-one-land-to-the-next)
@@ -410,7 +410,7 @@ from the distance to the closest way or court, `out`.
   top    |          ___....----....____
          |         /                    \.
          |        /                       ".
-  floor  |_______/                          "-.__ the land's own height
+  floor  |_______/                          "-.__ the land's height
          +-------+--+-------------------+--------+----> out
                  0  cliff               32 m     58 m
 ```
@@ -485,7 +485,7 @@ each side and a pillar on each corner. The four standards of Campus Martius have
 - Fights cross the edge where the line between two chests is clear, because the rise of 2 m is less than the
   [2.5 m that hits cross between storeys](castles.md#storeys). Someone right below the edge has the platform between
   them and a boss in its middle, and a few steps back they reach each other.
-- The ground under a platform is level up to 0.5 m past its stairs, and rises to its own height over the next 2 m.
+- The ground under a platform is level up to 0.5 m past its stairs, and rises to its height over the next 2 m.
   The rubble of the floor would come through the steps otherwise.
 - `CheckCanyons` refuses a platform whose stairs are steeper than 0.6 m a meter or narrower than 2 m, or run into the
   pillars, one that leaves less than 3 m to walk round it, and posts that stand out past its corners.

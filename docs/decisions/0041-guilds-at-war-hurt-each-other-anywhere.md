@@ -27,7 +27,7 @@ counted.
 - A war is a row in `guild_wars`, from V14, with both guilds, when it started, when it ends, half an
   hour on (`Guilds::kWarLength`), and how many of the other side's players each side has killed.
   A guild is in one war at a time. The yes is a transaction that locks both guilds' rows, the lower
-  id first, before the leader's own, and checks that neither is at war (`Guilds::StartWar`), so a
+  id first, before that of the leader, and checks that neither is at war (`Guilds::StartWar`), so a
   change to a guild still locks its row before any member's, in one order.
 - A war ends when its time is up. There's no surrender.
 - Members of the two guilds can hurt each other anywhere, in any land, without asking, and nobody
@@ -56,7 +56,7 @@ counted.
   nothing to win, and a fight between two crowds would go on until one side walked off.
 - A war until one side gives up, or a surrender (not weighed in an episode). A war that one side
   never ends goes on forever, and a surrender is one more command to refuse and test, where a war
-  of half an hour ends by itself.
+  of half an hour ends anyway.
 - Telling the other instance of a new war at once, through Redis's publish and subscribe, as well
   as reading MySQL (not weighed in an episode). It's another channel to keep up, for a war that
   starts on the other instance only while the players move to it, and five seconds' delay then is

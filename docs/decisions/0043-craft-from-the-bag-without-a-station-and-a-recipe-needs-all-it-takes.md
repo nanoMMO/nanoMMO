@@ -44,7 +44,7 @@ round, which makes items from nothing.
   stop it, and nothing's lost, as nothing's taken until it's made.
 - Once the time's up, `World::Made` checks the bag again, the same check as at the start, in a copy
   of it, where what the recipe takes is taken, and what it makes is given by `World::Give`, as loot
-  is, so each one of what doesn't stack gets its own serial and rolls, and what was taken goes,
+  is, so each one of what doesn't stack gets a serial and rolls, and what was taken goes,
   serial and all. The copy goes into the bag whole, as one change, which the tick saves once. Each
   thing made is an event for the analytics, `craft`.
 - The client sends `Input`'s `craft`, a `CraftAction`, to start or to stop, three at once and then
@@ -56,7 +56,7 @@ round, which makes items from nothing.
   in rounds. Each asks smollerGraph for the items a new player reaches, in Cypher, by the shortest
   paths `Unreachable` asks for, and adds a `CRAFTS` from the new player to each recipe whose items
   they all are, until a round crafts nothing new. That's AND, for recipes, as a fixpoint over OR.
-- `Cycles` finds each item that goes back into itself through recipes, with the way round, in two
+- `Cycles` finds each item that leads back to the same item through recipes, with the way round, in two
   Cypher queries joined in C++. One finds a shortest path from each recipe to each item it leads
   to, along `MAKES` and `INTO`, and the other each item `INTO` each recipe. An item whose recipe
   leads back to it goes round. The content tests expect none.
@@ -82,12 +82,12 @@ round, which makes items from nothing.
 - Each item a recipe takes as a way to it, as the graph had it in the episode's first step. It's OR,
   and the test with the ingot shows what it lets through.
 - The rounds in Cypher alone. smollerGraph's Cypher reads, and has no `CREATE` to add the `CRAFTS`,
-  so each round's reach is a query, and what it adds goes through the graph's own C++, by the
+  so each round's reach is a query, and what it adds goes through the graph's C++, by the
   builder that adds the rest.
 - The cycle as one query, `MATCH (i:Item)-[:INTO|MAKES*]->(i)`. smollerGraph refuses one variable
-  on two nodes, and a shortest path from a node to itself is the node alone, so it's a path from
+  on two nodes, and a shortest path from a node to the same node is the node alone, so it's a path from
   each recipe back to what went into it. A walk over the recipes, in C++, would be about
-  as long, and wouldn't say the way round in the graph's own words.
+  as long, and wouldn't say the way round in the graph's words.
 
 ## Consequences
 

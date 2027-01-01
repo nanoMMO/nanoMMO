@@ -182,7 +182,7 @@ in the newest world, while the figures stand where the interpolation has them a 
 ([Everyone else, a moment in the past](networking.md#everyone-else-a-moment-in-the-past)).
 
 The window counts draw calls on computers. A browser and a phone call OpenGL without the pointers
-that `tally.cc` listens at, and there the row shows the renderer's own count of the land.
+that `tally.cc` listens at, and there the row shows the renderer's count of the land.
 
 ### The world as its wires
 
@@ -246,6 +246,6 @@ The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), a
 
 The draw calls and the triangles change with each checkbox, which shows what a part costs. On its
 first day the window showed a round trip of six seconds, with 20 worlds a second sent and 10 read
-([Reading the worlds](networking.md#reading-the-worlds)), and 23 ms of the game's own work, which
+([Reading the worlds](networking.md#reading-the-worlds)), and 23 ms of the game logic, which
 the grass spent writing its tread into a texture that the last frame still drew with
 ([Grass](scenery.md#grass)).

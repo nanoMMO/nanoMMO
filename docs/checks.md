@@ -13,8 +13,8 @@ colors in `data/` and in the interface, and `scripts/shop.py`, which checks ever
 against `data/items.txtpb`. For items the Merchant also sells, the price in aurei must match
 `data/npcs.txtpb`. The shop can sell items the Merchant doesn't carry.
 
-clang-format sorts the includes too, in the guide's blocks of the file's own header, C system
-headers, the C++ standard library, other libraries' headers and the project's own
+clang-format sorts the includes too, in the guide's blocks of the file's header, C system
+headers, the C++ standard library, other libraries' headers and those of the project
 (`IncludeCategories` in `.clang-format`). Google's preset alone took a library's header in angle
 brackets, such as `<imgui.h>`, for a C system header, and put absl's among the project's, so the
 file names those libraries, while `includeorder=standardcfirst` in `CPPLINT.cfg` has cpplint check
@@ -24,11 +24,11 @@ the same order. An editor that formats on save with clang-format or clangd reads
 
 | Block | Holds |
 |---|---|
-| 1 | The file's own header, `client/ui/map.h` for `client/ui/map.cc` |
+| 1 | The file's header, `client/ui/map.h` for `client/ui/map.cc` |
 | 2 | C system headers, such as `<unistd.h>` and `<sys/time.h>` |
 | 3 | The C++ standard library, such as `<vector>` |
 | 4 | Other libraries and platforms, those in angle brackets first (`<imgui.h>`, `<raylib.h>`, `<openssl/ssl.h>`, `<jni.h>`), then those in quotes (`"absl/..."`, `"asio/..."`, `"gtest/..."`) |
-| 5 | The project's own, under `client/`, `server/`, `common/`, `gateway/` and `tools/` |
+| 5 | Those of the project, under `client/`, `server/`, `common/`, `gateway/` and `tools/` |
 
 The `CMakeLists.txt` files list their sources one per line, sorted by folder, which lets two branches that
 add different files merge without a conflict in most cases.
@@ -64,7 +64,7 @@ change (`cppcoreguidelines-avoid-non-const-global-variables`). The few that rema
 
 ## Layers
 
-A file includes headers of its own layer and of those below it. `scripts/layers.py` has a table of the folders that
+A file includes headers of its layer and of those below it. `scripts/layers.py` has a table of the folders that
 each folder leaves out, and the lint stage fails with the file and the line of an include that reaches up. Tests may
 include everything.
 
@@ -144,7 +144,7 @@ docker build --target sanitize --build-arg PRESET=tsan .
 
 AddressSanitizer catches access outside an allocation, while a grid column past the end of its row
 is still inside the array, in the next row. `Grid`, the view through which the terrain and the
-client read grids (`common/terrain/terrain.h`), checks each index against its own row or column and
+client read grids (`common/terrain/terrain.h`), checks each index against its row or column and
 stops the program with abseil's `CHECK` in all builds.
 
 ThreadSanitizer's shadow memory clashes with the kernel's addresses when the kernel randomises them
@@ -268,7 +268,7 @@ MkDocs from `mkdocs.yml` with Material for MkDocs.
 
 The API reference is part of the site, in its navigation and its search. Doxygen reads the headers
 into XML as the build starts, and `api.py` writes a page for each area that `api.yml` names, with
-each class, function and constant that has a comment, its class's own members marked private, in the order of its header, and a link to its
+each class, function and constant that has a comment, its class's members marked private, in the order of its header, and a link to its
 line on GitHub. A qualified name in backticks on a guide page, such as `Players::Save`, links to its
 entry when one entry has that name. A link such as `[the world](api:server/world/world.h)` or
 `[Copies::Join](api:Copies::Join)` names an entry outright, and fails the build once the entry is
@@ -282,7 +282,7 @@ A broken link, to a page, a heading, a picture or a file of the repository, fail
 `docker build --target docs --output site .` builds the site with the coverage report left out. The build
 in Docker has no git and leaves some folders out, which is why CI writes the list of files to
 `docs/theme/files.txt` before it, with `git ls-files`. Without that list, links to files outside `docs/`
-go unchecked. To preview while writing, run MkDocs from its own virtual environment, with Doxygen
+go unchecked. To preview while writing, run MkDocs from a separate virtual environment, with Doxygen
 installed for the API reference.
 
 ```bash
@@ -307,7 +307,7 @@ It prints the element and the reason of each finding. A diagram of `docs/theme/d
 
 ### Where it is deployed
 
-The website is deployed from a repository of its own,
+The website is deployed from a separate repository,
 [nanoMMO/nanommo.github.io](https://github.com/nanoMMO/nanommo.github.io), because GitHub serves an
 organization's main address from there. Three branches of it hold the parts of the website.
 

@@ -60,7 +60,7 @@ struct SharedShading {
   const Sky* sky = nullptr;
 };
 
-/// What the passes of a Renderer::Draw() share. A land gets a copy with its own
+/// What the passes of a Renderer::Draw() share. A land gets a copy with its
 /// air, see Renderer::Over().
 struct RenderFrame {
   /// With the zoom and the shake of heavy blows.
