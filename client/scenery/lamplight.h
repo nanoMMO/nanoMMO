@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_LAMPLIGHT_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <span>
@@ -57,20 +58,32 @@ class Lamplight {
   void Paint(Triangles& triangles) const { Paint(triangles, Painting()); }
 
  private:
+  std::vector<StillLight> LightsOver(const BoundingBox& box) const;
   /// At() by some of the lights.
   Mood By(std::span<const StillLight> lights, Vector3 at, Vector3 normal,
           Where where) const;
-  bool Full(Vector3 at) const;
+  // Cubes along a side of a block.
+  static constexpr unsigned kBlock = 4;
+
+  // From the corner at least_. Full() and Clear() take such places.
+  Vector3 InCubes(Vector3 at) const;
+  // By the cube's place along x, y and z.
+  std::size_t BlockOf(unsigned i, unsigned j, unsigned k) const;
+  static uint64_t BitOf(unsigned i, unsigned j, unsigned k);
+  bool Full(Vector3 cube) const;
   void Fill(const Face& face);
   bool Clear(Vector3 from, Vector3 to) const;
 
   std::vector<StillLight> lights_;
   Vector3 least_{};
   Vector3 most_{};
-  int wide_ = 0;
-  int tall_ = 0;
-  int deep_ = 0;
-  std::vector<uint8_t> cubes_;
+  unsigned wide_ = 0;
+  unsigned tall_ = 0;
+  unsigned deep_ = 0;
+  unsigned blocks_wide_ = 0;
+  unsigned blocks_deep_ = 0;
+  // A bit for each cube of a block.
+  std::vector<uint64_t> blocks_;
 };
 
 }  // namespace nanommo
