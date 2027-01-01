@@ -137,6 +137,26 @@ TEST(CombatText, TellsYourCriticalHitsFromTheOthers) {
   EXPECT_FALSE(text.popups()[3].hit);
 }
 
+TEST(CombatText, LeavesTheNumbersOfAFarFightOut) {
+  EXPECT_EQ(nanommo::FromAfar(8.0f).scale, 1.0f);
+  EXPECT_EQ(nanommo::FromAfar(8.0f).shown, 1.0f);
+  EXPECT_LT(nanommo::FromAfar(15.0f).scale, 0.9f);
+  EXPECT_LT(nanommo::FromAfar(15.0f).shown, 0.8f);
+  EXPECT_GT(nanommo::FromAfar(15.0f).shown, 0.5f);
+  EXPECT_EQ(nanommo::FromAfar(30.0f).shown, 0.0f);
+}
+
+TEST(CombatText, WritesTwoHitsOnAnotherPlayerBesideEachOther) {
+  nanommo::CombatText text;
+  text.Add(Happened(nanommo::protocol::EVENT_HURT, 2, 40), 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HURT, 3, 50), 1);
+  text.Add(Happened(nanommo::protocol::EVENT_HURT, 2, 60), 1);
+  ASSERT_EQ(text.popups().size(), 3u);
+  EXPECT_EQ(text.popups()[0].turn, 0u);
+  EXPECT_EQ(text.popups()[1].turn, 0u);
+  EXPECT_EQ(text.popups()[2].turn, 1u);
+}
+
 TEST(CombatText, WritesAWordForAMiss) {
   nanommo::CombatText text;
   nanommo::protocol::Event missed =

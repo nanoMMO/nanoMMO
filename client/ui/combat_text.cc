@@ -47,6 +47,7 @@ constexpr float kYoursFrom = 0.72f;
 constexpr std::array<ImVec2, 3> kYourPlaces = {
     {{84.0f, 12.0f}, {182.0f, 0.0f}, {132.0f, -72.0f}}};
 constexpr std::array<float, 3> kTheirPlaces = {-48.0f, -128.0f, -88.0f};
+constexpr std::array<float, 3> kTheirHurts = {0.0f, 46.0f, -46.0f};
 
 // Points. Few sizes, since the font is rasterized for each of them.
 constexpr std::array<float, 4> kYourSizes = {50.0f, 58.0f, 68.0f, 80.0f};
@@ -56,6 +57,14 @@ constexpr float kYourCritical = 92.0f;
 constexpr float kTheirCritical = 38.0f;
 constexpr float kMissed = 42.0f;
 constexpr float kTheirMissed = 25.0f;
+
+// In meters from you, the numbers of the others shrink from kFullSize to kSmall
+// and fade from kRead to kUnread.
+constexpr float kFullSize = 10.0f;
+constexpr float kSmall = 20.0f;
+constexpr float kRead = 12.0f;
+constexpr float kUnread = 22.0f;
+constexpr float kSmallest = 0.6f;
 
 // Points. How far your hits rise.
 constexpr float kYoursRise = 62.0f;
@@ -224,6 +233,14 @@ PopupPose PoseOf(const Popup& popup) {
   return pose;
 }
 
+PopupPose FromAfar(float meters) {
+  const auto left = [meters](float from, float to) {
+    return std::clamp((to - meters) / (to - from), 0.0f, 1.0f);
+  };
+  return {.scale = std::lerp(kSmallest, 1.0f, left(kFullSize, kSmall)),
+          .shown = left(kRead, kUnread)};
+}
+
 void CombatText::Add(const protocol::Event& event, uint32_t you) {
   Popup popup{.unit = event.player(),
               .result = event.result(),
@@ -238,7 +255,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       }
       popup.text = Written(event, "");
       popup.color = kHit;
-      popup.turn = theirs_++;
+      popup.turn = TurnAt(popup);
       break;
     case protocol::EVENT_HURT:
       if (event.striker() == you && you != 0) {
@@ -247,6 +264,7 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       }
       popup.text = Written(event, "-");
       popup.color = kHurt;
+      popup.turn = event.player() == you ? 0 : TurnAt(popup);
       break;
     case protocol::EVENT_HEAL:
       popup.text = "+" + std::to_string(event.amount());
@@ -276,6 +294,15 @@ void CombatText::AddYourHit(Popup popup, const protocol::Event& event) {
   popups_.push_back(std::move(popup));
 }
 
+uint32_t CombatText::TurnAt(const Popup& next) const {
+  const auto last = std::ranges::find_if(
+      popups_.rbegin(), popups_.rend(), [&next](const Popup& popup) {
+        return !popup.hit && popup.unit == next.unit &&
+               popup.monster == next.monster;
+      });
+  return last == popups_.rend() ? 0 : last->turn + 1;
+}
+
 float CombatText::Weigh(float damage) {
   if (usual_ == 0.0f) {
     usual_ = damage;
@@ -303,49 +330,71 @@ void CombatText::Update(float seconds) {
   std::erase_if(popups_, [](const Popup& popup) { return popup.age >= kLife; });
 }
 
+namespace {
+
+void DrawPopup(ImDrawList* draw, const Popup& popup,
+               const std::vector<Figure>& figures, const Camera3D& camera,
+               float shown) {
+  const auto figure =
+      std::ranges::find_if(figures, [&popup](const Figure& figure) {
+        return figure.id == popup.unit && figure.monster == popup.monster &&
+               !figure.npc;
+      });
+  if (figure == figures.end()) {
+    return;
+  }
+  PopupPose pose = PoseOf(popup);
+  const PopupPose far =
+      popup.scale < 1.0f
+          ? FromAfar(Vector3Distance(figure->position, camera.target))
+          : PopupPose();
+  pose.shown *= shown * far.shown;
+  pose.scale *= far.scale;
+  if (pose.shown <= 0.0f) {
+    return;
+  }
+  // They're beside a monster, clear of its frame at the top.
+  const bool yours = popup.hit;
+  const float tall = Above(*figure);
+  const float up = yours             ? kYoursFrom * tall
+                   : figure->monster ? kBesideFrom * tall + kStart
+                                     : tall + kStart;
+  const Vector3 over{
+      figure->position.x,
+      figure->position.y + up + (yours ? 0.0f : kRise * pose.rise),
+      figure->position.z};
+  const Vector3 forward = Vector3Subtract(camera.target, camera.position);
+  if (Vector3DotProduct(Vector3Subtract(over, camera.position), forward) <=
+      0.0f) {
+    return;
+  }
+  const Vector2 on = GetWorldToScreen(over, camera);
+  ImVec2 middle{on.x, on.y - Ui(0.5f * SizeOf(popup))};
+  if (yours) {
+    const ImVec2& place = kYourPlaces[popup.turn % kYourPlaces.size()];
+    middle = {on.x + Ui(place.x), on.y + Ui(place.y - kYoursRise * pose.rise)};
+  } else {
+    const auto& places = figure->monster ? kTheirPlaces : kTheirHurts;
+    middle.x += Ui(far.scale * places[popup.turn % places.size()]);
+  }
+  DrawNumber(draw, popup, pose, middle);
+}
+
+}  // namespace
+
 void DrawCombatText(const CombatText& text, const std::vector<Figure>& figures,
                     const Camera3D& camera, float shown) {
   if (shown <= 0.0f) {
     return;
   }
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
-  const Vector3 forward =
-      Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-  for (const Popup& popup : text.popups()) {
-    const auto figure =
-        std::ranges::find_if(figures, [&popup](const Figure& figure) {
-          return figure.id == popup.unit && figure.monster == popup.monster &&
-                 !figure.npc;
-        });
-    if (figure == figures.end()) {
-      continue;
+  // Yours over the others.
+  for (const bool yours : {false, true}) {
+    for (const Popup& popup : text.popups()) {
+      if (popup.hit == yours) {
+        DrawPopup(draw, popup, figures, camera, shown);
+      }
     }
-    PopupPose pose = PoseOf(popup);
-    pose.shown *= shown;
-    // They're beside a monster, clear of its frame at the top.
-    const bool yours = popup.hit;
-    const float tall = Above(*figure);
-    const float up = yours             ? kYoursFrom * tall
-                     : figure->monster ? kBesideFrom * tall + kStart
-                                       : tall + kStart;
-    const Vector3 over{
-        figure->position.x,
-        figure->position.y + up + (yours ? 0.0f : kRise * pose.rise),
-        figure->position.z};
-    if (Vector3DotProduct(Vector3Subtract(over, camera.position), forward) <=
-        0.0f) {
-      continue;
-    }
-    const Vector2 on = GetWorldToScreen(over, camera);
-    ImVec2 middle{on.x, on.y - Ui(0.5f * SizeOf(popup))};
-    if (yours) {
-      const ImVec2& place = kYourPlaces[popup.turn % kYourPlaces.size()];
-      middle = {on.x + Ui(place.x),
-                on.y + Ui(place.y - kYoursRise * pose.rise)};
-    } else if (figure->monster) {
-      middle.x += Ui(kTheirPlaces[popup.turn % kTheirPlaces.size()]);
-    }
-    DrawNumber(draw, popup, pose, middle);
   }
 }
 

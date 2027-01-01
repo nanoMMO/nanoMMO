@@ -230,6 +230,9 @@ events, delivered once each, which the client floats over their unit as combat t
 - A [critical hit](combat.md) of yours is orange at 92 points. It lands at 1.8 times its size, falls to 0.9 and is back
   at 1 after 0.22 s (`CombatText::kPops`), and rises from there as your other hits do. Critical hits stay out of the
   average. Those of other players are orange at 38 points, where their other hits have 29.
+- The numbers of other players take turns at three places for each target. They shrink between 10 and 20 m from you, down
+  to 60% of their size, and fade between 12 and 22 m (`FromAfar`). A fight of thirty players further off stays readable
+  by its health bars.
 - A miss shows the word in gray, at 42 points for your blows and those at you, and at 25 for the rest.
 - Damage to you, healing and levels land at 1.25 times their size, settle within 0.18 s and rise from 0.3 s to
   1.5 s.

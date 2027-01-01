@@ -54,6 +54,11 @@ struct PopupPose {
 
 PopupPose PoseOf(const Popup& popup);
 
+/// What the distance from you does to the numbers of the others, by the scale
+/// and the share shown. The ones of a fight far away would be written over each
+/// other.
+PopupPose FromAfar(float meters);
+
 /// Apart from the drawing, which lets it be tested without a window.
 class CombatText {
  public:
@@ -75,6 +80,8 @@ class CombatText {
   /// written over the first.
   void LeavePlaceTo(const Popup& hit);
   void AddYourHit(Popup popup, const protocol::Event& event);
+  /// Popup::turn of a hit by another player, counted for each unit.
+  uint32_t TurnAt(const Popup& next) const;
   /// Popup::heavy of a hit, which goes into the average.
   float Weigh(float damage);
 
@@ -82,7 +89,6 @@ class CombatText {
   /// The average of your last hits, or 0 before the first.
   float usual_ = 0.0f;
   uint32_t yours_ = 0;
-  uint32_t theirs_ = 0;
 };
 
 /// `shown` is the opacity of all of them, [0, 1].
