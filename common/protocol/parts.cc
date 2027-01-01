@@ -94,6 +94,22 @@ void AppendVarint(std::string& bytes, uint64_t value) {
   bytes.append(varint.data(), PutVarint(varint.data(), value));
 }
 
+// Room for the tag and the length of a packed field.
+constexpr std::size_t kMostHeader = 2 * kMostVarint32;
+
+// Puts the tag and the length of a packed field in front of its numbers, which
+// take `size` bytes from kMostHeader on.
+std::string PackedField(uint32_t field, std::string bytes, std::size_t size) {
+  std::array<char, kMostHeader> header;
+  char* const numbers =
+      PutVarint(PutVarint(header.data(), Tag(field, kLengthDelimited)), size);
+  const std::size_t gap = kMostHeader - (numbers - header.data());
+  std::copy(header.data(), numbers, bytes.data() + gap);
+  bytes.resize(kMostHeader + size);
+  bytes.erase(0, gap);
+  return bytes;
+}
+
 // Protobuf's sint32 encoding.
 uint32_t ZigZag(int32_t value) {
   return (static_cast<uint32_t>(value) << 1) ^
@@ -267,32 +283,34 @@ int32_t PackGait(float yaw, protocol::Motion motion, int storey,
          gait;
 }
 
-void Packed::Add(uint32_t number) { AppendVarint(numbers_, number); }
-
-void Packed::AddSigned(const std::array<int32_t, 4>& numbers) {
-  std::array<char, 4 * kMostVarint32> varints;
-  char* end = varints.data();
-  for (const int32_t number : numbers) {
-    end = PutVarint(end, ZigZag(number));
+std::string PackIds(uint32_t field, std::span<const uint32_t> ids) {
+  std::string bytes(kMostHeader + ids.size() * kMostVarint32, '\0');
+  char* const numbers = bytes.data() + kMostHeader;
+  char* end = numbers;
+  for (const uint32_t id : ids) {
+    end = PutVarint(end, id);
   }
-  numbers_.append(varints.data(), end);
+  const std::size_t size = end - numbers;
+  return PackedField(field, std::move(bytes), size);
 }
 
-std::string Packed::Take() {
-  std::string field;
-  AppendVarint(field, Tag(field_, kLengthDelimited));
-  AppendVarint(field, numbers_.size());
-  field += numbers_;
-  numbers_.clear();
-  return field;
-}
-
-void AddMoved(Packed& moved, uint32_t before, uint32_t id, Origin at,
-              int32_t gait, Origin origin) {
-  moved.AddSigned({before == 0 ? -static_cast<int32_t>(id)
-                               : static_cast<int32_t>(id - before),
-                   From(at.x_cm, origin.x_cm), From(at.z_cm, origin.z_cm),
-                   gait});
+std::string PackMoved(uint32_t field, std::span<const MovedUnit> units,
+                      Origin origin) {
+  std::string bytes(kMostHeader + units.size() * 4 * kMostVarint32, '\0');
+  char* const numbers = bytes.data() + kMostHeader;
+  char* end = numbers;
+  uint32_t before = 0;
+  for (const MovedUnit& unit : units) {
+    end = PutVarint(
+        end, ZigZag(before == 0 ? -static_cast<int32_t>(unit.id)
+                                : static_cast<int32_t>(unit.id - before)));
+    end = PutVarint(end, ZigZag(From(unit.x_cm, origin.x_cm)));
+    end = PutVarint(end, ZigZag(From(unit.z_cm, origin.z_cm)));
+    end = PutVarint(end, ZigZag(unit.gait));
+    before = unit.id;
+  }
+  const std::size_t size = end - numbers;
+  return PackedField(field, std::move(bytes), size);
 }
 
 std::string Unplaced(protocol::Player player) {

@@ -59,16 +59,12 @@ std::string BlightsOf(const World& land) {
 }
 
 // Without the invisible game masters, but for `you`.
-std::vector<const Serialized*> Seen(std::span<const Serialized* const> units,
-                                    const absl::flat_hash_set<uint64_t>& unseen,
-                                    uint32_t you) {
-  std::vector<const Serialized*> seen;
-  seen.reserve(units.size());
-  std::ranges::copy_if(
-      units, std::back_inserter(seen), [&](const Serialized* unit) {
-        return unit->key() == you || !unseen.contains(unit->key());
-      });
-  return seen;
+InView Seen(std::vector<const Serialized*> units,
+            const absl::flat_hash_set<uint64_t>& unseen, uint32_t you) {
+  std::erase_if(units, [&](const Serialized* unit) {
+    return unit->key() != you && unseen.contains(unit->key());
+  });
+  return InView(std::move(units));
 }
 
 // Adds the loot and the player's designs. The pieces are views into `bytes`.
@@ -192,7 +188,7 @@ void Snapshots::SendCopy(uint32_t copy_id, const Copy& copy, bool full,
                 field_cells_);
   }
   for (const auto& [cell, view] : views_) {
-    const std::vector<const Serialized*> units = UnitsIn(view, shared.units);
+    const InView units = UnitsIn(view, shared.units);
     for (const uint32_t id : view.here) {
       if (!clients_.Has(id)) {
         continue;
@@ -269,16 +265,14 @@ void Snapshots::ShareField(const Field& field, Units& units) {
 }
 
 void Snapshots::SendView(const Viewer& viewer, const View& view,
-                         std::span<const Serialized* const> units,
-                         Shared& shared, Tally& tally) {
+                         const InView& units, Shared& shared, Tally& tally) {
   ZoneScopedN("client");
   // The units are shared by the cell, which takes a copy to leave some out.
-  std::vector<const Serialized*> seen;
-  if (!shared.unseen.empty() && !viewer.game_master) {
-    seen = Seen(units, shared.unseen, viewer.id);
-    units = seen;
-  }
-  Chosen chosen = Delta(viewer, units, shared, tally);
+  Chosen chosen =
+      shared.unseen.empty() || viewer.game_master
+          ? Delta(viewer, units, shared, tally)
+          : Delta(viewer, Seen(units.units, shared.unseen, viewer.id), shared,
+                  tally);
   std::vector<Piece>& pieces = chosen.pieces;
   if (!shared.npcs.empty()) {
     for (const uint32_t id : view.npcs) {
@@ -307,16 +301,15 @@ void Snapshots::SendView(const Viewer& viewer, const View& view,
                                          shared.sent, std::move(own)));
 }
 
-Chosen Snapshots::Delta(const Viewer& viewer,
-                        std::span<const Serialized* const> units,
+Chosen Snapshots::Delta(const Viewer& viewer, const InView& units,
                         const Shared& shared, Tally& tally) {
   ZoneScoped;
   const auto start = std::chrono::steady_clock::now();
   Remembered& remembered = remembered_[viewer.id];
   remembered.Start(shared.sent, shared.copy_id);
-  Chosen chosen =
-      Choose(remembered, units, viewer.id, viewer.player, viewer.origin(),
-             kBudget, take_changes_.contains(viewer.id), tally);
+  Chosen chosen = chooser_.Choose(remembered, units, viewer.id, viewer.player,
+                                  viewer.origin(), kBudget,
+                                  take_changes_.contains(viewer.id), tally);
   tally.choosing += std::chrono::steady_clock::now() - start;
   return chosen;
 }

@@ -1,7 +1,6 @@
 #ifndef NANOMMO_COMMON_PROTOCOL_PARTS_H_
 #define NANOMMO_COMMON_PROTOCOL_PARTS_H_
 
-#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +8,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -74,25 +74,23 @@ void AppendTo(std::string& world, const Piece& piece, Origin origin);
 int32_t PackGait(float yaw, protocol::Motion motion, int storey = 0,
                  int32_t height_cm = 0);
 
-/// Encodes a packed repeated field without building a message, for speed.
-class Packed {
- public:
-  explicit Packed(uint32_t field) : field_(field) {}
+/// Encodes a list of ids in World, such as still_players, without building a
+/// message.
+std::string PackIds(uint32_t field, std::span<const uint32_t> ids);
 
-  void Add(uint32_t number);
-  /// The four values of a moved unit.
-  void AddSigned(const std::array<int32_t, 4>& numbers);
-  /// Returns the field with its tag and length, and clears the values.
-  std::string Take();
-
- private:
-  uint32_t field_;
-  std::string numbers_;
+/// A unit whose position alone changed.
+struct MovedUnit {
+  uint32_t id = 0;
+  /// Centimeters from the same center as Origin.
+  int32_t x_cm = 0;
+  int32_t z_cm = 0;
+  /// From PackGait().
+  int32_t gait = 0;
 };
 
-/// Appends a unit whose position alone changed to moved_players or
-/// moved_monsters. `before` is the previous id in ascending order, or 0 for the
-/// first, which is sent negated to mark the start of a list.
+/// Encodes moved_players or moved_monsters. The units ascend by id. The first
+/// id is sent negated to mark the start of a list, and the others as the
+/// difference to the one before.
 ///
 /// ```
 ///   sint32 varints, about 7 bytes a unit
@@ -100,8 +98,8 @@ class Packed {
 ///   | -id, id - before  | x_cm - origin  | z_cm - origin  | PackGait() |
 ///   +-------------------+----------------+----------------+------------+
 /// ```
-void AddMoved(Packed& moved, uint32_t before, uint32_t id, Origin at,
-              int32_t gait, Origin origin);
+std::string PackMoved(uint32_t field, std::span<const MovedUnit> units,
+                      Origin origin);
 
 /// Packs the pieces into datagrams of up to max_size bytes with `own` bytes to
 /// spare for the player's fields, which the server appends to each. A

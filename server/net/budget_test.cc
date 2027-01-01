@@ -128,14 +128,16 @@ class Budget : public testing::Test {
     for (const auto& [key, unit] : units_) {
       in_view.push_back(&unit);
     }
-    const Went went = Read(
-        Choose(remembered_, in_view, 1, you_, {}, budget, changes_, tally_));
+    const Went went =
+        Read(chooser_.Choose(remembered_, InView(std::move(in_view)), 1, you_,
+                             {}, budget, changes_, tally_));
     if (comes) {
       remembered_.Heard(sent_);
     }
     return went;
   }
 
+  Chooser chooser_;
   Remembered remembered_;
   Player you_;
   bool changes_ = true;
@@ -324,6 +326,26 @@ TEST_F(Budget, PlacesGoFirstForThreeQuartersOfIt) {
             400u);
 }
 
+TEST_F(Budget, ThoseOfOnePriorityFillTheRoomAndNoMore) {
+  for (uint32_t id = 2; id <= 101; ++id) {
+    Put(PlayerAt(id, 10.0f, 0.0f, 100));
+  }
+  for (int world = 0; world < 5; ++world) {
+    Tick(100'000);
+  }
+  std::set<uint32_t> moved;
+  for (int world = 1; world <= 4; ++world) {
+    for (uint32_t id = 2; id <= 101; ++id) {
+      Put(PlayerAt(id, 10.0f, static_cast<float>(world % 2), 100));
+    }
+    const Went went = Tick(25 * kMovedSize);
+    EXPECT_EQ(went.moved_players.size(), 25u);
+    EXPECT_EQ(went.held_players.size(), 75u);
+    moved.insert(went.moved_players.begin(), went.moved_players.end());
+  }
+  EXPECT_EQ(moved.size(), 100u);
+}
+
 TEST_F(Budget, TheLastToGoCanGoOverTheBudget) {
   Put(PlayerAt(2, 5.0f, 0.0f, 100));
   Put(PlayerAt(3, 10.0f, 0.0f, 100));
@@ -446,7 +468,7 @@ class BudgetedWorlds : public testing::TestWithParam<bool> {
     }
   }
 
-  std::map<uint64_t, Serialized> InView() const {
+  std::map<uint64_t, Serialized> SerializeThoseInView() const {
     std::map<uint64_t, Serialized> in_view;
     for (const auto& [key, unit] : units_) {
       if (unit.in_view) {
@@ -496,6 +518,7 @@ TEST_P(BudgetedWorlds, KeepAllInViewWhereTheyAreThoughSomeAreLost) {
       units_[id] = {.x = place(random), .z = place(random)};
       units_[kMonsterKeys + id] = {.x = place(random), .z = place(random)};
     }
+    Chooser chooser;
     Remembered remembered;
     Parts client;
     Tally tally;
@@ -505,7 +528,7 @@ TEST_P(BudgetedWorlds, KeepAllInViewWhereTheyAreThoughSomeAreLost) {
       if (!quiet) {
         Move(random);
       }
-      const std::map<uint64_t, Serialized> units = InView();
+      const std::map<uint64_t, Serialized> units = SerializeThoseInView();
       std::vector<const Serialized*> in_view;
       for (const auto& [key, unit] : units) {
         in_view.push_back(&unit);
@@ -515,7 +538,8 @@ TEST_P(BudgetedWorlds, KeepAllInViewWhereTheyAreThoughSomeAreLost) {
       const Origin origin{.x_cm = (world % 5 - 2) * 3'200 + 1'600,
                           .z_cm = (world % 3 - 1) * 3'200 + 1'600};
       const Chosen chosen =
-          Choose(remembered, in_view, 1, {}, origin, 600, GetParam(), tally);
+          chooser.Choose(remembered, InView(std::move(in_view)), 1, {}, origin,
+                         600, GetParam(), tally);
       const Went went = Read(chosen, origin);
       ASSERT_LE(went.whole_bytes + went.moved_bytes, 750u);
 
