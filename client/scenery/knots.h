@@ -10,6 +10,7 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "common/terrain/terrain.h"
 
@@ -108,6 +109,7 @@ class Knots {
 
  private:
   Shader shader_;
+  Uniforms uniforms_{shader_};
   Mesh mesh_{};
   Material material_{};
   std::vector<Knot> knots_;

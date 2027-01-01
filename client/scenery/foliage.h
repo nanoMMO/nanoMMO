@@ -4,9 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <functional>
-#include <map>
 #include <span>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -14,6 +12,7 @@
 
 #include "client/render/graphics.h"
 #include "client/render/parting.h"
+#include "client/render/uniforms.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/breeze.h"
 #include "client/scenery/leafage.h"
@@ -100,7 +99,6 @@ class Foliage {
     int count = 0;
   };
 
-  void Set(const char* name, const void* value, int type);
   void Gather(const Camera3D& camera, const Matrix& view_projection,
               const Atmosphere& atmosphere, LeafDetail detail);
 
@@ -109,7 +107,7 @@ class Foliage {
   std::vector<Instance> clumps_;
   std::function<float(float, float)> lift_;
   Shader shader_{};
-  std::map<std::string, int> places_;
+  Uniforms uniforms_{shader_};
   unsigned int vertices_ = 0;
   unsigned int pattern_ = 0;
   unsigned int indices_ = 0;

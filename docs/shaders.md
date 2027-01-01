@@ -25,6 +25,8 @@ post-processing.
 - A line `#include "wires.glsl"` in a shader stands for the text of that file from the same folder,
   which `WithIncludes` puts in its place before the shader is compiled. The files shared this way
   end in `.glsl`, are embedded with the others, and are watched with them.
+- A class that draws with a shader sets its uniforms through `Uniforms` (`client/render/uniforms.h`). It takes the
+  GLSL type from the type of the value, and looks up the place of a name once.
 - In VS Code, the extension `slevesque.shader` (Shader languages support for VS Code) colors the
   GLSL in these files.
 

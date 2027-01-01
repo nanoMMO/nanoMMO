@@ -1,7 +1,6 @@
 #include "client/scenery/low_clouds.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -15,19 +14,7 @@
 
 namespace nanommo {
 
-namespace {
-
-void Set(Shader shader, const char* name, const std::array<float, 3>& value) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), value.data(),
-                 SHADER_UNIFORM_VEC3);
-}
-
-void Set(Shader shader, const char* name, float value) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), &value,
-                 SHADER_UNIFORM_FLOAT);
-}
-
-}  // namespace
+namespace {}  // namespace
 
 std::vector<LowClouds::Spot> LowClouds::Spots(const Terrain& terrain) {
   constexpr int kClouds = 9;
@@ -83,14 +70,13 @@ void LowClouds::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   if (aloft <= 0.0f) {
     return;
   }
-  Set(shader_, "eye",
-      {camera.position.x, camera.position.y, camera.position.z});
-  Set(shader_, "sun", atmosphere.sun);
-  Set(shader_, "clouds", atmosphere.clouds);
-  Set(shader_, "under", atmosphere.under);
-  Set(shader_, "horizon", atmosphere.sky);
-  Set(shader_, "fadeNear", 0.25f * atmosphere.fog_far);
-  Set(shader_, "fadeFar", atmosphere.fog_far);
+  uniforms_.Set("eye", camera.position);
+  uniforms_.Set("sun", atmosphere.sun);
+  uniforms_.Set("clouds", atmosphere.clouds);
+  uniforms_.Set("under", atmosphere.under);
+  uniforms_.Set("horizon", atmosphere.sky);
+  uniforms_.Set("fadeNear", 0.25f * atmosphere.fog_far);
+  uniforms_.Set("fadeFar", atmosphere.fog_far);
   for (const Cloud& cloud : clouds_) {
     if (!territory_.Has(cloud.spot.at.x, cloud.spot.at.z)) {
       continue;

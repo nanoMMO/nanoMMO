@@ -435,7 +435,7 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
 
   // Two kinds of sampler on one slot would keep it from drawing.
   constexpr int kShadows = ShadowMap::kSlot;
-  Set("shadowMap", &kShadows, SHADER_UNIFORM_INT);
+  uniforms_.Set("shadowMap", kShadows);
 }
 
 Undergrowth::~Undergrowth() {
@@ -445,14 +445,6 @@ Undergrowth::~Undergrowth() {
     rlUnloadVertexBuffer(buffer);
   }
   UnloadShader(shader_);
-}
-
-void Undergrowth::Set(const char* name, const void* value, int type) {
-  const auto [place, added] = places_.try_emplace(name, -1);
-  if (added) {
-    place->second = GetShaderLocation(shader_, name);
-  }
-  SetShaderValue(shader_, place->second, value, type);
 }
 
 void Undergrowth::Update(float seconds, const Breeze& breeze) {
@@ -614,15 +606,14 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
   if (upload_.empty()) {
     return;
   }
-  Set("eye", &camera.position, SHADER_UNIFORM_VEC3);
+  uniforms_.Set("eye", camera.position);
   const float clock = breeze_.clock();
-  Set("clock", &clock, SHADER_UNIFORM_FLOAT);
+  uniforms_.Set("clock", clock);
   const Vector3 wind = breeze_.wind();
-  Set("wind", &wind, SHADER_UNIFORM_VEC3);
+  uniforms_.Set("wind", wind);
   const Vector2 drift = breeze_.drift();
-  Set("drift", &drift, SHADER_UNIFORM_VEC2);
-  SetShaderValueMatrix(shader_, GetShaderLocation(shader_, "mvp"),
-                       view_projection);
+  uniforms_.Set("drift", drift);
+  uniforms_.Set("mvp", view_projection);
 
   rlDrawRenderBatchActive();
   turn_ = (turn_ + 1) % kBuffers;
@@ -640,7 +631,7 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
         continue;
       }
       if (!set) {
-        Set("nature", &nature, SHADER_UNIFORM_VEC3);
+        uniforms_.Set("nature", nature);
         set = true;
       }
       rlEnableShader(shader_.id);

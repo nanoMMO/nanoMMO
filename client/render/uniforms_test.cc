@@ -1,0 +1,85 @@
+#include "client/render/uniforms.h"
+
+#include <array>
+#include <vector>
+
+#include <raylib.h>
+#include <raymath.h>
+#include "gtest/gtest.h"
+
+#include "client/platform/window.h"
+#include "client/render/glsl.h"
+
+namespace {
+
+constexpr const char* kCheck = R"(#version 330
+uniform int count;
+uniform float one;
+uniform vec2 two;
+uniform vec3 three;
+uniform vec3 listed;
+uniform vec4 four;
+uniform vec4 tint;
+uniform mat4 turned;
+uniform float floats[3];
+uniform vec3 places[2];
+uniform vec4 corners[2];
+out vec4 pixel;
+
+void main() {
+  bool right = count == 7 && one == 0.5 && two == vec2(1.0, 2.0) &&
+               three == vec3(3.0, 4.0, 5.0) && listed == vec3(6.0, 7.0, 8.0) &&
+               four == vec4(9.0, 10.0, 11.0, 12.0) &&
+               tint == vec4(1.0, 0.0, 1.0, 1.0) &&
+               turned * vec4(0.0, 0.0, 0.0, 1.0) == vec4(1.0, 2.0, 3.0, 1.0) &&
+               floats[0] == 1.0 && floats[1] == 2.0 && floats[2] == 0.0 &&
+               places[1] == vec3(4.0, 5.0, 6.0) &&
+               corners[1] == vec4(5.0, 6.0, 7.0, 8.0);
+  pixel = right ? vec4(0.0, 1.0, 0.0, 1.0) : vec4(1.0, 0.0, 0.0, 1.0);
+}
+)";
+
+Color Drawn(Shader shader) {
+  const RenderTexture2D target = LoadRenderTexture(4, 4);
+  BeginTextureMode(target);
+  BeginShaderMode(shader);
+  DrawRectangle(0, 0, 4, 4, WHITE);
+  EndShaderMode();
+  EndTextureMode();
+  const Image image = LoadImageFromTexture(target.texture);
+  const Color color = GetImageColor(image, 2, 2);
+  UnloadImage(image);
+  UnloadRenderTexture(target);
+  return color;
+}
+
+TEST(Uniforms, ArriveWithTheTypeOfTheirValue) {
+  const auto window = nanommo::Window::Create(
+      "test", 64, 64, nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = nanommo::LoadGlsl(nullptr, kCheck);
+  const nanommo::Uniforms uniforms(shader);
+  for (const float one : {0.25f, 0.5f}) {
+    uniforms.Set("one", one);
+  }
+  uniforms.Set("count", 7);
+  uniforms.Set("two", Vector2{1.0f, 2.0f});
+  uniforms.Set("three", Vector3{3.0f, 4.0f, 5.0f});
+  uniforms.Set("listed", std::array{6.0f, 7.0f, 8.0f});
+  uniforms.Set("four", Vector4{9.0f, 10.0f, 11.0f, 12.0f});
+  uniforms.Set("tint", MAGENTA);
+  uniforms.Set("turned", MatrixTranslate(1.0f, 2.0f, 3.0f));
+  uniforms.SetAll("floats", std::vector{1.0f, 2.0f});
+  uniforms.SetAll("places", std::array{Vector3{}, Vector3{4.0f, 5.0f, 6.0f}});
+  uniforms.SetAll("corners",
+                  std::array{Vector4{}, Vector4{5.0f, 6.0f, 7.0f, 8.0f}});
+  uniforms.Set("absent", 1.0f);
+
+  const Color drawn = Drawn(shader);
+
+  EXPECT_EQ(drawn.r, 0);
+  EXPECT_EQ(drawn.g, 255);
+  UnloadShader(shader);
+}
+
+}  // namespace

@@ -247,14 +247,6 @@ Foliage::~Foliage() {
   UnloadShader(shader_);
 }
 
-void Foliage::Set(const char* name, const void* value, int type) {
-  const auto [place, added] = places_.try_emplace(name, -1);
-  if (added) {
-    place->second = GetShaderLocation(shader_, name);
-  }
-  SetShaderValue(shader_, place->second, value, type);
-}
-
 void Foliage::Gather(const Camera3D& camera, const Matrix& view_projection,
                      const Atmosphere& atmosphere, LeafDetail detail) {
   for (Pile& pile : shown_) {
@@ -317,18 +309,17 @@ void Foliage::Draw(const Camera3D& camera, const Matrix& view_projection,
     parting->Shade(shader_, false);
   } else {
     constexpr Vector4 kClose{0.3f, 1.0f, 0.0f, 0.0f};
-    Set("lens", &camera.position, SHADER_UNIFORM_VEC3);
-    Set("leavesGive", &kClose, SHADER_UNIFORM_VEC4);
+    uniforms_.Set("lens", camera.position);
+    uniforms_.Set("leavesGive", kClose);
   }
-  Set("eye", &camera.position, SHADER_UNIFORM_VEC3);
+  uniforms_.Set("eye", camera.position);
   const float clock = breeze_.clock();
-  Set("clock", &clock, SHADER_UNIFORM_FLOAT);
+  uniforms_.Set("clock", clock);
   const Vector3 wind = breeze_.wind();
-  Set("wind", &wind, SHADER_UNIFORM_VEC3);
+  uniforms_.Set("wind", wind);
   const Vector2 drift = breeze_.drift();
-  Set("drift", &drift, SHADER_UNIFORM_VEC2);
-  SetShaderValueMatrix(shader_, GetShaderLocation(shader_, "mvp"),
-                       view_projection);
+  uniforms_.Set("drift", drift);
+  uniforms_.Set("mvp", view_projection);
 
   rlDrawRenderBatchActive();
   turn_ = (turn_ + 1) % buffers_.size();

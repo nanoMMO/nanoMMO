@@ -19,15 +19,6 @@ namespace {
 // m/s².
 constexpr float kPull = 9.8f;
 
-void Set(Shader shader, const char* name, const void* value, int type) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), value, type);
-}
-
-void SetColor(Shader shader, const char* name, Color color) {
-  const Vector4 normalized = ColorNormalize(color);
-  Set(shader, name, &normalized, SHADER_UNIFORM_VEC4);
-}
-
 // Vertex, with the attributes of spill.vert.
 struct Drop {
   Vector3 at{};
@@ -199,11 +190,11 @@ Spills::Spills(const FountainWater& water, const Liquid& liquid)
   }
   model_ = grids.Load();
   model_.materials[0].shader = shader_;
-  SetColor(shader_, "deep", liquid.deep);
-  SetColor(shader_, "shallow", liquid.shallow);
-  SetColor(shader_, "edge", liquid.edge);
-  Set(shader_, "glint", &liquid.glint, SHADER_UNIFORM_FLOAT);
-  Set(shader_, "emission", &liquid.emission, SHADER_UNIFORM_FLOAT);
+  uniforms_.Set("deep", liquid.deep);
+  uniforms_.Set("shallow", liquid.shallow);
+  uniforms_.Set("edge", liquid.edge);
+  uniforms_.Set("glint", liquid.glint);
+  uniforms_.Set("emission", liquid.emission);
 }
 
 // UnloadModel leaves the model's shader alone.
@@ -214,14 +205,14 @@ Spills::~Spills() {
 
 void Spills::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                   float seconds) const {
-  Set(shader_, "sun", atmosphere.sun.data(), SHADER_UNIFORM_VEC3);
-  Set(shader_, "sunlight", atmosphere.sunlight.data(), SHADER_UNIFORM_VEC3);
-  Set(shader_, "ambient", atmosphere.ambient.data(), SHADER_UNIFORM_VEC3);
-  Set(shader_, "fogColor", atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  Set(shader_, "fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-  Set(shader_, "fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-  Set(shader_, "eye", &camera.position, SHADER_UNIFORM_VEC3);
-  Set(shader_, "seconds", &seconds, SHADER_UNIFORM_FLOAT);
+  uniforms_.Set("sun", atmosphere.sun);
+  uniforms_.Set("sunlight", atmosphere.sunlight);
+  uniforms_.Set("ambient", atmosphere.ambient);
+  uniforms_.Set("fogColor", atmosphere.sky);
+  uniforms_.Set("fogNear", atmosphere.fog_near);
+  uniforms_.Set("fogFar", atmosphere.fog_far);
+  uniforms_.Set("eye", camera.position);
+  uniforms_.Set("seconds", seconds);
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
