@@ -762,7 +762,8 @@ The terrain test pins a fingerprint of the round island's heights and trees.
 
 ## Checks
 
-`ParseWorld` refuses the following, with the land's or the biome's name in the message.
+`ParseWorld` refuses the following, with the land's or the biome's name in the message. The checks of the lands are
+in `common/content/land_checks.cc`, where `CheckLand` lists them, and those of the biomes in `biome_checks.cc`.
 
 - A world without lands, two lands or two biomes with one name, defaults with a name, a seed, a
   kind, a biome, gates, a `crossing` or a `minimap`, or a land whose biome isn't in the file.

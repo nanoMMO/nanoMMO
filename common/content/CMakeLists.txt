@@ -1,6 +1,7 @@
 add_library(nanommo_content
   automatons.cc
   automatons.proto
+  biome_checks.cc
   buildings.cc
   campus.cc
   campus.proto
@@ -32,6 +33,7 @@ add_library(nanommo_content
   guilds.proto
   items.cc
   items.proto
+  land_checks.cc
   looks.cc
   looks.proto
   made.cc
