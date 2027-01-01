@@ -38,6 +38,11 @@ constexpr float kLeap = 2.5f;
 // Radians to either side, to come in before a corner gets in the way.
 constexpr float kWhisker = 8.0f * DEG2RAD;
 
+// Meters to a wall beside the line of sight, per meter from the player. The
+// beams and eaves of a house stick out of its boxes, and hide more of the
+// player the nearer they are to the lens.
+constexpr float kSpread = 0.02f;
+
 // Meters. Distance kept from a wall along the way to it.
 constexpr float kShortOf = 0.45f;
 // Meters. Minimum distance to the chest under a roof with a wall right behind
@@ -49,6 +54,9 @@ constexpr float kSqueezed = 0.05f;
 constexpr float kClimbs = 68.0f * DEG2RAD;
 constexpr float kClimbed = 2.8f;
 constexpr float kOffTheWall = 0.25f;
+// Radians. The chest stays this close to the middle of the picture there, or
+// the player would slide out of its lower edge.
+constexpr float kUnderTheMiddle = 14.0f * DEG2RAD;
 // Per second, to move back out of a castle's walls.
 constexpr float kLetOut = 4.0f;
 
@@ -90,7 +98,7 @@ Camera3D GameCamera() {
 }
 
 float ClearFor(Vector3 from, Vector3 way, float far,
-               std::span<const Bulk> bulks, int inside) {
+               std::span<const Bulk> bulks, int inside, float spread) {
   for (const Bulk& bulk : bulks) {
     if (inside >= 0 && bulk.room == inside) {
       continue;
@@ -107,7 +115,7 @@ float ClearFor(Vector3 from, Vector3 way, float far,
     float leaves = far;
     const auto within = [&](Vector3 out, float reach) {
       const float room = reach - Vector3DotProduct(out, start);
-      const float closing = Vector3DotProduct(out, step);
+      const float closing = Vector3DotProduct(out, step) - spread;
       if (std::abs(closing) < 1e-6f) {
         leaves = room < 0.0f ? -1.0f : leaves;
       } else if (closing > 0.0f) {
@@ -223,7 +231,9 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                     inside);
   };
   const auto clear = [&](float pitch, float aside = 0.0f) {
-    return free(target, back(pitch, aside), kFarthest + kShortOf) - kShortOf;
+    const Vector3 way = back(pitch, aside);
+    const float far = ClearFor(target, way, kFarthest + kShortOf, terrain);
+    return ClearFor(target, way, far, bulks, inside, kSpread) - kShortOf;
   };
   const Vector3 up = {0.0f, 1.0f, 0.0f};
   const float steepest = std::max(pitch_, kClimbs);
@@ -294,7 +304,12 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     const float room = free(over, back(0.0f), across + kOffTheWall);
     position = Vector3Add(
         over, Vector3Scale(back(0.0f), std::max(room - kOffTheWall, 0.0f)));
-    looks_at = Vector3Subtract(position, Vector3Scale(way, reach));
+    const Vector3 level = back(0.0f);
+    const Vector3 off = Vector3Subtract(position, target);
+    const float down = std::atan2(off.y, Vector3DotProduct(off, level));
+    looks_at = Vector3Subtract(
+        position,
+        Vector3Scale(back(std::max(pitch, down - kUnderTheMiddle)), reach));
   }
   // Keep the camera above the terrain behind the player.
   position.y =

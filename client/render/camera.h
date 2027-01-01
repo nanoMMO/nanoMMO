@@ -46,9 +46,11 @@ inline constexpr float kThroughRock = 8.0f;
 float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain);
 
 /// Meters along a ray to the first box, or `far`. `way` is a unit vector. Goes
-/// through the boxes of the house at `inside`, unless it's -1.
+/// through the boxes of the house at `inside`, unless it's -1. `spread` makes
+/// the boxes wider by that many meters per meter along the ray.
 float ClearFor(Vector3 from, Vector3 way, float far,
-               std::span<const Bulk> bulks, int inside = -1);
+               std::span<const Bulk> bulks, int inside = -1,
+               float spread = 0.0f);
 
 /// Whether a box is between the eye and a player at `target`.
 bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target);
@@ -74,7 +76,8 @@ float Damped(float value, float goal, float& speed, float time, float seconds);
 /// ```
 ///
 /// With a wall right behind the player it climbs the wall, and looks at a place
-/// ahead of them in the same direction. Under a roof it comes in close.
+/// ahead of them in the same direction, or steeper to keep them in the picture.
+/// Under a roof it comes in close.
 ///
 /// ```
 ///                  * |####

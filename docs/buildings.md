@@ -465,18 +465,20 @@ The windows glow in colors a little apart, since panes differ from each other, a
 `BulksOf` gives the camera a box for each floor of a house, which juts out and leans as the floor does
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
-open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player in about
-0.3 s. It waits until the way has been clear for 0.9 s (`kHolds`), which keeps a row of houses from pumping it in
-and out, and then takes about 2 s to go back. Nearer than 5 m (`kHoldsFrom`) the wait shrinks with the distance,
-down to 0.2 s at 1 m, since the player fills the picture there. The table has what it does where the player has a
-wall behind them. Chimneys and dormers have no box, since the camera would jump in and out as the player walks past
-them, and they can hide the player for a moment.
+open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player in about 0.3 s.
+The line of sight that it checks gets 2 cm wider on both sides per meter from the player (`kSpread`), since the beams
+and eaves stick out of the boxes and cover more of the picture close to the lens. The camera waits until the way has
+been clear for 0.9 s (`kHolds`), which keeps a row of houses from pumping it in and out, and then takes about 2 s to
+go back. Nearer than 5 m (`kHoldsFrom`) the wait shrinks with the distance, down to 0.2 s at 1 m, since the player
+fills the picture there. The table has what it does where the player has a wall behind them. Chimneys and dormers have
+no box, since the camera would jump in and out as the player walks past them, and they can hide the player for a
+moment.
 
 | Room behind the player | The camera |
 |---|---|
 | 1.6 m or more (`kCornered`) | Comes in front of the wall and keeps its height |
 | Less than that | Looks from higher up, at the first pitch with 1.6 m of room, up to 68° (`kClimbs`) |
-| Less than that at 68° too | Climbs the wall to 2.6 m over the chest and stays 25 cm in front of it (`kOffTheWall`). It keeps its direction, which moves the player toward the lower edge of the picture |
+| Less than that at 68° too | Climbs the wall to 2.6 m over the chest and stays 25 cm in front of it (`kOffTheWall`). It keeps its direction, which moves the player toward the lower edge of the picture, and tilts down further once the chest is 14° under the middle (`kUnderTheMiddle`) |
 | The same under a roof, as in an archway | Keeps its height and comes in as close as 1 m (`kPressed`), and up to the chest where the wall is nearer than that. It's back at 1 m about 0.3 seconds after such a wall is gone. The player is left out of the picture from 1.1 m |
 
 A sign that hangs between the camera and the player isn't drawn (`Hides`).
