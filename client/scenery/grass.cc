@@ -49,7 +49,6 @@ constexpr std::array<BladeShape, 3> kShapes = {{
     {15, 9, 8.0f},
     {24, 3, 18.0f},
 }};
-// Across and up, for the three shapes.
 // Across the blade, up it, and which corner of its triangles a vertex is, from
 // 0 to 2, for the wires.
 constexpr std::array<float, 45> kCorners = {
