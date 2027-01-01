@@ -494,7 +494,8 @@ class ChunkBuilder {
     for (const std::vector<CanyonPiece>& pieces :
          {CanyonColumns(terrain_, own_.canyons()),
           CanyonPlates(terrain_, own_.canyons()), Daises(own_.canyons()),
-          FireBowls(FiresOf(terrain_, own_.canyons()))}) {
+          FireBowls(FiresOf(terrain_, own_.canyons()), BowlMount::kWall),
+          FireBowls(PostFiresOf(own_.canyons()), BowlMount::kPost)}) {
       for (const CanyonPiece& piece : pieces) {
         Square& square = At(piece.at);
         const int first = square.land.size();

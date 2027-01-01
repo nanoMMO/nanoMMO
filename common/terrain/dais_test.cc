@@ -25,7 +25,9 @@ constexpr Dais kDais{.middle = {.x = 40.0f, .z = -30.0f},
                      .stairs = 6.0f,
                      .run = 4.0f,
                      .pillar = 2.6f,
-                     .pillar_height = 10.0f};
+                     .pillar_height = 10.0f,
+                     .post = 1.0f,
+                     .post_height = 1.0f};
 constexpr float kFloor = 3.0f;
 
 const Terrain& Land() {
@@ -82,6 +84,21 @@ TEST(Dais, StopsAWalkerBesideItsStairsAndAtItsPillars) {
     EXPECT_FALSE(nanommo::StraightWalk(Land(),
                                        turned(5.0f, 5.0f, Dais::kStorey),
                                        turned(8.0f, 8.0f, Dais::kStorey)));
+  }
+}
+
+TEST(Dais, StopsAWalkerAtThePostsBesideItsStairs) {
+  for (const Place& post : kDais.Posts()) {
+    const float x = post.x - kDais.middle.x;
+    const float z = post.z - kDais.middle.z;
+    const bool along_x = std::abs(x) > std::abs(z);
+    const Position before =
+        On(along_x ? 1.4f * x : x, along_x ? z : 1.4f * z, 0);
+    EXPECT_FALSE(nanommo::StraightWalk(Land(), before, On(x, z, 0)));
+    const Position aside =
+        On(along_x ? 1.4f * x : 1.5f * x, along_x ? 1.5f * z : 1.4f * z, 0);
+    const Position nook = On(along_x ? x : 1.5f * x, along_x ? 1.5f * z : z, 0);
+    EXPECT_TRUE(nanommo::StraightWalk(Land(), aside, nook));
   }
 }
 

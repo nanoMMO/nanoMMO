@@ -65,7 +65,6 @@ class Mason {
   // One flight, whose steps cross the slope that players walk on halfway.
   CanyonPiece Stairs(float yaw) const {
     constexpr float kStep = 0.2f;
-    constexpr float kCheek = 0.45f;
     const int steps = static_cast<int>(std::lround(dais_.rise / kStep));
     const Vector3 out = FrameAt({}, yaw).ahead;
     const float middle = dais_.half + dais_.run / 2.0f;
@@ -84,12 +83,29 @@ class Mason {
       // The cheeks fall with the steps.
       for (const float side : {-1.0f, 1.0f}) {
         const float inner = side * half;
-        const float outer = side * (half + kCheek);
+        const float outer = side * (half + Dais::kCheek);
         AddBox(piece.faces, frame, {std::min(inner, outer), -kDeep, far - deep},
                {std::max(inner, outer), high + kStep, far},
                Glass(sides_, 1.05f));
       }
     }
+    return piece;
+  }
+
+  // Two blocks, of which the upper one is wider and carries a bowl of fire.
+  CanyonPiece Post(const Place& at) const {
+    constexpr float kCap = 0.22f;
+    constexpr float kOver = 0.08f;
+    CanyonPiece piece =
+        At({.x = at.x - dais_.middle.x, .z = at.z - dais_.middle.z});
+    const Frame frame = FrameAt(piece.at, 0.0f);
+    const float half = dais_.post / 2.0f;
+    const float top = dais_.rise + dais_.post_height;
+    AddBox(piece.faces, frame, {-half, -kDeep, -half}, {half, top - kCap, half},
+           Glass(sides_, 1.0f));
+    AddBox(piece.faces, frame, {-half - kOver, top - kCap, -half - kOver},
+           {half + kOver, top, half + kOver}, Glass(sides_, 1.15f),
+           Glass(tops_, 1.1f));
     return piece;
   }
 
@@ -173,6 +189,11 @@ std::vector<CanyonPiece> Daises(const world::Canyons& canyons) {
     const std::array<Place, 4> pillars = dais.Pillars();
     for (int k = 0; k < static_cast<int>(pillars.size()); ++k) {
       pieces.push_back(mason.Pillar(pillars[k], k));
+    }
+    if (dais.post > 0.0f) {
+      for (const Place& post : dais.Posts()) {
+        pieces.push_back(mason.Post(post));
+      }
     }
   }
   return pieces;

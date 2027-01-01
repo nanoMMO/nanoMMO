@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <raylib.h>
+#include <raymath.h>
 #include "gtest/gtest.h"
 
 #include "client/render/triangles.h"
@@ -29,7 +30,8 @@ TEST(CanyonFires, HangOverTheHeadsAlongEachWay) {
   }
   constexpr float kWall = 0.3f;
   const float floor = land.canyons().floor();
-  for (const nanommo::CanyonPiece& bowl : nanommo::FireBowls(fires)) {
+  for (const nanommo::CanyonPiece& bowl :
+       nanommo::FireBowls(fires, nanommo::BowlMount::kWall)) {
     for (const nanommo::Face& face : bowl.faces) {
       for (const Vector3& corner : {face.a, face.b, face.c}) {
         if (terrain.FromCanyons(corner.x, corner.z) < -kWall) {
@@ -40,4 +42,22 @@ TEST(CanyonFires, HangOverTheHeadsAlongEachWay) {
   }
   EXPECT_EQ(nanommo::FireFlames(fires, land.canyons().fires()).size(),
             fires.size());
+}
+
+TEST(CanyonFires, StandOnThePostsBesideTheStairsOfThePlatforms) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::world::Land land =
+      nanommo::LandOf(world, nanommo::BattleLandOf(world));
+  const std::vector<nanommo::Frame> fires =
+      nanommo::PostFiresOf(land.canyons());
+  EXPECT_EQ(fires.size(), 4u * 8u);
+  for (const nanommo::CanyonPiece& bowl :
+       nanommo::FireBowls(fires, nanommo::BowlMount::kPost)) {
+    for (const nanommo::Face& face : bowl.faces) {
+      for (const Vector3& corner : {face.a, face.b, face.c}) {
+        EXPECT_LT(Vector2Distance({corner.x, corner.z}, {bowl.at.x, bowl.at.z}),
+                  0.6f);
+      }
+    }
+  }
 }

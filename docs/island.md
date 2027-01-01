@@ -455,15 +455,15 @@ each side and a pillar on each corner. The four standards of Campus Martius have
 ```
   from above                         from the side
 
-        |=====|                      []            []
+       *|=====|*                     []            []
     [] ------- []                    []            []   pillar_height
-     |         |                     []            []
+    *|         |*                    []            []
   == |         | ==                 _[]____________[]_
   == |    .    | ==  stairs      _/                   \_   rise
   == |         | ==             <-->                 <-->
-     |         |                 run  <---- half ---->
+    *|         |*                run  <---- half ---->
     [] ------- []
-        |=====|
+       *|=====|*   * post with a fire
 ```
 
 | Field | Eagle | Wolf, Horse and Boar |
@@ -472,18 +472,21 @@ each side and a pillar on each corner. The four standards of Campus Martius have
 | `rise` | 2 m | 2 m |
 | `stairs`, the width of a flight, and `run`, its length | 8 m and 4 m | 8 m and 4 m |
 | `pillar` and `pillar_height` | 3.2 m and 12 m | 3.2 m and 12 m |
+| `post` and `post_height`, over the platform | 1.1 m and 0.9 m | 1.1 m and 0.9 m |
 | `radius` of the court | 27 m | 23 m |
 
 - `PlanOf` in `common/terrain/dais.cc` lays it out as a [storey](castles.md#storeys) over the ground, which
   the servers and the clients walk on alike. The square and the flights are floors of storey 1 over holes in the
-  ground, and the pillars and the sides are solids. A flight is a slope for players, and the client draws steps of
-  0.2 m across it (`client/scenery/daises.cc`).
+  ground, and the pillars, the posts and the sides are solids. A flight is a slope for players, and the client
+  draws steps of 0.2 m across it (`client/scenery/daises.cc`).
+- Two posts stand beside each flight, on the ground against the side of the platform (`Dais::Posts`), and carry bowls
+  with the fires of the canyon (`PostFiresOf`). The land lies in the night, where they show the ways up from afar.
 - Storey 1 matters to a fight, because `Scene::Reaches` asks for the same storey. Players on the ground can't hit a
   boss on the platform, and it can't hit them.
 - The ground under a platform is level up to 0.5 m past its stairs, and rises to its own height over the next 2 m.
   The rubble of the floor would come through the steps otherwise.
 - `CheckCanyons` refuses a platform whose stairs are steeper than 0.6 m a meter or narrower than 2 m, or run into the
-  pillars, and one that leaves less than 3 m to walk round it.
+  pillars, one that leaves less than 3 m to walk round it, and posts that stand out past its corners.
 
 ### Forts
 

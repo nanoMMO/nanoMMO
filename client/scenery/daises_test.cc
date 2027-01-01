@@ -33,7 +33,7 @@ class DaisesTest : public testing::Test {
 };
 
 TEST_F(DaisesTest, AreOfTheGlassOfTheCanyonsAtEachStandard) {
-  EXPECT_EQ(pieces_.size(), 4u * 9u);
+  EXPECT_EQ(pieces_.size(), 4u * 17u);
   for (const nanommo::CanyonPiece& piece : pieces_) {
     for (const nanommo::Face& face : piece.faces) {
       ASSERT_EQ(face.color.a, nanommo::kGlass);

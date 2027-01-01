@@ -251,9 +251,11 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                     std::back_inserter(town.pieces));
   flames_ = std::move(crossing.flames);
   if (own.has_canyons()) {
-    std::ranges::move(
-        FireFlames(FiresOf(terrain, own.canyons()), own.canyons().fires()),
-        std::back_inserter(flames_));
+    for (const std::vector<Frame>& fires :
+         {FiresOf(terrain, own.canyons()), PostFiresOf(own.canyons())}) {
+      std::ranges::move(FireFlames(fires, own.canyons().fires()),
+                        std::back_inserter(flames_));
+    }
   }
   flame_lights_ = FlameLights(flames_);
   built("buildings");

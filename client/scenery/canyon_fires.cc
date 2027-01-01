@@ -9,6 +9,10 @@
 
 #include <raymath.h>
 
+#include "common/content/world.h"
+#include "common/terrain/dais.h"
+#include "common/terrain/place.h"
+
 namespace nanommo {
 
 namespace {
@@ -19,6 +23,8 @@ constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 constexpr float kFromWall = 1.5f;
 // Meters to the nearest wall, which is closer in a tight corner.
 constexpr float kClear = 0.8f;
+// Meters from the top of a post to the rim of its bowl.
+constexpr float kOverPost = 0.5f;
 
 }  // namespace
 
@@ -96,7 +102,24 @@ std::vector<Frame> FiresOf(const Terrain& terrain,
   return fires;
 }
 
-std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires) {
+std::vector<Frame> PostFiresOf(const world::Canyons& canyons) {
+  std::vector<Frame> fires;
+  for (const world::Canyons::Court& court : canyons.courts()) {
+    const Dais dais = DaisOf(court);
+    if (dais.post <= 0.0f) {
+      continue;
+    }
+    const float rim =
+        canyons.floor() + dais.rise + dais.post_height + kOverPost;
+    for (const Place& post : dais.Posts()) {
+      fires.push_back(FrameAt({post.x, rim, post.z}, 0.0f));
+    }
+  }
+  return fires;
+}
+
+std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires,
+                                   BowlMount mount) {
   constexpr Color kIron{58, 54, 52, 255};
   constexpr Color kCoals{255, 122, 48, 255};
   constexpr int kSides = 8;
@@ -117,11 +140,16 @@ std::vector<CanyonPiece> FireBowls(std::span<const Frame> fires) {
           fire.At(0.54f * std::cos(turn), 0.16f, 0.54f * std::sin(turn));
       AddBar(faces, foot, tip, 0.035f, kIron);
     }
-    constexpr float kInRock = -kFromWall - 1.6f;
-    AddBar(faces, fire.At(0.0f, -0.36f, 0.0f), fire.At(0.0f, -0.36f, kInRock),
-           0.06f, kIron);
-    AddBar(faces, fire.At(0.0f, -0.4f, -0.2f), fire.At(0.0f, -1.7f, kInRock),
-           0.05f, kIron);
+    if (mount == BowlMount::kWall) {
+      constexpr float kInRock = -kFromWall - 1.6f;
+      AddBar(faces, fire.At(0.0f, -0.36f, 0.0f), fire.At(0.0f, -0.36f, kInRock),
+             0.06f, kIron);
+      AddBar(faces, fire.At(0.0f, -0.4f, -0.2f), fire.At(0.0f, -1.7f, kInRock),
+             0.05f, kIron);
+    } else {
+      AddBar(faces, fire.At(0.0f, -0.36f, 0.0f),
+             fire.At(0.0f, -kOverPost - 0.1f, 0.0f), 0.1f, kIron);
+    }
     pieces.push_back({.at = fire.origin, .faces = std::move(faces)});
   }
   return pieces;
