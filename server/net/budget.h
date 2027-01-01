@@ -1,6 +1,7 @@
 #ifndef NANOMMO_SERVER_NET_BUDGET_H_
 #define NANOMMO_SERVER_NET_BUDGET_H_
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -35,6 +36,8 @@ struct Tally {
   std::size_t moved = 0;
   std::size_t still = 0;
   std::size_t held = 0;
+  /// Time spent in Choose().
+  std::chrono::nanoseconds choosing{0};
 };
 
 struct Chosen {
