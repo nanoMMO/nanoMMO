@@ -194,7 +194,12 @@
     }
   ],
   "testPresets": [
-    { "name": "tests", "hidden": true, "output": { "outputOnFailure": true } },
+    {
+      "name": "tests",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "timeout": 900 }
+    },
     { "name": "release", "inherits": "tests", "configurePreset": "release" },
     { "name": "windows", "inherits": "tests", "configurePreset": "windows" },
     { "name": "asan", "inherits": "tests", "configurePreset": "asan" },
