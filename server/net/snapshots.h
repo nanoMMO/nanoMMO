@@ -1,17 +1,18 @@
 #ifndef NANOMMO_SERVER_NET_SNAPSHOTS_H_
 #define NANOMMO_SERVER_NET_SNAPSHOTS_H_
 
-#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <map>
-#include <memory>
 #include <set>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "asio/ip/udp.hpp"
 
 #include "common/protocol/nanommo.pb.h"
+#include "common/protocol/parts.h"
 #include "server/net/budget.h"
 #include "server/net/campus_martius.h"
 #include "server/net/clients.h"
@@ -23,6 +24,7 @@
 #include "server/net/updates.h"
 #include "server/telemetry/metrics.h"
 #include "server/world/copies.h"
+#include "server/world/field.h"
 #include "server/world/inputs.h"
 
 namespace nanommo {
@@ -58,16 +60,39 @@ class Snapshots {
   void Send();
 
  private:
-  /// Returns the time spent on delta compression.
-  std::chrono::nanoseconds SendCopy(uint32_t copy_id, const Copy& copy,
-                                    bool full, const protocol::Battle& battle,
-                                    Tally& tally);
-  /// Delta snapshot for one client, up to kBudget.
-  Chosen Delta(uint32_t id, uint32_t copy_id,
-               std::span<const Serialized* const> units, const Player& player,
-               Origin origin, int64_t sent, Tally& tally);
-  void SendTo(const asio::ip::udp::endpoint& client,
-              std::shared_ptr<const std::string> part, std::string own);
+  struct Shared;
+  struct Viewer;
+
+  /// In the order of a tick.
+  ///
+  /// ```
+  ///   Share()          the units, NPCs and blights of a copy, serialized once
+  ///     |
+  ///   Views::Fill()    who sees what, by cells
+  ///     |
+  ///   SendView()       for each client
+  ///     +-- Delta()    units that changed for them, up to kBudget
+  ///     +-- OwnPart()  their own fields, the sky, the battle, the dungeon
+  ///     +-- SendDatagrams() over UDP, or SendFramed() over TCP
+  /// ```
+  void SendCopy(uint32_t copy_id, const Copy& copy, bool full,
+                const protocol::Battle& battle, Tally& tally);
+  Shared Share(uint32_t copy_id, const Copy& copy, bool full,
+               const protocol::Battle& battle);
+  /// Bosses and towers, which are sent as monsters and share their id space.
+  void ShareField(const Field& field, Units& units);
+  void SendView(const Viewer& viewer, const View& view,
+                std::span<const Serialized* const> units, Shared& shared,
+                Tally& tally);
+  Chosen Delta(const Viewer& viewer, std::span<const Serialized* const> units,
+               const Shared& shared, Tally& tally);
+  protocol::World OwnPart(const Viewer& viewer, bool changes, Shared& shared);
+  /// Both return the bytes sent. `own` is repeated in each datagram.
+  std::size_t SendDatagrams(const asio::ip::udp::endpoint& client,
+                            const std::vector<Piece>& pieces, Origin origin,
+                            int64_t sent, const std::string& own);
+  std::size_t SendFramed(uint32_t id, const std::vector<Piece>& pieces,
+                         Origin origin, int64_t sent, std::string own);
 
   uint32_t seed_;
   Copies& copies_;
