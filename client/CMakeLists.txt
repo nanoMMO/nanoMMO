@@ -837,6 +837,7 @@ add_executable(nanommo_client_tests
   scenery/hangings_test.cc
   scenery/houses_test.cc
   scenery/knots_test.cc
+  scenery/lamplight_test.cc
   scenery/landmarks_test.cc
   scenery/lilies_test.cc
   scenery/meadow_test.cc

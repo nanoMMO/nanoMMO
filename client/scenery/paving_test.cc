@@ -7,7 +7,6 @@
 #include <raylib.h>
 #include "gtest/gtest.h"
 
-#include "client/scenery/lamplight.h"
 #include "client/scenery/meadow.h"
 #include "client/scenery/roads.h"
 #include "client/scenery/survey.h"
@@ -148,7 +147,7 @@ TEST(Paving, NoGrassGrowsThroughIt) {
           (static_cast<float>(j) + 0.5f) * nanommo::Meadow::kCell - half;
       const float inside = paved.Inside(x, z);
       const float cover =
-          meadow.spots()[static_cast<std::size_t>(j * meadow.side() + i)].cover;
+          meadow.spots()[static_cast<std::size_t>(j) * meadow.side() + i].cover;
       if (inside > 0.5f) {
         ++on_it;
         EXPECT_EQ(cover, 0.0f) << x << ", " << z;
@@ -159,59 +158,4 @@ TEST(Paving, NoGrassGrowsThroughIt) {
   }
   EXPECT_GT(on_it, 100);
   EXPECT_GT(beside_it, 0.2f);
-}
-
-TEST(Lamplight, FallsWithDistanceAndStopsAtAWall) {
-  nanommo::Raised wall;
-  const nanommo::Frame frame;
-  nanommo::AddBox(wall.parts.solid, frame, {-4.0f, 0.0f, -0.3f},
-                  {4.0f, 4.0f, 0.3f}, GRAY);
-  const std::vector<nanommo::Raised> pieces = {wall};
-  const nanommo::Lamplight light(pieces,
-                                 {{.at = {0.0f, 2.5f, 2.0f}, .reach = 8.0f}});
-  const Vector3 up = {0.0f, 1.0f, 0.0f};
-  const float under = light.At({0.0f, 0.0f, 2.2f}, up).lamp;
-  const float further = light.At({0.0f, 0.0f, 6.0f}, up).lamp;
-  const float behind = light.At({0.0f, 0.0f, -2.0f}, up).lamp;
-  EXPECT_GT(under, 0.3f);
-  EXPECT_GT(under, 2.0f * further);
-  EXPECT_GT(further, 0.0f);
-  EXPECT_LT(behind, 0.25f * under);
-  EXPECT_EQ(light.At({0.0f, 0.0f, 12.0f}, up).lamp, 0.0f);
-}
-
-TEST(Lamplight, KeepsTheLampsOfARoomInIt) {
-  const nanommo::Lamplight light({},
-                                 {{.at = {0.0f, 2.0f, 0.0f}, .indoors = true}});
-  const Vector3 up = {0.0f, 1.0f, 0.0f};
-  const Vector3 under = {0.0f, 0.0f, 0.0f};
-  using Where = nanommo::Lamplight::Where;
-  EXPECT_GT(light.At(under, up, Where::kIndoors).lamp, 0.3f);
-  EXPECT_GT(light.At(under, up, Where::kDoorway).lamp, 0.3f);
-  EXPECT_EQ(light.At(under, up, Where::kOutdoors).lamp, 0.0f);
-}
-
-TEST(Lamplight, SeesAsFarAsAWallAndPastItsEnd) {
-  nanommo::Raised wall;
-  nanommo::AddBox(wall.parts.solid, nanommo::Frame{}, {4.0f, 0.0f, -3.0f},
-                  {4.6f, 4.0f, 3.0f}, GRAY);
-  const std::vector<nanommo::Raised> pieces = {wall};
-  const nanommo::Lamplight light(pieces, {});
-  const nanommo::Sight sight = light.SightFrom({0.0f, 2.0f, 0.0f}, 8.0f);
-  const std::size_t quarter = sight.size() / 4;
-  EXPECT_NEAR(8.0f * sight[0], 4.0f, 0.3f);
-  EXPECT_EQ(sight[quarter], 1.0f);
-  EXPECT_EQ(sight[2 * quarter], 1.0f);
-  EXPECT_EQ(light.SightFrom({0.0f, 5.0f, 0.0f}, 8.0f)[0], 1.0f);
-}
-
-TEST(Lamplight, IsShutInUnderEavesAndOpenOutside) {
-  nanommo::Raised roof;
-  nanommo::AddBox(roof.parts.solid, nanommo::Frame{}, {-3.0f, 2.0f, -3.0f},
-                  {3.0f, 2.5f, 3.0f}, GRAY);
-  const std::vector<nanommo::Raised> pieces = {roof};
-  const nanommo::Lamplight light(pieces, {});
-  const Vector3 up = {0.0f, 1.0f, 0.0f};
-  EXPECT_GT(light.At({0.0f, 1.0f, 0.0f}, up).shut, 0.3f);
-  EXPECT_LT(light.At({9.0f, 0.0f, 0.0f}, up).shut, 0.05f);
 }
