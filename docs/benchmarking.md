@@ -387,9 +387,9 @@ game shared, on January 1, 2027. The times are those of the fastest of three run
 - The quality leaves all of this as it is, since `set_terrain` builds the same scene for each and the
   drawing then leaves parts of it out. The targets that a frame is drawn to take 48 MB at 1920×1080 on low
   and medium, and 54 on high.
-- The renderer takes another 46 MB of RAM, 33 MB of vertices and 18 MB of textures for the players and the
-  effects, whichever the land. Creatures, mounts and hairstyles are made when they're first seen, or behind the
-  loading screen for the creatures of the land.
+- The renderer takes another 23 MB of RAM, 10 MB of vertices and 18 MB of textures for the players and the
+  effects, whichever the land. Creatures, mounts, clothes and hairstyles are made when they're first seen, or behind
+  the loading screen for the creatures of the land.
 - A corner of the still land takes 36 bytes, and triangles don't share theirs. The castle of Candlemere takes more
   than half of the vertices of its land.
 - `Spread` (`client/render/spread.h`) divides three parts of the work between up to eight threads, which are the rounded
