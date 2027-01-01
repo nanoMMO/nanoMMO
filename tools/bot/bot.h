@@ -141,6 +141,19 @@ class Bot {
   void HelloOverUdp();
   void ReceiveOverUdp();
   void Receive(std::string_view bytes);
+  /// Takes in the blows of the followed player, and who asks for a trade or a
+  /// guild war in the chat.
+  void Hear(const protocol::World& world);
+  /// Takes in a message about one thing, such as the bag. False for a snapshot
+  /// of the world.
+  bool TakeNews(const protocol::World& world);
+  /// Looks for another target once the last one is dead.
+  void ForgetTheDead(const protocol::World& world);
+  /// The own place, health and name.
+  void TakeMe(const protocol::World& world);
+  /// Leaves the area of a skill that is about to land, or corrupted ground.
+  void StepOutOfHarm();
+  void ChangeLand(const protocol::World& world);
   /// Decides what to do until the next call.
   void Wander();
   /// Answers an invitation or a proposed war, or signs up for one.
