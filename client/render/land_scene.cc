@@ -1466,6 +1466,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
     rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
   }
   gives_->Shade(parting, false);
+  parting.Set("cutLeft", 1.0f);
   for (const int trunk : fading) {
     const float left = layered ? fades_.Left(trunk) : 1.0f;
     parting.Set("trunkLeft", left);
