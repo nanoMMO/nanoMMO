@@ -1,9 +1,8 @@
 # Reinforcement learning
 
 A spider of eight legs, the four-legged Bone Hound and a skeleton on two legs learn to walk by reinforcement
-learning, in `machine-learning/`. The game's spiders walked this way in 0.118.0 to 0.118.2, and since 0.118.3 they walk
-on a controller written by hand ([Spiders](spiders.md)), while the learning stays in the repository as
-tooling. [MuJoCo](https://github.com/google-deepmind/mujoco), a physics engine, simulates the body, and a
+learning, in `machine-learning/`. The spiders in the game walk on a controller written by hand
+([Spiders](spiders.md)), and the learning stays in the repository as tooling. [MuJoCo](https://github.com/google-deepmind/mujoco), a physics engine, simulates the body, and a
 small neural network, its policy, sets the angle that each of its joints pulls towards, 50 times a second,
 from what the body feels and the command it's following. The policies were trained with [Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine) (HNE),
 a C++ library for reinforcement learning ([docs](https://nenuadrian.github.io/hades-neural-engine/)),

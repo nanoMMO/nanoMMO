@@ -37,8 +37,7 @@ land mid-frame.
   when it arrives until the next instance has sent the player's world. The client connects on
   another thread (see [Logging in from the client](accounts.md#logging-in-from-the-client)),
   which leaves the frame free to draw the cover, and builds a land that differs behind it, as on
-  entry. Until 0.118.22 it connected within the frame and kept drawing the world it was leaving
-  until the next one came.
+  entry.
 - What `Loading` does in a frame depends on the stage it is in (`Loading::Stage`), which goes from
   covering to covered and from there to lifting. An enum and a switch on it are what the
   [State](https://gameprogrammingpatterns.com/state.html) chapter of Game Programming Patterns starts

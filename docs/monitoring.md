@@ -165,7 +165,7 @@ in this order.
   a tower outlasts bots that come in ones and twos.
 - On the way they fight rivals within 25 m.
 
-In a fight, a bot decides once or twice a second (`Bot::Engage`, `tools/bot/bout.h`).
+In a fight, a bot decides once or twice a second (`Bot::Engage` in `tools/bot/bot.cc`, `tools/bot/bout.h`).
 
 | Share of the decisions | What it does |
 |---|---|
@@ -553,22 +553,23 @@ curl -s localhost:3200/api/traces/<trace id>
 
 ### What the traces showed
 
-In episode 87, with 100 bots, a hello took about 1 ms on the tick thread, mostly MySQL (three
-statements to load the player, one for the guild, 0.15 to 0.25 ms each against 0.06 ms for Redis).
-`Database::Run` prepared, ran and closed each statement, two round trips. Since 0.87.0 a connection
-keeps its prepared reads and reruns one in a round trip.
+With 100 bots, a hello took about 1 ms on the tick thread, mostly in MySQL (three statements to load the
+player, one for the guild, 0.15 to 0.25 ms each against 0.06 ms for Redis). Two changes came out of that.
 
-| 2 ms delay on MySQL | Before 0.87.0 | From 0.87.0 |
+A connection keeps its prepared reads and runs one again in a single round trip. Preparing, running and
+closing each statement takes two.
+
+| 2 ms delay on MySQL | Prepared each time | Kept |
 |---|---|---|
 | A statement | 4.7 ms | 2.4 ms |
 | A hello | 19 ms | 9.9 ms |
 | A handover's 100 hellos, blocking the next instance's tick | 1.95 s | 0.97 s |
 
-Since 0.118.64 a dedicated thread loads the players ([Decision
+A dedicated thread loads the players ([Decision
 71](decisions/0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)). A test with MySQL behind a proxy
 that held its replies back measured the longest gap on the world's thread, on a Mac.
 
-| MySQL's replies | Logins at once | Before 0.118.64 | From 0.118.64 |
+| MySQL's replies | Logins at once | Loaded on the world's thread | On the dedicated one |
 |---|---|---|---|
 | 100 ms late | 1 | 414 to 417 ms | 6 to 9 ms |
 | 2 ms late | 100 | 39 to 43 ms | 13 to 32 ms |

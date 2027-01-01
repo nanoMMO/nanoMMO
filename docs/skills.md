@@ -424,5 +424,5 @@ The servers and the client refuse a file whose skills break these rules (`common
 A skill without its `effect`, its `move`, its `variants`, its `casts`, its `spots` and its `art` goes into the content hash, which
 makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of
 the world servers ([Content](content.md#client-hash)). A server takes a client whose moves or art
-differ from its own, since they change the picture alone. The parts go into it the same way, and since 0.118.23 the
+differ from its own, since they change the picture alone. The parts go into it the same way. The
 `fishing` poses go in whole, which makes a pose moved to another skill a client rebuild too.

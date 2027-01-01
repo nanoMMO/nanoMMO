@@ -79,7 +79,7 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
 - More contrast follows the system in the same way as Less motion. macOS calls it Increase contrast, Windows has
   contrast themes, and a browser answers `prefers-contrast`.
 - With it on, `Readable` (`client/ui/looks/dark.h`) swaps the three weaker colors, `Dusk` draws a solid ground in place
-  of the smoke behind the HUD, and a window no longer fades while you leave it alone.
+  of the smoke behind the HUD, and a window stays solid while you leave it alone.
 
 ## Colors
 
@@ -122,7 +122,7 @@ The Controls page has how the camera turns, over the list of keys. `ControlSetti
 | Walk on after a press | Off at the start | A press of W walks ahead until the next press of W, A, S or D |
 
 R picks the nearest monster and goes on to the next ([Fighting](gameplay.md#fighting)). With Strike on 1, which runs up
-to the target first, a whole fight works from the keyboard. Until 0.118.79 a target took a click of the mouse.
+to the target first, a whole fight works from the keyboard.
 
 ### Choosing the keys
 

@@ -74,8 +74,7 @@ Patterns, and ours holds functions to call in place of events.
   reaches the login screen on the next `Run`.
 - A lost connection, to the world or to the next instance of a move, brings the login screen back
   with "Lost the connection to the server." and a Continue button in place of its step, which stays as
-  the player left it and comes back with Continue. Until 0.118.22 it was a line of red text in the
-  login panel.
+  the player left it and comes back with Continue.
 - From there the client asks for the list of worlds each 2 s (`LoginScreen::ShowLost`). Once the world is
   missing from it, or the login server doesn't answer, the screen says that the world is restarting, and the
   client goes back in with the same character as soon as the world is listed again. A world that stayed on
@@ -132,8 +131,7 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 - A character made without looks (by the bots or the red-team client), and all characters from before
   0.94.0, have NULL in all seven columns and no looks in the listing, and the character id picks how
   they look. The eyes and the mouth of characters from before V24 come from it too.
-- The column `shirt` from V17 held the color of a dyed starting shirt. The servers no longer read or write
-  it, since clothes are items.
+- The column `shirt` from V17 is unused, since clothes are items.
 - Looks are fixed once the character is made.
 - A new character's `faction` is NULL (from V18) until it swears to a faction in the world (see
   [Factions](factions.md#factions)).
