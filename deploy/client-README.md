@@ -8,7 +8,7 @@ It takes OpenGL, X11 and OpenSSL 3 from the system, which a desktop has already,
 that lacks them, Ubuntu installs them with this command.
 
 ```bash
-sudo apt install libgl1 libx11-6 libssl3t64
+sudo apt install libgl1 libopengl0 libx11-6 libssl3t64
 ```
 
 From this folder, `./nanommo_client` opens the login screen, whose Server row starts at our server,
