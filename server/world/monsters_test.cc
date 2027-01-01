@@ -8,6 +8,7 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <numbers>
 #include <random>
 
 #include "gtest/gtest.h"
@@ -76,6 +77,97 @@ TEST(Monsters, StrollsRoundAPlayerAndWalksOffOne) {
     off = off || apart >= room;
   }
   EXPECT_TRUE(off);
+}
+
+TEST(Monsters, WalksAnArcWithATurnRate) {
+  std::mt19937 random(7);
+  const nanommo::Terrain board;
+  nanommo::Monster monster =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), 0.0f, 0.0f);
+  monster.wander = 8.0f;
+  monster.turn_rate = 0.5f;
+  const float seconds = std::chrono::duration<float>(kTick).count();
+
+  int walks = 0;
+  for (int tick = 0; tick < 20 * 600; ++tick) {
+    const nanommo::Monster before = monster;
+    nanommo::Wander(monster, {}, {}, board, kTick, random);
+    ASSERT_LE(std::abs(std::remainder(monster.yaw - before.yaw,
+                                      2.0f * std::numbers::pi_v<float>)),
+              monster.turn_rate * seconds + 1e-4f);
+    walks += before.motion == nanommo::Motion::kWalk &&
+                     monster.motion == nanommo::Motion::kIdle
+                 ? 1
+                 : 0;
+  }
+  EXPECT_GT(walks, 30);
+}
+
+TEST(Monsters, TurnsOnTheSpotWhereItIsHeldUp) {
+  std::mt19937 random(7);
+  const nanommo::Terrain board;
+  const float edge = board.edge();
+  nanommo::Monster monster =
+      nanommo::MonsterOf(nanommo::testing::Skeleton(), edge, 0.0f);
+  monster.motion = nanommo::Motion::kWalk;
+  monster.yaw = std::numbers::pi_v<float> / 2.0f;
+  monster.turn_rate = 1.0f;
+  monster.target_x = edge - 8.0f;
+  monster.target_z = 0.0f;
+
+  for (int tick = 0; tick < 20 * 8; ++tick) {
+    nanommo::Wander(monster, {}, {}, board, kTick, random);
+  }
+
+  EXPECT_LT(monster.x.metres(), edge - 3.0f);
+}
+
+TEST(Monsters, LeavesPlayersAloneWhenPeaceful) {
+  const nanommo::Terrain board;
+  nanommo::monsters::Kind kind = nanommo::testing::Skeleton();
+  const nanommo::IdMap<nanommo::Player> players = {{1, {.x = 1.0f}}};
+  EXPECT_EQ(
+      nanommo::Spot(nanommo::MonsterOf(kind, 0.0f, 0.0f), players, {1}, board),
+      1u);
+
+  kind.set_peaceful(true);
+
+  EXPECT_EQ(
+      nanommo::Spot(nanommo::MonsterOf(kind, 0.0f, 0.0f), players, {1}, board),
+      0u);
+}
+
+TEST(Monsters, TakesNoDamageWhenPeaceful) {
+  const nanommo::SkillTable skills = *nanommo::ParseSkills(R"pb(
+    skills {
+      id: 1
+      name: "Slam"
+      level: 1
+      effect { cast_ms: 500 hit_ms: 200 reach: 3 damage: 5 all: true }
+    }
+  )pb");
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Sword(), skills));
+  world.Join(1, {.skills = {1}});
+  nanommo::monsters::Kind kind = nanommo::testing::Skeleton();
+  const uint32_t wild = world.Spawn(nanommo::MonsterOf(kind, 0.0f, 1.0f));
+  kind.set_peaceful(true);
+  const uint32_t tame = world.Spawn(nanommo::MonsterOf(kind, 1.0f, 0.0f));
+
+  world.Pick(1, wild);
+  EXPECT_EQ(world.players().at(1).target, wild);
+  world.Pick(1, tame);
+  EXPECT_EQ(world.players().at(1).target, 0u);
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 12; ++tick) {
+    world.Step(kTick);
+  }
+
+  EXPECT_LT(world.monsters().at(wild).health,
+            world.monsters().at(wild).max_health);
+  EXPECT_EQ(world.monsters().at(tame).health,
+            world.monsters().at(tame).max_health);
 }
 
 TEST(Monsters, RunsAtPlayersItSeesThenSwings) {
@@ -216,23 +308,23 @@ TEST(Monsters, CampsAboveTheBeachAwayFromTheMiddle) {
   const nanommo::Terrain island(
       1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
 
-  const auto camps = nanommo::Camps(island, 8);
+  const auto camps = nanommo::Camps(island, 8, {});
 
   EXPECT_EQ(camps.size(), 8u);
   for (const auto& [x, z] : camps) {
     EXPECT_GE(std::hypot(x, z), 30.0f);
     EXPECT_GE(island.Height(x, z), 1.0f);
   }
-  EXPECT_EQ(nanommo::Camps(island, 8), camps);
+  EXPECT_EQ(nanommo::Camps(island, 8, {}), camps);
 }
 
 TEST(Monsters, KeepOffTheCrossing) {
   nanommo::IslandShape shape =
       nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT));
-  const auto camp = nanommo::Camps(nanommo::Terrain(1, shape), 8).front();
+  const auto camp = nanommo::Camps(nanommo::Terrain(1, shape), 8, {}).front();
   shape.crossing = {.x = camp.first, .z = camp.second, .radius = 12.0f};
   const nanommo::Terrain island(1, shape);
-  const auto camps = nanommo::Camps(island, 8);
+  const auto camps = nanommo::Camps(island, 8, {});
   EXPECT_EQ(camps.size(), 8u);
   for (const auto& [x, z] : camps) {
     EXPECT_FALSE(island.AtCrossing(x, z));
@@ -253,7 +345,7 @@ TEST(Monsters, CampsSpreadOverTheLand) {
   const nanommo::Terrain island(
       1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
 
-  const auto camps = nanommo::Camps(island, 40);
+  const auto camps = nanommo::Camps(island, 40, {});
 
   ASSERT_EQ(camps.size(), 40u);
   for (std::size_t i = 0; i < camps.size(); ++i) {
@@ -269,6 +361,20 @@ TEST(Monsters, CampsSpreadOverTheLand) {
         return camp.first * x > 0.0f && camp.second * z > 0.0f;
       }));
     }
+  }
+}
+
+TEST(Monsters, CampsKeepAwayFromFixedHomes) {
+  const nanommo::Terrain island(
+      1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));
+  const auto [x, z] = nanommo::Camps(island, 8, {}).front();
+
+  const auto camps = nanommo::Camps(island, 8, {{.x = x, .z = z}});
+
+  ASSERT_EQ(camps.size(), 8u);
+  for (const auto& camp : camps) {
+    EXPECT_GE(std::hypot(camp.first - x, camp.second - z),
+              nanommo::kCampSpacing);
   }
 }
 

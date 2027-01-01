@@ -30,7 +30,7 @@ uint32_t World::Spawn(Monster monster) {
   monster.home_storey = monster.storey;
   Corrupt(monster);
   // Random rest, to desynchronize the monsters of a camp.
-  monster.rest = RandomRest(scene_.rng());
+  monster.rest = RandomRest(monster, scene_.rng());
   const uint32_t id = scene_.NextUnit();
   monsters_.insert_or_assign(id, std::move(monster));
   return id;
@@ -43,7 +43,8 @@ void World::Corrupt(Monster& monster) {
   }
   const corruption::Creatures& creatures =
       scene_.content().corruption.creatures();
-  if (creatures.chance() > 0.0f && !monster.boss() && monster.called_by == 0 &&
+  if (creatures.chance() > 0.0f && !monster.boss() && !monster.peaceful &&
+      monster.called_by == 0 &&
       std::bernoulli_distribution(creatures.chance())(scene_.rng())) {
     monster.corrupted = true;
     monster.sound_health = monster.max_health;

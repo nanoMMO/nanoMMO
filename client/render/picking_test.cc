@@ -185,6 +185,24 @@ TEST(Picking, TellsWhoThePlayerMayAttack) {
       other, {.opponent = 7, .guild = "Stone Bears", .rival_of = 1}));
 }
 
+TEST(Picking, LeavesPeacefulMonstersToThePointer) {
+  nanommo::Figure grazing;
+  grazing.id = 4;
+  grazing.monster = true;
+  grazing.height = 3.0f;
+  grazing.position = {0.0f, 0.0f, -5.0f};
+  const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
+                  .direction = {0.0f, 0.0f, -1.0f}};
+  EXPECT_NE(nanommo::PickMonster({grazing}, ahead), nullptr);
+
+  grazing.peaceful = true;
+
+  EXPECT_FALSE(nanommo::Attackable(grazing, {}));
+  EXPECT_EQ(nanommo::PickMonster({grazing}, ahead), nullptr);
+  const std::vector<nanommo::Figure> figures = {grazing};
+  EXPECT_EQ(nanommo::PickAnyone(figures, ahead), figures.data());
+}
+
 TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
   std::vector<nanommo::Figure> figures(3);
   figures[0].id = 7;

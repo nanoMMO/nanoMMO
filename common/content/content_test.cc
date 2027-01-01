@@ -1584,6 +1584,37 @@ TEST(Content, RefusesLootThatDoesntAddUp) {
             "the Skeleton drops an item 99 that isn't in the items file");
 }
 
+TEST(Content, RefusesPeacefulMonstersWithSomethingToFightFor) {
+  const auto message = [](const std::string& more) {
+    return std::string(
+        nanommo::ParseMonsters(
+            absl::StrCat("kinds { id: 1 name: \"Grazer\" peaceful: true ", more,
+                         " }"))
+            .status()
+            .message());
+  };
+  const std::string refused =
+      "the Grazer is peaceful, and has skills, phases or a reward";
+
+  EXPECT_EQ(message("max_health: 100"), "");
+  EXPECT_EQ(message("experience: 5"), refused);
+  EXPECT_EQ(message("gold { min: 1 max: 2 }"), refused);
+  EXPECT_EQ(message("loot { item: 3 chance: 0.5 }"), refused);
+  EXPECT_EQ(message("phases { health: 100 }"), refused);
+  EXPECT_EQ(message("fight { turn: -5 }"),
+            "the Grazer turns at -5 degrees a second");
+
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint32_t hunted = content.quests.at(1).kill().monster();
+  const uint64_t hash = nanommo::ClientHash(content);
+  content.monsters.kinds.at(hunted).set_peaceful(true);
+  EXPECT_NE(nanommo::ClientHash(content), hash);
+  EXPECT_EQ(nanommo::CheckContent(content).message(),
+            absl::StrCat("the Webs by the Road asks to kill a ",
+                         content.monsters.kinds.at(hunted).name(),
+                         ", which is peaceful"));
+}
+
 TEST(Content, ReadsTheMonstersSkills) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(content.monsters.kinds.at(1).skills().empty());

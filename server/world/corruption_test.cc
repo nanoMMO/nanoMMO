@@ -160,6 +160,14 @@ TEST(Corruption, LeavesBossesAndTheirAddsAlone) {
   EXPECT_TRUE(world.monsters().at(common).corrupted);
 }
 
+TEST(Corruption, LeavesPeacefulOnesAlone) {
+  nanommo::World world(1, nanommo::Terrain(), Corrupted(1.0f));
+  nanommo::Monster peaceful = SkeletonAt(1.0f, 0.0f);
+  peaceful.peaceful = true;
+
+  EXPECT_FALSE(world.monsters().at(world.Spawn(peaceful)).corrupted);
+}
+
 TEST(Corruption, LeavesTheFieldsBossesAlone) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.corruption.mutable_creatures()->set_chance(1.0f);

@@ -152,6 +152,18 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
           "the ", kind.name(), " walks at ", kind.fight().walk_speed(),
           " m/s and runs at ", kind.fight().run_speed(), " m/s"));
     }
+    if (kind.fight().turn() < 0.0f) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(), " turns at ", kind.fight().turn(),
+                       " degrees a second"));
+    }
+    if (kind.peaceful() && (!kind.skills().empty() || !kind.phases().empty() ||
+                            !kind.loot().empty() || kind.gold().max() > 0 ||
+                            kind.experience() > 0)) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", kind.name(),
+                       " is peaceful, and has skills, phases or a reward"));
+    }
     if (kind.gold().max() < kind.gold().min()) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " drops from ", kind.gold().min(),

@@ -139,7 +139,7 @@ void GoHome(Monster& monster, const WorldGround& ground,
     MoveTo(monster, home);
     monster.evading = false;
     monster.motion = Motion::kIdle;
-    monster.rest = RandomRest(random);
+    monster.rest = RandomRest(monster, random);
   }
 }
 
@@ -167,10 +167,15 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
           .leash = fight.leash(),
           .wander = fight.wander(),
           .swims = fight.swims(),
+          .peaceful = kind.peaceful(),
           .walk_speed = fight.walk_speed() > 0.0f ? fight.walk_speed()
                                                   : World::kWalkSpeed,
           .run_speed =
               fight.run_speed() > 0.0f ? fight.run_speed() : World::kRunSpeed,
+          .turn_rate = fight.turn() * std::numbers::pi_v<float> / 180.0f,
+          .longest_rest = fight.rest_ms() > 0
+                              ? std::chrono::milliseconds(fight.rest_ms())
+                              : kLongestRest,
           .skills = {kind.skills().begin(), kind.skills().end()},
           .phases = {kind.phases().begin(), kind.phases().end()},
           .respawn_time = kind.respawn_ms() > 0
@@ -180,15 +185,18 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
 
 void SpawnMonsters(World& world, int land, const MonsterTable& table) {
   const Terrain& terrain = world.ground().Of(land);
+  std::vector<Place> homes;
   for (const monsters::Spawn& spawn : table.spawns) {
     if (LandNamed(spawn.land()) == land) {
       const Place at = terrain.InWorld({.x = spawn.x(), .z = spawn.z()});
+      if (spawn.storey() == 0) {
+        homes.push_back(at);
+      }
       world.Spawn(
           MonsterOf(table.kinds.at(spawn.kind()), at.x, at.z, spawn.storey()));
     }
   }
-  // Interleave the kinds over one list, since Camps() depends on the seed
-  // alone.
+  // Interleave the kinds over one list, since Camps() doesn't know them.
   std::vector<std::pair<float, std::uint32_t>> deal;
   for (const monsters::Camps& camps : table.camps) {
     if (LandNamed(camps.land()) != land) {
@@ -203,7 +211,7 @@ void SpawnMonsters(World& world, int land, const MonsterTable& table) {
   std::ranges::stable_sort(deal, {},
                            [](const auto& turn) { return turn.first; });
   const std::vector<std::pair<float, float>> places =
-      Camps(terrain, static_cast<int>(deal.size()));
+      Camps(terrain, static_cast<int>(deal.size()), homes);
   for (std::size_t i = 0; i < places.size(); ++i) {
     const monsters::Kind& kind = table.kinds.at(deal[i].second);
     const auto& [camp_x, camp_z] = places[i];
@@ -215,7 +223,8 @@ void SpawnMonsters(World& world, int land, const MonsterTable& table) {
   }
 }
 
-std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
+std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count,
+                                           const std::vector<Place>& homes) {
   std::mt19937 random(terrain.seed());
   std::uniform_real_distribution<float> place(-terrain.edge(), terrain.edge());
   std::vector<std::pair<float, float>> camps;
@@ -224,11 +233,17 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
       return ByTheTown(terrain, x + home.first, z + home.second);
     });
   };
-  // Reject positions too close to another camp.
-  const auto spaced = [&camps](float x, float z) {
-    return std::ranges::none_of(camps, [x, z](const auto& camp) {
-      return std::hypot(camp.first - x, camp.second - z) < kCampSpacing;
-    });
+  const auto spaced = [&camps, &homes](float x, float z) {
+    const auto crowds = [x, z](float other_x, float other_z) {
+      return std::hypot(other_x - x, other_z - z) < kCampSpacing;
+    };
+    return std::ranges::none_of(camps,
+                                [&crowds](const auto& camp) {
+                                  return crowds(camp.first, camp.second);
+                                }) &&
+           std::ranges::none_of(homes, [&crowds](const Place& home) {
+             return crowds(home.x, home.z);
+           });
   };
   for (int tries = 0; tries < kTriesEach * count && std::ssize(camps) < count;
        ++tries) {
@@ -246,9 +261,10 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count) {
   return camps;
 }
 
-std::chrono::nanoseconds RandomRest(std::mt19937& random) {
-  std::uniform_int_distribution<int> ms(kShortestRest.count(),
-                                        kLongestRest.count());
+std::chrono::nanoseconds RandomRest(const Monster& monster,
+                                    std::mt19937& random) {
+  std::uniform_int_distribution<int> ms(monster.longest_rest.count() / 3,
+                                        monster.longest_rest.count());
   return std::chrono::milliseconds(ms(random));
 }
 
@@ -336,6 +352,26 @@ bool TreadsOn(const Monster& monster, Position to, const IdMap<Player>& players,
   });
 }
 
+namespace {
+
+// Turns toward `yaw` at its rate, and returns whether it faces there.
+bool TurnTo(Monster& monster, float yaw, float seconds) {
+  const float most = monster.turn_rate * seconds;
+  const float off =
+      std::remainder(yaw - monster.yaw, 2.0f * std::numbers::pi_v<float>);
+  if (most <= 0.0f || std::abs(off) <= most) {
+    monster.yaw = yaw;
+    return true;
+  }
+  monster.yaw = std::remainder(monster.yaw + std::copysign(most, off),
+                               2.0f * std::numbers::pi_v<float>);
+  return false;
+}
+
+}  // namespace
+
+// One with a turn_rate walks along arcs of `radius`. It could circle a place
+// inside of that, and is there once it's that near.
 void Wander(Monster& monster, const IdMap<Player>& players,
             const std::vector<uint32_t>& around, const WorldGround& ground,
             std::chrono::nanoseconds time, std::mt19937& random) {
@@ -351,8 +387,12 @@ void Wander(Monster& monster, const IdMap<Player>& players,
   const float dx = monster.target_x - monster.x;
   const float dz = monster.target_z - monster.z;
   const float distance = std::hypot(dx, dz);
-  const float step =
-      monster.walk_speed * std::chrono::duration<float>(time).count();
+  const float seconds = std::chrono::duration<float>(time).count();
+  const float step = monster.walk_speed * seconds;
+  const float radius =
+      monster.turn_rate > 0.0f ? monster.walk_speed / monster.turn_rate : 0.0f;
+  const bool there = distance <= std::max(step, radius);
+  bool faces = true;
   const Position from = At(monster);
   // Out of the water it hunted in, and no deeper.
   const Terrain& tile = ground.At(from);
@@ -362,19 +402,20 @@ void Wander(Monster& monster, const IdMap<Player>& players,
   Position at = from;
   if (distance <= step) {
     Prowl(ground, at, monster.target_x, monster.target_z, deepest);
-  } else {
-    Prowl(ground, at, from.x + dx / distance * step,
-          from.z + dz / distance * step, deepest);
-    monster.yaw = std::atan2(dx, dz);
+  } else if (!there) {
+    faces = TurnTo(monster, std::atan2(dx, dz), seconds);
+    Prowl(ground, at, from.x + step * std::sin(monster.yaw),
+          from.z + step * std::cos(monster.yaw), deepest);
   }
   // Wandering stays on one storey.
   if (at.storey != from.storey || TreadsOn(monster, at, players, around)) {
     at = from;
   }
   MoveTo(monster, at);
-  if (distance <= step || at == from) {
+  // One that is held up still turns to its way.
+  if (there || (at == from && faces)) {
     monster.motion = Motion::kIdle;
-    monster.rest = RandomRest(random);
+    monster.rest = RandomRest(monster, random);
   }
 }
 
@@ -415,6 +456,9 @@ float ChaseOf(const Monster& monster) {
 
 uint32_t Spot(const Monster& monster, const IdMap<Player>& players,
               const std::vector<uint32_t>& around, const WorldGround& ground) {
+  if (monster.peaceful) {
+    return 0;
+  }
   const auto within = [&](const Player& player, float reach) {
     return !player.Unnoticed() && player.motion != Motion::kDead &&
            std::hypot(player.x - monster.home_x, player.z - monster.home_z) <=
@@ -469,7 +513,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
     monster.threat.clear();
     if (monster.prey == 0) {
       monster.motion = Motion::kIdle;
-      monster.rest = RandomRest(random);
+      monster.rest = RandomRest(monster, random);
     }
     if (monster.boss() || escaped) {
       monster.evading = true;
@@ -487,7 +531,7 @@ void Hunt(Monster& monster, const IdMap<Player>& players,
   if (monster.prey == 0) {
     if (monster.motion == Motion::kRun) {
       monster.motion = Motion::kIdle;
-      monster.rest = RandomRest(random);
+      monster.rest = RandomRest(monster, random);
     }
     Wander(monster, players, around, ground, time, random);
     return;
@@ -557,7 +601,7 @@ void Revive(Monster& monster, std::chrono::nanoseconds time,
   monster.phase = 0;
   monster.motion = Motion::kIdle;
   monster.threat.clear();
-  monster.rest = RandomRest(random);
+  monster.rest = RandomRest(monster, random);
 }
 
 }  // namespace nanommo

@@ -6479,6 +6479,12 @@ msgctxt "monster 30 skill 3"
 msgid "Grave Lance"
 msgstr ""
 
+#. A kind of monster's name.
+#: data/monsters.txtpb
+msgctxt "monster 33"
+msgid "Brontosaurus"
+msgstr ""
+
 #. An NPC's name.
 #: data/npcs.txtpb
 msgctxt "npc 1"
