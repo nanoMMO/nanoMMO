@@ -171,26 +171,36 @@ desktop, the fastest of five runs.
 
 ## In a browser
 
-`tools/bench/web.mjs` plays the [web build](web.md) offline in the Chrome of the desktop, which was version 159. It
-serves the page from the same machine, which leaves out the download.
+`tools/bench/web.mjs` plays the [web build](web.md) offline in a browser on the desktop. It serves the page from the
+same machine, which leaves out the download. Chrome is the one installed there, and Firefox and WebKit, the engine of
+Safari, are the builds that Playwright tests with.
 
-| Median of five visits | The loading screen | The town |
-|---|---|---|
-| With shaders that the GPU driver doesn't know, as on a first visit | 0.92 s | 5.17 s |
-| With shaders it knows, as on later visits | 0.47 s | 3.32 s |
+| Median of five visits | The loading screen, first visit | The town, first visit | The loading screen, later | The town, later |
+|---|---|---|---|---|
+| Chrome 159 | 0.92 s | 4.79 s | 0.48 s | 3.22 s |
+| Firefox 162 | 2.53 s | 7.22 s | 0.66 s | 3.49 s |
+| WebKit 27.2 | 0.75 s | 5.00 s | 0.32 s | 2.83 s |
 
-The town counts from the frame in which the loading screen begins to clear, when its creatures are built too.
+On a first visit the GPU driver has yet to compile the shaders, and on later ones it knows them. The town counts from
+its first frame, with which the loading screen begins to clear.
 
 These are the frames of ten seconds in the town at 1920×1080, with the camera turning.
 
-| Quality | Frames a second | Between two frames, p99 | Main thread | Main thread, p99 |
-|---|---|---|---|---|
-| Low | 60.0 | 16.8 ms | 4.0 ms | 5.0 ms |
-| Medium | 60.0 | 16.8 ms | 3.8 ms | 5.1 ms |
-| High | 60.0 | 16.8 ms | 3.2 ms | 4.5 ms |
+| Browser | Quality | Frames a second | Between two frames, p99 | Main thread | Main thread, p99 |
+|---|---|---|---|---|---|
+| Chrome | Low | 60.0 | 16.8 ms | 4.0 ms | 5.0 ms |
+| Chrome | Medium | 60.0 | 16.8 ms | 3.8 ms | 5.1 ms |
+| Chrome | High | 60.0 | 16.8 ms | 3.2 ms | 4.5 ms |
+| Firefox | Low | 57.9 | 18.4 ms | 6 ms | 11 ms |
+| Firefox | Medium | 59.7 | 18.3 ms | 6 ms | 12 ms |
+| Firefox | High | 60.0 | 18.3 ms | 8 ms | 14 ms |
+| WebKit | Low | 57.9 | 24 ms | 3 ms | 4 ms |
+| WebKit | Medium | 60.7 | 22 ms | 4 ms | 4 ms |
+| WebKit | High | 60.2 | 21 ms | 4 ms | 5 ms |
 
-- The client draws at most 60 frames a second, which leaves about 12 ms of a frame free on the main thread. The
-  quality changes the work of the GPU, whose time Chrome keeps from a page.
+- The client draws at most 60 frames a second, which leaves about 12 ms of a frame free on the main thread in Chrome
+  and WebKit, and 9 ms in Firefox. The quality changes the work of the GPU, whose time a browser keeps from a page.
+- Firefox and WebKit give a page the time in whole milliseconds.
 - The WebAssembly heap has 430 MB after the Meadows are built, and keeps that size ([Memory](web.md#memory)).
 
 ## Repeating the measurements
@@ -202,7 +212,7 @@ These are the frames of ten seconds in the town at 1920×1080, with the camera t
 | Players with connections | `docker compose up -d --build`, then `tools/bench/load.sh 100 10` |
 | Frames | `./build/bin/nanommo_client_bench` |
 | Loading a land | `./build/bin/nanommo_client_bench lands` |
-| In a browser | `npm ci --prefix tools/accessibility`, then `node tools/bench/web.mjs build-web/bin` |
+| In a browser | `npm ci --prefix tools/accessibility`, then `node tools/bench/web.mjs build-web/bin`, with `firefox` or `webkit` after it for the others |
 
 The 1,000 divided players take these commands, with the stack running. The guilds go to war once their leaders have
 earned the 500 aurei that founding one costs.
