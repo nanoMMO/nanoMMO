@@ -168,6 +168,28 @@ desktop, the fastest of five runs.
 - The normals of large meshes and the light of lamps and of the rooms in a castle are worked out on up to eight
   threads. A browser does this work on one.
 
+## In a browser
+
+`tools/bench/web.mjs` plays the [web build](web.md) offline in the Chrome of the desktop, which was version 159. It
+serves the page from the same machine, which leaves out the download.
+
+| The page until its first frame | Median of five visits |
+|---|---|
+| With shaders that the GPU driver doesn't know, as on a first visit | 944 ms |
+| With shaders it knows, as on later visits | 498 ms |
+
+These are the frames of ten seconds in the town at 1920×1080, with the camera turning.
+
+| Quality | Frames a second | Between two frames, p99 | Main thread | Main thread, p99 |
+|---|---|---|---|---|
+| Low | 60.0 | 16.8 ms | 4.0 ms | 5.0 ms |
+| Medium | 60.0 | 16.8 ms | 3.8 ms | 5.1 ms |
+| High | 60.0 | 16.8 ms | 3.2 ms | 4.5 ms |
+
+- The client draws at most 60 frames a second, which leaves about 12 ms of a frame free on the main thread. The
+  quality changes the work of the GPU, whose time Chrome keeps from a page.
+- The WebAssembly heap has 430 MB after the Meadows are built, and keeps that size ([Memory](web.md#memory)).
+
 ## Repeating the measurements
 
 | Section | Command |
@@ -177,6 +199,7 @@ desktop, the fastest of five runs.
 | Players with connections | `docker compose up -d --build`, then `tools/bench/load.sh 100 10` |
 | Frames | `./build/bin/nanommo_client_bench` |
 | Loading a land | `./build/bin/nanommo_client_bench lands` |
+| In a browser | `npm ci --prefix tools/accessibility`, then `node tools/bench/web.mjs build-web/bin` |
 
 The 1,000 divided players take these commands, with the stack running. The guilds go to war once their leaders have
 earned the 500 aurei that founding one costs.

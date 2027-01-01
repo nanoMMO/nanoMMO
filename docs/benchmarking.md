@@ -4,6 +4,7 @@
 |---|---|---|
 | The time of a frame in each land and with a crowd | `nanommo_client_bench` ([Frames of the client](#frames-of-the-client)) | A graphics card |
 | The time and memory to load a land | `nanommo_client_bench lands` ([What a land costs the client](#what-a-land-costs-the-client)) | A graphics card |
+| The browser client, from opening the page on | `tools/bench/web.mjs` ([In a browser](performance.md#in-a-browser)) | Node.js, Chrome and the [web build](web.md) |
 | A tick for up to 1,000 players in one field, without sockets | `nanommo_network_bench data crowds` ([Crowds without sockets](#crowds-without-sockets)) | One core |
 | Bandwidth and smoothness over a link with loss | `nanommo_network_bench data 106 30` ([What a crowd costs and how it looks](#what-a-crowd-costs-and-how-it-looks)) | One core |
 | The servers with bots that log in and play | `tools/bench/load.sh` ([Load](#load)) | The stack of `compose.yaml` with Prometheus |

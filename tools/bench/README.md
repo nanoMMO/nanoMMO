@@ -5,7 +5,8 @@ Scripts that measure the stack from `compose.yaml`, and benchmarks that run with
 ## Scripts
 
 `load.sh`, `loss.sh` and `chaos.sh` start bots, read the results from Prometheus and print JSON. They
-need `curl` and `jq`. `sample.py` needs Python 3 and Docker, and prints Markdown tables.
+need `curl` and `jq`. `sample.py` needs Python 3 and Docker, and `web.mjs` needs Node.js, Chrome and
+`npm ci --prefix tools/accessibility`. Both print Markdown tables.
 
 | Script | Arguments | What it does |
 |---|---|---|
@@ -15,6 +16,7 @@ need `curl` and `jq`. `sample.py` needs Python 3 and Docker, and prints Markdown
 | `netem.sh` | `[delay in ms] [loss in %]`, 50 and 0 by default | Delays and drops the server's packets, from the `netem` service |
 | `profile.sh` | `[name] [seconds]`, `server` and 10 by default | Samples the server with perf and draws a flame graph, inside the `profile` image |
 | `sample.py` | `[seconds] [compose project]`, 60 and `nanommo` by default | Reads the CPU, memory, network and ticks of a running stack twice and prints the difference, without Prometheus |
+| `web.mjs` | `<folder of the web build>` | Opens the browser client offline, and times the page until its first frame and ten seconds of frames on each quality |
 
 ```bash
 docker compose up -d --build
@@ -23,6 +25,7 @@ tools/bench/load.sh 250 10 > tools/bench/results/load.json
 tools/bench/loss.sh udp > tools/bench/results/udp.json
 tools/bench/chaos.sh redis-pause 5 > tools/bench/results/redis-pause.json
 docker compose run --rm netem 50 5   # 50 ms and 5%, and 0 0 undoes it
+node tools/bench/web.mjs build-web/bin
 ```
 
 ## Programs

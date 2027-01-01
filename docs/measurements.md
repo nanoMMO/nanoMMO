@@ -239,9 +239,13 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
 | Normals of large meshes | 383 ms | 260 ms | A corner whose faces lie in one plane keeps its normal |
 | Waiting for shaders before the first picture, on a first visit | 1,941 ms | 492 ms | `PendingShader` asks for a result at the first use, and the shaders compile side by side |
 | The same on later visits | 161 ms | 41 ms | The same |
+| Clothes before the first picture | 459 ms | 0 ms | A garment is built when a character of its build first wears it |
 
-- The first picture comes 1.3 s after the page opens on a first visit, where it took 2.7 s with the shaders one after
-  another. On later visits it comes after 0.8 s, and took 1.5 s that morning.
+- The first picture comes 0.9 s after the page opens on a first visit, where it took 2.7 s that morning. On later
+  visits it comes after 0.5 s, and took 1.5 s before.
+- The WebAssembly heap has 430 MB after the Meadows are built, and had 718. Clothes that nobody wore took 102 MB of
+  the difference. Most of the rest was the town, whose houses were in RAM twice while the land was put together
+  ([Memory](web.md#memory)).
 - A native client does the light of the lamps and the normals on up to eight threads, where these changes save less.
   The server makes the grid of ways too. Its five lands take 0.65 s in place of 1.19 s.
 - A first visit was imitated by a change to the text of each shader, since macOS keeps the compiled form of those it

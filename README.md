@@ -258,6 +258,7 @@ measurements, the machines, and the commands to repeat them.
 | One world with 1,000 bots that log in, hunt and do quests | Apple M4 Pro | 20 ticks a second, 42.5 ms a tick, p99 49.9 ms |
 | A frame of the town with 100 other players, at 1920×1080 on High | The same | 10.0 ms, p99 11.8 ms |
 | Loading the Meadows, which are 512 m wide and have the town in them | The same | 0.9 s |
+| The browser client in Chrome, from opening the page to the first frame of the game | The same | 0.94 s on a first visit, 0.50 s later |
 
 ## Observability
 
