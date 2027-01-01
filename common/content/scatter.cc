@@ -120,11 +120,17 @@ Place Scatter::At(float i, float j) const {
           .z = origin_.middle.z - half + j * plant_->spacing()};
 }
 
-bool Scatter::Grounded(int i, int j) const {
+bool Scatter::Grows(int i, int j) const {
+  // In meters, for the rounding of a height between corners.
+  constexpr float kSpare = 0.001f;
   const auto column = static_cast<float>(i);
   const auto row = static_cast<float>(j);
-  return terrain_->HasGroundIn(At(column, row),
-                               At(column + kStretch, row + 1.0f));
+  const Place least = At(column, row);
+  const Place most = At(column + kStretch, row + 1.0f);
+  const Terrain::Heights heights = terrain_->HeightsIn(least, most);
+  return BeltHeight(*terrain_, heights.highest) + kSpare >= plant_->lowest() &&
+         BeltHeight(*terrain_, heights.lowest) - kSpare <= plant_->highest() &&
+         terrain_->HasGroundIn(least, most);
 }
 
 std::optional<Sprout> Scatter::In(int i, int j, ToTree to_tree,

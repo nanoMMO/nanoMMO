@@ -236,23 +236,46 @@ TEST(JoinedPlants, ToHarvestGrowInTheirOwnTile) {
   }
 }
 
+TEST(Scatter, AStretchThatIsSkippedHasNoneOfThePlant) {
+  const Seen seen(0);
+  const auto to_tree = [](float, float) { return 1.0f; };
+  for (const nanommo::world::Plant& plant : seen.plants) {
+    nanommo::world::Plant anywhere = plant;
+    anywhere.set_nearest(0.0f);
+    anywhere.set_furthest(0.0f);
+    const nanommo::Scatter scatter(seen.terrain, anywhere);
+    int skipped = 0;
+    for (int j = 0; j < scatter.across(); ++j) {
+      for (int i = 0; i < scatter.across(); ++i) {
+        if (!scatter.Grows(i - i % nanommo::Scatter::kStretch, j)) {
+          ++skipped;
+          ASSERT_FALSE(scatter.In(i, j, to_tree).has_value()) << plant.name();
+        }
+      }
+    }
+    EXPECT_GT(skipped, scatter.across() * scatter.across() / 4) << plant.name();
+  }
+}
+
 TEST(Scatter, AStretchBesideTheFloatingIslandsHasNoGround) {
   const Seen seen(0);
   const nanommo::Terrain& islands = seen.terrain.sky()->ground();
+  const float belt = nanommo::BeltHeight(islands, 0.0f);
   for (const nanommo::world::Plant& plant : seen.plants) {
     const nanommo::Scatter scatter(islands, plant);
     const auto to_tree = [&plant](float, float) { return plant.nearest(); };
     int grounded = 0;
     for (int j = 0; j < scatter.across(); ++j) {
       for (int i = 0; i < scatter.across(); ++i) {
-        if (scatter.Grounded(i - i % nanommo::Scatter::kStretch, j)) {
+        if (scatter.Grows(i - i % nanommo::Scatter::kStretch, j)) {
           ++grounded;
         } else if (const auto sprout = scatter.In(i, j, to_tree)) {
           ASSERT_FALSE(islands.HasGround(sprout->x, sprout->z)) << plant.name();
         }
       }
     }
-    EXPECT_GT(grounded, 0) << plant.name();
+    EXPECT_EQ(grounded > 0, belt >= plant.lowest() && belt <= plant.highest())
+        << plant.name();
     EXPECT_LT(grounded, scatter.across() * scatter.across() / 2);
   }
 }

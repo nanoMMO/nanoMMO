@@ -1420,27 +1420,47 @@ float Terrain::Height(float x, float z) const {
   return Between(corners_, x, z);
 }
 
-bool Terrain::HasGroundIn(Place least, Place most) const {
-  if (out_.empty()) {
-    return true;
-  }
-  const Grid<const float> out(out_.data(), cells_ + 1, cells_ + 1);
+Terrain::Patch Terrain::PatchOf(Place least, Place most) const {
   const Place from = corner();
   const auto cell = [this](float meters) {
     return std::clamp(static_cast<int>(std::floor(meters / kCell)), 0,
                       cells_ - 1);
   };
-  const int right = cell(most.x - from.x) + 1;
-  const int bottom = cell(most.z - from.z) + 1;
+  return {.left = cell(least.x - from.x),
+          .top = cell(least.z - from.z),
+          .right = cell(most.x - from.x) + 1,
+          .bottom = cell(most.z - from.z) + 1};
+}
+
+bool Terrain::HasGroundIn(Place least, Place most) const {
+  if (out_.empty()) {
+    return true;
+  }
+  const Grid<const float> out(out_.data(), cells_ + 1, cells_ + 1);
+  const Patch patch = PatchOf(least, most);
   // A triangle with ground has a corner on it.
-  for (int j = cell(least.z - from.z); j <= bottom; ++j) {
-    for (int i = cell(least.x - from.x); i <= right; ++i) {
+  for (int j = patch.top; j <= patch.bottom; ++j) {
+    for (int i = patch.left; i <= patch.right; ++i) {
       if (out[j, i] <= 0.0f) {
         return true;
       }
     }
   }
   return false;
+}
+
+Terrain::Heights Terrain::HeightsIn(Place least, Place most) const {
+  const Grid<const float> at(corners_.data(), cells_ + 1, cells_ + 1);
+  const Patch patch = PatchOf(least, most);
+  const float first = at[patch.top, patch.left];
+  Heights heights{.lowest = first, .highest = first};
+  for (int j = patch.top; j <= patch.bottom; ++j) {
+    for (int i = patch.left; i <= patch.right; ++i) {
+      heights.lowest = std::min(heights.lowest, at[j, i]);
+      heights.highest = std::max(heights.highest, at[j, i]);
+    }
+  }
+  return heights;
 }
 
 float Terrain::Between(const std::vector<float>& corners, float x,

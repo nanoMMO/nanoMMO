@@ -139,7 +139,7 @@ class Sower {
     const Scatter& scatter = habitat.scatter();
     for (int j = first; j < last; ++j) {
       for (int from = 0; from < scatter.across(); from += Scatter::kStretch) {
-        if (!scatter.Grounded(from, j)) {
+        if (!scatter.Grows(from, j)) {
           continue;
         }
         const int to = std::min(from + Scatter::kStretch, scatter.across());
