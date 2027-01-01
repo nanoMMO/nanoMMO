@@ -6,6 +6,8 @@
 in vec3 vertexPosition;
 in vec3 vertexNormal;
 in vec4 vertexColor;
+// As client/figures/corner_marks.h has it.
+in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform vec3 eye;
 uniform float seconds;
@@ -16,20 +18,26 @@ out vec3 normal;
 out vec3 own;
 // In meters, how far under the surface.
 out float under;
+// How far behind the surface, as a share of the way from the eye to it.
+out float behind;
+// The z of the eye, which the z of a place tends to as its w does to 0.
+flat out float nearest;
 
 #include "instances.glsl"
 
-// In meters, how far before the surface the nearest parts are drawn, and how
-// far behind it a part is drawn a third as far before it. The parts of a
-// figure hide one another in their order by this.
-const float kBefore = 0.08;
-const float kFades = 3.0;
+// The mark of steel, and the mean of what SteelWear() in wear.glsl leaves.
+const float kSteelMark = 6.0;
+const float kDull = 0.62;
+// What is left of a color that is burnt to coal.
+const float kBurnt = 0.15;
 
 void main() {
   Placed place = InstancePlace();
   world = PlaceAt(place, vertexPosition);
   normal = PlaceNormal(place, PlaceSize(place), vertexNormal);
-  own = vertexColor.rgb * InstanceTexel(0).rgb;
+  float charred = InstanceTexel(2).z;
+  own = vertexColor.rgb * InstanceTexel(0).rgb * mix(1.0, kBurnt, charred) *
+        (vertexTangent.w == kSteelMark ? kDull : 1.0);
   vec3 seen = world;
   vec3 water = InstanceTexel(3).xyz;
   under = dot(water, vec3(world.x, 1.0, world.z)) - world.y;
@@ -37,9 +45,12 @@ void main() {
   seen.xz += sway * vec2(sin(world.z * 3.1 + seconds * 2.1),
                          sin(world.x * 2.7 - seconds * 1.7));
   gl_Position = mvp * vec4(seen, 1.0);
-  float share = clamp((height - eye.y) / min(seen.y - eye.y, -0.01), 0.0, 1.0);
-  float away = max(distance(eye, seen), 0.01);
-  share -= kBefore * exp(-(1.0 - share) * away / kFades) / away;
-  vec4 surface = mvp * vec4(mix(eye, seen, max(share, 0.0)), 1.0);
-  gl_Position.z = surface.z / surface.w * gl_Position.w;
+  behind = (height - seen.y) / max(eye.y - height, 0.05);
+  nearest = (mvp * vec4(eye, 1.0)).z;
+  // The z of a place is steep * w + nearest, which for a place on the surface
+  // is linear in `seen`, and right between the corners too. By the matrix alone
+  // it would lose the steps between skin and cloth to rounding.
+  float steep = length(vec3(mvp[0].z, mvp[1].z, mvp[2].z)) /
+                length(vec3(mvp[0].w, mvp[1].w, mvp[2].w));
+  gl_Position.z = steep * gl_Position.w + nearest * (1.0 + behind);
 }
