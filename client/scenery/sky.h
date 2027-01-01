@@ -9,6 +9,7 @@
 #include <raylib.h>
 
 #include "client/render/plan.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/cumulus.h"
 #include "common/terrain/terrain.h"
@@ -47,8 +48,8 @@ class Sky {
   void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
             float seconds) const;
 
-  Shader dome_shader() const { return dome_shader_; }
-  Shader cloud_shader() const { return cloud_shader_; }
+  const Program& dome_program() const { return dome_program_; }
+  const Program& cloud_program() const { return cloud_program_; }
 
   /// The middle's x and z, the height and the radius of the disks that shade
   /// the land for the clouds, or a radius of 0 for none.
@@ -60,7 +61,7 @@ class Sky {
   void CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
                  float seconds) const;
   /// For a shader that reads what CastShade drew.
-  void Shade(Shader shader, const Atmosphere& atmosphere) const;
+  void Shade(const Uniforms& shader, const Atmosphere& atmosphere) const;
 
  private:
   /// One of a few models that the clouds share, a meter long.
@@ -89,9 +90,9 @@ class Sky {
   std::vector<SkyIsland> islands_;
   /// In meters over the sea, under which the islands shade.
   float shaded_ = 0.0f;
-  Shader dome_shader_;
-  Shader cloud_shader_;
-  Shader shade_shader_;
+  Program dome_program_;
+  Program cloud_program_;
+  Program shade_program_;
   /// Drawn into by CastShade, which is const.
   mutable Plan shade_;
   Model dome_;

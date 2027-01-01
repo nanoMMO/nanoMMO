@@ -18,6 +18,7 @@
 #include "client/render/glsl.h"
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"
+#include "client/render/uniforms.h"
 #include "common/content/content.h"
 #include "common/content/world.h"
 #include "common/terrain/terrain.h"
@@ -144,22 +145,21 @@ void main() {
 )");
   const Shader shader = nanommo::LoadGlsl(nullptr, left.c_str());
   ASSERT_GE(GetShaderLocation(shader, "at"), 0);
+  const nanommo::Uniforms uniforms(shader);
   const RenderTexture2D target = LoadRenderTexture(kSide, kSide);
   const Camera3D camera = Following(15.0f);
   const Parting parting(camera);
   int soft = 0;
   for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt}) {
-    parting.Shade(shader, what == Of::kBuilt);
-    const Vector4 bark = {0.0f, 0.0f, 0.0f,
-                          (what == Of::kWood ? 253.0f : 252.0f) / 255.0f};
-    SetShaderValue(shader, GetShaderLocation(shader, "bark"), &bark,
-                   SHADER_UNIFORM_VEC4);
+    parting.Shade(uniforms, what == Of::kBuilt);
+    uniforms.Set("bark",
+                 Vector4{0.0f, 0.0f, 0.0f,
+                         (what == Of::kWood ? 253.0f : 252.0f) / 255.0f});
     for (float share = -0.2f; share < 1.2f; share += 0.2f) {
       for (float aside = 0.0f; aside < 4.0f; aside += 0.45f) {
         const Vector3 at =
             Vector3Add(Toward(camera, share), {aside, 2.0f * aside, 0.0f});
-        SetShaderValue(shader, GetShaderLocation(shader, "at"), &at,
-                       SHADER_UNIFORM_VEC3);
+        uniforms.Set("at", at);
         BeginTextureMode(target);
         BeginShaderMode(shader);
         DrawRectangle(0, 0, kSide, kSide, WHITE);

@@ -322,25 +322,23 @@ bool Blight::Covers(float x, float z) const {
 }
 
 MeshPass::Work Blight::Draw(
-    Shader shader, const std::function<bool(const BoundingBox&)>& shown) const {
+    const Uniforms& cells,
+    const std::function<bool(const BoundingBox&)>& shown) const {
   if (patches_.empty()) {
     return {};
   }
   MeshPass pass;
-  const int grown = GetShaderLocation(shader, "grown");
-  const int phase = GetShaderLocation(shader, "phase");
   for (const auto& [id, patch] : patches_) {
     if (patch.grown > 0.0f && shown(patch.box)) {
-      SetShaderValue(shader, grown, &patch.grown, SHADER_UNIFORM_FLOAT);
-      const float own = Roll(id, 1, 2, 3);
-      SetShaderValue(shader, phase, &own, SHADER_UNIFORM_FLOAT);
-      pass.Draw(patch.mesh, shader);
+      cells.Set("grown", patch.grown);
+      cells.Set("phase", Roll(id, 1, 2, 3));
+      pass.Draw(patch.mesh, cells.shader());
     }
   }
   return pass.work();
 }
 
-void Blight::Shade(Shader shader) const {
+void Blight::Shade(const Uniforms& shader) const {
   std::array<Vector4, kMaps> places{};
   int cuts = 0;
   for (const auto& [id, patch] : patches_) {
@@ -356,12 +354,9 @@ void Blight::Shade(Shader shader) const {
   rlActiveTextureSlot(kMapUnit);
   rlEnableTexture(maps_);
   rlActiveTextureSlot(0);
-  SetShaderValue(shader, GetShaderLocation(shader, "cuts"), &cuts,
-                 SHADER_UNIFORM_INT);
-  SetShaderValueV(shader, GetShaderLocation(shader, "cutPlaces"), places.data(),
-                  SHADER_UNIFORM_VEC4, kMaps);
-  SetShaderValue(shader, GetShaderLocation(shader, "cutMap"), &kMapUnit,
-                 SHADER_UNIFORM_INT);
+  shader.Set("cuts", cuts);
+  shader.SetAll("cutPlaces", places);
+  shader.Set("cutMap", kMapUnit);
 }
 
 }  // namespace nanommo

@@ -47,8 +47,10 @@
 #include "client/render/land_scene.h"
 #include "client/render/land_set.h"
 #include "client/render/mesh_pass.h"
+#include "client/render/program.h"
 #include "client/render/reflections.h"
 #include "client/render/render_frame.h"
+#include "client/render/renderer_programs.h"
 #include "client/render/shadows.h"
 #include "client/render/style.h"
 #include "client/render/tally.h"
@@ -358,8 +360,7 @@ class Renderer {
 
  private:
   void Dress();
-  void UseShaders();
-  static std::array<Shader, 2> LoadCellShaders();
+  void UsePrograms();
   /// Tells the light map, the sky, the weather and the physics what the lands
   /// have, after one came or went.
   void ShareOut();
@@ -372,16 +373,16 @@ class Renderer {
   void HangGates(const LandScene& scene);
 
   /// Shaders with the lighting of world.frag that the lands share.
-  std::vector<Shader> SharedShaders() const;
+  std::vector<const Program*> SharedPrograms() const;
   /// With those that a land has alone.
-  std::vector<Shader> WorldShaders() const;
+  std::vector<const Program*> WorldPrograms() const;
   /// Adds the light of a lightning flash to the atmosphere. The bolt casts no
   /// shadows, since a moved light would redraw all shades for a moment.
   void Strike();
   /// Launches the shells that are due over the lands that are drawn.
   void LaunchShows();
   /// Disables shadows, cloud shadows and point lights, for previews.
-  void LightAlone(std::span<const Shader> shaders) const;
+  void LightAlone(std::span<const Program* const> programs) const;
   void BeginPreview(const Camera3D& camera, bool lit = true) const;
   /// Outside of a frame's passes, for a preview.
   void DrawFigure(const Figure& figure) const;
@@ -430,14 +431,14 @@ class Renderer {
                             const Camera3D& camera);
   Camera3D ShakenCamera() const;
   /// Shaders that get the wireframe and the style.
-  std::vector<Shader> FrameShaders() const;
+  std::vector<const Program*> FramePrograms() const;
   /// Sets the uniforms that stay the same for the whole frame.
   void ShadeFrame(const RenderFrame& frame) const;
   /// Those in another light than the frame, such as the torches of a room.
   void LightFigures(const Atmosphere& atmosphere) const;
   void CastLights(const RenderFrame& frame) const;
   void ShadeByClouds(const RenderFrame& frame,
-                     std::span<const Shader> shaders) const;
+                     std::span<const Program* const> programs) const;
 
   /// Sets what the air over a land has from the land, which is the snow on its
   /// leaves and the light of its sea.
@@ -446,7 +447,7 @@ class Renderer {
   /// it is.
   RenderFrame Over(const LandScene& land, const RenderFrame& frame) const;
   /// Sets the uniforms of world.frag that differ between lands.
-  static void ShadeLand(Shader shader, const LandScene& land,
+  static void ShadeLand(const Uniforms& shader, const LandScene& land,
                         const Atmosphere& air);
   /// Binds the ground map of a land, and sets the shared shaders for it unless
   /// they are. Returns Over().
@@ -518,19 +519,8 @@ class Renderer {
   mutable CubeBatch cubes_drawn_;
   mutable Instances alone_;
 
-  Shader cube_shader_;
-  /// For Instances.
-  Shader character_shader_;
-  Shader depth_shader_;
-  Shader submerged_shader_;
-  /// For the cells of figures and for still ones.
-  std::array<Shader, 2> cell_shaders_;
+  RendererPrograms programs_;
   Vector3 hairline_{0.85f, 1.0f, 0.9f};
-  /// world.frag with bark.glsl, for the bark at the front of a chunk's mesh.
-  /// The other surfaces go without its cost.
-  Shader bark_shader_;
-  /// world.frag with a discard, for geometry that Parting dissolves.
-  Shader parting_shader_;
   mutable DepthLayer faded_depth_;
   bool shadows_ = true;
   bool soft_light_ = true;

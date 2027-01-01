@@ -2,7 +2,8 @@
 #define NANOMMO_CLIENT_UI_LOOKS_SHADED_H_
 
 #include <imgui.h>
-#include <raylib.h>
+
+#include "client/render/program.h"
 
 namespace nanommo::looks {
 
@@ -19,18 +20,9 @@ namespace nanommo::looks {
 ///   noise   tiling noise, four octaves of 8 to 64 cells in red, 32 in green
 ///   screen  height of the frame in pixels, and the pixels of a point
 ///   box     top left and size in points
-struct Shaded {
-  Shader shader;
-  int noise;
-  int screen;
-  int box;
-};
-
-/// Needs a graphics context.
-Shaded LoadShaded(const char* fragment);
-
+///
 /// min and max are the box in units of the display.
-void BeginShaded(const Shaded& shaded, ImVec2 min, ImVec2 max);
+void BeginShaded(const Program& program, ImVec2 min, ImVec2 max);
 void EndShaded(const ImDrawList* list, const ImDrawCmd* command);
 
 }  // namespace nanommo::looks

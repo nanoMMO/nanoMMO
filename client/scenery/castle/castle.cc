@@ -13,7 +13,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/render/triangles.h"
 #include "client/scenery/castle/model.h"
 #include "common/content/castle.h"
@@ -97,19 +96,16 @@ Castle::Castle(const castle::Castle& castle, Place middle, const Look& look)
              castle.crag().height()) {}
 
 Castle::Castle(CastleModel model, const castle::Look& look, float courts)
-    : shader_(LoadGlslFiles("castle.vert", "castle.frag")),
+    : program_("castle.vert", "castle.frag"),
       noise_(Noise()),
       material_(LoadMaterialDefault()),
       floor_(GetColor(look.flags())) {
-  material_.shader = shader_;
+  material_.shader = program_.shader();
   material_.maps[MATERIAL_MAP_METALNESS].texture = noise_;
-  SetShaderValue(shader_, GetShaderLocation(shader_, "courts"), &courts,
-                 SHADER_UNIFORM_FLOAT);
+  program_.Set("courts", courts);
   const Vector4 moss = ColorNormalize(GetColor(look.moss()));
-  SetShaderValue(shader_, GetShaderLocation(shader_, "mossTint"), &moss,
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader_, GetShaderLocation(shader_, "torchTint"), &kTorch,
-                 SHADER_UNIFORM_VEC3);
+  program_.Set("mossTint", Vector3{moss.x, moss.y, moss.z});
+  program_.Set("torchTint", kTorch);
 
   for (const CastleModel::Part& part : model.parts) {
     Keep(part);
@@ -129,7 +125,6 @@ Castle::~Castle() {
   UnloadTexture(noise_);
   // The material's own texture and shader aren't its to unload.
   MemFree(material_.maps);
-  UnloadShader(shader_);
 }
 
 void Castle::Keep(const CastleModel::Part& made) {

@@ -3,7 +3,7 @@
 
 #include <raylib.h>
 
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/pools.h"
 #include "common/terrain/terrain.h"
@@ -26,11 +26,10 @@ class Spills {
 
   int triangles() const { return model_.meshes[0].triangleCount; }
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
  private:
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   Model model_{};
 };
 

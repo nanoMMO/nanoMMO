@@ -15,7 +15,6 @@
 #include <rlgl.h>
 
 #include "client/figures/arts.h"
-#include "client/render/glsl.h"
 #include "common/terrain/hexagon.h"
 
 namespace nanommo {
@@ -116,17 +115,16 @@ ForceFields::Wall ForceFields::Lay(float side, float height) {
 }
 
 ForceFields::ForceFields()
-    : shader_(LoadGlslFiles("force_field.vert", "force_field.frag")),
+    : program_("force_field.vert", "force_field.frag"),
       material_(LoadMaterialDefault()) {
-  material_.shader = shader_;
+  material_.shader = program_.shader();
 }
 
 ForceFields::~ForceFields() {
   for (const auto& [size, mesh] : meshes_) {
     UnloadMesh(mesh);
   }
-  // Frees the shader as well.
-  UnloadMaterial(material_);
+  MemFree(material_.maps);
 }
 
 void ForceFields::Update(const std::vector<Figure>& figures, float seconds) {
@@ -216,11 +214,11 @@ std::pair<int, int> ForceFields::Draw(
       rlDisableBackfaceCulling();
       rlDisableDepthMask();
       rlSetBlendMode(BLEND_ALPHA);
-      uniforms_.Set("eye", camera.position);
-      uniforms_.Set("fogColor", atmosphere.sky);
-      uniforms_.Set("fogNear", atmosphere.fog_near);
-      uniforms_.Set("fogFar", atmosphere.fog_far);
-      uniforms_.Set("clock", clock_);
+      program_.Set("eye", camera.position);
+      program_.Set("fogColor", atmosphere.sky);
+      program_.Set("fogNear", atmosphere.fog_near);
+      program_.Set("fogFar", atmosphere.fog_far);
+      program_.Set("clock", clock_);
     }
     const Vector4 color = ColorNormalize(field.color);
     const float risen =
@@ -231,12 +229,12 @@ std::pair<int, int> ForceFields::Draw(
       const Ring& ring = field.rings[k];
       rings[k] = {ring.at.x, ring.at.y, ring.at.z, ring.age / kRings};
     }
-    uniforms_.Set("tint", Vector3{color.x, color.y, color.z});
-    uniforms_.Set("height", field.height);
-    uniforms_.Set("lit", field.lit);
-    uniforms_.Set("risen", risen);
-    uniforms_.Set("burst", burst);
-    uniforms_.SetAll("rings", rings);
+    program_.Set("tint", Vector3{color.x, color.y, color.z});
+    program_.Set("height", field.height);
+    program_.Set("lit", field.lit);
+    program_.Set("risen", risen);
+    program_.Set("burst", burst);
+    program_.SetAll("rings", rings);
     const Mesh& mesh = MeshOf(field);
     DrawMesh(mesh, material_,
              MatrixTranslate(field.middle.x, field.middle.y, field.middle.z));

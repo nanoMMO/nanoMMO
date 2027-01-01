@@ -26,15 +26,22 @@ class Uniforms {
   void Set(const char* name, Vector3 value) const;
   void Set(const char* name, Vector4 value) const;
   void Set(const char* name, const std::array<float, 3>& value) const;
+  void Set(const char* name, const std::array<float, 4>& value) const;
   void Set(const char* name, const Matrix& value) const;
 
   /// A vec4 from 0 to 1.
   void Set(const char* name, Color value) const;
+  /// Binds it with raylib's next batch, as SetShaderValueTexture() does.
+  void Set(const char* name, const Texture2D& value) const;
 
   /// The first elements of an array.
   void SetAll(const char* name, std::span<const float> values) const;
   void SetAll(const char* name, std::span<const Vector3> values) const;
+  void SetAll(const char* name,
+              std::span<const std::array<float, 3>> values) const;
   void SetAll(const char* name, std::span<const Vector4> values) const;
+
+  const Shader& shader() const { return shader_; }
 
  private:
   int PlaceOf(const char* name) const;

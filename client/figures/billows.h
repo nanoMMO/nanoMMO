@@ -7,6 +7,8 @@
 
 #include <raylib.h>
 
+#include "client/render/program.h"
+
 namespace nanommo {
 
 /// Clouds of fire and smoke in flat tones, gathered through a frame.
@@ -47,7 +49,7 @@ class Billows {
 
   /// Takes the uniforms of world.frag for the light and the fog, and styleLight
   /// and styleShade.
-  std::array<Shader, 2> shaders() const { return {whole_, torn_}; }
+  std::array<const Program*, 2> programs() const { return {&whole_, &torn_}; }
 
   void Clear();
   void Add(const Lobe& lobe);
@@ -87,11 +89,11 @@ class Billows {
   };
 
   void Bind(Batch& batch) const;
-  void Draw(const Batch& batch, const Shader& shader, const Ball& ball) const;
+  void Draw(const Batch& batch, const Program& program, const Ball& ball) const;
 
-  Shader whole_;
-  Shader torn_;
-  Shader shadow_;
+  Program whole_;
+  Program torn_;
+  Program shadow_;
   unsigned int corners_ = 0;
   unsigned int indices_ = 0;
   std::size_t sent_ = 0;

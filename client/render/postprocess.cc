@@ -8,7 +8,6 @@
 #include <rlgl.h>
 
 #include "client/render/finish.h"
-#include "client/render/glsl.h"
 #include "client/render/style.h"
 #include "client/render/targets.h"
 
@@ -74,11 +73,11 @@ void DrawInto(const RenderTexture2D& target, const Texture2D& texture) {
 }  // namespace
 
 PostProcess::PostProcess()
-    : bright_(LoadGlslFiles(nullptr, "bright.frag")),
-      spread_(LoadGlslFiles(nullptr, "spread.frag")),
-      combine_(LoadGlslFiles(nullptr, "combine.frag")),
-      fxaa_(LoadGlslFiles(nullptr, "fxaa.frag")),
-      shafts_shader_(LoadGlslFiles(nullptr, "shafts.frag")) {}
+    : bright_(nullptr, "bright.frag"),
+      spread_(nullptr, "spread.frag"),
+      combine_(nullptr, "combine.frag"),
+      fxaa_(nullptr, "fxaa.frag"),
+      shafts_program_(nullptr, "shafts.frag") {}
 
 PostProcess::~PostProcess() {
   UnloadHeat(heat_);
@@ -86,26 +85,15 @@ PostProcess::~PostProcess() {
   for (const RenderTexture2D& half : halves_) {
     UnloadRenderTexture(half);
   }
-  UnloadShader(bright_);
-  UnloadShader(spread_);
   UnloadRenderTexture(picture_);
-  UnloadShader(combine_);
-  UnloadShader(fxaa_);
   UnloadRenderTexture(shafts_);
-  UnloadShader(shafts_shader_);
 }
 
 void PostProcess::Reshade() {
-  UnloadShader(bright_);
-  UnloadShader(spread_);
-  UnloadShader(combine_);
-  UnloadShader(fxaa_);
-  UnloadShader(shafts_shader_);
-  bright_ = LoadGlslFiles(nullptr, "bright.frag");
-  spread_ = LoadGlslFiles(nullptr, "spread.frag");
-  combine_ = LoadGlslFiles(nullptr, "combine.frag");
-  fxaa_ = LoadGlslFiles(nullptr, "fxaa.frag");
-  shafts_shader_ = LoadGlslFiles(nullptr, "shafts.frag");
+  for (Program* program :
+       {&bright_, &spread_, &combine_, &fxaa_, &shafts_program_}) {
+    program->Reload();
+  }
 }
 
 void PostProcess::Begin(const Drawing& drawing) {
@@ -192,23 +180,21 @@ void PostProcess::set_sun(const Camera3D& camera,
 }
 
 void PostProcess::Bloom() {
-  BeginShaderMode(bright_);
-  SetShaderValue(bright_, GetShaderLocation(bright_, "soft"),
-                 &atmosphere_.soft_bloom, SHADER_UNIFORM_FLOAT);
+  BeginShaderMode(bright_.shader());
+  bright_.Set("soft", atmosphere_.soft_bloom);
   DrawInto(halves_[0], frame_.texture);
   EndShaderMode();
   for (int i = 1; i < kHalves; ++i) {
     DrawInto(halves_[i], halves_[i - 1].texture);
   }
   BeginBlendMode(BLEND_ADDITIVE);
-  BeginShaderMode(spread_);
+  BeginShaderMode(spread_.shader());
   for (int i = kHalves - 1; i > 0; --i) {
     const Texture2D& texture = halves_[i].texture;
     const Vector2 pixel = {
         atmosphere_.bloom_reach / static_cast<float>(texture.width),
         atmosphere_.bloom_reach / static_cast<float>(texture.height)};
-    SetShaderValue(spread_, GetShaderLocation(spread_, "pixel"), &pixel,
-                   SHADER_UNIFORM_VEC2);
+    spread_.Set("pixel", pixel);
     AddInto(halves_[i - 1], texture);
   }
   EndShaderMode();
@@ -216,13 +202,11 @@ void PostProcess::Bloom() {
 }
 
 void PostProcess::Shafts() {
-  BeginShaderMode(shafts_shader_);
-  SetShaderValue(shafts_shader_, GetShaderLocation(shafts_shader_, "sun"),
-                 &sun_, SHADER_UNIFORM_VEC2);
+  BeginShaderMode(shafts_program_.shader());
+  shafts_program_.Set("sun", sun_);
   const float aspect = static_cast<float>(frame_.texture.width) /
                        static_cast<float>(frame_.texture.height);
-  SetShaderValue(shafts_shader_, GetShaderLocation(shafts_shader_, "aspect"),
-                 &aspect, SHADER_UNIFORM_FLOAT);
+  shafts_program_.Set("aspect", aspect);
   DrawInto(shafts_, frame_.texture);
   EndShaderMode();
 }
@@ -261,11 +245,10 @@ void PostProcess::Show(const RenderTexture2D* into) {
   }
   // raylib's 2D drawing uses points.
   if (drawing_.antialias) {
-    BeginShaderMode(fxaa_);
+    BeginShaderMode(fxaa_.shader());
     const Vector2 pixel = {1.0f / static_cast<float>(picture_.texture.width),
                            1.0f / static_cast<float>(picture_.texture.height)};
-    SetShaderValue(fxaa_, GetShaderLocation(fxaa_, "pixel"), &pixel,
-                   SHADER_UNIFORM_VEC2);
+    fxaa_.Set("pixel", pixel);
     DrawOver(picture_.texture, width, height);
     EndShaderMode();
   } else if (scaled) {
@@ -279,45 +262,30 @@ void PostProcess::Show(const RenderTexture2D* into) {
 }
 
 void PostProcess::Combine(float width, float height) {
-  BeginShaderMode(combine_);
-  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "bloom"),
-                        halves_[0].texture);
+  BeginShaderMode(combine_.shader());
+  combine_.Set("bloom", halves_[0].texture);
   const float strength = drawing_.bloom ? atmosphere_.bloom : 0.0f;
-  SetShaderValue(combine_, GetShaderLocation(combine_, "strength"), &strength,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "shafts"),
-                        shafts_.texture);
+  combine_.Set("strength", strength);
+  combine_.Set("shafts", shafts_.texture);
   const std::array<float, 3> light =
       shafts_on() ? shaft_light_ : std::array<float, 3>{};
-  SetShaderValue(combine_, GetShaderLocation(combine_, "shaft_light"),
-                 light.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValueTexture(combine_, GetShaderLocation(combine_, "heat"),
-                        heat_.texture);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "lift"),
-                 atmosphere_.lift.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "gamma"),
-                 atmosphere_.gamma.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "gain"),
-                 atmosphere_.gain.data(), SHADER_UNIFORM_VEC3);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "vibrance"),
-                 &atmosphere_.vibrance, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "contrast"),
-                 &atmosphere_.contrast, SHADER_UNIFORM_FLOAT);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "jolt"), &jolt_,
-                 SHADER_UNIFORM_FLOAT);
+  combine_.Set("shaft_light", light);
+  combine_.Set("heat", heat_.texture);
+  combine_.Set("lift", atmosphere_.lift);
+  combine_.Set("gamma", atmosphere_.gamma);
+  combine_.Set("gain", atmosphere_.gain);
+  combine_.Set("vibrance", atmosphere_.vibrance);
+  combine_.Set("contrast", atmosphere_.contrast);
+  combine_.Set("jolt", jolt_);
   Vector4 flash = ColorNormalize(flash_light_);
   flash.w = flash_;
   const Vector4 dark = ColorNormalize(flash_dark_);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "flash_light"), &flash,
-                 SHADER_UNIFORM_VEC4);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "flash_dark"), &dark,
-                 SHADER_UNIFORM_VEC3);
+  combine_.Set("flash_light", flash);
+  combine_.Set("flash_dark", Vector3{dark.x, dark.y, dark.z});
   const float aspect = static_cast<float>(frame_.texture.width) /
                        static_cast<float>(std::max(frame_.texture.height, 1));
-  SetShaderValue(combine_, GetShaderLocation(combine_, "aspect"), &aspect,
-                 SHADER_UNIFORM_FLOAT);
-  SetShaderValue(combine_, GetShaderLocation(combine_, "corners"),
-                 &kStyle.corners, SHADER_UNIFORM_FLOAT);
+  combine_.Set("aspect", aspect);
+  combine_.Set("corners", kStyle.corners);
   ShadeFinish(combine_, frame_, camera_, atmosphere_, kStyle.line_width,
               aloft_);
   wires_.Shade(combine_, frame_.texture.height);

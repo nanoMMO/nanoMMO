@@ -7,6 +7,7 @@
 
 #include <raylib.h>
 
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/castle/model.h"
 #include "client/scenery/castle/parts.h"
@@ -41,7 +42,7 @@ class Castle {
   Castle& operator=(const Castle&) = delete;
 
   /// The world's own with masonry.glsl, for the light and the fog.
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
   /// The color of its flagstones.
   Color floor() const { return floor_; }
   /// For pieces that move in it.
@@ -84,7 +85,7 @@ class Castle {
  private:
   void Keep(const CastleModel::Part& made);
 
-  Shader shader_{};
+  Program program_;
   Texture2D noise_{};
   Material material_{};
   Color floor_{};

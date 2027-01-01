@@ -26,6 +26,10 @@ void Uniforms::Set(const char* name, const std::array<float, 3>& value) const {
   Send(name, value.data(), SHADER_UNIFORM_VEC3, 1);
 }
 
+void Uniforms::Set(const char* name, const std::array<float, 4>& value) const {
+  Send(name, value.data(), SHADER_UNIFORM_VEC4, 1);
+}
+
 void Uniforms::Set(const char* name, const Matrix& value) const {
   SetShaderValueMatrix(shader_, PlaceOf(name), value);
 }
@@ -34,11 +38,20 @@ void Uniforms::Set(const char* name, Color value) const {
   Set(name, ColorNormalize(value));
 }
 
+void Uniforms::Set(const char* name, const Texture2D& value) const {
+  SetShaderValueTexture(shader_, PlaceOf(name), value);
+}
+
 void Uniforms::SetAll(const char* name, std::span<const float> values) const {
   Send(name, values.data(), SHADER_UNIFORM_FLOAT, values.size());
 }
 
 void Uniforms::SetAll(const char* name, std::span<const Vector3> values) const {
+  Send(name, values.data(), SHADER_UNIFORM_VEC3, values.size());
+}
+
+void Uniforms::SetAll(const char* name,
+                      std::span<const std::array<float, 3>> values) const {
   Send(name, values.data(), SHADER_UNIFORM_VEC3, values.size());
 }
 

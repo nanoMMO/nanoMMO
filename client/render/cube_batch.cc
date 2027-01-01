@@ -27,9 +27,10 @@ CubeBatch::~CubeBatch() {
   }
 }
 
-void CubeBatch::set_shader(Shader shader) {
+void CubeBatch::set_surface(const Uniforms& surface) {
+  surface_ = &surface;
   for (const Model& model : models_) {
-    model.materials[0].shader = shader;
+    model.materials[0].shader = surface.shader();
   }
 }
 
@@ -93,16 +94,12 @@ void CubeBatch::DrawAlone(const Cube& cube, float seconds) const {
   if (cube.texture.id != 0) {
     diffuse = cube.texture;
   }
-  const auto set = [&material](const char* name, float value) {
-    SetShaderValue(material.shader, GetShaderLocation(material.shader, name),
-                   &value, SHADER_UNIFORM_FLOAT);
-  };
-  set("tile", cube.tile);
-  set("stone", cube.stone);
-  set("emission", cube.glow);
+  surface_->Set("tile", cube.tile);
+  surface_->Set("stone", cube.stone);
+  surface_->Set("emission", cube.glow);
   DrawMesh(model.meshes[0], material, PlaceOf(cube, seconds));
   for (const char* name : {"tile", "stone", "emission"}) {
-    set(name, 0.0f);
+    surface_->Set(name, 0.0f);
   }
   diffuse = plain;
 }

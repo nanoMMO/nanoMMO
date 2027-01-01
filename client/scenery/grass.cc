@@ -14,7 +14,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/render/shadows.h"
 #include "client/render/targets.h"
 #include "client/scenery/chunks.h"
@@ -221,9 +220,8 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
       seed_(terrain.seed()),
       corner_{terrain.corner().x, terrain.corner().z},
       tallest_(TallestOf(turf)),
-      shader_(borderland.empty()
-                  ? LoadGlslFiles("grass.vert", "grass.frag")
-                  : LoadGlslFiles("grass_joined.vert", "grass_joined.frag")) {
+      program_(borderland.empty() ? "grass.vert" : "grass_joined.vert",
+               borderland.empty() ? "grass.frag" : "grass_joined.frag") {
   vertices_ = rlLoadVertexArray();
   rlEnableVertexArray(vertices_);
   corners_buffer_ =
@@ -273,26 +271,26 @@ Grass::Grass(const Terrain& terrain, const GroundPaint& paint,
   constexpr std::array<const char*, 5> kNames = {"pattern", "ground", "meadow",
                                                  "noise", "tread"};
   for (int slot = 0; slot < static_cast<int>(kNames.size()); ++slot) {
-    uniforms_.Set(kNames[slot], slot);
+    program_.Set(kNames[slot], slot);
   }
 
   // Two kinds of sampler on one slot would keep it from drawing.
   constexpr int kShadows = ShadowMap::kSlot;
-  uniforms_.Set("shadowMap", kShadows);
+  program_.Set("shadowMap", kShadows);
 
   const float half_size = terrain.half_size();
-  uniforms_.Set("halfSize", half_size);
-  uniforms_.Set("northwest", corner_);
+  program_.Set("halfSize", half_size);
+  program_.Set("northwest", corner_);
   if (!borderland.empty()) {
     Join(turf, borderland);
     return;
   }
   const Turfs one = Between(turf, turf);
-  uniforms_.Set("sizes", one.sizes.front());
-  uniforms_.Set("blade", one.blades.front());
-  uniforms_.SetAll("tips", std::span(one.tips).first(3));
-  uniforms_.SetAll("heads", std::span(one.heads).first(3));
-  uniforms_.Set("head", one.head.front());
+  program_.Set("sizes", one.sizes.front());
+  program_.Set("blade", one.blades.front());
+  program_.SetAll("tips", std::span(one.tips).first(3));
+  program_.SetAll("heads", std::span(one.heads).first(3));
+  program_.Set("head", one.head.front());
 }
 
 Grass::Turfs Grass::Between(const world::Turf& north,
@@ -355,7 +353,6 @@ Grass::~Grass() {
   rlUnloadVertexArray(vertices_);
   rlUnloadVertexBuffer(corners_buffer_);
   rlUnloadVertexBuffer(indices_);
-  UnloadShader(shader_);
 }
 
 void Grass::Update(float seconds, const Breeze& breeze, Vector2 middle,
@@ -432,16 +429,16 @@ void Grass::Gather(const Camera3D& camera, const Matrix& view_projection,
 }
 
 void Grass::Flush(int shape, int blades, const Batch& batch) {
-  uniforms_.Set("perTile", blades);
+  program_.Set("perTile", blades);
   const int stalkless = shape > 0 ? 1 : 0;
-  uniforms_.Set("stalkless", stalkless);
+  program_.Set("stalkless", stalkless);
   for (std::size_t first = 0; first < batch.places.size();
        first += kTilesADraw) {
     const int count = static_cast<int>(
         std::min<std::size_t>(batch.places.size() - first, kTilesADraw));
-    uniforms_.SetAll("tiles", std::span(batch.places).subspan(first, count));
-    uniforms_.SetAll("lifts", std::span(batch.lifts).subspan(first, count));
-    rlEnableShader(shader_.id);
+    program_.SetAll("tiles", std::span(batch.places).subspan(first, count));
+    program_.SetAll("lifts", std::span(batch.lifts).subspan(first, count));
+    rlEnableShader(program_.shader().id);
     rlDrawVertexArrayElementsInstanced(
         kShapes[shape].first, kShapes[shape].count, nullptr, count * blades);
     ++draws_;
@@ -458,24 +455,24 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
   const Detail own = DetailOf(detail);
   const Vector4 thins{own.share * kBlades, own.near, own.reach,
                       1.0f / std::sqrt(own.share)};
-  uniforms_.Set("thins", thins);
-  uniforms_.Set("eye", camera.position);
+  program_.Set("thins", thins);
+  program_.Set("eye", camera.position);
   const Vector3 focus = FocusOf(camera);
-  uniforms_.Set("focus", focus);
+  program_.Set("focus", focus);
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const Vector3 right = Vector3Normalize(Vector3CrossProduct(ahead, camera.up));
-  uniforms_.Set("right", right);
+  program_.Set("right", right);
   const float pixel = 2.0f * std::tan(0.5f * camera.fovy * DEG2RAD) /
                       static_cast<float>(std::max(TargetHeight(), 1));
-  uniforms_.Set("pixel", pixel);
+  program_.Set("pixel", pixel);
   const float clock = breeze_.clock();
-  uniforms_.Set("clock", clock);
+  program_.Set("clock", clock);
   const Vector3 wind = breeze_.wind();
-  uniforms_.Set("wind", wind);
+  program_.Set("wind", wind);
   const Vector2 drift = breeze_.drift();
-  uniforms_.Set("drift", drift);
-  uniforms_.Set("middle", middle_);
-  uniforms_.Set("mvp", view_projection);
+  program_.Set("drift", drift);
+  program_.Set("middle", middle_);
+  program_.Set("mvp", view_projection);
 
   rlDrawRenderBatchActive();
   for (int slot = 0; slot < static_cast<int>(textures_.size()); ++slot) {
@@ -489,12 +486,12 @@ void Grass::Draw(const Camera3D& camera, const Matrix& view_projection,
     const auto [between, shape, blades] = key;
     if (!turfs_.empty() && between != set && !batch.places.empty()) {
       const Turfs& both = turfs_[between];
-      uniforms_.SetAll("bothSizes", both.sizes);
-      uniforms_.SetAll("bothBlades", both.blades);
-      uniforms_.SetAll("bothTips", both.tips);
-      uniforms_.SetAll("bothHeads", both.heads);
-      uniforms_.SetAll("bothHead", both.head);
-      uniforms_.Set("band", both.band);
+      program_.SetAll("bothSizes", both.sizes);
+      program_.SetAll("bothBlades", both.blades);
+      program_.SetAll("bothTips", both.tips);
+      program_.SetAll("bothHeads", both.heads);
+      program_.SetAll("bothHead", both.head);
+      program_.Set("band", both.band);
       set = between;
     }
     Flush(shape, -blades, batch);

@@ -9,8 +9,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
-
 namespace nanommo {
 
 namespace {
@@ -25,15 +23,12 @@ uint8_t Byte(float share) {
 }  // namespace
 
 Strokes::Strokes()
-    : shader_(LoadGlslFiles("strokes.vert", "strokes.frag")),
-      mvp_(GetShaderLocation(shader_, "mvp")),
+    : program_("strokes.vert", "strokes.frag"),
       light_(sizeof(Vertex), Attributes()),
       bent_(sizeof(Vertex), Attributes()),
       inked_(sizeof(Vertex), Attributes()) {
   Use({});
 }
-
-Strokes::~Strokes() { UnloadShader(shader_); }
 
 void Strokes::Clear() {
   corners_.clear();
@@ -118,9 +113,9 @@ std::vector<VertexStream::Attribute> Strokes::Attributes() {
 }
 
 void Strokes::DrawAll(const VertexStream& stream) const {
-  rlEnableShader(shader_.id);
-  rlSetUniformMatrix(
-      mvp_, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+  rlEnableShader(program_.shader().id);
+  program_.Set("mvp",
+               MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
   stream.Draw();
   rlDisableShader();
 }
@@ -129,17 +124,14 @@ void Strokes::Draw(const Atmosphere& atmosphere, float tall) {
   if (corners_.empty() && inks_.empty()) {
     return;
   }
-  const auto set = [this](const char* name, const void* value, int type) {
-    SetShaderValue(shader_, GetShaderLocation(shader_, name), value, type);
-  };
   std::array<float, 3> light{};
   for (int c = 0; c < 3; ++c) {
     light[c] = atmosphere.ambient[c] + 0.6f * atmosphere.sunlight[c];
   }
-  set("light", light.data(), SHADER_UNIFORM_VEC3);
-  set("fogNear", &atmosphere.fog_near, SHADER_UNIFORM_FLOAT);
-  set("fogFar", &atmosphere.fog_far, SHADER_UNIFORM_FLOAT);
-  set("tall", &tall, SHADER_UNIFORM_FLOAT);
+  program_.Set("light", light);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
+  program_.Set("tall", tall);
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
   rlDisableDepthMask();

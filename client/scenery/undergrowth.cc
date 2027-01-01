@@ -16,7 +16,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/render/shadows.h"
 #include "client/scenery/blight.h"
 #include "client/scenery/borderland.h"
@@ -313,7 +312,7 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
                          const Borderland& borderland,
                          const ResourceNodes* nodes)
     : planted_(PlacePlants(terrain, survey, biome.plants(), borderland, nodes)),
-      shader_(LoadGlslFiles("plants.vert", "plants.frag")) {
+      program_("plants.vert", "plants.frag") {
   const Plants plants = PlantsOf(biome, borderland);
   const std::vector<Planted> verges =
       PlaceVerges(terrain, town, biome.plants());
@@ -418,9 +417,9 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
             offsetof(PlantCorner, grain));
   attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR, 4, RL_UNSIGNED_BYTE, true,
             offsetof(PlantCorner, color));
-  attributes_ = {GetShaderLocationAttrib(shader_, "place"),
-                 GetShaderLocationAttrib(shader_, "own"),
-                 GetShaderLocationAttrib(shader_, "lay")};
+  attributes_ = {GetShaderLocationAttrib(program_.shader(), "place"),
+                 GetShaderLocationAttrib(program_.shader(), "own"),
+                 GetShaderLocationAttrib(program_.shader(), "lay")};
   for (const int place : attributes_) {
     if (place >= 0) {
       rlEnableVertexAttribute(place);
@@ -435,7 +434,7 @@ Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
 
   // Two kinds of sampler on one slot would keep it from drawing.
   constexpr int kShadows = ShadowMap::kSlot;
-  uniforms_.Set("shadowMap", kShadows);
+  program_.Set("shadowMap", kShadows);
 }
 
 Undergrowth::~Undergrowth() {
@@ -444,7 +443,6 @@ Undergrowth::~Undergrowth() {
   for (const unsigned int buffer : buffers_) {
     rlUnloadVertexBuffer(buffer);
   }
-  UnloadShader(shader_);
 }
 
 void Undergrowth::Update(float seconds, const Breeze& breeze) {
@@ -606,14 +604,14 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
   if (upload_.empty()) {
     return;
   }
-  uniforms_.Set("eye", camera.position);
+  program_.Set("eye", camera.position);
   const float clock = breeze_.clock();
-  uniforms_.Set("clock", clock);
+  program_.Set("clock", clock);
   const Vector3 wind = breeze_.wind();
-  uniforms_.Set("wind", wind);
+  program_.Set("wind", wind);
   const Vector2 drift = breeze_.drift();
-  uniforms_.Set("drift", drift);
-  uniforms_.Set("mvp", view_projection);
+  program_.Set("drift", drift);
+  program_.Set("mvp", view_projection);
 
   rlDrawRenderBatchActive();
   turn_ = (turn_ + 1) % kBuffers;
@@ -631,10 +629,10 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
         continue;
       }
       if (!set) {
-        uniforms_.Set("nature", nature);
+        program_.Set("nature", nature);
         set = true;
       }
-      rlEnableShader(shader_.id);
+      rlEnableShader(program_.shader().id);
       rlEnableVertexBuffer(buffers_[turn_]);
       constexpr std::array<std::pair<int, std::size_t>, 3> kParts = {
           {{4, offsetof(Instance, place)},

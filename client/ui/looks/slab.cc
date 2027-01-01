@@ -1,14 +1,15 @@
 #include "client/ui/looks/slab.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
 
 #include <imgui.h>
 #include <raylib.h>
+#include "absl/base/no_destructor.h"
 
+#include "client/render/program.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
@@ -33,15 +34,11 @@ struct Plank {
 // Runs as the frame is drawn, when there is a graphics context.
 void BeginPlank(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   // Kept until the process ends.
-  static const Shaded shaded = LoadShaded("slab.frag");
-  static const int offset_place = GetShaderLocation(shaded.shader, "plank");
-  static const int lit_place = GetShaderLocation(shaded.shader, "lit");
+  static const absl::NoDestructor<Program> program(nullptr, "slab.frag");
   const Plank& plank = *static_cast<const Plank*>(command->UserCallbackData);
-  BeginShaded(shaded, plank.min, plank.max);
-  const std::array<float, 2> offset{plank.offset.x, plank.offset.y};
-  SetShaderValue(shaded.shader, offset_place, offset.data(),
-                 SHADER_UNIFORM_VEC2);
-  SetShaderValue(shaded.shader, lit_place, &plank.lit, SHADER_UNIFORM_FLOAT);
+  BeginShaded(*program, plank.min, plank.max);
+  program->Set("plank", Vector2{plank.offset.x, plank.offset.y});
+  program->Set("lit", plank.lit);
 }
 
 // A round pool of light, which fades out at its edge.

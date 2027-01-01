@@ -62,9 +62,8 @@ void DepthLayer::End() {
   rlActiveTextureSlot(0);
 }
 
-void DepthLayer::Shade(Shader shader) const {
-  SetShaderValue(shader, GetShaderLocation(shader, "layerDepth"), &kSlot,
-                 SHADER_UNIFORM_INT);
+void DepthLayer::Shade(const Uniforms& shader) const {
+  shader.Set("layerDepth", kSlot);
 }
 
 }  // namespace nanommo

@@ -9,6 +9,7 @@
 
 #include "client/render/mesh_pass.h"
 #include "client/render/triangles.h"
+#include "client/render/uniforms.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -55,7 +56,7 @@ class Panes {
 
   /// For cells.vert.
   MeshPass::Work Draw(
-      Shader shader, double clock,
+      const Uniforms& cells, double clock,
       const std::function<bool(const BoundingBox&)>& shown) const;
 
  private:

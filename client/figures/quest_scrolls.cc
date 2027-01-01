@@ -63,8 +63,8 @@ Halo GlowOf(const QuestScroll& scroll) {
   return halo;
 }
 
-QuestScrolls::QuestScrolls(Shader shader)
-    : program_(shader),
+QuestScrolls::QuestScrolls(const Uniforms& surface)
+    : surface_(surface),
       closed_(UploadFaces(ClosedScroll())),
       open_(UploadFaces(OpenScroll())) {}
 
@@ -81,7 +81,7 @@ HeldPass::Work QuestScrolls::Draw(const std::vector<QuestScroll>& scrolls,
       continue;
     }
     if (!pass) {
-      pass.emplace(program_);
+      pass.emplace(surface_);
       pass->Light(kOwnLight);
     }
     pass->Place(
@@ -105,7 +105,7 @@ HeldPass::Work QuestScrolls::DrawGlints(const std::vector<QuestScroll>& scrolls,
       continue;
     }
     if (!pass) {
-      pass.emplace(program_);
+      pass.emplace(surface_);
     }
     // Along the upper rod, or along the roll.
     const float across = std::lerp(-0.24f, 0.24f, scroll.glint);

@@ -11,7 +11,7 @@
 #include <raylib.h>
 
 #include "client/platform/touch.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
@@ -28,11 +28,6 @@ class Announcements {
   static constexpr double kGoes = 1.4;
   /// Points per second the text is written at.
   static constexpr double kHand = 620.0;
-
-  Announcements() = default;
-  ~Announcements();
-  Announcements(const Announcements&) = delete;
-  Announcements& operator=(const Announcements&) = delete;
 
   /// under may be empty. Ignored if the same banner is already queued.
   void Announce(std::string title, std::string under, Tone tone);
@@ -61,8 +56,8 @@ class Announcements {
 
   std::deque<Notice> notices_;
   double now_ = 0.0;
-  Shader shader_{};
-  Uniforms uniforms_{shader_};
+  /// Loaded with the first banner.
+  std::optional<Program> program_;
 };
 
 /// Detects new levels and completed quests by comparing with the last update.

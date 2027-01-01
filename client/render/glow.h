@@ -7,6 +7,7 @@
 #include <raylib.h>
 
 #include "client/render/plan.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/lamplight.h"
 
@@ -36,7 +37,7 @@ class GlowMap {
   void Cast(const Camera3D& camera, std::span<const PointLight> lights);
 
   /// Sets the uniforms of a shader with Nearby(), such as world.frag.
-  void Shade(Shader shader) const;
+  void Shade(const Uniforms& shader) const;
 
   /// Number of lights in the last Cast().
   int lights() const { return static_cast<int>(places_.size()); }
@@ -44,7 +45,7 @@ class GlowMap {
   const Plan& plan() const { return plan_; }
 
  private:
-  Shader shader_;
+  Program program_;
   Plan plan_;
   unsigned int sights_ = 0;
   int sight_rows_ = 0;

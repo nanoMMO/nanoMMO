@@ -9,8 +9,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
-
 namespace nanommo {
 namespace {
 
@@ -45,16 +43,6 @@ class Random {
   uint32_t state_;
 };
 
-void SetVec3(Shader shader, const char* name, const std::array<float, 3>& v) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), v.data(),
-                 SHADER_UNIFORM_VEC3);
-}
-
-void SetFloat(Shader shader, const char* name, float value) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), &value,
-                 SHADER_UNIFORM_FLOAT);
-}
-
 // How far across the ground the light goes for a meter down.
 Vector2 Slant(const Atmosphere& atmosphere) {
   constexpr float kLowest = 0.2f;
@@ -71,19 +59,19 @@ float Out(const Atmosphere& atmosphere) {
 }  // namespace
 
 Sky::Sky()
-    : dome_shader_(LoadGlslFiles("sky.vert", "sky.frag")),
-      cloud_shader_(LoadGlslFiles("clouds.vert", "clouds.frag")),
-      shade_shader_(LoadGlslFiles("whole.vert", "shade.frag")),
+    : dome_program_("sky.vert", "sky.frag"),
+      cloud_program_("clouds.vert", "clouds.frag"),
+      shade_program_("whole.vert", "shade.frag"),
       shade_(kShadePixels, kShadeAcross, 1,
              RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8),
       dome_(LoadModelFromMesh(GenMeshSphere(1.0f, 24, 32))) {
-  dome_.materials[0].shader = dome_shader_;
+  dome_.materials[0].shader = dome_program_.shader();
   for (int i = 0; i < kShapes; ++i) {
     const std::vector<CloudLobe> lobes =
         CumulusLobes(kFirstShape + 31u * static_cast<uint32_t>(i), kTall);
     Shape shape{.model = LoadModelFromMesh(CumulusMesh(lobes)),
                 .shade = CumulusShade(lobes, kShadeDisks)};
-    shape.model.materials[0].shader = cloud_shader_;
+    shape.model.materials[0].shader = cloud_program_.shader();
     shapes_.push_back(std::move(shape));
   }
 }
@@ -93,21 +81,15 @@ Sky::~Sky() {
   for (const Shape& shape : shapes_) {
     UnloadModel(shape.model);
   }
-  UnloadShader(dome_shader_);
-  UnloadShader(cloud_shader_);
-  UnloadShader(shade_shader_);
 }
 
 void Sky::Reshade() {
-  UnloadShader(dome_shader_);
-  UnloadShader(cloud_shader_);
-  UnloadShader(shade_shader_);
-  shade_shader_ = LoadGlslFiles("whole.vert", "shade.frag");
-  dome_shader_ = LoadGlslFiles("sky.vert", "sky.frag");
-  cloud_shader_ = LoadGlslFiles("clouds.vert", "clouds.frag");
-  dome_.materials[0].shader = dome_shader_;
+  for (Program* program : {&dome_program_, &cloud_program_, &shade_program_}) {
+    program->Reload();
+  }
+  dome_.materials[0].shader = dome_program_.shader();
   for (Shape& shape : shapes_) {
-    shape.model.materials[0].shader = cloud_shader_;
+    shape.model.materials[0].shader = cloud_program_.shader();
   }
 }
 
@@ -151,31 +133,31 @@ Vector2 Sky::Blown(const Cloud& cloud, const Camera3D& camera,
 
 void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                float seconds) const {
-  SetVec3(dome_shader_, "horizon", atmosphere.sky);
-  SetVec3(dome_shader_, "zenith", atmosphere.zenith);
-  SetVec3(dome_shader_, "sun", atmosphere.sun);
-  SetVec3(dome_shader_, "disc", atmosphere.disc);
-  SetVec3(dome_shader_, "disc_low", atmosphere.disc_low);
-  SetFloat(dome_shader_, "size", atmosphere.disc_size);
-  SetFloat(dome_shader_, "swell", atmosphere.swell);
-  SetFloat(dome_shader_, "sky_glow", atmosphere.sky_glow);
-  SetFloat(dome_shader_, "rays", static_cast<float>(atmosphere.rays));
-  SetFloat(dome_shader_, "ray_glow", atmosphere.ray_glow);
-  SetFloat(dome_shader_, "moon", atmosphere.moon);
-  SetFloat(dome_shader_, "phase", atmosphere.moon_phase);
-  SetFloat(dome_shader_, "patches", atmosphere.patches);
-  SetFloat(dome_shader_, "stars", atmosphere.stars);
-  SetFloat(dome_shader_, "seconds", seconds);
-  SetFloat(dome_shader_, "overcast", atmosphere.overcast);
-  SetFloat(dome_shader_, "veil", atmosphere.veil);
-  SetVec3(dome_shader_, "clouds", atmosphere.clouds);
-  SetVec3(dome_shader_, "under", atmosphere.under);
-  SetVec3(dome_shader_, "auroraLow", atmosphere.aurora_low);
-  SetVec3(dome_shader_, "auroraHigh", atmosphere.aurora_high);
-  SetFloat(dome_shader_, "aurora", atmosphere.aurora);
-  SetFloat(dome_shader_, "rainbow", atmosphere.rainbow);
-  SetFloat(dome_shader_, "flash", atmosphere.flash);
-  SetVec3(dome_shader_, "strike", atmosphere.strike);
+  dome_program_.Set("horizon", atmosphere.sky);
+  dome_program_.Set("zenith", atmosphere.zenith);
+  dome_program_.Set("sun", atmosphere.sun);
+  dome_program_.Set("disc", atmosphere.disc);
+  dome_program_.Set("disc_low", atmosphere.disc_low);
+  dome_program_.Set("size", atmosphere.disc_size);
+  dome_program_.Set("swell", atmosphere.swell);
+  dome_program_.Set("sky_glow", atmosphere.sky_glow);
+  dome_program_.Set("rays", static_cast<float>(atmosphere.rays));
+  dome_program_.Set("ray_glow", atmosphere.ray_glow);
+  dome_program_.Set("moon", atmosphere.moon);
+  dome_program_.Set("phase", atmosphere.moon_phase);
+  dome_program_.Set("patches", atmosphere.patches);
+  dome_program_.Set("stars", atmosphere.stars);
+  dome_program_.Set("seconds", seconds);
+  dome_program_.Set("overcast", atmosphere.overcast);
+  dome_program_.Set("veil", atmosphere.veil);
+  dome_program_.Set("clouds", atmosphere.clouds);
+  dome_program_.Set("under", atmosphere.under);
+  dome_program_.Set("auroraLow", atmosphere.aurora_low);
+  dome_program_.Set("auroraHigh", atmosphere.aurora_high);
+  dome_program_.Set("aurora", atmosphere.aurora);
+  dome_program_.Set("rainbow", atmosphere.rainbow);
+  dome_program_.Set("flash", atmosphere.flash);
+  dome_program_.Set("strike", atmosphere.strike);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
   DrawModelEx(dome_, camera.position, {0.0f, 1.0f, 0.0f}, 0.0f,
@@ -183,15 +165,14 @@ void Sky::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   rlEnableDepthMask();
   rlEnableBackfaceCulling();
 
-  SetVec3(cloud_shader_, "eye",
-          {camera.position.x, camera.position.y, camera.position.z});
-  SetVec3(cloud_shader_, "sun", atmosphere.sun);
-  SetVec3(cloud_shader_, "clouds", atmosphere.clouds);
-  SetVec3(cloud_shader_, "under", atmosphere.under);
-  SetVec3(cloud_shader_, "horizon", atmosphere.sky);
+  cloud_program_.Set("eye", camera.position);
+  cloud_program_.Set("sun", atmosphere.sun);
+  cloud_program_.Set("clouds", atmosphere.clouds);
+  cloud_program_.Set("under", atmosphere.under);
+  cloud_program_.Set("horizon", atmosphere.sky);
   // Gone before the square's edge, where they jump to the other side.
-  SetFloat(cloud_shader_, "fadeNear", 0.28f * kSpread);
-  SetFloat(cloud_shader_, "fadeFar", 0.48f * kSpread);
+  cloud_program_.Set("fadeNear", 0.28f * kSpread);
+  cloud_program_.Set("fadeFar", 0.48f * kSpread);
   for (const Cloud& cloud : clouds_) {
     if (cloud.rank >= Out(atmosphere)) {
       continue;
@@ -252,14 +233,10 @@ void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
   shade_.Begin({at.x - slant.x * at.y, at.z - slant.y * at.y});
   const std::array<Vector4, kShadows> shadows =
       Shadows(camera, atmosphere, seconds);
-  SetShaderValueV(shade_shader_, GetShaderLocation(shade_shader_, "clouds"),
-                  shadows.data(), SHADER_UNIFORM_VEC4, kShadows);
-  const Vector3 place = shade_.place();
-  SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "place"),
-                 &place, SHADER_UNIFORM_VEC3);
-  SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "slant"),
-                 &slant, SHADER_UNIFORM_VEC2);
-  SetFloat(shade_shader_, "shade", kShade);
+  shade_program_.SetAll("clouds", shadows);
+  shade_program_.Set("place", shade_.place());
+  shade_program_.Set("slant", slant);
+  shade_program_.Set("shade", kShade);
   // About where an island is as wide as it gets.
   constexpr float kWaist = 0.15f;
   constexpr float kIslandShade = 0.72f;
@@ -283,29 +260,21 @@ void Sky::CastShade(const Camera3D& camera, const Atmosphere& atmosphere,
     ways[k] = {std::sin(turn), -std::cos(turn), island.wide,
                static_cast<float>(island.seed)};
   }
-  SetShaderValue(shade_shader_, GetShaderLocation(shade_shader_, "islandCount"),
-                 &count, SHADER_UNIFORM_INT);
-  SetShaderValueV(shade_shader_, GetShaderLocation(shade_shader_, "islands"),
-                  places.data(), SHADER_UNIFORM_VEC4, kIslands);
-  SetShaderValueV(shade_shader_, GetShaderLocation(shade_shader_, "islandWays"),
-                  ways.data(), SHADER_UNIFORM_VEC4, kIslands);
-  SetFloat(shade_shader_, "islandShade", kIslandShade);
-  shade_.Fill(shade_shader_);
+  shade_program_.Set("islandCount", count);
+  shade_program_.SetAll("islands", places);
+  shade_program_.SetAll("islandWays", ways);
+  shade_program_.Set("islandShade", kIslandShade);
+  shade_.Fill(shade_program_.shader());
   shade_.End();
   shade_.Bind(0, kShadeSlot);
 }
 
-void Sky::Shade(Shader shader, const Atmosphere& atmosphere) const {
-  const Vector3 place = shade_.place();
-  SetShaderValue(shader, GetShaderLocation(shader, "cloudPlace"), &place,
-                 SHADER_UNIFORM_VEC3);
-  const Vector2 slant = Slant(atmosphere);
-  SetShaderValue(shader, GetShaderLocation(shader, "slant"), &slant,
-                 SHADER_UNIFORM_VEC2);
-  SetShaderValue(shader, GetShaderLocation(shader, "cloudMap"), &kShadeSlot,
-                 SHADER_UNIFORM_INT);
-  SetFloat(shader, "cloudShade", Shades(atmosphere) ? kShade : 0.0f);
-  SetFloat(shader, "islandsFrom", shaded_);
+void Sky::Shade(const Uniforms& shader, const Atmosphere& atmosphere) const {
+  shader.Set("cloudPlace", shade_.place());
+  shader.Set("slant", Slant(atmosphere));
+  shader.Set("cloudMap", kShadeSlot);
+  shader.Set("cloudShade", Shades(atmosphere) ? kShade : 0.0f);
+  shader.Set("islandsFrom", shaded_);
 }
 
 }  // namespace nanommo

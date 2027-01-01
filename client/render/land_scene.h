@@ -24,6 +24,7 @@
 #include "client/render/instances.h"
 #include "client/render/mesh_pass.h"
 #include "client/render/parting.h"
+#include "client/render/program.h"
 #include "client/render/render_frame.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/automatons.h"
@@ -168,11 +169,11 @@ class LandScene {
   Vector3 WaterAt(float x, float z, float clock) const;
 
   /// Shaders with the lighting of world.frag that this land has alone.
-  std::vector<Shader> WorldShaders() const;
+  std::vector<const Program*> WorldPrograms() const;
   /// Those with a sampler for the shadow map that need it set before a draw.
-  std::vector<Shader> ShadowedShaders() const;
+  std::vector<const Program*> ShadowedPrograms() const;
   /// All that this land has alone, for the wireframe and the style.
-  std::vector<Shader> Shaders() const;
+  std::vector<const Program*> Programs() const;
   /// Whether something of it dissolves in this frame.
   bool parts() const { return !parting_.empty() || !gone_.empty(); }
 

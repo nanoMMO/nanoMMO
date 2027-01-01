@@ -27,6 +27,7 @@
 #include "client/figures/streaks.h"
 #include "client/figures/strokes.h"
 #include "client/render/instances.h"
+#include "client/render/program.h"
 #include "client/render/style.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/territory.h"
@@ -100,14 +101,14 @@ class Fx {
   void Gather(const Scene& scene, const Camera3D& camera);
 
   /// By the names that world.frag gives the light and the fog.
-  std::array<Shader, 3> shaders() const {
-    const auto [whole, torn] = billows_.shaders();
-    return {pieces_.shader(), whole, torn};
+  std::array<const Program*, 3> programs() const {
+    const auto [whole, torn] = billows_.programs();
+    return {&pieces_.program(), whole, torn};
   }
 
   /// With the uniforms of lamps.glsl and style.glsl, for stones and dust.
-  std::array<Shader, 2> lamplit_shaders() const {
-    return {pieces_.shader(), strokes_.shader()};
+  std::array<const Program*, 2> lamplit_programs() const {
+    return {&pieces_.program(), &strokes_.program()};
   }
 
   /// Light and shade of the smoke.

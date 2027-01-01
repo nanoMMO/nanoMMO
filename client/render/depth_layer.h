@@ -3,6 +3,8 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
+
 namespace nanommo {
 
 /// Depth texture of the size of the active framebuffer, for the depth of a few
@@ -25,7 +27,7 @@ class DepthLayer {
   /// Restores the framebuffer, and binds the texture to kSlot.
   void End();
 
-  void Shade(Shader shader) const;
+  void Shade(const Uniforms& shader) const;
 
  private:
   void Resize(int width, int height);

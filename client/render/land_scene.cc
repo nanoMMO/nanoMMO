@@ -422,12 +422,12 @@ Vector3 LandScene::WaterAt(float x, float z, float clock) const {
   return nanommo::WaterAt(terrain_, water_, x, z, clock, territory_);
 }
 
-std::vector<Shader> LandScene::WorldShaders() const {
-  std::vector<Shader> shaders;
+std::vector<const Program*> LandScene::WorldPrograms() const {
+  std::vector<const Program*> programs;
   for (const Castle* stones : Stonework()) {
-    shaders.push_back(stones->shader());
+    programs.push_back(&stones->program());
   }
-  return shaders;
+  return programs;
 }
 
 std::vector<const Castle*> LandScene::Stonework() const {
@@ -450,40 +450,40 @@ std::vector<Ray> LandScene::spouts() const {
   return spouts;
 }
 
-std::vector<Shader> LandScene::ShadowedShaders() const {
-  std::vector<Shader> shaders = WorldShaders();
-  shaders.push_back(sea_->shader());
-  shaders.push_back(falls_->shader());
-  return shaders;
+std::vector<const Program*> LandScene::ShadowedPrograms() const {
+  std::vector<const Program*> programs = WorldPrograms();
+  programs.push_back(&sea_->program());
+  programs.push_back(&falls_->program());
+  return programs;
 }
 
-std::vector<Shader> LandScene::Shaders() const {
-  std::vector<Shader> shaders = WorldShaders();
+std::vector<const Program*> LandScene::Programs() const {
+  std::vector<const Program*> programs = WorldPrograms();
   if (grass_) {
-    shaders.push_back(grass_->shader());
+    programs.push_back(&grass_->program());
   }
   if (undergrowth_) {
-    shaders.push_back(undergrowth_->shader());
+    programs.push_back(&undergrowth_->program());
   }
-  shaders.push_back(foliage_->shader());
+  programs.push_back(&foliage_->program());
   if (sky_land_) {
-    shaders.push_back(sky_land_->foliage().shader());
+    programs.push_back(&sky_land_->foliage().program());
   }
   if (sky_land_ && sky_land_->grass() != nullptr) {
-    shaders.push_back(sky_land_->grass()->shader());
+    programs.push_back(&sky_land_->grass()->program());
   }
   if (sky_land_ && sky_land_->undergrowth() != nullptr) {
-    shaders.push_back(sky_land_->undergrowth()->shader());
+    programs.push_back(&sky_land_->undergrowth()->program());
   }
   if (low_clouds_) {
-    shaders.push_back(low_clouds_->shader());
+    programs.push_back(&low_clouds_->program());
   }
-  shaders.push_back(sea_->shader());
-  shaders.push_back(falls_->shader());
+  programs.push_back(&sea_->program());
+  programs.push_back(&falls_->program());
   if (spills_) {
-    shaders.push_back(spills_->shader());
+    programs.push_back(&spills_->program());
   }
-  return shaders;
+  return programs;
 }
 
 void LandScene::Follow(const Camera3D& camera, bool follows, float seconds) {
@@ -886,20 +886,17 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
     }
     for (const Castle* stones : Stonework()) {
       // Skips glass and flames.
-      const int casting = GetShaderLocation(stones->shader(), "casting");
-      constexpr float kOn = 1.0f;
-      constexpr float kOff = 0.0f;
-      SetShaderValue(stones->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
+      stones->program().Set("casting", 1.0f);
       stones->Draw(target, kCastleShadesFine, true, casts,
                    [&pass](const Mesh& mesh, const Material& material) {
                      pass.Draw(mesh, material);
                    });
-      SetShaderValue(stones->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
+      stones->program().Set("casting", 0.0f);
     }
     draws += pass.work().draws;
   }
   if (frame.parts.land) {
-    draws += blight_.Draw(frame.shading.cells, casts).draws;
+    draws += blight_.Draw(frame.shading.programs->cells, casts).draws;
   }
   const auto draw = [&draws](bool part, const auto& mesh) {
     if (part && mesh->triangles() > 0) {
@@ -912,7 +909,10 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
   draw(frame.parts.land, doors_);
   draw(frame.parts.props, movers_);
   if (frame.parts.props) {
-    draws += automatons_->Draw(frame.shading.instanced_depth, covers).calls;
+    draws +=
+        automatons_
+            ->Draw(frame.shading.programs->instanced_depth.shader(), covers)
+            .calls;
   }
 }
 
@@ -977,7 +977,7 @@ void LandScene::DrawMirroredDetails(const RenderFrame& frame,
 
 void LandScene::DrawGrass(Grass& grass, const Blight& blight,
                           const RenderFrame& frame) const {
-  const Shader shader = grass.shader();
+  const Program& shader = grass.program();
   SetAtmosphere(shader, frame.seen);
   frame.shading.glow->Shade(shader);
   ground_map_->Shade(shader);
@@ -992,7 +992,7 @@ void LandScene::DrawGrass(Grass& grass, const Blight& blight,
 void LandScene::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
                            const Blight& blight,
                            const RenderFrame& frame) const {
-  const Shader shader = undergrowth.shader();
+  const Program& shader = undergrowth.program();
   SetAtmosphere(shader, frame.seen);
   frame.shading.glow->Shade(shader);
   ground_map_->Shade(shader);
@@ -1005,7 +1005,7 @@ void LandScene::DrawPlants(Undergrowth& undergrowth, const Grass* grass,
 }
 
 void LandScene::DrawLeaves(Foliage& foliage, const RenderFrame& frame) const {
-  const Shader shader = foliage.shader();
+  const Program& shader = foliage.program();
   SetAtmosphere(shader, frame.seen);
   frame.shading.glow->Shade(shader);
   foliage.Draw(frame.camera, frame.view_projection, frame.atmosphere,
@@ -1043,10 +1043,10 @@ void LandScene::DrawVegetation(const RenderFrame& frame) {
 
 void LandScene::DrawIslands(const RenderFrame& frame) const {
   const Atmosphere above = AboveLand(frame.seen);
-  const std::array<Shader, 2> shaders = {frame.shading.bark,
-                                         frame.shading.surface};
-  for (const Shader& shader : shaders) {
-    SetFog(shader, above);
+  const std::array<const Program*, 2> programs = {
+      &frame.shading.programs->bark, &frame.shading.programs->surface};
+  for (const Program* program : programs) {
+    SetFog(*program, above);
   }
   std::vector<std::pair<float, int>> nearest;
   for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
@@ -1066,14 +1066,14 @@ void LandScene::DrawIslands(const RenderFrame& frame) const {
     for (std::size_t part = 0; part < parts.size(); ++part) {
       if (parts[part].second > 0) {
         Material material = island.model.materials[0];
-        material.shader = shaders[part];
+        material.shader = programs[part]->shader();
         pass.Draw(island.model.meshes[0], material, {&parts[part], 1});
       }
     }
   }
   frame.Count(pass.work());
-  for (const Shader& shader : shaders) {
-    SetFog(shader, frame.seen);
+  for (const Program* program : programs) {
+    SetFog(*program, frame.seen);
   }
 }
 
@@ -1125,8 +1125,9 @@ void LandScene::DrawLand(const RenderFrame& frame) {
       return frame.InView(box);
     };
     DrawStones(frame, shown);
-    frame.Count(blight_.Draw(frame.shading.cells, shown));
-    frame.Count(panes_->Draw(frame.shading.cells, frame.clock, shown));
+    frame.Count(blight_.Draw(frame.shading.programs->cells, shown));
+    frame.Count(
+        panes_->Draw(frame.shading.programs->cells, frame.clock, shown));
   }
   if (low_clouds_ && frame.parts.sky) {
     low_clouds_->Draw(frame.camera, frame.seen, frame.clock, frame.aloft);
@@ -1165,7 +1166,7 @@ void LandScene::DrawBark(
   MeshPass pass;
   for (const auto& [away, chunk] : standing) {
     Material material = chunk->model.materials[0];
-    material.shader = frame.shading.bark;
+    material.shader = frame.shading.programs->bark.shader();
     pass.Draw(chunk->model.meshes[0], material,
               Kept(chunk->model, 0, chunk->bark));
   }
@@ -1244,13 +1245,10 @@ void LandScene::DrawRooms(const RenderFrame& frame) {
 }
 
 void LandScene::DrawParting(const RenderFrame& frame) const {
-  const Shader& shader = frame.shading.parting;
+  const Program& parting = frame.shading.programs->parting;
   const std::vector<int> fading = fades_.fading();
-  constexpr float kWhole = 1.0f;
-  for (const char* name : {"trunkLeft", "cutLeft"}) {
-    SetShaderValue(shader, GetShaderLocation(shader, name), &kWhole,
-                   SHADER_UNIFORM_FLOAT);
-  }
+  parting.Set("trunkLeft", 1.0f);
+  parting.Set("cutLeft", 1.0f);
   const auto draw = [&](bool built, bool bark) {
     MeshPass pass;
     for (const Model* model : giving_) {
@@ -1271,7 +1269,7 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
         continue;
       }
       Material material = model->materials[0];
-      material.shader = shader;
+      material.shader = parting.shader();
       const Mesh& mesh = model->meshes[0];
       ReadPlaces(mesh, bark);
       pass.Draw(mesh, material, ranges);
@@ -1283,7 +1281,7 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
     return;
   }
   for (const bool built : {false, true}) {
-    gives_->Shade(shader, built);
+    gives_->Shade(parting, built);
     draw(built, false);
     draw(built, true);
   }
@@ -1293,19 +1291,16 @@ void LandScene::DrawCut(const RenderFrame& frame) const {
   if (gone_.empty() || !gives_) {
     return;
   }
-  const Shader& shader = frame.shading.parting;
-  gives_->Shade(shader, true);
-  constexpr float kWhole = 1.0f;
-  SetShaderValue(shader, GetShaderLocation(shader, "trunkLeft"), &kWhole,
-                 SHADER_UNIFORM_FLOAT);
+  const Program& parting = frame.shading.programs->parting;
+  gives_->Shade(parting, true);
+  parting.Set("trunkLeft", 1.0f);
   const auto draw = [&](float left,
                         const std::map<const Model*, std::vector<Run>>& runs) {
-    SetShaderValue(shader, GetShaderLocation(shader, "cutLeft"), &left,
-                   SHADER_UNIFORM_FLOAT);
+    parting.Set("cutLeft", left);
     MeshPass pass;
     for (const auto& [model, ranges] : runs) {
       Material material = model->materials[0];
-      material.shader = shader;
+      material.shader = parting.shader();
       pass.Draw(model->meshes[0], material, ranges);
     }
     frame.Count(pass.work());
@@ -1330,13 +1325,9 @@ void LandScene::DrawCut(const RenderFrame& frame) const {
 }
 
 void LandScene::DrawMarks(const RenderFrame& frame) {
-  const auto fray = [&frame](float share) {
-    const Shader& shader = frame.shading.surface;
-    SetShaderValue(shader, GetShaderLocation(shader, "ragged"), &share,
-                   SHADER_UNIFORM_FLOAT);
-  };
+  const Program& surface = frame.shading.programs->surface;
   rlDisableDepthMask();
-  fray(1.0f);
+  surface.Set("ragged", 1.0f);
   MeshPass pass;
   for (const Chunk& chunk : chunks_) {
     if (frame.parts.land && chunk.marks && frame.InView(chunk.box)) {
@@ -1344,7 +1335,7 @@ void LandScene::DrawMarks(const RenderFrame& frame) {
     }
   }
   frame.Count(pass.work());
-  fray(0.0f);
+  surface.Set("ragged", 0.0f);
   rlEnableDepthMask();
 }
 
@@ -1365,8 +1356,8 @@ void LandScene::DrawLiveMeshes(const RenderFrame& frame) {
 void LandScene::DrawSea(const RenderFrame& frame,
                         std::span<const Ripple> ripples) const {
   const AlphaMask mask(true);
-  frame.shading.glow->Shade(sea_->shader());
-  frame.shading.shadows->Shade(sea_->shader(), frame.strength);
+  frame.shading.glow->Shade(sea_->program());
+  frame.shading.shadows->Shade(sea_->program(), frame.strength);
   sea_->Draw(frame.steady, frame.seen, frame.clock, frame.heat, ripples,
              sea_->mirrors() ? frame.reflection : 0, frame.underwater);
   frame.Count(1, sea_->triangles());
@@ -1396,7 +1387,7 @@ void LandScene::DrawFallingWater(const RenderFrame& frame,
     return;
   }
   const AlphaMask mask(true);
-  frame.shading.shadows->Shade(falls_->shader(), frame.strength);
+  frame.shading.shadows->Shade(falls_->program(), frame.strength);
   const Parting* gives = gives_ ? &*gives_ : nullptr;
   int draws = falls_->Draw(frame.seen, frame.clock, gives, &layer);
   if (sky_land_) {
@@ -1405,7 +1396,7 @@ void LandScene::DrawFallingWater(const RenderFrame& frame,
   }
   frame.Count(draws, falls_->triangles());
   if (spills_) {
-    frame.shading.glow->Shade(spills_->shader());
+    frame.shading.glow->Shade(spills_->program());
     spills_->Draw(frame.steady, frame.seen, frame.clock);
     frame.Count(1, spills_->triangles());
   }
@@ -1441,8 +1432,8 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
   if (fading.empty() || !gives_) {
     return;
   }
-  const Shader& parting = frame.shading.parting;
-  const auto draw = [&](const Shader& shader, int trunk) {
+  const Program& parting = frame.shading.programs->parting;
+  const auto draw = [&](const Program& program, int trunk) {
     MeshPass pass;
     for (const auto& [model, stands] : parting_) {
       std::vector<Run> ranges;
@@ -1455,7 +1446,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
         continue;
       }
       Material material = model->materials[0];
-      material.shader = shader;
+      material.shader = program.shader();
       pass.Draw(model->meshes[0], material, ranges);
     }
     frame.Count(pass.work());
@@ -1464,7 +1455,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
   const bool layered = layer.Begin();
   if (layered) {
     for (const int trunk : fading) {
-      draw(frame.shading.surface, trunk);
+      draw(frame.shading.programs->surface, trunk);
     }
     layer.End();
     layer.Shade(parting);
@@ -1477,8 +1468,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
   gives_->Shade(parting, false);
   for (const int trunk : fading) {
     const float left = layered ? fades_.Left(trunk) : 1.0f;
-    SetShaderValue(parting, GetShaderLocation(parting, "trunkLeft"), &left,
-                   SHADER_UNIFORM_FLOAT);
+    parting.Set("trunkLeft", left);
     draw(parting, trunk);
   }
   rlSetBlendMode(RL_BLEND_ALPHA);

@@ -11,7 +11,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 
 namespace nanommo {
@@ -68,7 +68,7 @@ class ForceFields {
 
   void Lights(std::vector<PointLight>& lights) const;
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
  private:
   struct Ring {
@@ -96,8 +96,7 @@ class ForceFields {
 
   const Mesh& MeshOf(const Field& field) const;
 
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   Material material_{};
   /// By monster id.
   std::map<uint32_t, Field> fields_;

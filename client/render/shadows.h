@@ -5,6 +5,8 @@
 
 #include <raylib.h>
 
+#include "client/render/uniforms.h"
+
 namespace nanommo {
 
 /// Unit vector to the sun, with an elevation of at least kShadowSunLowest.
@@ -55,7 +57,7 @@ class ShadowMap {
   bool Covers(Vector3 at, float reach) const;
 
   /// Sets the uniforms. A strength of 1 removes all direct sunlight.
-  void Shade(Shader shader, float strength) const;
+  void Shade(const Uniforms& shader, float strength) const;
 
  private:
   int size_ = 0;

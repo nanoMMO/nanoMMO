@@ -11,6 +11,7 @@
 
 #include "client/figures/cover.h"
 #include "client/figures/vertex_stream.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 
 namespace nanommo {
@@ -74,10 +75,6 @@ class Strokes {
   };
 
   Strokes();
-  ~Strokes();
-
-  Strokes(const Strokes&) = delete;
-  Strokes& operator=(const Strokes&) = delete;
 
   void Clear();
 
@@ -115,7 +112,7 @@ class Strokes {
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
  private:
   struct Vertex {
@@ -128,8 +125,7 @@ class Strokes {
   static std::vector<VertexStream::Attribute> Attributes();
   void DrawAll(const VertexStream& stream) const;
 
-  Shader shader_;
-  int mvp_ = -1;
+  Program program_;
   std::vector<Vertex> corners_;
   std::vector<Vertex> bends_;
   std::vector<Vertex> inks_;

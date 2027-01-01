@@ -155,9 +155,11 @@ add_library(nanommo_client_core
   render/plan.cc
   render/portrait.cc
   render/postprocess.cc
+  render/program.cc
   render/reflections.cc
   render/render_frame.cc
   render/renderer.cc
+  render/renderer_programs.cc
   render/rock_cut.cc
   render/shade.cc
   render/shadows.cc

@@ -6,6 +6,7 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
+#include "client/render/program.h"
 #include "client/render/wires.h"
 #include "client/scenery/atmosphere.h"
 
@@ -85,11 +86,11 @@ class PostProcess {
   bool shafts_on() const;
   void Combine(float width, float height);
 
-  Shader bright_;
-  Shader spread_;
-  Shader combine_;
-  Shader fxaa_;
-  Shader shafts_shader_;
+  Program bright_;
+  Program spread_;
+  Program combine_;
+  Program fxaa_;
+  Program shafts_program_;
   Drawing drawing_;
   RenderTexture2D frame_{};
   std::array<RenderTexture2D, kHalves> halves_{};

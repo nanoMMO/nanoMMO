@@ -359,8 +359,8 @@ std::vector<Face> CoinHeap(uint32_t gold) {
   return faces;
 }
 
-DropModels::DropModels(ItemTable items, FacesOf faces, Shader shader)
-    : items_(std::move(items)), faces_(std::move(faces)), program_(shader) {}
+DropModels::DropModels(ItemTable items, FacesOf faces, const Uniforms& surface)
+    : items_(std::move(items)), faces_(std::move(faces)), surface_(surface) {}
 
 DropModels::~DropModels() {
   for (auto& [key, shape] : shapes_) {
@@ -439,7 +439,7 @@ HeldPass::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
     return {};
   }
   std::ranges::sort(seen);
-  HeldPass pass(program_);
+  HeldPass pass(surface_);
   for (const auto& [shape, drop] : seen) {
     pass.Place(At(*drop, *shape));
     pass.Draw(shape->mesh);
@@ -461,7 +461,7 @@ HeldPass::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
       continue;
     }
     if (!pass) {
-      pass.emplace(program_);
+      pass.emplace(surface_);
     }
     const Shape& shape = Of(drop);
     const BoundingBox& box = shape.box;

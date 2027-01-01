@@ -14,7 +14,7 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/breeze.h"
@@ -45,7 +45,7 @@ class Grass {
 
   /// For the light, the shadow map and the fog, by the names that world.frag
   /// gives them.
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
 
   /// The feet press the grass within 16 m of the middle.
   void Update(float seconds, const Breeze& breeze, Vector2 middle,
@@ -103,8 +103,7 @@ class Grass {
   std::vector<Turfs> turfs_;
   std::vector<int> between_;
   Tread trodden_;
-  Shader shader_{};
-  Uniforms uniforms_{shader_};
+  Program program_;
   unsigned int vertices_ = 0;
   unsigned int corners_buffer_ = 0;
   unsigned int indices_ = 0;

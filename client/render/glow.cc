@@ -9,8 +9,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
-
 namespace nanommo {
 
 namespace {
@@ -24,15 +22,12 @@ constexpr float kAhead = 24.0f;
 }  // namespace
 
 GlowMap::GlowMap()
-    : shader_(LoadGlslFiles("glow.vert", "glow.frag")),
+    : program_("glow.vert", "glow.frag"),
       plan_(kPixels, kAcross, 2, RL_PIXELFORMAT_UNCOMPRESSED_R16G16B16A16) {
   set_sights({});
 }
 
-GlowMap::~GlowMap() {
-  UnloadShader(shader_);
-  rlUnloadTexture(sights_);
-}
+GlowMap::~GlowMap() { rlUnloadTexture(sights_); }
 
 void GlowMap::set_sights(const std::vector<Sight>& sights) {
   if (sights_ != 0) {
@@ -55,10 +50,7 @@ void GlowMap::set_sights(const std::vector<Sight>& sights) {
   rlTextureParameters(sights_, RL_TEXTURE_WRAP_T, RL_TEXTURE_WRAP_CLAMP);
 }
 
-void GlowMap::Reshade() {
-  UnloadShader(shader_);
-  shader_ = LoadGlslFiles("glow.vert", "glow.frag");
-}
+void GlowMap::Reshade() { program_.Reload(); }
 
 void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
   places_.clear();
@@ -90,20 +82,16 @@ void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
   plan_.Begin(middle);
   rlClearColor(0, 0, 0, 0);
   rlClearScreenBuffers();
-  const Vector3 place = plan_.place();
-  SetShaderValue(shader_, GetShaderLocation(shader_, "place"), &place,
-                 SHADER_UNIFORM_VEC3);
+  program_.Set("place", plan_.place());
   rlActiveTextureSlot(0);
   rlEnableTexture(sights_);
   rlSetBlendMode(RL_BLEND_ADD_COLORS);
   for (std::size_t first = 0; first < places_.size(); first += kADraw) {
-    const int count =
-        static_cast<int>(std::min<std::size_t>(places_.size() - first, kADraw));
-    SetShaderValueV(shader_, GetShaderLocation(shader_, "lights"),
-                    &places_[first], SHADER_UNIFORM_VEC4, count);
-    SetShaderValueV(shader_, GetShaderLocation(shader_, "colors"),
-                    &colors_[first], SHADER_UNIFORM_VEC4, count);
-    plan_.DrawSquares(shader_, count);
+    const std::size_t count =
+        std::min<std::size_t>(places_.size() - first, kADraw);
+    program_.SetAll("lights", std::span(places_).subspan(first, count));
+    program_.SetAll("colors", std::span(colors_).subspan(first, count));
+    plan_.DrawSquares(program_.shader(), static_cast<int>(count));
   }
   rlSetBlendMode(RL_BLEND_ALPHA);
   rlDisableTexture();
@@ -112,17 +100,14 @@ void GlowMap::Cast(const Camera3D& camera, std::span<const PointLight> lights) {
   plan_.Bind(1, kFromSlot);
 }
 
-void GlowMap::Shade(Shader shader) const {
+void GlowMap::Shade(const Uniforms& shader) const {
   Vector3 place = plan_.place();
   if (places_.empty()) {
     place.z = 0.0f;
   }
-  SetShaderValue(shader, GetShaderLocation(shader, "glowPlace"), &place,
-                 SHADER_UNIFORM_VEC3);
-  SetShaderValue(shader, GetShaderLocation(shader, "glowColor"), &kColorSlot,
-                 SHADER_UNIFORM_INT);
-  SetShaderValue(shader, GetShaderLocation(shader, "glowFrom"), &kFromSlot,
-                 SHADER_UNIFORM_INT);
+  shader.Set("glowPlace", place);
+  shader.Set("glowColor", kColorSlot);
+  shader.Set("glowFrom", kFromSlot);
 }
 
 }  // namespace nanommo

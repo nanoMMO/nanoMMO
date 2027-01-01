@@ -13,7 +13,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
 #include "client/render/style.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/daylight.h"
@@ -392,11 +391,6 @@ Color Shade(const std::array<float, 3>& rgb, float alpha) {
   return {c(rgb[0]), c(rgb[1]), c(rgb[2]), c(alpha)};
 }
 
-void SetFloat(Shader shader, const char* name, float value) {
-  SetShaderValue(shader, GetShaderLocation(shader, name), &value,
-                 SHADER_UNIFORM_FLOAT);
-}
-
 bool Wet(protocol::Weather weather) {
   return weather == protocol::WEATHER_RAIN ||
          weather == protocol::WEATHER_STORM;
@@ -510,14 +504,9 @@ void SkyBlend::Update(float seconds, const protocol::Sky& sent) {
   }
 }
 
-Weather::Weather() : shader_(LoadGlslFiles("weather.vert", "weather.frag")) {}
+Weather::Weather() : program_("weather.vert", "weather.frag") {}
 
-Weather::~Weather() { UnloadShader(shader_); }
-
-void Weather::Reshade() {
-  UnloadShader(shader_);
-  shader_ = LoadGlslFiles("weather.vert", "weather.frag");
-}
+void Weather::Reshade() { program_.Reload(); }
 
 void Weather::set_lands(std::vector<Land> lands) {
   airs_.clear();
@@ -696,15 +685,14 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   if (airs_.empty() || (!on_ && !falling)) {
     return;
   }
-  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
-                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  SetFloat(shader_, "fogNear", atmosphere.fog_near);
-  SetFloat(shader_, "fogFar", atmosphere.fog_far);
+  program_.Set("fogColor", atmosphere.sky);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
-  BeginShaderMode(shader_);
+  BeginShaderMode(program_.shader());
   BeginBlendMode(BLEND_ALPHA);
-  SetFloat(shader_, "added", 0.0f);
+  program_.Set("added", 0.0f);
   const Vector3 ahead = Vector3Subtract(camera.target, camera.position);
   const Vector3 level = Vector3Normalize({ahead.x, 0.0f, ahead.z});
   const Vector3 middle =
@@ -718,7 +706,7 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   rlEnd();
   EndBlendMode();
   BeginBlendMode(BLEND_ADDITIVE);
-  SetFloat(shader_, "added", 1.0f);
+  program_.Set("added", 1.0f);
   rlBegin(RL_TRIANGLES);
   if (on_) {
     DrawGlows(camera, middle);
@@ -727,8 +715,8 @@ void Weather::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   DrawSpray(camera, true);
   rlEnd();
   rlDrawRenderBatchActive();
-  SetFloat(shader_, "fogNear", 1e5f);
-  SetFloat(shader_, "fogFar", 2e5f);
+  program_.Set("fogNear", 1e5f);
+  program_.Set("fogFar", 2e5f);
   rlBegin(RL_TRIANGLES);
   if (on_) {
     DrawStrike(camera);
@@ -1310,15 +1298,14 @@ void Weather::DrawMotes(const Camera3D& camera,
   const Vector3 right =
       Vector3Normalize(Vector3CrossProduct(forward, camera.up));
   const Vector3 up = Vector3CrossProduct(right, forward);
-  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
-                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  SetFloat(shader_, "fogNear", atmosphere.fog_near);
-  SetFloat(shader_, "fogFar", atmosphere.fog_far);
+  program_.Set("fogColor", atmosphere.sky);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
-  BeginShaderMode(shader_);
+  BeginShaderMode(program_.shader());
   BeginBlendMode(BLEND_ADDITIVE);
-  SetFloat(shader_, "added", 1.0f);
+  program_.Set("added", 1.0f);
   rlBegin(RL_TRIANGLES);
   for (const Mote& mote : motes) {
     Glow(mote.at, mote.radius, camera.position, right, up, mote.color,
@@ -1346,15 +1333,14 @@ void Weather::DrawFlakes(const Camera3D& camera,
   for (int c = 0; c < 3; ++c) {
     lit[c] = atmosphere.ambient[c] + 0.7f * atmosphere.sunlight[c];
   }
-  SetShaderValue(shader_, GetShaderLocation(shader_, "fogColor"),
-                 atmosphere.sky.data(), SHADER_UNIFORM_VEC3);
-  SetFloat(shader_, "fogNear", atmosphere.fog_near);
-  SetFloat(shader_, "fogFar", atmosphere.fog_far);
+  program_.Set("fogColor", atmosphere.sky);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
-  BeginShaderMode(shader_);
+  BeginShaderMode(program_.shader());
   BeginBlendMode(BLEND_ALPHA);
-  SetFloat(shader_, "added", 0.0f);
+  program_.Set("added", 0.0f);
   rlBegin(RL_TRIANGLES);
   for (const Burst& burst : bursts_) {
     const world::Flakes& flakes = BiomeOf(burst.land).flakes();

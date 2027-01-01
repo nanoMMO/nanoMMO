@@ -10,6 +10,7 @@
 
 #include <raylib.h>
 
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/falls.h"
 #include "client/scenery/territory.h"
@@ -99,10 +100,6 @@ class Landings {
 class Weather {
  public:
   Weather();
-  ~Weather();
-
-  Weather(const Weather&) = delete;
-  Weather& operator=(const Weather&) = delete;
 
   void Reshade();
 
@@ -233,7 +230,7 @@ class Weather {
   void DrawMotes(const Camera3D& camera, const Atmosphere& atmosphere) const;
   float StrikeLight() const;
 
-  Shader shader_;
+  Program program_;
   std::vector<Air> airs_;
   Grounds grounds_;
   /// Of sky_, an index into Lands().

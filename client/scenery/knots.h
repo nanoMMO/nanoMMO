@@ -10,7 +10,7 @@
 
 #include <raylib.h>
 
-#include "client/render/uniforms.h"
+#include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "common/terrain/terrain.h"
 
@@ -104,12 +104,11 @@ class Knots {
 
   const std::vector<Knot>& all() const { return knots_; }
 
-  Shader shader() const { return shader_; }
+  const Program& program() const { return program_; }
   int triangles() const { return mesh_.triangleCount; }
 
  private:
-  Shader shader_;
-  Uniforms uniforms_{shader_};
+  Program program_;
   Mesh mesh_{};
   Material material_{};
   std::vector<Knot> knots_;

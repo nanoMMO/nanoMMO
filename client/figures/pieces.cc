@@ -11,8 +11,6 @@
 #include <raymath.h>
 #include <rlgl.h>
 
-#include "client/render/glsl.h"
-
 namespace nanommo {
 
 namespace {
@@ -227,8 +225,7 @@ std::vector<VertexStream::Attribute> Pieces::Attributes() {
 }
 
 Pieces::Pieces()
-    : shader_(LoadGlslFiles("pieces.vert", "pieces.frag")),
-      mvp_(GetShaderLocation(shader_, "mvp")),
+    : program_("pieces.vert", "pieces.frag"),
       stream_(sizeof(Vertex), Attributes()),
       clear_stream_(sizeof(Vertex), Attributes()) {
   constexpr std::array<Vector2, 4> kPetal = {
@@ -282,8 +279,6 @@ Pieces::Pieces()
              Corners(Ball(0.45f), true),
              Corners(Ball(0.08f), true)};
 }
-
-Pieces::~Pieces() { UnloadShader(shader_); }
 
 std::array<uint8_t, 4> Pieces::Bytes(const How& how) {
   return {Byte(how.glow), Byte(how.gloss), Byte(how.left), Byte(how.clear)};
@@ -357,9 +352,9 @@ void Pieces::Send(Vector3 eye) {
 }
 
 void Pieces::DrawStream(const VertexStream& stream) const {
-  rlEnableShader(shader_.id);
-  rlSetUniformMatrix(
-      mvp_, MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+  rlEnableShader(program_.shader().id);
+  program_.Set("mvp",
+               MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
   stream.Draw();
   rlDisableShader();
 }

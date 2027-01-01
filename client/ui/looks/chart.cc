@@ -13,12 +13,13 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <raylib.h>
+#include "absl/base/no_destructor.h"
 #include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
-#include "client/render/glsl.h"
+#include "client/render/program.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -378,34 +379,26 @@ Chalked::Chalked(ImDrawList* draw, bool bare, const ChartFade& fade)
   draw_->AddCallback(
       [](const ImDrawList* /*list*/, const ImDrawCmd* command) {
         // Kept until the process ends.
-        static const Shader shader = LoadGlslFiles(nullptr, "chalked.frag");
-        static const int bare_place = GetShaderLocation(shader, "bare");
-        static const int tall_place = GetShaderLocation(shader, "tall");
-        static const int box_place = GetShaderLocation(shader, "box");
-        static const int fade_place = GetShaderLocation(shader, "fade");
-        static const int text_place = GetShaderLocation(shader, "text");
-        static const int around_place = GetShaderLocation(shader, "around");
+        static const absl::NoDestructor<Program> program(nullptr,
+                                                         "chalked.frag");
         const Look& look = *static_cast<const Look*>(command->UserCallbackData);
         const ChartFade& fade = look.fade;
         // ImGui works in units of the display, gl_FragCoord in pixels.
         const float unit = static_cast<float>(GetRenderWidth()) /
                            std::max(1.0f, ImGui::GetIO().DisplaySize.x);
-        const auto tall = static_cast<float>(GetRenderHeight());
-        const float around = fade.around * unit;
-        const auto send = [unit](int place, float x, float y, float z,
-                                 float w) {
-          const std::array<float, 4> pixels{x * unit, y * unit, z * unit,
-                                            w * unit};
-          SetShaderValue(shader, place, pixels.data(), SHADER_UNIFORM_VEC4);
+        const auto pixels = [unit](float x, float y, float z, float w) {
+          return Vector4{x * unit, y * unit, z * unit, w * unit};
         };
-        BeginShaderMode(shader);
-        SetShaderValue(shader, bare_place, &look.bare, SHADER_UNIFORM_FLOAT);
-        SetShaderValue(shader, tall_place, &tall, SHADER_UNIFORM_FLOAT);
-        SetShaderValue(shader, around_place, &around, SHADER_UNIFORM_FLOAT);
-        send(box_place, fade.min.x, fade.min.y, fade.max.x, fade.max.y);
-        send(fade_place, fade.fade.x, fade.fade.y, fade.fade.z, fade.fade.w);
-        send(text_place, fade.text_min.x, fade.text_min.y, fade.text_max.x,
-             fade.text_max.y);
+        BeginShaderMode(program->shader());
+        program->Set("bare", look.bare);
+        program->Set("tall", static_cast<float>(GetRenderHeight()));
+        program->Set("around", fade.around * unit);
+        program->Set("box",
+                     pixels(fade.min.x, fade.min.y, fade.max.x, fade.max.y));
+        program->Set(
+            "fade", pixels(fade.fade.x, fade.fade.y, fade.fade.z, fade.fade.w));
+        program->Set("text", pixels(fade.text_min.x, fade.text_min.y,
+                                    fade.text_max.x, fade.text_max.y));
       },
       &look, sizeof(look));
 }

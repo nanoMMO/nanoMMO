@@ -12,7 +12,6 @@
 #include <rlgl.h>
 
 #include "client/render/glimpse.h"
-#include "client/render/glsl.h"
 #include "client/render/shadows.h"
 #include "client/render/triangles.h"
 #include "client/scenery/chunks.h"
@@ -283,8 +282,8 @@ Vector3 WaterAt(const Terrain& terrain, const SeaMix& sea, float x, float z,
 
 Sea::Sea(const Terrain& terrain, const SeaMix& sea)
     : sea_(sea),
-      shader_(sea.mixed() ? LoadGlslFiles("sea_joined.vert", "sea_joined.frag")
-                          : LoadGlslFiles("sea.vert", "sea.frag")),
+      program_(sea.mixed() ? "sea_joined.vert" : "sea.vert",
+               sea.mixed() ? "sea_joined.frag" : "sea.frag"),
       haze_(sea.own.haze),
       seam_glow_(sea.own.seam_glow),
       mirrors_(Mirrors(sea.own)),
@@ -304,31 +303,31 @@ Sea::Sea(const Terrain& terrain, const SeaMix& sea)
     }
   }
   model_ = LoadModelFromMesh(grid.Upload());
-  model_.materials[0].shader = shader_;
+  model_.materials[0].shader = program_.shader();
   FreeCopies(&model_.meshes[0]);
   constexpr int kShadows = ShadowMap::kSlot;
-  uniforms_.Set("shadowMap", kShadows);
+  program_.Set("shadowMap", kShadows);
   if (terrain.sky() != nullptr) {
     AddRim();
   }
 
   const Liquid& liquid = sea.own;
-  uniforms_.Set("deep", liquid.deep);
-  uniforms_.Set("shallow", liquid.shallow);
-  uniforms_.Set("edge", liquid.edge);
-  uniforms_.Set("height", liquid.height);
-  uniforms_.Set("wavelength", liquid.wavelength);
-  uniforms_.Set("pace", liquid.pace);
-  uniforms_.Set("glint", liquid.glint);
-  uniforms_.Set("emission", liquid.emission);
-  uniforms_.Set("crust", liquid.crust);
-  uniforms_.Set("plate", liquid.plate);
-  uniforms_.Set("seam", liquid.seam);
-  uniforms_.Set("seamWidth", liquid.seam_width);
-  uniforms_.Set("drift", liquid.drift);
-  uniforms_.Set("bubbles", liquid.bubbles);
-  uniforms_.Set("bubbleSpacing", kBubbleSpacing);
-  uniforms_.Set("haze", liquid.haze);
+  program_.Set("deep", liquid.deep);
+  program_.Set("shallow", liquid.shallow);
+  program_.Set("edge", liquid.edge);
+  program_.Set("height", liquid.height);
+  program_.Set("wavelength", liquid.wavelength);
+  program_.Set("pace", liquid.pace);
+  program_.Set("glint", liquid.glint);
+  program_.Set("emission", liquid.emission);
+  program_.Set("crust", liquid.crust);
+  program_.Set("plate", liquid.plate);
+  program_.Set("seam", liquid.seam);
+  program_.Set("seamWidth", liquid.seam_width);
+  program_.Set("drift", liquid.drift);
+  program_.Set("bubbles", liquid.bubbles);
+  program_.Set("bubbleSpacing", kBubbleSpacing);
+  program_.Set("haze", liquid.haze);
   if (sea.mixed()) {
     ShadeMix();
   }
@@ -336,10 +335,10 @@ Sea::Sea(const Terrain& terrain, const SeaMix& sea)
     const float west = terrain.corner().x;
     const Vector4 cooling{sea.cooling->z, sea.cooling->north ? 1.0f : -1.0f,
                           west, west + (2.0f * terrain.half_size())};
-    uniforms_.Set("cooling", cooling);
+    program_.Set("cooling", cooling);
     Vector4 cooled = ColorNormalize(sea.cooling->water);
     cooled.w = sea.cooling->glint;
-    uniforms_.Set("cooled", cooled);
+    program_.Set("cooled", cooled);
   }
 
   const int corners = terrain.cells() + 1;
@@ -356,13 +355,14 @@ Sea::Sea(const Terrain& terrain, const SeaMix& sea)
                                   .mipmaps = 1,
                                   .format = PIXELFORMAT_UNCOMPRESSED_R32});
   model_.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = ground_;
-  shader_.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader_, "ground");
+  const Shader& shader = program_.shader();
+  shader.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader, "ground");
   const Vector2 northwest{terrain.corner().x, terrain.corner().z};
-  uniforms_.Set("northwest", northwest);
-  uniforms_.Set("cell", Terrain::kCell);
-  uniforms_.Set("stills", kStills);
+  program_.Set("northwest", northwest);
+  program_.Set("cell", Terrain::kCell);
+  program_.Set("stills", kStills);
   const int joined = terrain.shape().join.empty() ? 0 : 1;
-  uniforms_.Set("joined", joined);
+  program_.Set("joined", joined);
   set_territory({}, false);
 }
 
@@ -373,12 +373,11 @@ Sea::~Sea() {
     UnloadModel(*rim_);
   }
   UnloadTexture(ground_);
-  UnloadShader(shader_);
 }
 
 void Sea::AddRim() {
   rim_ = LoadModelFromMesh(RimMesh());
-  rim_->materials[0].shader = shader_;
+  rim_->materials[0].shader = program_.shader();
   FreeCopies(&rim_->meshes[0]);
 }
 
@@ -399,17 +398,17 @@ void Sea::ShadeMix() const {
     swells[k] = {liquid.height, liquid.wavelength, liquid.pace, liquid.glint};
     pace = std::max(pace, liquid.pace);
   }
-  uniforms_.SetAll("deeps", deeps);
-  uniforms_.SetAll("shallows", shallows);
-  uniforms_.SetAll("edges", edges);
-  uniforms_.SetAll("swells", swells);
+  program_.SetAll("deeps", deeps);
+  program_.SetAll("shallows", shallows);
+  program_.SetAll("edges", edges);
+  program_.SetAll("swells", swells);
   // Of the foam and the caustics. A pace that changes with the place would
   // pull them longer and longer.
-  uniforms_.Set("pace", pace);
+  program_.Set("pace", pace);
   const Vector2 seams{sea_.north ? sea_.north->z : -Territory::kFar,
                       sea_.south ? sea_.south->z : Territory::kFar};
-  uniforms_.Set("seams", seams);
-  uniforms_.Set("band", kBlendBand);
+  program_.Set("seams", seams);
+  program_.Set("band", kBlendBand);
 }
 
 void Sea::set_plunges(std::span<const Plunge> plunges) {
@@ -420,8 +419,8 @@ void Sea::set_plunges(std::span<const Plunge> plunges) {
           {plunge.at.x, plunge.at.z, plunge.across.x, plunge.across.z});
     }
   }
-  uniforms_.Set("plungeCount", static_cast<int>(places.size()));
-  uniforms_.SetAll("plunges", places);
+  program_.Set("plungeCount", static_cast<int>(places.size()));
+  program_.SetAll("plunges", places);
 }
 
 void Sea::set_territory(const Territory& territory, bool wide) {
@@ -430,10 +429,10 @@ void Sea::set_territory(const Territory& territory, bool wide) {
   }
   const Vector4 borders{territory.west, territory.north, territory.east,
                         territory.south};
-  uniforms_.Set("territory", borders);
+  program_.Set("territory", borders);
   const Territory still = Stilled(territory, sea_);
   const Vector4 stilled{still.west, still.north, still.east, still.south};
-  uniforms_.Set("stilled", stilled);
+  program_.Set("stilled", stilled);
   waters_.clear();
   for (BoundingBox water : all_waters_) {
     water.min.x = std::max(water.min.x, territory.west);
@@ -451,21 +450,21 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
                std::span<const Ripple> ripples, unsigned int reflection,
                bool underwater) const {
   const float below = underwater ? 1.0f : 0.0f;
-  uniforms_.Set("underwater", below);
-  uniforms_.Set("sun", atmosphere.sun);
-  uniforms_.Set("sunlight", atmosphere.sunlight);
-  uniforms_.Set("ambient", atmosphere.ambient);
-  uniforms_.Set("fogColor", atmosphere.sky);
-  uniforms_.Set("zenith", atmosphere.zenith);
-  uniforms_.Set("seamGlow", seam_glow_);
-  uniforms_.Set("fogNear", atmosphere.fog_near);
-  uniforms_.Set("fogFar", atmosphere.fog_far);
-  uniforms_.Set("eye", camera.position);
-  uniforms_.Set("seconds", seconds);
+  program_.Set("underwater", below);
+  program_.Set("sun", atmosphere.sun);
+  program_.Set("sunlight", atmosphere.sunlight);
+  program_.Set("ambient", atmosphere.ambient);
+  program_.Set("fogColor", atmosphere.sky);
+  program_.Set("zenith", atmosphere.zenith);
+  program_.Set("seamGlow", seam_glow_);
+  program_.Set("fogNear", atmosphere.fog_near);
+  program_.Set("fogFar", atmosphere.fog_far);
+  program_.Set("eye", camera.position);
+  program_.Set("seconds", seconds);
   const bool wide = rim_ && atmosphere.fog_far > kReach;
   const float above = rim_ ? AloftAt(camera.position.y) : 0.0f;
-  uniforms_.Set("above", above);
-  uniforms_.Set("reach", wide ? kWideReach : kReach);
+  program_.Set("above", above);
+  program_.Set("reach", wide ? kWideReach : kReach);
   std::vector<Vector4> rings;
   for (const Ripple& ripple :
        ripples.last(std::min<std::size_t>(ripples.size(), Wake::kMost))) {
@@ -474,13 +473,13 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
         {ripple.x, ripple.z, ripple.born,
          ripple.strength + 2.0f * static_cast<float>(ripple.course)});
   }
-  uniforms_.Set("rippleCount", static_cast<int>(rings.size()));
-  uniforms_.SetAll("ripples", rings);
+  program_.Set("rippleCount", static_cast<int>(rings.size()));
+  program_.SetAll("ripples", rings);
   // Another unit's texture could be of a kind the GPU refuses here.
   const int slot = reflection != 0 ? kReflectionSlot : 0;
   const float reflecting = reflection != 0 ? Reflecting(camera) : 0.0f;
-  uniforms_.Set("reflection", slot);
-  uniforms_.Set("reflecting", reflecting);
+  program_.Set("reflection", slot);
+  program_.Set("reflecting", reflecting);
   // A whole cell at a time, which keeps its corners over the ground's.
   const float x =
       std::round(camera.position.x / Terrain::kCell) * Terrain::kCell;
@@ -494,9 +493,9 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     const unsigned int frame = rlGetActiveFramebuffer();
     rlEnableFramebuffer(heat);
     rlDisableDepthMask();
-    uniforms_.Set("heatPass", kHeat);
+    program_.Set("heatPass", kHeat);
     DrawMesh(model_.meshes[0], model_.materials[0], place);
-    uniforms_.Set("heatPass", kColour);
+    program_.Set("heatPass", kColour);
     rlEnableDepthMask();
     rlEnableFramebuffer(frame);
   }
