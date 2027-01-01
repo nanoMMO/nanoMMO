@@ -7,11 +7,12 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
-## 0.118.79 (2026-12-30)
+## 0.118.79 (2027-01-01)
 
-Maud Tilling comes back to Wenfold, the windows are drawn on charred wood, big weapons take both hands, and griffins fly
-over Candlemere. The downloads start at our server. The clients and the servers have to be updated together, since the
-content of the two has changed. There are no new migrations.
+The Crypt is a dungeon with rooms, doors and two bosses, the factions fight from walled forts, and the game can be
+played from the keyboard or with a gamepad, with the interface read aloud. Blows can miss or be critical hits, players
+sit down on benches, and griffins fly over Candlemere. The clients and the servers have to be updated together, since
+the content of the two has changed. There is one new migration, `V26__friends.sql`.
 
 Downloads
 
@@ -28,58 +29,152 @@ Story
   ([The prologue](docs/cinematics.md#the-prologue)). The rest of it starts straight out of the loading screen.
 - The corruption is drawn as solid black squares, on the ground and on animals.
 
+The Crypt
+
+- The Crypt is a building under the ground, 66 m wide and 200 m long, with a gallery, a maze, a bell chamber and the
+  hall of a king. Its five goals follow each other, and gates open as they are cleared
+  ([The Crypt](docs/dungeons.md#the-crypt)).
+- The players who share a copy of it are in one party for as long as they are inside, with their health at the left.
+- Up to nine bots go along, and the others stay in the town.
+
+Fights
+
+- A blow misses in 5% of the cases and is a critical hit in another 5%, with 1.5 times the damage. Items and monsters
+  change both with accuracy, dodge and critical chance ([Combat](docs/combat.md)).
+- Earthsplitter and Skyrend take a weapon in both hands, and Tempest Flurry and Woodpecker take one in each hand. All
+  four do about a fifth more damage ([Weapons that a skill takes](docs/skills.md#weapons-that-a-skill-takes)).
+- Players who are struck light up, rock and give way as monsters do.
+- Your hits on other players show like those on monsters, in white and in gold for a hard one. The numbers of fights
+  further off shrink and fade.
+- Players who can be attacked carry crossed swords over their heads.
+- Fighters in a crowd stand apart, and players move out of a large monster that they stand in.
+- A dash is part of a walk and goes on into it.
+- Heavy blows throw out rays, ribbons and a pillar of light. The stones and the dust of a skill have the color and the
+  light of the ground under them.
+
+Campus Martius
+
+- The base of a faction is a walled fort of 44 by 40 m with one gate, a yard and a platform over its back
+  ([Forts](docs/island.md#forts)).
+- The bosses of the standards stand on platforms with stairs on four sides, inside a force field that has to be broken
+  first ([Barriers](docs/factions.md#barriers)).
+- A Guardian sends out three small ones each 30 seconds for the faction that holds its standard
+  ([Small guardians](docs/factions.md#small-guardians)).
+- The towers are solid, and their stones lie in courses.
+- The floor is cracked rock between plates of volcanic glass that mirror the fires.
+- The board of a battle has the factions under each other by score.
+- The lobbies are square halls with columns.
+
+Guilds, parties and friends
+
+- Founding a guild costs 500 aurei ([Guilds](docs/guilds.md)).
+- The members of a guild at war are in one party for as long as the war lasts, its board shows a match between the two
+  guilds, and both hear the result at its end ([Guild wars](docs/guilds.md#guild-wars)).
+- A list of friends shows who plays and where ([Friends](docs/friends.md)).
+- A click on another player opens a menu to whisper, trade, duel, invite them or add them to the friends.
+- The Party, Guild and Friends pages list the players nearby.
+
 Characters
 
 - All characters start in a Plain Jacket. The pick of a shirt color is gone, and the old shirt becomes the jacket.
 - The Greatsword, the Halberd and the Crystal Staff are held in both hands and take the off hand as well. Their damage
-  is 8 higher, which makes up for the second weapon.
+  is 8 higher, which makes up for the second weapon. The Greatsword is 1.75 m long in place of 2.2 m.
 - The two shields are tall boards, the Ash Shield and the Bone Shield, with the ids, stats and recipes of before.
-- Fingers close round what a hand holds.
+- People are 9 cm taller, with narrower faces and smaller heads and hands. Fingers close round what a hand holds.
+- Hair lies in locks, with six more styles to pick from.
+- Cloth, leather and steel each wear in a different way ([How an item looks](docs/items.md#how-an-item-looks)).
+- Weapons on the back hang from a leather strap.
 - Players stand in one calm way without fidgets, and so do the characters of the login.
-- Hoods are cut as cloth, and skin no longer shows through trousers and jackets.
+- Hoods are cut as cloth, and skin no longer shows through trousers and jackets, also in the water.
 - The uniforms of the factions have no headwear.
 
 Moving
 
 - Players make room for each other as they walk and stand ([Soft collision](docs/movement.md#soft-collision)).
+- Players sit down on benches, chairs and thrones with F ([Sitting down](docs/movement.md#sitting-down)).
 - Griffins fly in Candlemere, over the castle and the lake. Low over water they trail their claws, and the rider spreads
   the arms.
 - A drag of the ground with the left button and the arrow keys turn the camera. W, A, S and D walk.
 
 World
 
+- All rooms of the houses are furnished, with the goods of the trade behind the signs of the shops
+  ([Furniture](docs/buildings.md#furniture)).
+- Trees and bushes carry leaves, firs carry needles, and trees stand in groups of one species
+  ([Leaves on the trees](docs/scenery.md#leaves-on-the-trees)).
+- The rock of the hills is cracked blocks with turf between them, and one wind moves the grass, the plants and the
+  trees.
+- Days are darker with lit lamps, nights have light and dark parts, and a storm changes the light of the land.
+- Fireworks go up over Kindlewick by night and over Campus Martius at all hours from 31 December to 6 January
+  ([Shows over the lands](docs/sky.md#shows-over-the-lands)).
+- A peaceful brontosaurus grazes outside the north gate of Kindlewick.
+- Townsfolk wear the clothes of their trade, and turn their heads to who comes near.
+- Scrolls of parchment and gold hang over quest givers.
+- Horses and griffins have a saddle, a bridle and reins.
+- Rats, hounds, cats and three more animals lie down as they die, and bodies crumble in the color of their coats.
+- The rooms of the castle have shadows, and hooded statues stand where there was armor.
+- The pools under the falls are level, with foam where the water comes in.
 - Players can pet Marmalade, the cat of Kindlewick ([Petting an animal](docs/npcs.md#petting-an-animal)).
-- The lobbies of Campus Martius are square halls with columns.
 - The clockwork violinist and dancer stand on tall pedestals.
 - A waterfall between the camera and the player thins out.
 
 Interface
 
-- Windows, tooltips and the bag are on dark charred wood.
+- The coins of the game are called aurei ([Loot and aurei](docs/items.md#loot-and-aurei)).
+- Windows, tooltips, the bag and the full-screen menu are on dark charred wood.
 - The names of items, skills and quests are in the gothic font of the titles, and speech and stories are in a serif.
-- The number of a hit on a monster stands on the cut of a brush, black for a usual hit and vermilion for a hard one.
 - A skill that is ready has an ember light on the hotbar, and health is blood red.
-- The tabs of the menu stand in a column at the left, with Party on Y and Guild on G. Cmd or Ctrl and a number go to a
-  tab.
+- The tabs of the menu stand in a column at the left, with Party on Y, Guild on G and Friends on L. Cmd or Ctrl and a
+  number go to a tab.
+- F talks to the nearest person, and the windows of NPCs open beside them.
+- Merchants and trainers show what they have in rows, with a line on what an item or a skill does.
 - One page makes both spells and skills out of moves, in place of `/design`.
 - The figure on the character page fits its height and turns with a drag.
 - A blow that lands while the menu is open crosses the screen as the cut of a brush.
 - The Map shows the coordinates under the pointer beside those of the player, in meters from the middle of the land.
+  Water is blue and lava is red on the maps.
+- The compass shows in all lands, with a switch in the settings.
+- The camera rises before it comes closer indoors, climbs a wall behind the player, and goes back out without a jolt.
+- Stats for nerds works out the last blow and the delay as formulas ([Stats for nerds](docs/frame.md#stats-for-nerds)).
 - The arrows at the edges of a list scroll it, and a tap on a trackpad counts as a click.
 - The logo is in the middle of the login, with errors in a box below it.
-- About has anshii360 and umarcodes among the contributors.
+- Thai is in the list of languages, with a font for its letters ([Thai](docs/translations.md#thai)).
+- About has anshii360, bugzee567, Thakonkert and umarcodes among the contributors.
+- Game masters have `/restart`, which starts the quests of a player over, and `/aurei` in place of `/gold`.
+
+Accessibility
+
+- Tab, the arrows and Enter reach the menu and the windows, R picks a target, and players choose their keys
+  ([Accessibility](docs/accessibility.md)). Trading and sorting items still take a mouse.
+- A gamepad plays the whole game ([A gamepad](docs/accessibility.md#a-gamepad)).
+- Read aloud speaks the control with the focus, what NPCs say and the target
+  ([Read aloud](docs/accessibility.md#read-aloud)).
+- Less motion takes away shakes, zooms and flashes.
+- The interface grows to 200%, with more contrast on request and two sets of colors for color blindness.
+- Running and walking can go on after one press, and the camera has a speed and a direction to set.
 
 Sounds
 
-- Ten new songs play, four in the lobbies of Campus Martius, three in its battle and one more in guild wars, the Crypt and
-  Candlemere ([The songs of a land](docs/sound.md#the-songs-of-a-land)).
+- Ten new songs play, four in the lobbies of Campus Martius, three in its battle and one more in guild wars, the Crypt
+  and Candlemere ([The songs of a land](docs/sound.md#the-songs-of-a-land)).
+- The music gets quieter near the violinist and the bard ([Ducking](docs/sound.md#ducking)).
+- Coins ring as metal and potions as glass when they are picked up.
+
+Speed
+
+- Creatures are built behind the loading screen, in about a tenth of the time.
+- The client finds the normals of meshes and the light of castles on up to eight threads, and the lands share their
+  shaders, which shortens the loading screen.
+- A crowd no longer makes the client wait for the graphics card in the middle of a frame.
+- A step of a player or a monster looks at what stands close to it in place of the whole land.
 
 Website
 
-- The website of the game is at https://nanommo-live.nenuadrian.com, with the browser client beside it, in the look of the
-  game.
+- The website of the game is at https://nanommo-live.nenuadrian.com, with the browser client beside it, in the look of
+  the game.
 - The website ranks guilds by the experience of their members.
 - A bar over the browser client says that it is limited and links to the desktop client.
+- The website and the docs follow WCAG 2.2 in what axe checks, and tables show as lists on a phone.
 
 ## 0.118.78 (2026-12-29)
 
