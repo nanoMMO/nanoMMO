@@ -47,6 +47,7 @@ Long-term questions:
 - [Drawn from code](#drawn-from-code)
 - [Get started](#get-started)
 - [Architecture](#architecture)
+- [Performance](#performance)
 - [Observability](#observability)
 - [Catalog preview](#catalog-preview), with [items](#items), [monsters](#monsters), [NPCs](#npcs)
   and [lands](#lands)
@@ -244,6 +245,20 @@ reasons behind each design choice.
 - [AI](docs/ai/README.md) covers the storyteller, the reinforcement learning that taught a spider to walk, and the plan for agents that change a world as it runs. The [trained models](docs/ai/models.md) are on Hugging Face.
 - [Architecture decisions](docs/decisions/README.md) record the choices behind the game and their trade-offs.
 - [Postmortems](docs/postmortems/README.md) document failures and what was learned from them.
+
+## Performance
+
+The server has 50 ms for a tick and the client 16.7 ms for a frame. [Performance](docs/performance.md) has more
+measurements, the machines, and the commands to repeat them.
+
+| Measured on December 31, 2026 and January 1, 2027 | Machine | Result |
+|---|---|---|
+| The hosted world with 61 players and 824 monsters in a war of two guilds | 2 vCPUs of an AMD EPYC 9J14 | 20 ticks a second, 4.6 ms a tick, p99 16.8 ms, 13% of a vCPU, 79 MB |
+| A tick for 400 players within 70 m, without sockets | The same | 13.4 ms, p99 35.3 ms |
+| One world with 1,000 bots that log in, hunt and do quests | Apple M4 Pro | 20 ticks a second, 42.5 ms a tick, p99 49.9 ms |
+| A frame of the town with 100 other players, at 1920×1080 on High | The same | 10.0 ms, p99 11.8 ms |
+| Loading the Meadows, which are 512 m wide and have the town in them | The same | 0.9 s |
+| The browser client in Chrome, from opening the page to the loading screen and to the town | The same | 0.9 and 6.6 s on a first visit, 0.5 and 4.3 s later |
 
 ## Observability
 

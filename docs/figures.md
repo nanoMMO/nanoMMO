@@ -539,7 +539,7 @@ kind lies. `LyingDrops` (`client/figures/lying_drops.h`) moves them.
   without rigid bodies, since the end of the hop is known at its start.
 - Drops are drawn up to 45 m away, and those within 9 m of the camera's target cast shadows
   (`kDropsFar`, `kDropShades`). A frame binds the shader once and sets three matrices per drop.
-- [Benchmarking](benchmarking.md#drops-on-the-ground) has what they cost.
+- [Measurements behind decisions](measurements.md#drops-on-the-ground) has what they cost.
 
 ## Cloaks
 
