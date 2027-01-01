@@ -222,3 +222,27 @@ These are the calls in one frame of the town at 1280×720 with three players, on
 - The time of a frame moved by less than it varies between runs, with a video stream on the same machine.
 - A browser checks each call before the driver gets it. Chromium takes 195 ns for `getUniformLocation`, and
   `Uniforms` finds a name that it remembers in 70 ns.
+
+## Loading a land in a browser
+
+A browser builds a land on one thread, and the page stands still meanwhile. In Chromium at 960×540 on an Apple
+M4 Pro that took 4.3 s for the Meadows on the morning of January 1, 2027, and 2.7 s in the afternoon. CPU profiles of
+a client linked with `--profiling-funcs`, which keeps the names of the functions, showed where the time went.
+
+| Part | Before | After | Change |
+|---|---|---|---|
+| Dressing the characters | 855 ms | 376 ms | `CornerCache` keeps the shape of a head at a corner for the triangles that meet there |
+| Hair of the characters in view | 386 ms | 78 ms | The same |
+| The grid that monsters find their ways over | 720 ms | 234 ms | `BoxGrid` lists the buildings by squares of 8 m, and a step asks those of its square |
+| Light of the lamps on the town | 854 ms | 679 ms | The grid of the town's solids has a bit per cube, in blocks of 64 |
+| Plants | 336 ms | 185 ms | `Terrain::HasGroundIn` passes over the air between the floating islands |
+| Normals of large meshes | 383 ms | 260 ms | A corner whose faces lie in one plane keeps its normal |
+| Waiting for shaders before the first picture, on a first visit | 1,941 ms | 492 ms | `PendingShader` asks for a result at the first use, and the shaders compile side by side |
+| The same on later visits | 161 ms | 41 ms | The same |
+
+- The first picture comes 1.3 s after the page opens on a first visit, where it took 2.7 s with the shaders one after
+  another. On later visits it comes after 0.8 s, and took 1.5 s that morning.
+- A native client does the light of the lamps and the normals on up to eight threads, where these changes save less.
+  The server makes the grid of ways too. Its five lands take 0.65 s in place of 1.19 s.
+- A first visit was imitated by a change to the text of each shader, since macOS keeps the compiled form of those it
+  knows between runs of a browser.

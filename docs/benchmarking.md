@@ -221,30 +221,30 @@ each part besides.
 ./build/bin/nanommo_client_bench lands 3 7   # of 3 runs, with the seed 7
 ```
 
-These are from a Mac mini with an Apple M4 Pro (8 performance and 4 efficiency cores) and 64 GB, which a running
-game shared, on January 1, 2027. The times are those of the fastest of three runs.
+These are from a Mac mini with an Apple M4 Pro (8 performance and 4 efficiency cores) and 64 GB on January 1, 2027.
+The times are those of the fastest of five runs.
 
 | Milliseconds | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
-| `Terrain` | 23 | 13 | 8 | 18 | 16 |
-| `set_terrain` | 1,075 | 170 | 362 | 208 | 1,064 |
-| Its ground colors | 22 | 10 | 10 | 36 | 14 |
-| Its undergrowth | 106 | 28 | 21 | 0 | 67 |
-| Its buildings | 116 | 0 | 0 | 4 | 1 |
-| Its chunks, with the ground, trees, rocks and houses | 537 | 96 | 185 | 95 | 414 |
-| Its map of the ground | 39 | 21 | 31 | 32 | 58 |
-| Its castle | 0 | 0 | 109 | 0 | 480 |
-| Its forts | 0 | 0 | 0 | 34 | 0 |
-| Its water | 9 | 2 | 3 | 2 | 3 |
-| Its floating islands | 201 | 0 | 0 | 0 | 0 |
-| Its grass | 29 | 11 | 0 | 0 | 12 |
+| `Terrain` | 22 | 13 | 7 | 21 | 15 |
+| `set_terrain` | 915 | 155 | 333 | 134 | 901 |
+| Its ground colors | 20 | 9 | 9 | 11 | 13 |
+| Its undergrowth | 119 | 30 | 22 | 0 | 73 |
+| Its buildings | 113 | 0 | 0 | 1 | 1 |
+| Its chunks, with the ground, trees, rocks and houses | 477 | 84 | 166 | 53 | 363 |
+| Its map of the ground | 37 | 19 | 29 | 31 | 55 |
+| Its castle | 0 | 0 | 101 | 0 | 372 |
+| Its forts | 0 | 0 | 0 | 33 | 0 |
+| Its water | 8 | 2 | 2 | 2 | 2 |
+| Its floating islands | 99 | 0 | 0 | 0 | 0 |
+| Its grass | 30 | 9 | 0 | 0 | 11 |
 | Its lamps, animals and machines | 7 | 1 | 0 | 2 | 6 |
 
 | MB | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
-| `Terrain` in RAM | 2.3 | 0.5 | 0.6 | 0.6 | 0.9 |
-| The scene in RAM | 34 | 11 | 6 | 13 | 23 |
-| The most in RAM while it's built | 472 | 71 | 175 | 54 | 387 |
+| `Terrain` in RAM | 2.3 | 0.5 | 0.6 | 5.7 | 0.8 |
+| The scene in RAM | 34 | 11 | 6 | 14 | 22 |
+| The most in RAM while it's built | 334 | 70 | 157 | 54 | 329 |
 | Its vertices on the GPU | 326 | 51 | 175 | 72 | 422 |
 | Its textures on the GPU | 7.4 | 4.9 | 2.4 | 2.4 | 5.0 |
 

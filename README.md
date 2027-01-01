@@ -255,9 +255,9 @@ measurements, the machines, and the commands to repeat them.
 |---|---|---|
 | The hosted world with 61 players and 824 monsters in a war of two guilds | 2 vCPUs of an AMD EPYC 9J14 | 20 ticks a second, 4.6 ms a tick, p99 16.8 ms, 13% of a vCPU, 79 MB |
 | A tick for 400 players within 70 m, without sockets | The same | 13.4 ms, p99 35.3 ms |
-| A tick for 1,000 players within 70 m, without sockets | Apple M4 Pro | 37.7 ms, p99 42.5 ms |
-| Frames TODO | Apple M4 Pro | TODO |
-| Loading the Meadows, which are 512 m wide and have the town in them | The same | 1.1 s |
+| One world with 1,000 bots that log in, hunt and do quests | Apple M4 Pro | 20 ticks a second, 42.5 ms a tick, p99 49.9 ms |
+| A frame of the town with 100 other players, at 1920×1080 on High | The same | 10.0 ms, p99 11.8 ms |
+| Loading the Meadows, which are 512 m wide and have the town in them | The same | 0.9 s |
 
 ## Observability
 
