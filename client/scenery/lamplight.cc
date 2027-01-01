@@ -66,7 +66,11 @@ Lamplight::Lamplight(const std::vector<Raised>& pieces,
   wide_ = cubes(least_.x, most_.x);
   tall_ = cubes(least_.y, most_.y);
   deep_ = cubes(least_.z, most_.z);
-  cubes_.assign(static_cast<std::size_t>(wide_) * tall_ * deep_, 0);
+  const auto blocks = [](int cubes) { return (cubes + kBlock - 1) / kBlock; };
+  blocks_wide_ = blocks(wide_);
+  blocks_deep_ = blocks(deep_);
+  blocks_.assign(
+      static_cast<std::size_t>(blocks_wide_) * blocks_deep_ * blocks(tall_), 0);
   for (const Raised& piece : pieces) {
     if (!piece.parts.open) {
       for (const Face& face : piece.parts.solid) {
@@ -80,6 +84,17 @@ Lamplight::Lamplight(const std::vector<Raised>& pieces,
   }
 }
 
+std::size_t Lamplight::BlockOf(int i, int j, int k) const {
+  return (static_cast<std::size_t>(j / kBlock) * blocks_deep_ + k / kBlock) *
+             blocks_wide_ +
+         i / kBlock;
+}
+
+uint64_t Lamplight::BitOf(int i, int j, int k) {
+  const int bit = (j % kBlock * kBlock + k % kBlock) * kBlock + i % kBlock;
+  return uint64_t{1} << static_cast<unsigned>(bit);
+}
+
 bool Lamplight::Full(Vector3 at) const {
   const int i = static_cast<int>(std::floor((at.x - least_.x) / kCube));
   const int j = static_cast<int>(std::floor((at.y - least_.y) / kCube));
@@ -87,7 +102,7 @@ bool Lamplight::Full(Vector3 at) const {
   if (i < 0 || j < 0 || k < 0 || i >= wide_ || j >= tall_ || k >= deep_) {
     return false;
   }
-  return cubes_[(static_cast<std::size_t>(j) * deep_ + k) * wide_ + i] != 0;
+  return (blocks_[BlockOf(i, j, k)] & BitOf(i, j, k)) != 0;
 }
 
 void Lamplight::Fill(const Face& face) {
@@ -106,7 +121,7 @@ void Lamplight::Fill(const Face& face) {
       const int x = static_cast<int>((at.x - least_.x) / kCube);
       const int y = static_cast<int>((at.y - least_.y) / kCube);
       const int z = static_cast<int>((at.z - least_.z) / kCube);
-      cubes_[(static_cast<std::size_t>(y) * deep_ + z) * wide_ + x] = 1;
+      blocks_[BlockOf(x, y, z)] |= BitOf(x, y, z);
     }
   }
 }
@@ -130,6 +145,17 @@ bool Lamplight::Touches(const BoundingBox& box) const {
   return wide_ > 0 && box.min.x < most_.x + kPast &&
          box.max.x > least_.x - kPast && box.min.z < most_.z + kPast &&
          box.max.z > least_.z - kPast;
+}
+
+std::vector<StillLight> Lamplight::LightsOver(const BoundingBox& box) const {
+  std::vector<StillLight> lights;
+  std::ranges::copy_if(
+      lights_, std::back_inserter(lights), [&box](const StillLight& light) {
+        // A stone that begins in the box can end this far outside.
+        const Vector3 nearest = Vector3Clamp(light.at, box.min, box.max);
+        return Vector3Distance(light.at, nearest) < light.reach + kSmall;
+      });
+  return lights;
 }
 
 Lamplight::Mood Lamplight::At(Vector3 at, Vector3 normal, Where where) const {
@@ -157,6 +183,7 @@ Lamplight::Mood Lamplight::By(std::span<const StillLight> lights, Vector3 at,
     }
   }
   mood.lamp = std::min(mood.lamp, 1.6f);
+  const bool inside = Full(from);
   float open = 0.0f;
   float all = 0.0f;
   for (const Vector3& way : kWays) {
@@ -165,9 +192,9 @@ Lamplight::Mood Lamplight::By(std::span<const StillLight> lights, Vector3 at,
       continue;
     }
     all += facing;
-    float share = 1.0f;
+    float share = inside ? 0.0f : 1.0f;
     constexpr int kSteps = 7;
-    for (int k = 0; k < kSteps; ++k) {
+    for (int k = 1; k < kSteps && !inside; ++k) {
       const float along = static_cast<float>(k) / kSteps;
       if (Full(Vector3Add(from, Vector3Scale(way, kShade * along)))) {
         share = along;
@@ -199,6 +226,8 @@ Sight Lamplight::SightFrom(Vector3 at, float reach) const {
 void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
   const bool indoors = as.where == Where::kIndoors;
   constexpr int kEach = 4096;
+  // Triangles that look at the same lights.
+  constexpr int kStretch = 128;
   // Under 0 where it's dark as well.
   constexpr float kLeast = 0.01f;
   const auto light = [&](int corner, const Mood& mood) {
@@ -211,17 +240,16 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
   if (count == 0) {
     return;
   }
-  const BoundingBox box = triangles.Box(as.first, count);
-  std::vector<StillLight> near;
-  std::ranges::copy_if(
-      lights_, std::back_inserter(near), [&box](const StillLight& light) {
-        return Vector3Distance(light.at, Vector3Clamp(light.at, box.min,
-                                                      box.max)) < light.reach;
-      });
   Spread((count + kEach - 1) / kEach, [&](int part) {
     const int last = std::min(stop, as.first + (part + 1) * kEach);
+    std::vector<StillLight> near;
+    int until = 0;
     CornerCache<Mood> known;
     for (int k = as.first + part * kEach; k < last; ++k) {
+      if (k >= until) {
+        until = std::min(k + kStretch, last);
+        near = LightsOver(triangles.Box(k, until - k));
+      }
       const std::array<Vector3, 3> corners = triangles.Corners(k);
       const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
       if (!as.walls && Longest(corners) < kSmall) {

@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_SCENERY_LAMPLIGHT_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <span>
@@ -57,9 +58,16 @@ class Lamplight {
   void Paint(Triangles& triangles) const { Paint(triangles, Painting()); }
 
  private:
+  std::vector<StillLight> LightsOver(const BoundingBox& box) const;
   /// At() by some of the lights.
   Mood By(std::span<const StillLight> lights, Vector3 at, Vector3 normal,
           Where where) const;
+  // Cubes along a side of a block.
+  static constexpr int kBlock = 4;
+
+  // By the cube's place along x, y and z.
+  std::size_t BlockOf(int i, int j, int k) const;
+  static uint64_t BitOf(int i, int j, int k);
   bool Full(Vector3 at) const;
   void Fill(const Face& face);
   bool Clear(Vector3 from, Vector3 to) const;
@@ -70,7 +78,10 @@ class Lamplight {
   int wide_ = 0;
   int tall_ = 0;
   int deep_ = 0;
-  std::vector<uint8_t> cubes_;
+  int blocks_wide_ = 0;
+  int blocks_deep_ = 0;
+  // A bit for each cube of a block.
+  std::vector<uint64_t> blocks_;
 };
 
 }  // namespace nanommo
