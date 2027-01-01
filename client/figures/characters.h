@@ -107,6 +107,8 @@ class Characters {
   void SwingWith(const skills::Skill& skill, const monsters::Fight& fight,
                  const items::Weapon& weapon);
 
+  /// Takes the clothes of an item, whose meshes are built when a figure first
+  /// wears them.
   void Wear(uint32_t id, const items::Look& look,
             items::Slot slot = items::SLOT_NONE);
 
@@ -170,19 +172,20 @@ class Characters {
   std::optional<Gait> GaitOf(const Figure& figure) const;
 
  private:
-  /// A model that shares the character's bones.
-  struct Garment {
-    Model model;
-    bool dyed = false;
+  /// What the items file says about clothes.
+  struct Cut {
+    items::Look look;
     items::Slot slot = items::SLOT_NONE;
+  };
+
+  /// Clothes that fit one character, with models that share its bones.
+  struct Garment {
+    const Cut* cut = nullptr;
+    Model model{};
     Rear rear;
-    bool cloak = false;
     /// In meters, how far it stands off a shoulder's joint. 0 when it leaves
     /// the shoulder bare.
     float shoulder = 0.0f;
-    bool covers_hair = false;
-    bool tucks_hair = false;
-    bool covers_hood = false;
     /// Left out under an item that covers it.
     std::optional<Model> hood;
     Rear hood_rear;
@@ -246,7 +249,8 @@ class Characters {
     mutable std::map<std::pair<int, uint32_t>, Hair> tucked;
     /// Built when first drawn.
     mutable std::map<FacePick, Mesh> faces;
-    std::map<uint32_t, Garment> garments;
+    /// By item, built when first worn.
+    mutable std::map<uint32_t, Garment> garments;
     ModelAnimation* clips = nullptr;
     int clip_count = 0;
     /// By motion, as the two below.
@@ -301,16 +305,20 @@ class Characters {
   /// Null for a face without eyes and a mouth.
   const Mesh* FaceOn(const Character& character, const FacePick& pick) const;
 
+  static Garment Tailored(const Character& character, const Cut& cut);
+
+  /// Null for an item that isn't worn on the body.
+  const Garment* GarmentOf(const Character& character, uint32_t item) const;
+
   /// What the figure has on, with plain clothes where it wears none.
-  static std::vector<const Garment*> WornBy(const Character& character,
-                                            const Figure& figure);
+  std::vector<const Garment*> WornBy(const Character& character,
+                                     const Figure& figure) const;
 
   /// Null without a weapon that the hand hangs on the back.
   const Mesh* StrapOf(const Character& character, const Figure& figure,
                       std::size_t hand,
                       const std::vector<const Garment*>& worn) const;
 
-  static void ClearStraps(Character& character);
   static void Unload(Character& character);
 
   /// How much slower than its clip a gait plays.
@@ -372,9 +380,8 @@ class Characters {
   Rear RearUnder(const Character& character, const Figure& figure) const;
 
   /// Whether an item that the figure wears has `covers`, such as
-  /// &Garment::covers_hair.
-  static bool Covered(const Character& character, const Figure& figure,
-                      bool Garment::*covers);
+  /// &items::Look::covers_hair.
+  bool Covered(const Figure& figure, bool (items::Look::*covers)() const) const;
 
   static float ShoulderOf(const Character& character, const Mesh& mesh);
 
@@ -476,6 +483,7 @@ class Characters {
   /// Of the figure posed last, from its space to the model's.
   mutable std::array<Matrix, 2> carried_{};
   std::map<uint32_t, Weapon> weapons_;
+  std::map<uint32_t, Cut> cuts_;
   /// Skills that swing the weapon, without a path for the left hand.
   std::set<uint32_t> swings_;
   uint32_t armed_ = 0;

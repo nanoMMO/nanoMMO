@@ -162,11 +162,12 @@ a joint the rig lacks.
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
-- An item's look can have parts, worn over the figure in their colors, or in the color of an NPC's
-  kind for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
-  each player wears. The client alone draws clothes where a body or legs are bare, which keeps a new
-  character, a bot or a viewer in the stream's town out of bare skin. They are the Plain Jacket for a
-  player, the Linen Shirt for an NPC and the Cloth Trousers for both.
+- An item's look can have parts, worn over the figure in their colors, or in the color of an NPC's kind for a dyed
+  item such as the Linen Shirt (see [Items](items.md)). `Characters::GarmentOf` builds the mesh when somebody first
+  wears the item, for that build of the body alone, in 1 to 6 ms on an M4 Pro.
+- The world sends what each player wears. The client alone draws clothes where a body or legs are bare, which keeps a
+  new character, a bot or a viewer in the stream's town out of bare skin. They are the Plain Jacket for a player, the
+  Linen Shirt for an NPC and the Cloth Trousers for both.
 - The color of a player, which their petals, strokes and light take, is the `tint` of what they wear on
   the body, or of the Plain Jacket when it is bare (`ClothColor`, `client/figures/animator.h`).
 - NPCs take skin, hair and clothes from their kind in the NPCs file, and their build from the kind's
