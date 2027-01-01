@@ -105,7 +105,8 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.outdoors = step(0.995, baked.x);
   work.gloss = 0.0;
   work.torchlight = 0.92 * torchTint * baked.y * (1.0 - work.outdoors);
-  work.lanterns = min(baked.y, 1.0) * work.outdoors;
+  // Held back close to a torch, where pale stone would burn out.
+  work.lanterns = baked.y / (baked.y + 0.75) * work.outdoors;
 
   if (Is(17.0)) {
     // One stone of a mesh, whose joints and tones are in its corners.

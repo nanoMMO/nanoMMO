@@ -111,6 +111,17 @@ float FlatHued(vec3 own) {
   return smoothstep(0.18, 0.4, (most - least) / max(most, 1e-3));
 }
 
+// A color in the light of the sky, beside a lamp that adds `glow`. Stone and
+// plaster take the hue of the lamp, since a blue night and orange would add up
+// to pink. Cloth and paint keep most of their color.
+vec3 FlatBeside(vec3 shown, vec3 own, vec3 glow) {
+  float much = StyleLuma(glow);
+  vec3 lit = own * glow;
+  lit *= StyleLuma(shown) / max(StyleLuma(lit), 1e-4);
+  return mix(shown, lit,
+             0.65 * (1.0 - 0.7 * FlatHued(own)) * much / (much + 0.25));
+}
+
 // What makes the edges on the ground uneven, from -0.5 to 0.5, as bays some
 // 1.7 m wide and as tongues of 40 cm.
 vec2 FlatEdges(vec2 at) {
@@ -378,7 +389,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     shown = mix(shown, own * styleLight,
                 smoothstep(0.03, 0.15, StyleLuma(aglow)));
   }
-  return shown + own * FlatGlow(lamps) + aglow;
+  vec3 glow = FlatGlow(lamps);
+  return FlatBeside(shown, own, glow) + own * glow + aglow;
 }
 
 // A leaf of a crown, in one tone but for its fold. `stands` is as foliage.vert
