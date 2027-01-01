@@ -254,6 +254,9 @@ std::optional<protocol::Event> ForPlayers(const Event& event) {
       shown.set_kind(protocol::EVENT_HIT);
       shown.set_monster(event.monster_id);
       shown.set_result(event.result);
+      if (event.roll) {
+        *shown.mutable_roll() = *event.roll;
+      }
       return shown;
     case Event::Kind::kHurt:
       shown.set_kind(protocol::EVENT_HURT);

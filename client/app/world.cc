@@ -519,6 +519,9 @@ void App::ShowBlows(Link& connection, const Figure* you) {
   for (const protocol::Event& event :
        slow_time_.Due(connection.TakeEvents(), window_.now())) {
     combat_text_.Add(event, own);
+    if (event.has_roll() && event.player() == own) {
+      nerd_.Struck(event);
+    }
     if (event.kind() == protocol::EVENT_DEATH && event.player() == own) {
       death_screen_.Tell(Translated(event.message(), content_));
     }

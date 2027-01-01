@@ -515,6 +515,19 @@ enum HitResult {
   HIT_MISSED = 2;
 }
 
+// What a player's blow was rolled with, for the formulas in Stats for nerds.
+// Leaves out the number drawn, since the outputs of std::mt19937 give away the
+// ones that follow, and loot is drawn from the same generator.
+message Roll {
+  // STAT_ACCURACY and STAT_CRITICAL of the attacker, in percentage points.
+  sint32 accuracy = 1;
+  sint32 critical = 2;
+  // STAT_DODGE of the target. Unset for one that all blows hit.
+  optional sint32 dodge = 3;
+  // Before the roll.
+  uint32 damage = 4;
+}
+
 // Combat event for floating text. Sent once over TLS, unlike snapshot state.
 message Event {
   EventKind kind = 1;
@@ -528,6 +541,8 @@ message Event {
   uint32 striker = 6;
   // Of an EVENT_HIT, or an EVENT_HURT by a player.
   HitResult result = 7;
+  // Of an EVENT_HIT, for the player who struck alone. Unset for a burn.
+  Roll roll = 8;
 }
 
 message GroundItem {

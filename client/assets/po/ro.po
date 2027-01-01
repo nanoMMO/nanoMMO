@@ -275,7 +275,7 @@ msgstr "O șoaptă are nevoie de alt jucător, iar offline nu mai e nimeni."
 msgid "That takes a weapon in the main hand."
 msgstr "E nevoie de o armă în mâna principală."
 
-#: client/net/round_trip.cc client/ui/nerd_window.cc
+#: client/net/round_trip.cc client/ui/formulas.cc client/ui/nerd_window.cc
 msgid "$0 ms"
 msgstr "$0 ms"
 
@@ -837,6 +837,38 @@ msgstr "[Breaslă] $0"
 #: client/ui/events_window.cc
 msgid "Events"
 msgstr "Evenimente"
+
+#: client/ui/formulas.cc
+msgid "$0, at most $1%"
+msgstr "$0, cel mult $1%"
+
+#: client/ui/formulas.cc
+msgid "$0, at least $1%"
+msgstr "$0, cel puțin $1%"
+
+#: client/ui/formulas.cc
+msgid "$0 x 0 = 0, a miss"
+msgstr "$0 x 0 = 0, o ratare"
+
+#: client/ui/formulas.cc
+msgid "round($0 x $1) = $2, a critical hit"
+msgstr "round($0 x $1) = $2, lovitură critică"
+
+#: client/ui/formulas.cc
+msgid "$0 x 1 = $0, a hit"
+msgstr "$0 x 1 = $0, o lovitură"
+
+#: client/ui/formulas.cc
+msgid "$0% $1% dodge $2% accuracy = $3%"
+msgstr "$0% $1% eschivă $2% precizie = $3%"
+
+#: client/ui/formulas.cc
+msgid "0%, all blows hit a tower"
+msgstr "0%, un turn e lovit mereu"
+
+#: client/ui/formulas.cc
+msgid "$0% $1% from items = $2%"
+msgstr "$0% $1% din obiecte = $2%"
 
 #: client/ui/friends_page.cc
 msgid "Playing"
@@ -2097,6 +2129,10 @@ msgid "$0 ms ago"
 msgstr "cu $0 ms în urmă"
 
 #: client/ui/nerd_window.cc
+msgid "Third longest wait"
+msgstr "A treia așteptare"
+
+#: client/ui/nerd_window.cc
 msgid "Updates a second"
 msgstr "Actualizări pe secundă"
 
@@ -2139,6 +2175,26 @@ msgstr "Unde îi are serverul pe toți"
 #: client/ui/nerd_window.cc
 msgid "This world runs in the client, without a server."
 msgstr "Lumea aceasta rulează în client, fără server."
+
+#: client/ui/nerd_window.cc
+msgid "Your last blow"
+msgstr "Ultima lovitură"
+
+#: client/ui/nerd_window.cc
+msgid "Chance to miss"
+msgstr "Șansa de ratare"
+
+#: client/ui/nerd_window.cc
+msgid "Critical hit"
+msgstr "Lovitură critică"
+
+#: client/ui/nerd_window.cc
+msgid "Damage"
+msgstr "Daune"
+
+#: client/ui/nerd_window.cc
+msgid "On average"
+msgstr "În medie"
 
 #: client/ui/nerd_window.cc
 msgid "Show the world as"
@@ -7974,6 +8030,15 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "$0 + $1 = $2 ms"
+#~ msgstr "$0 + $1 = $2 ms"
+
+#~ msgid "$0, at least $1 ms"
+#~ msgstr "$0, cel puțin $1 ms"
+
+#~ msgid "$0, at most $1 ms"
+#~ msgstr "$0, cel mult $1 ms"
 
 #~ msgid "W A S D"
 #~ msgstr "W A S D"

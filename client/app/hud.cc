@@ -255,6 +255,7 @@ void App::CountFrame(Link& connection) {
   frame_.round_trip = round_trip_.milliseconds();
   frame_.behind =
       static_cast<float>(interpolation_.Delay(window_.now()) * 1000.0);
+  frame_.wait = interpolation_.Wait();
   frame_.waiting = static_cast<int>(prediction_.pending());
   frame_.traffic = connection.traffic();
   if (nerd_.Add(frame_, GetTime()) && numbers_file_ != nullptr) {

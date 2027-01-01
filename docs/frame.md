@@ -168,10 +168,14 @@ windows fade when left alone, and closing it puts the world back as it was.
 | Characters and pixels | The figures the renderer was given and the size of the frame |
 | To the server and back | `RoundTrip`, from an input's number to the world that answers it |
 | Everyone else is drawn | `Interpolation::Delay`, the 60 to 150 ms in the past that the link needs ([Everyone else, a moment in the past](networking.md#everyone-else-a-moment-in-the-past)) |
+| Third longest wait | `Interpolation::Wait`, the third longest time that one of the last 80 worlds had to last, plus 4 ms and held between 60 and 150 ms, as in `max(52 + 4, 60) = 60 ms` |
 | Updates a second, received and sent | `Link::traffic()`, which `Connection` counts as bytes and messages over TCP and UDP |
 | An update | The bytes of the worlds divided by how many came |
 | Held back for the budget | The players and monsters that a world left for a later tick ([A budget for each client](networking.md#a-budget-for-each-client)) |
 | Inputs without an answer | The moves that `Prediction` still keeps to play again over the server's next answer |
+| Your last blow | The chances, the damage and the mean damage of the newest hit or miss at a monster, as [formulas](combat.md) with their numbers (`WorkOut`, `client/ui/formulas.h`) |
+
+![Stats for nerds after a blow at a wildcat, with the chances, the damage and the mean damage worked out](screens/last-blow.webp)
 
 "Where the server has everyone" draws a ring on the ground at the place of each player and monster
 in the newest world, while the figures stand where the interpolation has them a moment earlier

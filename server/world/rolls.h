@@ -14,6 +14,8 @@ namespace nanommo {
 struct RolledBlow {
   int damage = 0;
   protocol::HitResult result = protocol::HIT_NORMAL;
+  /// nullopt for damage that isn't rolled, such as a burn.
+  std::optional<protocol::Roll> roll;
 };
 
 /// One roll of a player's blow decides between a miss, a critical hit and a

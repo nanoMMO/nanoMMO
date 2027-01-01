@@ -12,6 +12,7 @@
 #include "absl/strings/substitute.h"
 
 #include "client/i18n/translations.h"
+#include "client/ui/formulas.h"
 #include "client/ui/theme.h"
 #include "common/protocol/positions.h"
 
@@ -21,6 +22,7 @@ namespace {
 
 constexpr float kWidth = 390.0f;
 constexpr float kValues = 250.0f;
+constexpr float kFormulas = 135.0f;
 constexpr float kGraphHeight = 54.0f;
 // Milliseconds at the top of the graph.
 constexpr float kSlowest = 40.0f;
@@ -41,6 +43,16 @@ void Row(const char* label, const std::string& value) {
   ImGui::PopStyleColor();
   ImGui::SameLine(Ui(kValues));
   ImGui::TextUnformatted(value.c_str());
+}
+
+void Formula(const char* label, const std::string& text) {
+  ImGui::PushStyleColor(ImGuiCol_Text, colors::kMuted);
+  ImGui::TextUnformatted(label);
+  ImGui::PopStyleColor();
+  ImGui::SameLine(Ui(kFormulas));
+  ImGui::PushTextWrapPos(Ui(kWidth));
+  ImGui::TextUnformatted(text.c_str());
+  ImGui::PopTextWrapPos();
 }
 
 std::string Milliseconds(float milliseconds) {
@@ -207,7 +219,7 @@ Drawing NerdWindow::Applied(const Drawing& drawing) const {
   return applied;
 }
 
-void NerdWindow::Build() {
+void NerdWindow::Build(const combat::Combat& rules) {
   if (!open_) {
     return;
   }
@@ -254,6 +266,9 @@ void NerdWindow::Build() {
         absl::Substitute(
             Tr("$0 ms ago"),
             absl::StrFormat("%.0f", static_cast<double>(last_.behind))));
+    if (last_.wait) {
+      Row(Tr("Third longest wait"), WorkOutDelay(*last_.wait));
+    }
     Row(Tr("Updates a second"), absl::StrFormat("%.0f", n.updates));
     Row(Tr("Received"), KilobytesASecond(n.received));
     Row(Tr("An update"),
@@ -268,6 +283,15 @@ void NerdWindow::Build() {
   } else {
     ImGui::TextDisabled("%s",
                         Tr("This world runs in the client, without a server."));
+  }
+
+  if (blow_) {
+    const WorkedBlow worked = WorkOut(rules, *blow_);
+    ImGui::SeparatorText(Tr("Your last blow"));
+    Formula(Tr("Chance to miss"), worked.miss);
+    Formula(Tr("Critical hit"), worked.critical);
+    Formula(Tr("Damage"), worked.damage);
+    Formula(Tr("On average"), worked.average);
   }
 
   ImGui::SeparatorText(Tr("Show the world as"));

@@ -107,6 +107,23 @@ TEST(Rolls, LeavesTheRandomNumbersAloneWithoutAChance) {
   EXPECT_EQ(random, before);
 }
 
+TEST(Rolls, TellsWhatABlowWasRolledWith) {
+  std::mt19937 random(7);
+  const nanommo::RolledBlow blow = nanommo::RollBlow(
+      Missing(), {.critical = 5, .accuracy = 3}, 10, 15, random);
+  EXPECT_EQ(blow.result, nanommo::protocol::HIT_MISSED);
+  ASSERT_TRUE(blow.roll.has_value());
+  EXPECT_EQ(blow.roll->accuracy(), 3);
+  EXPECT_EQ(blow.roll->critical(), 5);
+  EXPECT_EQ(blow.roll->dodge(), 10);
+  EXPECT_EQ(blow.roll->damage(), 15u);
+
+  const nanommo::RolledBlow at_tower =
+      nanommo::RollBlow(Missing(), {}, std::nullopt, 15, random);
+  ASSERT_TRUE(at_tower.roll.has_value());
+  EXPECT_FALSE(at_tower.roll->has_dodge());
+}
+
 TEST(Rolls, HitsAMonsterHarderAndBurnsItAsBefore) {
   nanommo::World world(1, nanommo::Terrain(), Always());
   world.Join(1, {.skills = {1}});

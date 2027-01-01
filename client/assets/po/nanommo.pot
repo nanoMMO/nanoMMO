@@ -267,7 +267,7 @@ msgstr ""
 msgid "That takes a weapon in the main hand."
 msgstr ""
 
-#: client/net/round_trip.cc client/ui/nerd_window.cc
+#: client/net/round_trip.cc client/ui/formulas.cc client/ui/nerd_window.cc
 msgid "$0 ms"
 msgstr ""
 
@@ -823,6 +823,38 @@ msgstr ""
 
 #: client/ui/events_window.cc
 msgid "Events"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "$0, at most $1%"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "$0, at least $1%"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "$0 x 0 = 0, a miss"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "round($0 x $1) = $2, a critical hit"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "$0 x 1 = $0, a hit"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "$0% $1% dodge $2% accuracy = $3%"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "0%, all blows hit a tower"
+msgstr ""
+
+#: client/ui/formulas.cc
+msgid "$0% $1% from items = $2%"
 msgstr ""
 
 #: client/ui/friends_page.cc
@@ -2077,6 +2109,10 @@ msgid "$0 ms ago"
 msgstr ""
 
 #: client/ui/nerd_window.cc
+msgid "Third longest wait"
+msgstr ""
+
+#: client/ui/nerd_window.cc
 msgid "Updates a second"
 msgstr ""
 
@@ -2118,6 +2154,26 @@ msgstr ""
 
 #: client/ui/nerd_window.cc
 msgid "This world runs in the client, without a server."
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Your last blow"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Chance to miss"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Critical hit"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "Damage"
+msgstr ""
+
+#: client/ui/nerd_window.cc
+msgid "On average"
 msgstr ""
 
 #: client/ui/nerd_window.cc

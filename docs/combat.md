@@ -74,6 +74,10 @@ $$
 The event of a blow carries the outcome (`Event.result`), with an amount of 0 for a miss. The numbers and the word are
 described in [What happens near you](networking.md#what-happens-near-you).
 
+The event of a blow at a monster, a boss or a barrier also carries what it was rolled with, for the player who struck
+alone (`Event.roll`). [Stats for nerds](frame.md#stats-for-nerds) fills the formulas above in with it (`WorkOut`,
+`client/ui/formulas.h`), as in `5% + 10% dodge - 5% accuracy = 10%`.
+
 The client predicts whom a blow strikes for the hit stop, the flash and the sound. The event arrives
 before the hit frame is drawn, by the delay of the
 [interpolation](networking.md#everyone-else-a-moment-in-the-past), and `Misses` in
