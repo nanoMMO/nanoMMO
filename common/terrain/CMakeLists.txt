@@ -19,7 +19,8 @@ add_library(nanommo_terrain
   tiles.cc
 )
 target_include_directories(nanommo_terrain PUBLIC ${PROJECT_SOURCE_DIR})
-target_link_libraries(nanommo_terrain PUBLIC absl::check absl::no_destructor)
+target_link_libraries(nanommo_terrain PUBLIC absl::check absl::log
+                                              absl::no_destructor)
 # The top-level CMakeLists.txt disables FMA, which keeps heights identical across machines.
 
 add_executable(nanommo_terrain_tests
