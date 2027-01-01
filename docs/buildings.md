@@ -434,9 +434,10 @@ and a color.
 
 A town's windows, lanterns and lit tree shine on the walls and the cobbles round them and leave the ground
 between them dark. `Lamplight` (`client/scenery/lamplight.cc`) works their light out once as the land loads,
-on several threads. It fills a grid of 25 cm cubes with the town's solids, walks from each corner of the
-ground and the buildings to the lights in reach, and keeps the light that arrives and how shut in from the sky
-the corner is, as under eaves and in alleys, in the vertex attribute that holds a tangent in other games.
+on several threads. It fills a grid of 25 cm cubes with the town's solids, a bit for each in blocks of 64
+cubes, which takes 1.2 MB for the town of the Meadows. From each corner of the ground and the buildings it walks
+to the lights in reach, and keeps the light that arrives and how shut in from the sky the corner is, as under
+eaves and in alleys, in the vertex attribute that holds a tangent in other games.
 The lamps in a room light its walls and its door, and `Lamplight::At` leaves them out of the light on the
 outer walls, the roofs and the street, which the lights in front of the windows stand for.
 `world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the sky's light by the rest, at the
