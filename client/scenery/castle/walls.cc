@@ -8,6 +8,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/parts.h"
 
@@ -59,7 +60,7 @@ void Quoins(Masonry& masonry, Vector3 corner, float side_x, float side_z,
     const float z = wide ? 0.56f : 1.0f;
     constexpr float kOut = 0.045f;
     Skin block = skin;
-    block.tint = Tinted(skin.tint, 0.86f + 0.26f * Dice(seed, k, 1));
+    block.tint = Shade(skin.tint, 0.86f + 0.26f * Dice(seed, k, 1));
     AddBox(masonry,
            {corner.x + side_x * (x / 2.0f - kOut),
             low + (static_cast<float>(k) + 0.5f) * kTall,
@@ -258,7 +259,7 @@ void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
                          {kWide, base + kTall}}},
               quarry.plaster);
       Skin pane = quarry.glass;
-      pane.tint = Tinted(pane.tint, 0.7f + 0.5f * Dice(seed, k, 71));
+      pane.tint = Shade(pane.tint, 0.7f + 0.5f * Dice(seed, k, 71));
       const int from = works.main.corners();
       AddPane(works.main, frame, window, -0.12f, pane);
       works.main.Shine(from, Dice(seed, k, 72) < 0.6f ? 1.0f : 0.1f);
@@ -464,7 +465,7 @@ void AddRafters(Masonry& masonry, const Quarry& quarry,
                    middle.z + along.z * u + across.z * out};
   };
   Skin boards = quarry.wood;
-  boards.tint = Tinted(boards.tint, 0.72f);
+  boards.tint = Shade(boards.tint, 0.72f);
   const int bays = std::max(2, static_cast<int>(length / 5.0f));
   constexpr int kRows = 4;
   for (const float side : {-1.0f, 1.0f}) {
@@ -729,7 +730,7 @@ void AddCloister(Works& works, const Quarry& quarry,
                (castle.x() + in.x0()) * 7.0f + castle.z() + in.z0())));
   // The vault's boards, and a beam at each pillar.
   Skin boards = quarry.wood;
-  boards.tint = Tinted(boards.tint, 0.8f);
+  boards.tint = Shade(boards.tint, 0.8f);
   works.main.AddFlat(front.At(0.0f, top, -kThick),
                      front.At(length, top, -kThick),
                      front.At(length, top + 0.8f, -deep),

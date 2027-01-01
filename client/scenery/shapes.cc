@@ -38,14 +38,6 @@ Frame FrameAt(Vector3 origin, float yaw) {
           .ahead = {std::sin(yaw), 0.0f, -std::cos(yaw)}};
 }
 
-Color Shade(Color color, float shade) {
-  const auto scaled = [shade](unsigned char value) {
-    return static_cast<unsigned char>(
-        std::clamp(static_cast<float>(value) * shade, 0.0f, 255.0f));
-  };
-  return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
-}
-
 Color ColorOf(uint32_t rgba, unsigned char alpha) {
   Color color = GetColor(rgba);
   color.a = alpha;

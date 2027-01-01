@@ -83,9 +83,6 @@ void DrawShadowedText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
 void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
                       ImU32 top, ImU32 bottom, const char* text);
 
-void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
-               const char* text);
-
 /// The visible part of an ImGui label, before "##".
 std::string Shown(const char* label);
 

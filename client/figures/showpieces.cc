@@ -13,6 +13,7 @@
 
 #include "client/figures/growth.h"
 #include "client/figures/relief.h"
+#include "client/render/shade.h"
 #include "client/render/triangles.h"
 #include "client/scenery/ground.h"
 #include "common/content/glyphs.h"
@@ -31,14 +32,6 @@ Vector3 Along(Vector3 from, Vector3 way, float by) {
 /// A point in the plane that faces the camera.
 Vector3 OnScreen(const Canvas& canvas, Vector3 middle, float x, float y) {
   return Along(Along(middle, canvas.right, x), canvas.up, y);
-}
-
-Color Lit(Color color, float by) {
-  const auto channel = [by](unsigned char c) {
-    return static_cast<unsigned char>(
-        std::clamp(static_cast<float>(c) * by, 0.0f, 255.0f));
-  };
-  return {channel(color.r), channel(color.g), channel(color.b), color.a};
 }
 
 /// A piece of ground that has broken loose, as a corner of its rim has it.
@@ -202,7 +195,7 @@ void DrawFracture(const Moment& m, Canvas& canvas) {
   const float gone = m.Gone();
   const Color hottest = m.Main();
   const Color coolest =
-      m.fx.shades_size() > 0 ? m.Shade(0) : Lit(hottest, 0.4f);
+      m.fx.shades_size() > 0 ? m.Shade(0) : Shade(hottest, 0.4f);
   const Color glow = ColorLerp(coolest, hottest, std::sqrt(hot));
   std::vector<Vector3> line;
   const auto run = [&](std::span<const Vector2> corners) {
@@ -304,8 +297,8 @@ void DrawFracture(const Moment& m, Canvas& canvas) {
       }
       const Vector3 over = OnGround(canvas.terrain, m.at, middle, 0.0f);
       const Color turf =
-          Lit(PatchyGroundColor(canvas.terrain, *canvas.look, over, 1.0f),
-              0.76f + 0.18f * m.Random(cell, 7));
+          Shade(PatchyGroundColor(canvas.terrain, *canvas.look, over, 1.0f),
+                0.76f + 0.18f * m.Random(cell, 7));
       AddSlab(canvas, slab, turf, ColorLerp(earth, glow, 0.35f * hot),
               0.3f * hot);
     }
@@ -612,7 +605,7 @@ void DrawShards(const Moment& m, Canvas& canvas, const Standing& crystal,
                 uint32_t which, int count, float t) {
   constexpr float kGravity = 9.8f;
   const Color pale = m.Main();
-  const Color deep = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(pale, 0.5f);
+  const Color deep = m.fx.shades_size() > 0 ? m.Shade(0) : Shade(pale, 0.5f);
   const Vector3 out = Vector3Normalize(
       {crystal.foot.x - m.at.x, 0.0f, crystal.foot.z - m.at.z});
   for (int k = 0; k < count; ++k) {
@@ -667,7 +660,7 @@ void DrawSnowflake(const Moment& m, Canvas& canvas) {
   const std::array<float, Frost::kArms> grown = GrownArms(m);
   const float gone = m.Gone();
   const Color pale = m.Main();
-  const Color deep = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(pale, 0.5f);
+  const Color deep = m.fx.shades_size() > 0 ? m.Shade(0) : Shade(pale, 0.5f);
   const float glint = std::fmod(m.age * 1.1f, 1.6f);
   const Frost frost(m, canvas, grown);
   frost.DrawRime(pale, deep, 1.0f - gone);
@@ -831,7 +824,7 @@ void DrawOutline(const Moment& m, float drawn, Canvas& canvas) {
   const Vector3 middle = OnGround(canvas.terrain, m.at,
                                   {ahead.x * pushed, ahead.z * pushed}, 1.4f);
   const Color gold = m.Main();
-  const Color red = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(gold, 0.6f);
+  const Color red = m.fx.shades_size() > 0 ? m.Shade(0) : Shade(gold, 0.6f);
   const auto flame = [&](std::span<const Vector2> knots, Paint paint) {
     std::array<Vector3, 6 * (DrawnBird::kWings.size() - 1) + 1> points;
     const std::span<Vector3> line =
@@ -935,7 +928,7 @@ void DrawFirebird(const Moment& cast, Canvas& canvas) {
   const float left =
       std::clamp(m.age / 0.06f, 0.0f, 1.0f) * (1.0f - Smooth(gone * 1.1f));
   const Color gold = m.Main();
-  const Color red = m.fx.shades_size() > 0 ? m.Shade(0) : Lit(gold, 0.6f);
+  const Color red = m.fx.shades_size() > 0 ? m.Shade(0) : Shade(gold, 0.6f);
   const Strokes::How fire{.style = Strokes::Style::kFlame,
                           .bright = 1.15f * m.calm,
                           .cover = 1.0f,
@@ -1410,7 +1403,8 @@ void DrawBloom(const Moment& m, Canvas& canvas) {
         Laid(Vector3Add(head, {0.0f, 0.03f * grown, 0.0f}), {0.0f, 0.0f, 1.0f},
              kUp, {0.45f * size, 0.45f * size, 0.45f * size}),
         {0xF2, 0xB8, 0x30, 0xFF}, {0xFF, 0xE0, 0x70, 0xFF}, {.glow = 0.4f});
-    const Color stem = canvas.look ? Lit(canvas.look->grass, 0.75f) : DARKGREEN;
+    const Color stem =
+        canvas.look ? Shade(canvas.look->grass, 0.75f) : DARKGREEN;
     const Vector3 thick = Vector3Scale(canvas.right, 0.014f);
     canvas.pieces.Add(Vector3Subtract(root, thick), Vector3Add(root, thick),
                       head, stem);

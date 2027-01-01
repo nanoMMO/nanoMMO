@@ -14,6 +14,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/cave.h"
 #include "client/scenery/castle/graves.h"
@@ -154,9 +155,9 @@ void AddFlight(Masonry& masonry, const Quarry& quarry,
     const float b = a + deep;
     const float v = tall * (static_cast<float>(k) + 0.5f);
     Skin tread = quarry.flags;
-    tread.tint = Tinted(tread.tint, 0.95f + 0.12f * Dice(5, k, 1));
+    tread.tint = Shade(tread.tint, 0.95f + 0.12f * Dice(5, k, 1));
     Skin riser = quarry.trim;
-    riser.tint = Tinted(riser.tint, 0.72f);
+    riser.tint = Shade(riser.tint, 0.72f);
     masonry.AddFlat(at(a - 0.02f, -half, v), at(a - 0.02f, half, v),
                     at(b, half, v), at(b, -half, v), {0, 1, 0}, tread);
     masonry.AddFlat(at(a, -half, v - tall), at(a, half, v - tall),
@@ -456,7 +457,7 @@ void AddVault(Masonry& masonry, const Quarry& quarry, const Bays& bays,
     return std::sin(PI * (static_cast<float>(k) / kParts - 0.5f));
   };
   Skin vault = quarry.stone;
-  vault.tint = Tinted(vault.tint, 0.92f);
+  vault.tint = Shade(vault.tint, 0.92f);
   for (std::size_t column = 0; column + 1 < xs.size(); ++column) {
     for (std::size_t row = 0; row + 1 < zs.size(); ++row) {
       const float middle_x = (xs[column] + xs[column + 1]) / 2.0f;
@@ -763,7 +764,7 @@ class WingRooms {
     FaceShape dado = face;
     dado.v1 = rail;
     Skin oak = quarry_.wood;
-    oak.tint = Tinted(oak.tint, 0.85f);
+    oak.tint = Shade(oak.tint, 0.85f);
     AddFace(main_, frame, dado, oak);
     face.v0 = rail;
     AddOver(frame, face, skin, seed);

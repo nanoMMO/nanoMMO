@@ -7,6 +7,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/parts.h"
 
 namespace nanommo {
@@ -62,7 +63,7 @@ void AddSheet(Masonry& masonry, const Sheet& sheet, const Skin& skin,
       out = Vector3Normalize(inward ? Vector3Negate(out) : out);
       const Sheet::Spot& spot = sheet.Of(row, column);
       corners[row * sheet.columns + column] = {
-          spot.at, out, {}, Tinted(skin.tint, spot.shade)};
+          spot.at, out, {}, Shade(skin.tint, spot.shade)};
     }
   }
   const auto of = [&](int row, int column) {

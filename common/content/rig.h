@@ -24,6 +24,10 @@ inline constexpr std::string_view kBlade = "Blade";
 
 absl::StatusOr<rig::Rig> ParseRig(std::string_view text);
 
+/// Name of the right-hand copy of a mirrored joint, such as RightHand for
+/// LeftHand. The same name for a joint in the middle.
+std::string ToTheRight(std::string joint);
+
 /// Unrolls the repeats of their moves.
 absl::Status Unroll(google::protobuf::RepeatedPtrField<rig::Idle>& idles);
 

@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <string>
 #include <vector>
 
 #include <raymath.h>
 
 #include "client/figures/solids.h"
+#include "common/content/rig.h"
 
 namespace nanommo {
 
@@ -37,13 +37,6 @@ WingPose Each(F of) {
           .spread = of(&WingPose::spread)};
 }
 
-std::string OnTheRight(std::string joint) {
-  if (joint.starts_with("Left")) {
-    joint.replace(0, 4, "Right");
-  }
-  return joint;
-}
-
 Quaternion InPlane(float degrees) {
   return QuaternionFromAxisAngle(kUp, -degrees * DEG2RAD);
 }
@@ -69,7 +62,7 @@ FeatheredWings::FeatheredWings(const rig::Wings& wings, const Model& model)
   const ModelSkeleton& skeleton = model.skeleton;
   const auto bone_of = [&](const rig::Wings::Bone& bone) {
     return Bone{.left = BoneNamed(model, bone.joint().c_str()),
-                .right = BoneNamed(model, OnTheRight(bone.joint()).c_str()),
+                .right = BoneNamed(model, ToTheRight(bone.joint()).c_str()),
                 .open = bone.open(),
                 .folded = bone.folded()};
   };

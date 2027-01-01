@@ -9,6 +9,7 @@
 
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/canyons.h"
 #include "client/scenery/ground_paint.h"
 #include "common/terrain/noise.h"
@@ -88,13 +89,6 @@ Color GroundColor(const Look& look, float height, float up, Layer layer) {
 
 namespace {
 
-Color Vary(Color color, float shade) {
-  const auto scaled = [shade](unsigned char value) {
-    return static_cast<unsigned char>(std::min(value * shade, 255.0f));
-  };
-  return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
-}
-
 // Feet and carts leave little grass along a street.
 Color Trodden(Color ground, Color earth, float inside) {
   constexpr float kVerge = 3.4f;
@@ -168,7 +162,7 @@ Color PatchyGroundColor(const Terrain& terrain, const NoiseOrigin& origin,
   const auto [x, z] = origin.Local(at.x, at.z);
   const float shade =
       1.0f + 0.04f * Fractal(origin.seed + 77, x / 9.0f, z / 9.0f, 2);
-  return Vary(GroundColor(look, BeltHeight(terrain, at.y), up, layer), shade);
+  return Shade(GroundColor(look, BeltHeight(terrain, at.y), up, layer), shade);
 }
 
 void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
@@ -196,7 +190,7 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
       const auto [i, j] = ij[k];
       normals[k] = Vector3Normalize(
           Vector3Lerp(flat, soil.CornerUp(i, j), kGroundSmooth));
-      colors[k] = Vary(soil.CornerColor(i, j), own_shade);
+      colors[k] = Shade(soil.CornerColor(i, j), own_shade);
       slopes[k] = soil.CornerSlope(i, j);
     }
     AddLayers(triangles, at, normals, colors, slopes);
@@ -273,7 +267,7 @@ Soil::Ground Soil::At(float x, float z) const {
   };
   const Color mixed{channel(color.x), channel(color.y), channel(color.z), 255};
   return {.color = mixed,
-          .litter = ColorLerp(earth_, Vary(mixed, 0.62f), 0.45f),
+          .litter = ColorLerp(earth_, Shade(mixed, 0.62f), 0.45f),
           .up = Vector3Normalize(Vector3Lerp(flat, own, kGroundSmooth))};
 }
 
@@ -312,14 +306,14 @@ Color DustOn(const Terrain& terrain, const Look& look, Vector3 at, uint32_t i) {
   constexpr std::array<float, 2> kTones = {1.0f, 0.88f};
   const Color dust =
       ColorLerp(LooseOn(terrain, look, at), Color{255, 243, 220, 255}, 0.42f);
-  return Vary(dust, kTones[i % kTones.size()]);
+  return Shade(dust, kTones[i % kTones.size()]);
 }
 
 Color StoneOn(const Terrain& terrain, const Look& look, Vector3 at,
               uint32_t i) {
   constexpr std::array<float, 4> kTones = {1.0f, 0.74f, 1.2f, 0.88f};
   const Color stone = ColorLerp(look.rock, LooseOn(terrain, look, at), 0.35f);
-  return Vary(stone, kTones[i % kTones.size()]);
+  return Shade(stone, kTones[i % kTones.size()]);
 }
 
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,

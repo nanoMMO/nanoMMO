@@ -26,9 +26,8 @@ constexpr Color kLinen = {214, 200, 172, 255};
 constexpr Color kBone = {216, 200, 168, 255};
 constexpr Color kString = {112, 82, 52, 255};
 
-// The band of a wall, over the floor, that things hang in.
+// Meters over the floor at which the hangings begin.
 constexpr float kLow = 1.12f;
-constexpr float kHigh = 1.95f;
 
 enum class Hanging : uint8_t {
   kPicture,

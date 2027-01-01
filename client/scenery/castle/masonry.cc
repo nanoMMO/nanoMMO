@@ -11,6 +11,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/render/triangles.h"
 #include "common/terrain/noise.h"
 
@@ -41,14 +42,6 @@ Vector2 Unrolled(Vector3 at, Vector3 out) {
 
 float Dice(uint32_t seed, int i, int die) {
   return static_cast<float>(Hash(seed, i, die) & 0xffffff) / 16777215.0f;
-}
-
-Color Tinted(Color color, float shade) {
-  const auto scaled = [shade](unsigned char value) {
-    return static_cast<unsigned char>(
-        std::clamp(static_cast<float>(value) * shade, 0.0f, 255.0f));
-  };
-  return {scaled(color.r), scaled(color.g), scaled(color.b), color.a};
 }
 
 void Masonry::Push(const Corner& corner, unsigned char stuff) {
@@ -405,7 +398,7 @@ void AddFace(Masonry& masonry, const WallFrame& frame, const FaceShape& shape,
     }
     return Masonry::Corner{frame.At(u, v, 0.0f), frame.Out(u),
                            Vector2Add({u, v}, skin.shift),
-                           shade < 1.0f ? Tinted(skin.tint, shade) : skin.tint};
+                           shade < 1.0f ? Shade(skin.tint, shade) : skin.tint};
   };
   const auto chain = [&](std::size_t k, float low, float high) {
     std::vector<float> links{low};
@@ -513,7 +506,7 @@ void AddReveal(Masonry& masonry, const WallFrame& frame, const Gap& outer,
     const float deep = std::abs(to - from);
     const auto corner = [&](Vector3 at, float u, float v, float shade) {
       return Masonry::Corner{at, normal, Vector2Add({u, v}, skin.shift),
-                             Tinted(skin.tint, shade)};
+                             Shade(skin.tint, shade)};
     };
     masonry.Add(corner(a, 0.0f, along, 1.0f),
                 corner(b, 0.0f, along + length, 1.0f),
@@ -703,7 +696,7 @@ Color Dressed::Tone(uint32_t seed, int i) const {
   const Color own = hue < 0.22f   ? ColorLerp(stone, warm, 0.8f)
                     : hue > 0.82f ? ColorLerp(stone, cool, 0.7f)
                                   : stone;
-  return Tinted(own, 0.84f + 0.27f * Dice(seed, i, 62));
+  return Shade(own, 0.84f + 0.27f * Dice(seed, i, 62));
 }
 
 void AddShaft(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,

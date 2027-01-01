@@ -8,6 +8,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/parts.h"
 #include "common/content/castle.h"
@@ -21,7 +22,7 @@ constexpr float kShelfDeep = 0.44f;
 
 Skin BoneOf(uint32_t seed, int k) {
   const float shade = 0.82f + 0.3f * Dice(seed, k, 31);
-  return {.stuff = Stuff::kStone, .tint = Tinted({196, 184, 154, 255}, shade)};
+  return {.stuff = Stuff::kStone, .tint = Shade({196, 184, 154, 255}, shade)};
 }
 
 // About 0.24 m across, on its jaw.
@@ -113,7 +114,7 @@ void AddUrn(Masonry& masonry, const Quarry& quarry, Vector3 foot, float tall,
 void AddEffigy(Masonry& masonry, const Quarry& quarry,
                const FittingFrame& frame, float top, float deep) {
   Skin stone = quarry.plain;
-  stone.tint = Tinted(quarry.trim.tint, 0.92f);
+  stone.tint = Shade(quarry.trim.tint, 0.92f);
   const float head = -deep + 0.42f;
   const float feet = deep - 0.3f;
   const auto ring = [&](float x, float y, float z, float across, float up) {
@@ -163,9 +164,9 @@ void AddTomb(Works& works, const Quarry& quarry, const CastleFitting& tomb,
     AddBox(main, frame.At(x, y, z), half, frame.yaw, skin);
   };
   Skin chest = quarry.plain;
-  chest.tint = Tinted(quarry.stone.tint, 0.95f + 0.15f * Dice(seed, 0, 61));
+  chest.tint = Shade(quarry.stone.tint, 0.95f + 0.15f * Dice(seed, 0, 61));
   Skin panel = chest;
-  panel.tint = Tinted(chest.tint, 0.7f);
+  panel.tint = Shade(chest.tint, 0.7f);
   box(0, 0.07f, 0, {w, 0.07f, d}, quarry.trim);
   box(0, 0.18f, 0, {w - 0.06f, 0.05f, d - 0.06f}, quarry.trim);
   const bool open = Dice(seed, 1, 61) < 0.32f;
@@ -281,11 +282,11 @@ std::vector<Gap> NicheGaps(const WallFrame& frame,
 void AddNiche(Works& works, const Quarry& quarry, const WallFrame& frame,
               const Gap& gap, uint32_t seed) {
   Skin sides = quarry.plain;
-  sides.tint = Tinted(quarry.stone.tint, 0.8f);
+  sides.tint = Shade(quarry.stone.tint, 0.8f);
   sides.head = 0.45f;
   AddReveal(works.main, frame, gap, gap, 0.0f, -kShelfDeep, sides);
   Skin back = quarry.plain;
-  back.tint = Tinted(quarry.stone.tint, 0.34f);
+  back.tint = Shade(quarry.stone.tint, 0.34f);
   AddPane(works.main, frame, gap, -kShelfDeep, back);
   const float roll = Dice(seed, 0, 81);
   const Vector3 out = frame.Out(gap.middle);

@@ -102,15 +102,6 @@ float Eased(float seconds, float over) {
   return 1.0f - std::exp(-seconds / over);
 }
 
-float SecondsOf(Clock::time_point now) {
-  return static_cast<float>(
-             std::chrono::duration_cast<std::chrono::milliseconds>(
-                 now.time_since_epoch())
-                 .count() %
-             86'400'000) /
-         1000.0f;
-}
-
 // Level of what's under a body, which is the ground, a roof or an island.
 float Top(const Terrain& terrain, Position at) {
   const std::optional<Room> room =

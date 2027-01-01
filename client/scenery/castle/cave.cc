@@ -8,6 +8,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/parts.h"
 
@@ -33,7 +34,7 @@ class CaveBuilder {
 
   Skin Shaded(int k, float least, float spread) const {
     Skin skin = rock_;
-    skin.tint = Tinted(rock_.tint, least + spread * Roll(k, 7));
+    skin.tint = Shade(rock_.tint, least + spread * Roll(k, 7));
     return skin;
   }
 

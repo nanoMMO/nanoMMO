@@ -13,6 +13,7 @@
 #include <raymath.h>
 
 #include "client/figures/emblems.h"
+#include "client/render/shade.h"
 #include "client/scenery/castle/cobbles.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/parts.h"
@@ -212,9 +213,8 @@ class FortBed : public CobbleBed {
     }
     const float from_wall = std::min(fort_.yard.half_wide - wide,
                                      fort_.yard.half_deep - std::abs(along));
-    return std::min(from_wall, round - kMedallion) < kDark
-               ? Tinted(usual, 0.74f)
-               : usual;
+    return std::min(from_wall, round - kMedallion) < kDark ? Shade(usual, 0.74f)
+                                                           : usual;
   }
 
  private:
@@ -420,7 +420,7 @@ class FortMason {
           {kRadius * std::cos(angle), middle + kRadius * std::sin(angle)});
     }
     Skin cloth = quarry_.plain;
-    cloth.tint = Tinted(quarry_.cloth.tint, 0.8f);
+    cloth.tint = Shade(quarry_.cloth.tint, 0.8f);
     const Vector3 out = frame.Out(0.0f);
     for (std::size_t k = 0; k < rim.size(); ++k) {
       const Vector2& a = rim[k];
@@ -665,7 +665,7 @@ class FortMason {
         const float to =
             stone + 1 == stones ? half : -half + fort_.stairs * share;
         Skin skin = quarry_.plain;
-        skin.tint = Tinted(quarry_.stones.Tone(seed, stone), 1.06f);
+        skin.tint = Shade(quarry_.stones.Tone(seed, stone), 1.06f);
         // Over the step below, whose edge it hides.
         Block(works, {(from + to) / 2.0f, along - 0.04f},
               (to - from) / 2.0f - 0.012f, deep / 2.0f + 0.04f, -kDeep,
@@ -716,7 +716,7 @@ class FortMason {
     constexpr float kCobble = 0.78f;
     const TurnedBox& yard = fort_.yard;
     Skin band = quarry_.plain;
-    band.tint = Tinted(quarry_.cloth.tint, 0.76f);
+    band.tint = Shade(quarry_.cloth.tint, 0.76f);
     world::Paving paving = PavingOf(quarry_, kCobble);
     // Far enough past the corners for its edge to stay whole in them.
     world::Square* square = paving.add_squares();
@@ -811,9 +811,9 @@ castle::Look LookOf(const world::Canyons::Court& court) {
   look.set_stone(court.stone());
   look.set_warm(packed(ColorLerp(stone, GetColor(0xC98F56FF), 0.45f)));
   look.set_cool(packed(ColorLerp(stone, GetColor(0x74808FFF), 0.5f)));
-  look.set_mortar(packed(Tinted(stone, 0.5f)));
+  look.set_mortar(packed(Shade(stone, 0.5f)));
   look.set_trim(packed(ColorLerp(stone, GetColor(0xF0E2C4FF), 0.35f)));
-  look.set_flags(packed(Tinted(stone, 0.86f)));
+  look.set_flags(packed(Shade(stone, 0.86f)));
   look.set_slate(
       packed(ColorLerp(GetColor(court.cloth()), GetColor(0x2E3038FF), 0.55f)));
   look.set_wood(0x4A3526FF);

@@ -11,6 +11,8 @@
 
 #include <raymath.h>
 
+#include "client/render/shade.h"
+
 namespace nanommo {
 
 namespace {
@@ -25,14 +27,6 @@ SkinSpot Moved(SkinSpot spot, Vector3 by) {
 }
 
 }  // namespace
-
-Color Shaded(Color color, float by) {
-  const auto part = [by](unsigned char value) {
-    return static_cast<unsigned char>(
-        std::clamp(static_cast<float>(value) * by, 0.0f, 255.0f));
-  };
-  return {part(color.r), part(color.g), part(color.b), color.a};
-}
 
 int SkinSheet::Add(const SkinSpot& spot) {
   spots_.push_back(spot);
@@ -108,7 +102,7 @@ void LayStrap(std::span<const StrapPlace> places, float width, float height,
          sheet.Add(Moved(place.spot, Vector3Subtract(up, aside))),
          sheet.Add(Moved(place.spot, Vector3Subtract(sunk, aside)))});
   }
-  const Color flank = Shaded(color, 0.7f);
+  const Color flank = Shade(color, 0.7f);
   for (std::size_t i = 0; i + (loop ? 0 : 1) < rows.size(); ++i) {
     const auto& a = rows[i];
     const auto& b = rows[(i + 1) % rows.size()];
@@ -172,7 +166,7 @@ void AddBuckle(const StrapPlace& place, float width, float height, float metre,
                 corner(x * (along - bar), y * (across - bar), top),
                 corner(x * (along - bar), y * (across - bar), 0.0f)};
   }
-  const Color flank = Shaded(color, 0.7f);
+  const Color flank = Shade(color, 0.7f);
   for (std::size_t i = 0; i < posts.size(); ++i) {
     const auto& a = posts[i];
     const auto& b = posts[(i + 1) % posts.size()];

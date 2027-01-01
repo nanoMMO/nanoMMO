@@ -7,6 +7,7 @@
 
 #include <raylib.h>
 
+#include "client/render/shade.h"
 #include "client/render/triangles.h"
 
 namespace nanommo {
@@ -28,8 +29,6 @@ struct Frame {
 
 /// In radians clockwise from north.
 Frame FrameAt(Vector3 origin, float yaw);
-
-Color Shade(Color color, float shade);
 
 /// 0xRRGGBBAA.
 Color ColorOf(uint32_t rgba, unsigned char alpha = 255);

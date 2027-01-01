@@ -223,8 +223,6 @@ void AddLoft(Masonry& masonry, std::span<const Ring> rings, int sides,
 /// From 0 to 1, the same on each machine.
 float Dice(uint32_t seed, int i, int die);
 
-Color Tinted(Color color, float shade);
-
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_SCENERY_CASTLE_MASONRY_H_

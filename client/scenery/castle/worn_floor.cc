@@ -10,6 +10,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/shade.h"
 #include "client/scenery/castle/cobbles.h"
 #include "client/scenery/castle/masonry.h"
 #include "client/scenery/castle/parts.h"
@@ -78,7 +79,7 @@ class FloorLayer {
              uint32_t seed)
       : works_(works),
         flag_(quarry.flags.tint),
-        dirt_(ColorLerp(Tinted(quarry.stones.mortar, 0.55f), kUmber, 0.4f)),
+        dirt_(ColorLerp(Shade(quarry.stones.mortar, 0.55f), kUmber, 0.4f)),
         floor_(floor),
         seed_(seed) {}
 
@@ -123,7 +124,7 @@ class FloorLayer {
                   static_cast<float>(rows)};
       const float shade =
           1.0f + 0.25f * Noise(kSeed + 3, 0.6f * corner.x, 0.6f * corner.z);
-      return CornerAt(corner, {0.0f, 1.0f, 0.0f}, Tinted(dirt_, shade));
+      return CornerAt(corner, {0.0f, 1.0f, 0.0f}, Shade(dirt_, shade));
     };
     for (int j = 0; j < rows; ++j) {
       for (int i = 0; i < columns; ++i) {
@@ -183,8 +184,8 @@ class FloorLayer {
   void Pebble(Vector2 at, float size, int k) {
     constexpr int kSides = 5;
     const float foot = floor_.height - kBedUnder - 0.01f;
-    const Color tint = Tinted(ColorLerp(flag_, kOchre, 0.7f * Roll(k, 6)),
-                              0.55f + 0.35f * Roll(k, 7));
+    const Color tint = Shade(ColorLerp(flag_, kOchre, 0.7f * Roll(k, 6)),
+                             0.55f + 0.35f * Roll(k, 7));
     const Vector3 top{at.x, foot + 0.01f + 1.1f * size, at.y};
     const auto rim = [&](int side) {
       const float turn = 2.0f * std::numbers::pi_v<float> *
@@ -246,8 +247,8 @@ class FloorLayer {
       outline[corner] = {out * std::cos(turn), out * std::sin(turn)};
     }
     const int split = 3 + static_cast<int>(2.9f * Roll(k, 25));
-    const Color tint = Tinted(ColorLerp(flag_, kOchre, 0.4f * Roll(k, 26)),
-                              0.78f + 0.2f * Roll(k, 27));
+    const Color tint = Shade(ColorLerp(flag_, kOchre, 0.4f * Roll(k, 26)),
+                             0.78f + 0.2f * Roll(k, 27));
     Shard(at, yaw, std::span(outline).first(split + 1), tint, 2 * k);
     std::array<Vector2, kCorners + 1> rest;
     int count = 0;
@@ -288,7 +289,7 @@ class FloorLayer {
       const Vector3 way =
           Vector3Subtract(Vector3Scale(Vector3Add(a, b), 0.5f), top);
       const Vector3 out = Vector3Normalize({way.x, 0.25f, way.z});
-      const Color side = Tinted(tint, 0.8f);
+      const Color side = Shade(tint, 0.8f);
       Face(a, b, c, out, side);
       Face(a, c, d, out, side);
     }

@@ -19,13 +19,6 @@ namespace {
 
 using automatons::Piece;
 
-std::string ToTheRight(std::string name) {
-  if (name.starts_with("Left")) {
-    name.replace(0, 4, "Right");
-  }
-  return name;
-}
-
 void Mirror(figures::Offset& offset) { offset.set_x(-offset.x()); }
 
 absl::Status CheckPiece(const Piece& piece, std::string_view whose,

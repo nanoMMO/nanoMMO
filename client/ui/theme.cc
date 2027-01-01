@@ -237,15 +237,6 @@ void DrawGradientText(ImDrawList* draw, ImFont* font, float size, ImVec2 at,
   looks::DrawCutTitle(draw, font, size, at, color, text);
 }
 
-void DrawTitle(ImDrawList* draw, ImVec2 top_centre, float size,
-               const char* text) {
-  ImFont* font = GetFonts().title;
-  const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
-  DrawGradientText(draw, font, size,
-                   {top_centre.x - extent.x / 2.0f, top_centre.y},
-                   colors::kGoldLight, colors::kGoldDark, text);
-}
-
 std::string Shown(const char* label) {
   const std::string all = label;
   return all.substr(0, all.find("##"));

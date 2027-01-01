@@ -13,6 +13,7 @@
 
 #include "client/figures/solids.h"
 #include "client/figures/straps.h"
+#include "client/render/shade.h"
 #include "client/render/steps.h"
 
 namespace nanommo {
@@ -464,7 +465,7 @@ class Tailor {
       for (int column = 0; column + 1 < across; ++column) {
         const Color lined = shell_.lining() != 0
                                 ? GetColor(shell_.lining())
-                                : Shaded(color(row, column), 0.6f);
+                                : Shade(color(row, column), 0.6f);
         inner.Add(spot(under, row, column), spot(under, row, column + 1),
                   spot(under, row + 1, column + 1),
                   spot(under, row + 1, column),

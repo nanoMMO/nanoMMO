@@ -12,18 +12,12 @@
 #include "absl/strings/str_cat.h"
 
 #include "common/content/looks.h"
+#include "common/content/rig.h"
 #include "common/content/text.h"
 
 namespace nanommo {
 
 namespace {
-
-std::string ToTheRight(std::string bone) {
-  if (bone.starts_with("Left")) {
-    bone.replace(0, 4, "Right");
-  }
-  return bone;
-}
 
 bool Convex(const google::protobuf::RepeatedPtrField<figures::Point>& outline) {
   const int count = outline.size();
