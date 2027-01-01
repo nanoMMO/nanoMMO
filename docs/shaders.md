@@ -103,6 +103,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `waves.glsl` | The three waves of the sea, and the shares of the waters of joined lands | `sea.vert`, `sea.frag` |
 | `gusts.glsl` | The gusts of the [wind](scenery.md#wind) | `grass.vert`, `plants.vert`, `foliage.vert` |
 | `lamps.glsl` | The light of [lamps, fires and spells](#post-processing) at a place | `foliage.vert`, `grass.vert`, `plants.vert`, `strokes.vert`, `pieces.frag` |
+| `ground.glsl` | The height, the cover and the wetness of a land's ground at a place, and how its hills turn from the sun | `world.frag`, `grass.vert`, `plants.vert` |
 | `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
 | `crag.glsl` | The [rock of the hills](scenery.md#rock-on-the-hills) and the edge of the turf over it | `world.frag` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
@@ -266,7 +267,13 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   casting stripes of shadow on its face. Where the map's sun grazes a surface, the map's shade fades out,
   since the map holds flat triangles while the light follows the normals smoothed between them. The
   fade goes by the triangle's normal or the smoothed one, by whichever meets the sun more squarely
-  (`Squarely`), so that a shadow crosses bumpy snow or a hill without a step at each triangle. The map is cast from the sun while it's 27° up or higher, and below
+  (`Squarely`), so that a shadow crosses bumpy snow or a hill without a step at each triangle.
+  The side of a hill that turns from the sun goes by the heights 2.5 m around a place, read from the
+  [ground map](#post-processing) (`MeetsHill` in `ground.glsl`), because a steep hill has creases between its
+  triangles of 2 m. It's as dark as the shadow that the hill casts, with its grass and plants, and near the
+  edge of the light the shadow map is read up to 0.8 m over the ground, where the triangles leave no
+  shade on one another.
+  The map is cast from the sun while it's 27° up or higher, and below
   that from a sun on the same way across the ground lifted to 27° (`ShadowSun`), which keeps a
   shadow within about twice the height of what casts it, as games keep them. The faces are shaded from
   there too, while the light's colour follows the real sun. The shadows fade out towards the map's edge
