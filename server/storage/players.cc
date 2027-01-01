@@ -671,136 +671,98 @@ absl::StatusOr<protocol::Inventory> BagOf(const Result& rows,
   return bag;
 }
 
-}  // namespace
+using Row = std::vector<std::string>;
 
-absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
-  Span span = StartChildSpan("load player", SpanKind::kInternal);
-  // Reject characters that belong to another world.
-  const absl::StatusOr<Result> result = database_.Run(
-      "SELECT name, x_mm, z_mm, experience, health, land, items_revision, "
-      "quests, "
-      "gold, build, skin, hair_color, hair, faction, eyes, eye_lines, mouth "
-      "FROM players "
-      "WHERE id = ? AND world = ?",
-      {std::to_string(id), world});
-  if (!result.ok()) {
-    return result.status();
+// Of the players table, in the order that Load() selects them.
+enum Column : std::size_t {
+  kNameColumn,
+  kXColumn,
+  kZColumn,
+  kExperienceColumn,
+  kHealthColumn,
+  kLandColumn,
+  kRevisionColumn,
+  kQuestsColumn,
+  kGoldColumn,
+  kBuildColumn,
+  kSkinColumn,
+  kHairColorColumn,
+  kHairColumn,
+  kFactionColumn,
+  kEyesColumn,
+  kEyeLinesColumn,
+  kMouthColumn,
+};
+
+constexpr char kSelectPlayer[] =
+    "SELECT name, x_mm, z_mm, experience, health, land, items_revision, "
+    "quests, gold, build, skin, hair_color, hair, faction, eyes, eye_lines, "
+    "mouth FROM players WHERE id = ? AND world = ?";
+
+// What both stores have as text, where Redis has the newer values.
+struct SavedText {
+  std::string x_mm;
+  std::string z_mm;
+  std::string experience;
+  std::string health;
+  std::string land;
+  // "3,7=Fire Dance", with the names of those that the player designed.
+  std::string skills;
+};
+
+// nullopt for characters from before looks, whose columns are NULL.
+absl::StatusOr<std::optional<protocol::Looks>> LooksOf(const Row& row) {
+  if (row[kBuildColumn].empty()) {
+    return std::nullopt;
   }
-  if (result->rows.empty()) {
-    return absl::NotFoundError(
-        absl::StrCat("no character ", id, " in ", world));
+  bool numbers = true;
+  const auto number = [&](Column column) {
+    uint32_t value = 0;
+    numbers = absl::SimpleAtoi(row[column], &value) && numbers;
+    return value;
+  };
+  protocol::Looks looks;
+  looks.set_build(number(kBuildColumn));
+  looks.set_skin(number(kSkinColumn));
+  looks.set_hair_color(number(kHairColorColumn));
+  looks.set_hair(number(kHairColumn));
+  // Faces came later.
+  if (!row[kEyesColumn].empty() && !row[kEyeLinesColumn].empty() &&
+      !row[kMouthColumn].empty()) {
+    looks.set_eyes(number(kEyesColumn));
+    looks.set_eye_lines(number(kEyeLinesColumn));
+    looks.set_mouth(number(kMouthColumn));
   }
-  const std::vector<std::string>& row = result->rows.front();
-  Player player{.name = row[0]};
-  // Looks are in MySQL alone. NULL for characters from before looks.
-  if (!row[9].empty()) {
-    protocol::Looks looks;
-    uint32_t build = 0;
-    uint32_t skin = 0;
-    uint32_t hair_color = 0;
-    uint32_t hair = 0;
-    if (!absl::SimpleAtoi(row[9], &build) ||
-        !absl::SimpleAtoi(row[10], &skin) ||
-        !absl::SimpleAtoi(row[11], &hair_color) ||
-        !absl::SimpleAtoi(row[12], &hair)) {
-      return absl::InternalError("looks that aren't numbers");
-    }
-    looks.set_build(build);
-    looks.set_skin(skin);
-    looks.set_hair_color(hair_color);
-    looks.set_hair(hair);
-    uint32_t eyes = 0;
-    uint32_t lines = 0;
-    uint32_t mouth = 0;
-    if (!row[14].empty() && !row[15].empty() && !row[16].empty()) {
-      if (!absl::SimpleAtoi(row[14], &eyes) ||
-          !absl::SimpleAtoi(row[15], &lines) ||
-          !absl::SimpleAtoi(row[16], &mouth)) {
-        return absl::InternalError("looks that aren't numbers");
-      }
-      looks.set_eyes(eyes);
-      looks.set_eye_lines(lines);
-      looks.set_mouth(mouth);
-    }
-    player.looks = looks;
+  if (!numbers) {
+    return absl::InternalError("looks that aren't numbers");
   }
-  std::vector<std::string> saved(row.begin() + 1, row.begin() + 6);
-  const absl::StatusOr<Result> skills =
-      database_.Run("SELECT skill, name FROM player_skills WHERE player = ?",
-                    {std::to_string(id)});
-  if (!skills.ok()) {
-    return skills.status();
-  }
-  std::vector<std::string> known;
-  for (const std::vector<std::string>& skill : skills->rows) {
-    known.push_back(skill[1].empty() ? skill[0]
-                                     : absl::StrCat(skill[0], "=", skill[1]));
-  }
-  saved.push_back(absl::StrJoin(known, ","));
-  const absl::StatusOr<Result> items = database_.Run(
-      "SELECT place, item, count, state FROM player_items WHERE player = ?",
-      {std::to_string(id)});
-  if (!items.ok()) {
-    return items.status();
-  }
-  absl::StatusOr<protocol::Inventory> bag = BagOf(*items, row[6], row[8]);
-  if (!bag.ok()) {
-    return bag.status();
-  }
+  return looks;
+}
+
+absl::StatusOr<protocol::Quests> QuestsIn(const std::string& json) {
   protocol::Quests quests;
   google::protobuf::util::JsonParseOptions options;
   options.ignore_unknown_fields = true;
-  if (!row[7].empty() &&
-      !google::protobuf::util::JsonStringToMessage(row[7], &quests, options)
+  if (!json.empty() &&
+      !google::protobuf::util::JsonStringToMessage(json, &quests, options)
            .ok()) {
     return absl::InternalError("saved quests that aren't any");
   }
+  return quests;
+}
 
-  const absl::StatusOr<std::vector<std::vector<std::string>>> newer =
-      redis_.Pipeline(
-          {{"HMGET", Key(world, id), "x_mm", "z_mm", "experience", "health",
-            "land", "skills", "items", "quests", "faction"}});
-  if (!newer.ok()) {
-    return newer.status();
-  }
-  const std::vector<std::string>& hash = newer->front();
-  if (!hash[0].empty()) {
-    saved.assign(hash.begin(), hash.begin() + 6);
-  }
-  // Hashes from before bags have no items field, and MySQL is up to date then.
-  if (!hash[6].empty() && !bag->ParseFromString(hash[6])) {
-    return absl::InternalError("a saved bag that isn't one");
-  }
-  if (!hash[7].empty() && !quests.ParseFromString(hash[7])) {
-    return absl::InternalError("saved quests that aren't any");
-  }
+void Take(const protocol::Quests& quests, Player& player) {
   player.quests = {quests.on().begin(), quests.on().end()};
   player.quests_done = {quests.done().begin(), quests.done().end()};
   player.flags = {quests.flags().begin(), quests.flags().end()};
   player.professions = {quests.professions().begin(),
                         quests.professions().end()};
   player.quests_revision = quests.revision();
-  // Read from Redis until the saver has written it to MySQL.
-  const std::string& faction = !row[13].empty() ? row[13] : hash[8];
-  if (!faction.empty() && !absl::SimpleAtoi(faction, &player.faction)) {
-    return absl::InternalError("a saved faction that isn't a number");
-  }
-  player.inventory = Inventory(*std::move(bag));
-  int32_t x_mm = 0;
-  int32_t z_mm = 0;
-  if (!absl::SimpleAtoi(saved[0], &x_mm) ||
-      !absl::SimpleAtoi(saved[1], &z_mm) ||
-      !absl::SimpleAtoi(saved[2], &player.experience)) {
-    return absl::InternalError("a saved player that isn't numbers");
-  }
-  player.x = Coordinate::FromMillimetres(x_mm);
-  player.z = Coordinate::FromMillimetres(z_mm);
-  if (!saved[3].empty() && !absl::SimpleAtoi(saved[3], &player.health)) {
-    return absl::InternalError("a saved health that isn't a number");
-  }
-  player.land = LandNamed(saved[4]);
+}
+
+absl::Status TakeSkills(std::string_view skills, Player& player) {
   for (const std::string_view skill :
-       absl::StrSplit(saved[5], ',', absl::SkipEmpty())) {
+       absl::StrSplit(skills, ',', absl::SkipEmpty())) {
     const std::pair<std::string_view, std::string_view> named =
         absl::StrSplit(skill, absl::MaxSplits('=', 1));
     uint32_t id = 0;
@@ -811,6 +773,120 @@ absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
     if (!named.second.empty()) {
       player.designs[id] = named.second;
     }
+  }
+  return absl::OkStatus();
+}
+
+absl::Status Take(const SavedText& saved, Player& player) {
+  int32_t x_mm = 0;
+  int32_t z_mm = 0;
+  if (!absl::SimpleAtoi(saved.x_mm, &x_mm) ||
+      !absl::SimpleAtoi(saved.z_mm, &z_mm) ||
+      !absl::SimpleAtoi(saved.experience, &player.experience)) {
+    return absl::InternalError("a saved player that isn't numbers");
+  }
+  player.x = Coordinate::FromMillimetres(x_mm);
+  player.z = Coordinate::FromMillimetres(z_mm);
+  if (!saved.health.empty() &&
+      !absl::SimpleAtoi(saved.health, &player.health)) {
+    return absl::InternalError("a saved health that isn't a number");
+  }
+  player.land = LandNamed(saved.land);
+  return TakeSkills(saved.skills, player);
+}
+
+}  // namespace
+
+absl::StatusOr<std::string> Players::SkillsOf(uint32_t id) {
+  const absl::StatusOr<Result> skills =
+      database_.Run("SELECT skill, name FROM player_skills WHERE player = ?",
+                    {std::to_string(id)});
+  if (!skills.ok()) {
+    return skills.status();
+  }
+  return absl::StrJoin(
+      skills->rows, ",", [](std::string* out, const Row& skill) {
+        absl::StrAppend(out, skill[0], skill[1].empty() ? "" : "=", skill[1]);
+      });
+}
+
+absl::StatusOr<Player> Players::Load(const std::string& world, uint32_t id) {
+  Span span = StartChildSpan("load player", SpanKind::kInternal);
+  // The world keeps out characters that belong to another one.
+  const absl::StatusOr<Result> result =
+      database_.Run(kSelectPlayer, {std::to_string(id), world});
+  if (!result.ok()) {
+    return result.status();
+  }
+  if (result->rows.empty()) {
+    return absl::NotFoundError(
+        absl::StrCat("no character ", id, " in ", world));
+  }
+  const Row& row = result->rows.front();
+  Player player{.name = row[kNameColumn]};
+  // In MySQL alone.
+  absl::StatusOr<std::optional<protocol::Looks>> looks = LooksOf(row);
+  if (!looks.ok()) {
+    return looks.status();
+  }
+  player.looks = *std::move(looks);
+  absl::StatusOr<std::string> skills = SkillsOf(id);
+  if (!skills.ok()) {
+    return skills.status();
+  }
+  const absl::StatusOr<Result> items = database_.Run(
+      "SELECT place, item, count, state FROM player_items WHERE player = ?",
+      {std::to_string(id)});
+  if (!items.ok()) {
+    return items.status();
+  }
+  absl::StatusOr<protocol::Inventory> bag =
+      BagOf(*items, row[kRevisionColumn], row[kGoldColumn]);
+  if (!bag.ok()) {
+    return bag.status();
+  }
+  absl::StatusOr<protocol::Quests> quests = QuestsIn(row[kQuestsColumn]);
+  if (!quests.ok()) {
+    return quests.status();
+  }
+
+  const absl::StatusOr<std::vector<Row>> newer = redis_.Pipeline(
+      {{"HMGET", Key(world, id), "x_mm", "z_mm", "experience", "health", "land",
+        "skills", "items", "quests", "faction"}});
+  if (!newer.ok()) {
+    return newer.status();
+  }
+  const Row& hash = newer->front();
+  const SavedText saved = hash[0].empty()
+                              ? SavedText{.x_mm = row[kXColumn],
+                                          .z_mm = row[kZColumn],
+                                          .experience = row[kExperienceColumn],
+                                          .health = row[kHealthColumn],
+                                          .land = row[kLandColumn],
+                                          .skills = *std::move(skills)}
+                              : SavedText{.x_mm = hash[0],
+                                          .z_mm = hash[1],
+                                          .experience = hash[2],
+                                          .health = hash[3],
+                                          .land = hash[4],
+                                          .skills = hash[5]};
+  // Hashes from before bags have no items field, and MySQL is up to date then.
+  if (!hash[6].empty() && !bag->ParseFromString(hash[6])) {
+    return absl::InternalError("a saved bag that isn't one");
+  }
+  if (!hash[7].empty() && !quests->ParseFromString(hash[7])) {
+    return absl::InternalError("saved quests that aren't any");
+  }
+  // Read from Redis until the saver has written it to MySQL.
+  const std::string& faction =
+      row[kFactionColumn].empty() ? hash[8] : row[kFactionColumn];
+  if (!faction.empty() && !absl::SimpleAtoi(faction, &player.faction)) {
+    return absl::InternalError("a saved faction that isn't a number");
+  }
+  Take(*quests, player);
+  player.inventory = Inventory(*std::move(bag));
+  if (absl::Status taken = Take(saved, player); !taken.ok()) {
+    return taken;
   }
   return player;
 }
