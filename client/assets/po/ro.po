@@ -359,6 +359,24 @@ msgid "An item this client doesn't know"
 msgstr "Un obiect pe care acest client nu-l cunoaște"
 
 #: client/ui/bag_window.cc
+#, fuzzy
+msgid "common"
+msgstr "cineva"
+
+#: client/ui/bag_window.cc
+msgid "uncommon"
+msgstr ""
+
+#: client/ui/bag_window.cc
+#, fuzzy
+msgid "rare"
+msgstr "aurei"
+
+#: client/ui/bag_window.cc
+msgid "epic"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "$0 damage every $1 s, $2 m reach"
 msgstr "$0 daune la $1 s, rază de $2 m"
 

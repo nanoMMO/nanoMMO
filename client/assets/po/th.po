@@ -350,6 +350,22 @@ msgid "An item this client doesn't know"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "common"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "uncommon"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "rare"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "epic"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "$0 damage every $1 s, $2 m reach"
 msgstr "ดาเมจ $0 ทุก $1 วินาที ระยะ $2 ม."
 

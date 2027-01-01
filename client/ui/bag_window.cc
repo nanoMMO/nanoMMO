@@ -176,6 +176,24 @@ const items::Item* TwoHanded(const ItemTable& items,
   return item != nullptr && item->equip().two_handed() ? item : nullptr;
 }
 
+ImU32 RarityColor(const ItemTable& items, const items::Stack& stack) {
+  const items::Item* item = Find(items, stack.item());
+  if (item == nullptr) {
+    return colors::kMuted;
+  }
+  switch (RarityOf(*item, stack)) {
+    case Rarity::kCommon:
+      return colors::kPaper;
+    case Rarity::kUncommon:
+      return colors::kGood;
+    case Rarity::kRare:
+      return IM_COL32(96, 165, 255, 255);
+    case Rarity::kEpic:
+      return IM_COL32(196, 120, 255, 255);
+  }
+  return colors::kPaper;
+}
+
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack) {
   const items::Item* item = Find(items, stack.item());
@@ -183,6 +201,22 @@ std::vector<std::string> ItemLines(const ItemTable& items,
     return {Tr("An item this client doesn't know")};
   }
   std::vector<std::string> lines = {NameOf(*item)};
+  if (!item->rolls().empty()) {
+    switch (RarityOf(*item, stack)) {
+      case Rarity::kCommon:
+        absl::StrAppend(&lines.front(), "  ", Tr("common"));
+        break;
+      case Rarity::kUncommon:
+        absl::StrAppend(&lines.front(), "  ", Tr("uncommon"));
+        break;
+      case Rarity::kRare:
+        absl::StrAppend(&lines.front(), "  ", Tr("rare"));
+        break;
+      case Rarity::kEpic:
+        absl::StrAppend(&lines.front(), "  ", Tr("epic"));
+        break;
+    }
+  }
   if (item->has_weapon()) {
     const items::Weapon& weapon = item->weapon();
     lines.push_back(absl::Substitute(
@@ -552,7 +586,12 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   const float left = at.x + side + Ui(16.0f);
   const float room = max.x - left;
   float y = at.y;
-  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kChalk,
+  ImU32 name_color = looks::kChalk;
+  if (const items::Item* item = Find(items_, stack->item());
+      item != nullptr && !item->rolls().empty()) {
+    name_color = RarityColor(items_, *stack);
+  }
+  y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, name_color,
                   lines.front(), room);
   for (std::size_t i = 1; i < lines.size() && y < max.y - Ui(18.0f); ++i) {
     y += looks::Say(draw, GetFonts().text, Ui(16.0f), {left, y}, looks::kAsh,

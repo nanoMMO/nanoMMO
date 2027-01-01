@@ -130,10 +130,10 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
   nanommo::items::Modifier* roll = blade.add_rolls();
   roll->set_stat(nanommo::items::STAT_DAMAGE);
   roll->set_amount(3);
-  EXPECT_EQ(
-      nanommo::ItemLines(Items(), blade),
-      (std::vector<std::string>{"Ash Blade", "20 damage every 2 s, 1.8 m reach",
-                                "+3 damage, rolled"}));
+  EXPECT_EQ(nanommo::ItemLines(Items(), blade),
+            (std::vector<std::string>{"Ash Blade  rare",
+                                      "20 damage every 2 s, 1.8 m reach",
+                                      "+3 damage, rolled"}));
   EXPECT_EQ(
       nanommo::ItemLines(Items(), Of(kTunic)),
       (std::vector<std::string>{"Leather Tunic", "+1 armor", "+10 health"}));
@@ -154,10 +154,23 @@ TEST(BagWindow, TheSlotGivesWayToWhatAnItemDoes) {
   roll->set_amount(3);
   EXPECT_EQ(nanommo::FootLines(Items(), greatsword, false),
             (std::vector<std::string>{
-                "Greatsword", "38 damage every 2.6 s, 2.6 m reach",
+                "Greatsword  uncommon", "38 damage every 2.6 s, 2.6 m reach",
                 "+3 damage, rolled", "Takes both hands"}));
   EXPECT_EQ(nanommo::FootLines(Items(), Of(kPotion), true).back(),
             "Offered in the trade");
+}
+
+TEST(BagWindow, NamesTheRarityOfARoll) {
+  // Ash Blade rolls 0 to 5 damage
+  const std::vector<std::pair<int, std::string>> cases = {
+      {0, "common"}, {1, "uncommon"}, {3, "rare"}, {5, "epic"}};
+  for (const auto& [amount, word] : cases) {
+    nanommo::items::Stack blade = Of(kBlade);
+    nanommo::items::Modifier* roll = blade.add_rolls();
+    roll->set_stat(nanommo::items::STAT_DAMAGE);
+    roll->set_amount(amount);
+    EXPECT_EQ(nanommo::ItemLines(Items(), blade).front(), "Ash Blade  " + word);
+  }
 }
 
 TEST(BagWindow, DoubleClickUsesWearsOrTakesOff) {
