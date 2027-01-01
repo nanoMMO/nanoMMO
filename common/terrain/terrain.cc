@@ -17,6 +17,9 @@
 #include <utility>
 #include <vector>
 
+#include "absl/log/check.h"
+#include "absl/log/log.h"
+
 #include "common/terrain/dunes.h"
 #include "common/terrain/groves.h"
 #include "common/terrain/height_field.h"
@@ -653,6 +656,11 @@ void Move(IslandShape& shape, Place by) {
 }
 
 }  // namespace
+
+void FailOutside(int j, int i, int rows, int columns) {
+  LOG(FATAL) << "grid[" << j << ", " << i << "] is outside its " << rows
+             << " rows of " << columns;
+}
 
 float Canyons::Court::Away(Place at) const {
   return yard ? yard->Away(at)

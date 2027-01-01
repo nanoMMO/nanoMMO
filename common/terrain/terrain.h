@@ -11,8 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "absl/log/check.h"
-
 #include "common/terrain/bridges.h"
 #include "common/terrain/coordinate.h"
 #include "common/terrain/dunes.h"
@@ -26,7 +24,11 @@
 
 namespace nanommo {
 
-/// 2D view of row-major cells, indexed [row, column]. CHECK-fails out of range.
+/// Ends the program for a Grid. Apart from it, since the message would keep the
+/// compiler from inlining the reads, which a height takes four of.
+[[noreturn]] void FailOutside(int j, int i, int rows, int columns);
+
+/// 2D view of row-major cells, indexed [row, column]. Fails out of range.
 template <typename T>
 class Grid {
  public:
@@ -34,9 +36,9 @@ class Grid {
       : cells_(cells), rows_(rows), columns_(columns) {}
 
   T& operator[](int j, int i) const {
-    CHECK(j >= 0 && j < rows_ && i >= 0 && i < columns_)
-        << "grid[" << j << ", " << i << "] is outside its " << rows_
-        << " rows of " << columns_;
+    if (j < 0 || j >= rows_ || i < 0 || i >= columns_) [[unlikely]] {
+      FailOutside(j, i, rows_, columns_);
+    }
     return cells_[j * columns_ + i];
   }
 
