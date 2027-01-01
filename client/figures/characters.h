@@ -138,9 +138,9 @@ class Characters {
   /// Dyed clothes take the color, and so does a monster.
   void Draw(const Figure& figure, Color color) const;
 
-  /// Grows the next hairstyle that nobody has shown yet. False if there's none
-  /// left.
-  bool GrowNext() const;
+  /// Grows the hairstyles that nobody has shown yet.
+  void GrowHairs() const;
+
   /// Poses the figure and adds its meshes, to draw with others. `cells` gets
   /// those of a corrupted figure, for cells_instanced.vert.
   void Draw(const Figure& figure, Color color, Instances& into,

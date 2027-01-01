@@ -16,6 +16,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applic
 const SETTINGS = 'nanommo:/home/web_user/.config/nanommo/settings.txtpb';
 const VISITS = 5;
 const FRAMES_MS = 10000;
+// Playwright would ask for frames otherwise, which the page counts.
+const WAITING = { polling: 20, timeout: 120000 };
 
 const folder = process.argv[2];
 if (!folder) {
@@ -46,12 +48,30 @@ function prepare({ key, quality, salt }) {
   window.requestAnimationFrame = (draw) => {
     if (from > 0) {
       window.frames.push([start, performance.now() - from]);
+      lookBehindCover();
     }
     return ask((refresh) => {
       start = refresh;
       from = performance.now();
       draw(refresh);
     });
+  };
+
+  // The left edge of the loading screen is plain and darker than a land. Reading a pixel waits for the GPU, which
+  // stops once the land shows.
+  let darkest = Infinity;
+  const lookBehindCover = () => {
+    if (!window.shownAt || window.landAt) {
+      return;
+    }
+    const gl = document.querySelector('canvas').getContext('webgl2');
+    const pixel = new Uint8Array(4);
+    gl.readPixels(2, gl.drawingBufferHeight / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const light = pixel[0] + pixel[1] + pixel[2];
+    darkest = Math.min(darkest, light);
+    if (light > darkest + 12) {
+      window.landAt = performance.now();
+    }
   };
 
   const look = setInterval(() => {
@@ -92,7 +112,7 @@ async function visit({ quality = 'MEDIUM', salt = 0, width = 960, height = 540 }
     const tab = await browser.newPage({ viewport: { width, height } });
     await tab.addInitScript(prepare, { key: SETTINGS, quality, salt });
     await tab.goto(`http://127.0.0.1:${server.address().port}/nanommo_client.html?offline=1`);
-    await tab.waitForFunction(() => window.shownAt, null, { timeout: 120000 });
+    await tab.waitForFunction(() => window.shownAt, null, WAITING);
     return await measure(tab, browser);
   } finally {
     await browser.close();
@@ -101,14 +121,9 @@ async function visit({ quality = 'MEDIUM', salt = 0, width = 960, height = 540 }
 
 const at = (values, share) => values.toSorted((a, b) => a - b)[Math.floor(share * (values.length - 1))];
 
-// When the loading screen shows, and when the land is there. The page stands still while a land is built, and two
-// seconds of short frames follow.
+// When the loading screen shows, and when it begins to clear.
 async function arrival(tab) {
-  const times = await tab.waitForFunction(() => {
-    const last = window.frames.findLastIndex(
-      ([start, took], k, all) => took > 50 || (all[k + 1]?.[0] ?? start) - start > 50);
-    return window.frames.length - last > 120 && [window.shownAt, window.frames[last + 1][0]];
-  });
+  const times = await tab.waitForFunction(() => window.landAt && [window.shownAt, window.landAt], null, WAITING);
   return times.jsonValue();
 }
 

@@ -225,10 +225,11 @@ void App::Arrive(Link& connection) {
   } else if (new_land && loading_.covered()) {
     cinema_.Stop();
     // Unknown lands from a newer server fall back to the first one.
-    const Terrain& terrain = Settle(
-        world.seed(),
-        world.land() < Lands().size() ? static_cast<int>(world.land()) : 0,
-        world.joined());
+    const int land =
+        world.land() < Lands().size() ? static_cast<int>(world.land()) : 0;
+    // Ahead of the land, whose uploads wait for the GPU process of a browser.
+    renderer_.BuildLooks(land);
+    const Terrain& terrain = Settle(world.seed(), land, world.joined());
     arrived_ = true;
     renderer_.set_gates();
     if (!windows_.land_map.Has(land_)) {
@@ -255,10 +256,6 @@ void App::Arrive(Link& connection) {
     DrawNeighbor();
   } else if (loading_.covering()) {
     loading_.Lift();
-    // Out of sight, in the time that the screen keeps its tip up.
-    if (loading_.covered()) {
-      renderer_.BuildNext(land_);
-    }
   }
   now_.in_world =
       arrived && arrived_ && terrain_ && terrain_->seed() == world.seed();

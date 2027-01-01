@@ -60,6 +60,28 @@ TEST(Loading, StaysUpLongEnoughToReadHoweverSoonTheLandIsBuilt) {
   EXPECT_FALSE(loading.covering());
 }
 
+TEST(Loading, CountsTheTimeThatALandTakesToBuild) {
+  nanommo::Loading loading;
+  loading.CoverAtOnce();
+  loading.Update(kFrame);
+  ASSERT_TRUE(loading.covered());
+  loading.Update(nanommo::Loading::kShortest);
+  loading.Lift();
+  EXPECT_FALSE(loading.covering());
+  EXPECT_EQ(loading.cover(), 1.0f);
+}
+
+TEST(Loading, FadesInAtItsPaceThroughALongFrame) {
+  nanommo::Loading loading;
+  loading.Cover();
+  loading.Update(nanommo::Loading::kShortest);
+  EXPECT_LT(loading.cover(), 0.5f);
+  Wait(loading, nanommo::Loading::kFade + 3.0f * kFrame);
+  ASSERT_TRUE(loading.covered());
+  loading.Lift();
+  EXPECT_TRUE(loading.covering());
+}
+
 TEST(Loading, CoversTheFirstFrameOfTheClient) {
   nanommo::Loading loading;
   loading.CoverAtOnce();

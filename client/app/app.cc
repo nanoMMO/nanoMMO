@@ -96,6 +96,9 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   if (PrologueDue(args_, settings_, crashed_)) {
     prologue_ = Prologue::kDue;
     loading_.CoverAtOnce();
+  } else if (session_.offline()) {
+    session_.StartOffline();
+    loading_.CoverAtOnce();
   }
 }
 

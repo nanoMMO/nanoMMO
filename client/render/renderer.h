@@ -229,9 +229,9 @@ class Renderer {
   bool Draws(int land) const { return lands_.Has(land); }
   const LandSet& lands() const { return lands_; }
 
-  /// Builds one hairstyle or creature of a land that nobody has seen yet, for
-  /// up to 0.1 s, while the loading screen hides it. False once they're there.
-  bool BuildNext(int land) const;
+  /// Builds the hairstyles and the creatures of a land that nobody has seen
+  /// yet, which would each stall a frame by up to 0.1 s at their first sight.
+  void BuildLooks(int land) const;
 
   /// Removes the figures, the knots and the traces of the weather, as
   /// set_terrain() does, and keeps the land.

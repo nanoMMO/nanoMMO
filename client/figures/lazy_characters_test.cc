@@ -23,7 +23,7 @@ TEST(LazyCharacters, BuildsEachOnceWhenItsFirstAskedFor) {
   EXPECT_EQ(built, 1);
 }
 
-TEST(LazyCharacters, BuildsThoseOfALandOneByOne) {
+TEST(LazyCharacters, BuildsTheRestOfALand) {
   std::vector<uint32_t> built;
   nanommo::LazyCharacters looks;
   for (const uint32_t id : {3, 5, 8}) {
@@ -35,7 +35,7 @@ TEST(LazyCharacters, BuildsThoseOfALandOneByOne) {
   looks.Find(5);
 
   const std::set<uint32_t> land = {4, 5, 8};
-  EXPECT_TRUE(looks.BuildNext(land));
-  EXPECT_FALSE(looks.BuildNext(land));
+  looks.BuildAll(land);
+  looks.BuildAll(land);
   EXPECT_EQ(built, (std::vector<uint32_t>{5, 8}));
 }

@@ -238,6 +238,10 @@ main() ── App::Frame() ◄─────────────┘
 rate in the settings, 60 or 30 a second, which spaces the frames evenly on displays from 50 to
 240 Hz. A hidden tab gets a frame once a second, which keeps its connection alive.
 
+A browser paints after the callbacks of a refresh. The first frame is drawn as the client starts, outside of them, and
+shows after the first callback. `NextRefresh` (`client/platform/window.cc`) therefore waits for two refreshes the first
+time, or the page would say "Starting…" until the first land is built.
+
 Asyncify makes a function that can wait larger and slower, since it has to save and restore its
 place. By default it takes each call through a pointer for one that can wait, which covered most of
 the client. The build passes `-sASYNCIFY_IGNORE_INDIRECT`, and the two places that wait are direct
