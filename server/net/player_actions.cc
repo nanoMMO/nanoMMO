@@ -1,5 +1,6 @@
 #include "server/net/player_actions.h"
 
+#include <algorithm>
 #include <optional>
 #include <set>
 #include <string>
@@ -202,6 +203,14 @@ void PlayerActions::Learn(uint32_t id, const protocol::Learn& learn) {
 }
 
 void PlayerActions::Buy(uint32_t id, const protocol::Buy& buy) {
+  // The next instance has already loaded the bag.
+  if (stopped_) {
+    return;
+  }
+  if (!clients_.Allow(id, Limit::kItem)) {
+    clients_.Refuse(id, Msg("You're moving things too fast."));
+    return;
+  }
   World& land = *copies_.WorldOf(id);
   const absl::Status bought =
       land.townsfolk().Buy(id, buy.npc(), buy.item(), buy.count());
@@ -209,7 +218,8 @@ void PlayerActions::Buy(uint32_t id, const protocol::Buy& buy) {
     clients_.Refuse(id, SentenceOf(bought));
     return;
   }
-  LOG(INFO) << land.players().at(id).name << " bought item " << buy.item();
+  LOG(INFO) << land.players().at(id).name << " bought "
+            << std::max(buy.count(), 1u) << " of item " << buy.item();
 }
 
 void PlayerActions::TakeQuest(uint32_t id, const protocol::Quest& quest) {

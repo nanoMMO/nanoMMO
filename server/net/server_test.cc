@@ -1667,6 +1667,37 @@ TEST_F(ServerTest, SendsEachPlayerTheirQuestsAsTheyChange) {
   EXPECT_EQ(alice.notices().back(), "You're on Bones already.");
 }
 
+TEST_F(ServerTest, SellsSeveralAtOnceAndNotTooFast) {
+  nanommo::Content content{.items = nanommo::testing::Gear()};
+  content.npcs = *nanommo::ParseNpcs(R"pb(
+    kinds {
+      id: 1
+      name: "Merchant"
+      look { skin: 0xF1C49CFF }
+      sells { item: 2 price: 3 }
+    }
+    spawns { kind: 1 land: "Meadows" x: 1 z: 0 }
+  )pb");
+  auto shop = Start(content);
+  SetGold(alice_, 600);
+  TestPlayer alice(io_, *client_tls_, shop->port(), Token(alice_), content);
+  ASSERT_TRUE(RunUntil([&] { return alice.bag().gold() == 600; }));
+
+  nanommo::protocol::Input buy;
+  buy.mutable_buy()->set_npc(1);
+  buy.mutable_buy()->set_item(2);
+  buy.mutable_buy()->set_count(4);
+  alice.Send(buy);
+  ASSERT_TRUE(RunUntil([&] { return alice.bag().gold() == 588; }));
+
+  alice.SendTogether(std::vector(30, buy));
+  ASSERT_TRUE(RunUntil([&] {
+    return !alice.notices().empty() &&
+           alice.notices().back() == "You're moving things too fast.";
+  }));
+  EXPECT_GT(alice.bag().gold(), 228u);
+}
+
 TEST_F(ServerTest, SendsWhoAPlayerHasMetForTheQuestTheyStartWith) {
   nanommo::Content content{.items = nanommo::testing::Gear(),
                            .npcs = nanommo::testing::Townsfolk(),

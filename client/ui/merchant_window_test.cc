@@ -15,6 +15,7 @@
 
 namespace {
 
+using Nothing = nanommo::protocol::Buy;
 using Built = std::optional<nanommo::protocol::Buy>;
 
 constexpr uint32_t kPotion = 2;
@@ -78,11 +79,10 @@ TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
   nanommo::MerchantWindow window(content.items);
 
   window.Open(9, "Merchant", {Of(kPup, 250), Of(kKitten, 150)});
-  const Built asked = ClickThrough(window, 150);
-  ASSERT_TRUE(asked.has_value());
-  EXPECT_EQ(asked->npc(), 9u);
-  EXPECT_EQ(asked->item(), kKitten);
-  EXPECT_EQ(asked->count(), 1u);
+  const auto asked = ClickThrough(window, 150).value_or(Nothing());
+  EXPECT_EQ(asked.npc(), 9u);
+  EXPECT_EQ(asked.item(), kKitten);
+  EXPECT_EQ(asked.count(), 1u);
   EXPECT_TRUE(window.open());
 
   EXPECT_FALSE(ClickThrough(window, 149).has_value());
@@ -97,15 +97,15 @@ TEST(MerchantWindow, TheLastTabAndTheLargestAmountBuyTen) {
   EXPECT_FALSE(ClickThrough(window, 80).has_value());
 
   std::vector<float> beside_the_buttons;
+  beside_the_buttons.reserve(25);
   for (int column = 0; column < 25; ++column) {
     beside_the_buttons.push_back(700.0f + 12.0f * static_cast<float>(column));
   }
   EXPECT_FALSE(ClickThrough(window, 80, 0, beside_the_buttons).has_value());
   EXPECT_FALSE(ClickThrough(window, 79).has_value());
-  const Built asked = ClickThrough(window, 80);
-  ASSERT_TRUE(asked.has_value());
-  EXPECT_EQ(asked->item(), kPotion);
-  EXPECT_EQ(asked->count(), 10u);
+  const auto asked = ClickThrough(window, 80).value_or(Nothing());
+  EXPECT_EQ(asked.item(), kPotion);
+  EXPECT_EQ(asked.count(), 10u);
 }
 
 TEST(MerchantWindow, SortsWhatItSells) {

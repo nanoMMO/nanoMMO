@@ -16,6 +16,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | `target_player` | Kept for the opponent in a started duel or an enemy at war, and dropped otherwise | [Duels](duels.md) |
 | `drawn`, the time that a client says it was drawing | Clamped to the last 200 ms (`kMostRewind`) | [Lag compensation](networking.md#blows-where-the-attacker-saw-them) |
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
+| Purchases | At the price on the server, for a player in talking reach of the merchant with the aurei and the room, and up to a stack at a time (`Townsfolk::Buy`) | [The Merchant](npcs.md#the-merchant) |
 | Trades | Checked against the bags, with the offered slots locked and a revision per change | [Trading](trading.md) |
 | Guild founding | The server reserves the fee from the character's bag and accepts one founding request per character until MySQL answers | [Guilds](guilds.md) |
 | Aurei for a guild's bank | A deposit up to the aurei in the bag. A withdrawal by the leader, up to the aurei in the bank, with the rank and the balance read under a lock on the guild | [The bank](guilds.md#the-bank) |
@@ -39,7 +40,7 @@ the player is told in the chat. Logins have two buckets on the login server.
 | Action | At once | Then |
 |---|---|---|
 | Chat lines, whispers and rolls | 5 | one per 2 s |
-| Item actions and trade actions, from one bucket | 10 | 10 a second |
+| Item actions, purchases and trade actions, from one bucket | 10 | 10 a second |
 | Guild actions, the bank included | 3 | one a second |
 | Friends added, removed or looked up | 3 | one a second |
 | Duel and party actions, from one bucket | 3 | one a second |
