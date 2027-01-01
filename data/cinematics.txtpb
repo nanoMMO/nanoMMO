@@ -76,6 +76,7 @@ cinematics {
       turn: 24
       side: 0.32
       drift: 0.25
+      back: 2.7
     }
     sky { day: 0.62 }
     patches {
@@ -179,8 +180,9 @@ cinematics {
     portrait {
       npc: 1
       turn: -20
-      side: -0.3
+      side: -0.45
       drift: 0.2
+      back: 3.4
     }
     sky { day: 0.42 }
     npcs {
@@ -475,7 +477,7 @@ cinematics {
   }
   shots {
     id: "loaf"
-    portrait { npc: 1 turn: 32 side: 0.4 drift: 0.2 back: 2.8 }
+    portrait { npc: 1 turn: 86 side: 0.8 drift: 0.2 back: 3.9 }
     sky { day: 0.28 }
     # It holds out the loaf as it arrives.
     npcs {
@@ -489,7 +491,7 @@ cinematics {
   }
   shots {
     id: "maud"
-    portrait { npc: 1 turn: -22 side: -0.32 drift: 0.25 }
+    portrait { npc: 1 turn: -22 side: -0.45 drift: 0.25 back: 3.3 }
     sky { day: 0.285 }
     npcs { kind: 15 at { x: -12.5 z: -72.9 } yaw: 60 gestures { at: 0.6 emote: 1 } }
     lines { who: "Maud Tilling" text: "Good morning! It's early with the bread today. Or I'm late, I can't tell anymore with this road." }
