@@ -60,7 +60,7 @@ float Damped(float value, float goal, float& speed, float time, float seconds);
 /// Third-person orbit camera. Raises the pitch behind houses, and moves closer
 /// to the player if a wall is still in the way. It gives way at once and goes
 /// back only once the way has been clear for kHolds, so a row of houses doesn't
-/// pump it in and out.
+/// pump it in and out. Nearer than kHoldsFrom it waits for less.
 ///
 /// ```
 ///                      *  first pitch with kCornered clear,
@@ -91,6 +91,8 @@ class FollowCamera {
   static constexpr float kCornered = 1.6f;
   /// Seconds.
   static constexpr float kHolds = 0.9f;
+  /// Meters.
+  static constexpr float kHoldsFrom = 5.0f;
 
   /// Angles in radians. zoom is a relative change of the target distance.
   /// Smoothing is exponential and independent of the frame rate. `inside` is
@@ -120,7 +122,7 @@ class FollowCamera {
 
   /// Meters from the player's chest, after collision.
   float distance() const {
-    return std::min(distance_ * open_.at - tight_, room_);
+    return std::min(distance_ * (1.0f - shut_.at) - tight_, room_);
   }
 
   /// The set angles and distance, before collision.
@@ -131,13 +133,21 @@ class FollowCamera {
   const Camera3D& camera() const { return camera_; }
 
  private:
+  /// Seconds.
+  struct Pace {
+    float gives_way = 0.0f;
+    float goes_back = 0.0f;
+    float holds = kHolds;
+  };
+
+  /// Grows at once and goes back after a wait.
   struct Yielding {
     float at = 0.0f;
     float goal = 0.0f;
     float speed = 0.0f;
     float wait = 0.0f;
 
-    void Update(float wanted, bool urgent, float in, float out, float seconds);
+    void Update(float wanted, bool urgent, const Pace& pace, float seconds);
   };
 
   /// Lowest pitch from the set one up that keeps kIndoors to the walls of a
@@ -162,9 +172,9 @@ class FollowCamera {
   /// Meters, current and target distance set by zoom.
   float distance_ = 15.0f;
   float wanted_ = 15.0f;
-  /// Share of the distance clear of houses, and the added pitch in radians.
-  Yielding open_{.at = 1.0f, .goal = 1.0f};
-  /// Meters nearer than `open_` goes, with the wall closer to the player.
+  /// Share of the distance behind a house, and the added pitch in radians.
+  Yielding shut_;
+  /// Meters nearer than `shut_` goes, with the wall closer to the player.
   float tight_ = 0.0f;
   float tightens_ = 0.0f;
   Yielding raised_;
