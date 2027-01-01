@@ -204,8 +204,8 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
   the whole millimeters of a save. A player can go back and forth between a server with the setting and one
   without it and wakes up on the same spot.
 - The client builds the ground of all joined tiles as the player arrives and predicts over the seams with it.
-  On computers it uploads and draws all of them. The loading screen covers this and gets a frame between two
-  lands (`App::DrawNeighbor`). As the player crosses a seam on foot or by
+  On computers it uploads and draws all of them, and builds the bodies of their creatures. The loading screen covers
+  this and gets a frame between two lands (`App::DrawNeighbor`). As the player crosses a seam on foot or by
   air, `App::Cross` takes over the new land for the HUD, the map and the player's rules without a loading screen. A gate
   still hides its jump behind one.
 - Browsers and phones have the memory for one land and draw the tile that the player is on. They load the next one
