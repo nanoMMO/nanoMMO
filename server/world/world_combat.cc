@@ -383,8 +383,7 @@ void World::Push(Position from, Monster& monster, float metres) {
 // Ease-out quadratic over kPushTime.
 bool World::Slide(Monster& monster, std::chrono::nanoseconds time) {
   if (monster.pushed >= kPushTime) {
-    monster.firm =
-        std::max(monster.firm - time, std::chrono::nanoseconds::zero());
+    RunDown(monster.firm, time);
     if (monster.firm == std::chrono::nanoseconds::zero()) {
       monster.shoved = 0.0f;
     }
@@ -437,8 +436,7 @@ void World::Throw(Monster& monster, float lift) {
 
 bool World::Fly(Monster& monster, std::chrono::nanoseconds time) {
   if (monster.height <= 0.0f && monster.rise <= 0.0f) {
-    monster.steady =
-        std::max(monster.steady - time, std::chrono::nanoseconds::zero());
+    RunDown(monster.steady, time);
     return false;
   }
   monster.in_air += time;

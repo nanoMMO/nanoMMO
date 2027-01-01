@@ -1,6 +1,7 @@
 #ifndef NANOMMO_SERVER_WORLD_WORLD_HELPERS_H_
 #define NANOMMO_SERVER_WORLD_WORLD_HELPERS_H_
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -65,6 +66,11 @@ inline absl::Status Stands(const WorldGround& ground, const Player& player) {
                    Msg("You have to get up first."));
   }
   return absl::OkStatus();
+}
+
+inline void RunDown(std::chrono::nanoseconds& left,
+                    std::chrono::nanoseconds time) {
+  left = std::max(left - time, std::chrono::nanoseconds::zero());
 }
 
 inline void RunDown(std::map<uint32_t, std::chrono::nanoseconds>& cooldowns,

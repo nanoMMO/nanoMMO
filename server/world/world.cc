@@ -183,16 +183,7 @@ void World::Step(std::chrono::nanoseconds time) {
     blights_[tile].Step(time, ground().tiles()[tile], scene_.rng());
   }
   Gather();
-  for (auto& [id, player] : scene_.players()) {
-    Act(id, player, time);
-    MakeRoom(id, player, time);
-    Settle(id, player);
-    if (player.motion != Motion::kDead) {
-      quests_.Arrive(id, player);
-    }
-    Audience::Step(player, time);
-    player.waits = false;
-  }
+  StepPlayers(time);
   Judge();
   // After the attacks, or the one that triggered the phase would hit the adds.
   for (const auto& [boss, phase] : std::exchange(calls_, {})) {
@@ -203,63 +194,86 @@ void World::Step(std::chrono::nanoseconds time) {
   if (battlefield_.field() != nullptr) {
     battlefield_.Settle(time);
   }
-  {
-    ZoneScopedN("monsters");
-    const auto start = std::chrono::steady_clock::now();
-    // Monsters outside the interest area of all players update less often.
-    players_in_.Fill(scene_.players());
-    watched_.Fill(players_in_);
-    thinking_ = {};
-    for (auto& [id, monster] : monsters_) {
-      monster.missed += time;
-      Burn(id, monster, time);
-      const Cell cell = CellOf(monster.x, monster.z);
-      if (watched_.contains(cell) || monster.boss() ||
-          (steps_ + id) % kFarTicks == 0) {
-        // Aggro range fits in the 3x3 cells around the monster.
-        Act(monster, Around(players_in_, cell),
-            std::exchange(monster.missed, {}));
-        ++thinking_.monsters;
-      }
-    }
-    Spread();
-    thinking_.took = std::chrono::steady_clock::now() - start;
-  }
+  StepMonsters(time);
   townsfolk_.Step(time);
   if (battlefield_.field() != nullptr) {
-    ZoneScopedN("field");
-    const auto start = std::chrono::steady_clock::now();
-    battlefield_.field()
-        ->units()
-        .view<Monster, const Holds, const Side, Contest>()
-        .each([&](Monster& boss, const Holds& holds, const Side& side,
-                  Contest& contest) {
-          if (boss.motion == Motion::kDead ||
-              battlefield_.field()->Barrier(holds.point) != entt::null) {
-            return;
-          }
-          Act(boss, RivalsBy(boss, side.faction), time, side.faction);
-          if (boss.threat.empty()) {
-            contest.by_faction.clear();
-          }
-        });
-    battlefield_.Breed(time, *paths_);
-    battlefield_.field()
-        ->units()
-        .view<Monster, const Spawned, const Side>()
-        .each([&](Monster& small, const Spawned&, const Side& side) {
-          if (small.motion != Motion::kDead) {
-            Act(small, RivalsBy(small, side.faction), time, side.faction);
-          }
-        });
-    for (const TowerHit& hit : battlefield_.Defend(time)) {
-      Hit(hit.player, scene_.players().at(hit.player), hit.kind, hit.damage);
-    }
-    battlefield_.Mend(time);
-    thinking_.field = std::chrono::steady_clock::now() - start;
+    StepField(time);
   }
   ++steps_;
-  // Despawn adds once their boss resets or respawns.
+  DismissAdds();
+  dueling_.Step(time);
+  for (const auto& [id, player] : scene_.players()) {
+    history_.Record(id, scene_.clock(), At(player));
+  }
+}
+
+void World::StepPlayers(std::chrono::nanoseconds time) {
+  for (auto& [id, player] : scene_.players()) {
+    Act(id, player, time);
+    MakeRoom(id, player, time);
+    Settle(id, player);
+    if (player.motion != Motion::kDead) {
+      quests_.Arrive(id, player);
+    }
+    Audience::Step(player, time);
+    player.waits = false;
+  }
+}
+
+void World::StepMonsters(std::chrono::nanoseconds time) {
+  ZoneScopedN("monsters");
+  const auto start = std::chrono::steady_clock::now();
+  // Monsters outside the interest area of all players update less often.
+  players_in_.Fill(scene_.players());
+  watched_.Fill(players_in_);
+  thinking_ = {};
+  for (auto& [id, monster] : monsters_) {
+    monster.missed += time;
+    Burn(id, monster, time);
+    const Cell cell = CellOf(monster.x, monster.z);
+    if (watched_.contains(cell) || monster.boss() ||
+        (steps_ + id) % kFarTicks == 0) {
+      // Aggro range fits in the 3x3 cells around the monster.
+      Act(monster, Around(players_in_, cell),
+          std::exchange(monster.missed, {}));
+      ++thinking_.monsters;
+    }
+  }
+  Spread();
+  thinking_.took = std::chrono::steady_clock::now() - start;
+}
+
+void World::StepField(std::chrono::nanoseconds time) {
+  ZoneScopedN("field");
+  const auto start = std::chrono::steady_clock::now();
+  Field& field = *battlefield_.field();
+  field.units().view<Monster, const Holds, const Side, Contest>().each(
+      [&](Monster& boss, const Holds& holds, const Side& side,
+          Contest& contest) {
+        if (boss.motion == Motion::kDead ||
+            field.Barrier(holds.point) != entt::null) {
+          return;
+        }
+        Act(boss, RivalsBy(boss, side.faction), time, side.faction);
+        if (boss.threat.empty()) {
+          contest.by_faction.clear();
+        }
+      });
+  battlefield_.Breed(time, *paths_);
+  field.units().view<Monster, const Spawned, const Side>().each(
+      [&](Monster& small, const Spawned&, const Side& side) {
+        if (small.motion != Motion::kDead) {
+          Act(small, RivalsBy(small, side.faction), time, side.faction);
+        }
+      });
+  for (const TowerHit& hit : battlefield_.Defend(time)) {
+    Hit(hit.player, scene_.players().at(hit.player), hit.kind, hit.damage);
+  }
+  battlefield_.Mend(time);
+  thinking_.field = std::chrono::steady_clock::now() - start;
+}
+
+void World::DismissAdds() {
   monsters_.EraseIf([this](const auto& entry) {
     if (entry.second.once) {
       return entry.second.motion == Motion::kDead &&
@@ -273,10 +287,6 @@ void World::Step(std::chrono::nanoseconds time) {
     return found == monsters_.end() ||
            (found->second.motion != Motion::kDead && found->second.phase == 0);
   });
-  dueling_.Step(time);
-  for (const auto& [id, player] : scene_.players()) {
-    history_.Record(id, scene_.clock(), At(player));
-  }
 }
 
 std::vector<uint32_t> World::RivalsBy(const Monster& monster,
@@ -287,169 +297,6 @@ std::vector<uint32_t> World::RivalsBy(const Monster& monster,
     return !Fights(faction, scene_.players().at(id).faction);
   });
   return around;
-}
-
-void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
-  RunDown(player.cooldowns, time);
-  RunDown(player.item_cooldowns, time);
-  const float seconds = std::chrono::duration<float>(time).count();
-  CoolDown(player.air.dash, seconds);
-  if (Tire(ground(), At(player), player.air, player.stats.pace.wings,
-           seconds)) {
-    scene_.Tell(id, Msg("Your mount is tired and has to land."));
-  }
-  player.no_mount =
-      std::max(player.no_mount - time, std::chrono::nanoseconds::zero());
-  if (player.motion == Motion::kSkill || player.motion == Motion::kDead ||
-      !CanRide(player)) {
-    scene_.Dismount(player);
-  }
-  const std::size_t boosted = player.boosts.size();
-  RunDown(player.boosts, time);
-  if (player.boosts.size() < boosted) {
-    scene_.Dress(player);
-  }
-  if (player.motion != Motion::kDead) {
-    Scorch(id, player, time);
-    Sicken(id, player, time);
-  }
-  if (seating_.Hold(id, player, time)) {
-    return;
-  }
-  player.steered =
-      player.motion == Motion::kSkill || player.motion == Motion::kDead;
-  const bool on_foot = Stands(ground(), player).ok();
-  if (player.motion == Motion::kDead) {
-    Drift(player, time);
-    player.input_skill = 0;
-    player.respawn =
-        std::max(player.respawn - time, std::chrono::nanoseconds::zero());
-    return;
-  }
-  if (player.motion == Motion::kSkill) {
-    const skills::Effect& effect = player.effect;
-    const auto before = player.cast;
-    player.cast += time;
-    Stride(player, effect, before);
-    // A skill without a blow list hits once, at hit_ms.
-    skills::Blow once;
-    once.set_at_ms(effect.hit_ms());
-    once.set_push(effect.push());
-    const int blows = std::max(effect.blows_size(), 1);
-    bool landed = true;
-    for (int index = 0; index < blows; ++index) {
-      const skills::Blow& blow =
-          effect.blows_size() > 0 ? effect.blows(index) : once;
-      const std::chrono::milliseconds hit(blow.at_ms());
-      const bool armed =
-          !effect.weapon() || player.stats.weapon == player.cast_weapon;
-      if (before < hit && player.cast >= hit && armed) {
-        Land(id, player, EffectAt(effect, index), blow, index, blows);
-      }
-      landed = landed && player.cast >= hit;
-    }
-    // A dash cuts what a normal swing has left after its blow.
-    const bool cut = landed && effect.weapon() && WantsDash(player);
-    if (player.cast < std::chrono::milliseconds(effect.cast_ms()) && !cut) {
-      Drift(player, time);
-      return;
-    }
-    player.motion = Motion::kIdle;
-    TakePick(player);
-    const skills::Skill& done =
-        *FindSkill(scene_.content().skills, player.skill);
-    player.chain = done.next();
-    player.chain_left = std::chrono::milliseconds(done.window_ms());
-  }
-  player.chain_left =
-      std::max(player.chain_left - time, std::chrono::nanoseconds::zero());
-  if (!on_foot) {
-    scene_.Interrupt(id, player);
-    player.input_skill = 0;
-  }
-  // The attack key continues the combo while chain_left lasts.
-  if (player.input_attack && player.input_skill == 0 && on_foot) {
-    player.input_skill =
-        player.chain != 0 &&
-                player.chain_left > std::chrono::nanoseconds::zero()
-            ? player.chain
-            : scene_.content().skills.attack;
-  }
-  // Drop an unusable skill first, or it would interrupt the current action.
-  if (player.input_skill != 0 &&
-      Usable(player, player.input_skill) == nullptr) {
-    player.input_skill = 0;
-  }
-  const bool walking = player.input_x != 0.0f || player.input_z != 0.0f;
-  const bool jumps = player.input_jumps != player.air.presses;
-  const bool stands =
-      (jumps || player.input_dashes != player.air.dash.presses) &&
-      Sits(scene_.content().emotes, player.emote);
-  if (stands) {
-    player.air.presses = player.input_jumps;
-  }
-  const bool dashing =
-      player.air.dash.left > 0.0f || (WantsDash(player) && !stands);
-  if (!dashing) {
-    player.air.dash.presses = player.input_dashes;
-  }
-  if (walking || jumps || stands || dashing || !player.way.empty() ||
-      player.input_skill != 0) {
-    scene_.Interrupt(id, player);
-  } else {
-    professions_.Step(id, player, time);
-    if (player.emote_left > std::chrono::nanoseconds::zero()) {
-      player.emote_left -= time;
-      if (player.emote_left <= std::chrono::nanoseconds::zero()) {
-        player.emote = 0;
-      }
-    }
-    if (player.motion == Motion::kSkill) {
-      return;
-    }
-  }
-  // Movement keys, skills and wings cancel click-to-move.
-  if (walking || player.input_skill != 0 || player.air.wings) {
-    player.way.clear();
-  }
-  // A skill waits for the landing, and for the end of a dash.
-  if (player.input_skill != 0 &&
-      !nanommo::InTheAir(ground(), At(player), player.air)) {
-    const skills::Skill* skill = Usable(player, player.input_skill);
-    const skills::Effect effect =
-        skill != nullptr ? EffectOf(player, *skill) : skills::Effect();
-    const bool far = NeedsTarget(effect) &&
-                     Target(player, kAnyDistance).has_value() &&
-                     !Target(player, effect.reach()).has_value();
-    if (dashing && far && !walking) {
-      player.chase_left = std::chrono::nanoseconds::zero();
-      RunOn(id, player, player.input_dash_yaw, time);
-      return;
-    }
-    if (skill != nullptr && !far && !dashing) {
-      player.input_skill = 0;
-      Start(player, *skill);
-      return;
-    }
-    if (skill != nullptr && !walking && !dashing) {
-      Approach(id, player, effect.reach(), time);
-      return;
-    }
-    if (!dashing) {
-      player.input_skill = 0;
-    }
-  }
-  player.chase.clear();
-  player.chase_left = std::chrono::nanoseconds::zero();
-  if (dashing && !player.way.empty()) {
-    DashOnTheWay(id, player, time);
-    return;
-  }
-  if (!player.way.empty()) {
-    Follow(id, player, player.way, time);
-    return;
-  }
-  Move(id, player, time);
 }
 
 absl::StatusOr<Sentence> World::Emote(uint32_t id, uint32_t emote) {

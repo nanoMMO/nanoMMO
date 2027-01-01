@@ -275,7 +275,47 @@ class World {
   void Settle(uint32_t id, Player& player);
   void Remember(Player& player) const;
   bool CanRide(const Player& player) const;
+  void StepPlayers(std::chrono::nanoseconds time);
+  void StepMonsters(std::chrono::nanoseconds time);
+  /// The bosses, broods and turrets of a battlefield.
+  void StepField(std::chrono::nanoseconds time);
+  /// Removes adds once their boss resets or respawns.
+  void DismissAdds();
+
+  /// The tick of a player, in world_players.cc.
+  ///
+  /// ```
+  ///  PassTime() -> Cast() -> PickSkill() -> TakeKeys() -> UseSkill() -> Move()
+  ///                  |                                        |
+  ///                  v                                        v
+  ///          the skill goes on                  it starts, or the player runs
+  ///                                             to its target
+  /// ```
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Runs down the cooldowns, the boosts and the breath of a flying mount.
+  void PassTime(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Lands the blows that are due. Returns true once the skill is over.
+  bool Cast(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Sets input_skill to the next of the combo while the attack key is held,
+  /// or to 0 if the player can't use the one they asked for.
+  void PickSkill(uint32_t id, Player& player, bool on_foot);
+
+  /// What the keys ask for in this tick.
+  struct Moves {
+    bool walks = false;
+    bool jumps = false;
+    /// A jump or a dash out of an emote that sits.
+    bool stands_up = false;
+    bool dashes = false;
+
+    bool Any() const { return walks || jumps || stands_up || dashes; }
+  };
+  /// Uses up the presses that do something else than jump or dash.
+  Moves TakeKeys(Player& player) const;
+  static void EndEmote(Player& player, std::chrono::nanoseconds time);
+  /// Starts input_skill, or runs to its target. Returns false without either.
+  bool UseSkill(uint32_t id, Player& player, const Moves& moves,
+                std::chrono::nanoseconds time);
   /// Whether the dash of a new press starts in the next Move().
   bool WantsDash(const Player& player) const;
   void Move(uint32_t id, Player& player, std::chrono::nanoseconds time);

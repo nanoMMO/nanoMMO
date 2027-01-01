@@ -57,8 +57,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
                 std::chrono::nanoseconds time, uint32_t side) {
   RunDown(monster.cooldowns, time);
   const bool chilled = monster.chilled > std::chrono::nanoseconds::zero();
-  monster.chilled =
-      std::max(monster.chilled - time, std::chrono::nanoseconds::zero());
+  RunDown(monster.chilled, time);
   if (monster.motion == Motion::kDead) {
     // Finish the fall of an airborne body.
     monster.pushed = kPushTime;
@@ -68,8 +67,7 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
       return;
     }
     if (monster.once) {
-      monster.respawn =
-          std::max(monster.respawn - time, std::chrono::nanoseconds::zero());
+      RunDown(monster.respawn, time);
       return;
     }
     const std::chrono::nanoseconds before = monster.respawn;
