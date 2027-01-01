@@ -508,6 +508,7 @@ bool World::Fly(Monster& monster, std::chrono::nanoseconds time) {
 
 void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
                  Monster& monster, const RolledBlow& blow) {
+  player.calm = {};
   const int taken = std::min(blow.damage, monster.health);
   // A miss provokes it too.
   monster.threat[id] += std::max(taken, 1);
@@ -600,6 +601,7 @@ void World::AnnounceLast(const Monster& boss, const Player* most, int helped) {
 
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
                   Contest& contest, const RolledBlow& blow) {
+  player.calm = {};
   const int taken = std::min(blow.damage, boss.health);
   boss.threat[id] += std::max(taken, 1);
   boss.health -= taken;
@@ -616,6 +618,7 @@ void World::Wound(uint32_t id, Player& player, uint32_t unit, Monster& boss,
 
 void World::Wound(uint32_t id, Player& player, uint32_t unit, Tower& tower,
                   Contest& contest, const RolledBlow& blow) {
+  player.calm = {};
   const int taken = std::min(blow.damage, tower.health);
   tower.health -= taken;
   tower.quiet = {};
@@ -659,6 +662,7 @@ void World::Hurt(uint32_t from, uint32_t id, Player& player,
   if (player.Unharmed()) {
     return;
   }
+  player.calm = scene_.players().at(from).calm = {};
   if (blow.result == protocol::HIT_MISSED) {
     Event& missed = scene_.Record(Event::Kind::kHurt, id, player);
     missed.striker = from;
@@ -755,6 +759,7 @@ Sentence World::CauseOf(Harm harm, uint32_t monster) const {
 
 void World::Suffer(uint32_t id, Player& player, int damage, Harm harm,
                    uint32_t monster) {
+  player.calm = {};
   player.health = std::max(player.health - damage, 0);
   Event& hurt = scene_.Record(Event::Kind::kHurt, id, player);
   hurt.monster = monster;
@@ -847,6 +852,23 @@ void World::Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     Suffer(id, player,
            std::max(Times(MaxHealthOf(player), corrupted.hurts()), 1),
            Harm::kCorruption);
+  }
+}
+
+void World::Recover(uint32_t id, Player& player,
+                    std::chrono::nanoseconds time) {
+  if (dueling_.Opponent(id) != 0) {
+    player.calm = {};
+    return;
+  }
+  const std::chrono::nanoseconds before = player.calm;
+  player.calm += time;
+  const int most = MaxHealthOf(player);
+  if (player.motion != Motion::kDead && player.health < most) {
+    player.health =
+        std::min(player.health + Recovered(scene_.content().combat.recovery(),
+                                           most, before, player.calm),
+                 most);
   }
 }
 

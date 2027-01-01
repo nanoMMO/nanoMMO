@@ -25,7 +25,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `figures.txtpb` | `figures.proto` | the players' body parts, skins, hair colours and hairs | [Figures and the rig](characters.md) |
 | `rig.txtpb` | `rig.proto` | the skeleton, its legs, how it stands, idles, walks, runs and dies, `builds` | [Figures and the rig](characters.md) |
 | `guilds.txtpb` | `guilds.proto` | the price of founding a guild | [The guilds file](guilds.md#the-guilds-file) |
-| `combat.txtpb` | `combat.proto` | chances of a miss and of a critical hit, and its damage | [The combat file](combat.md#the-combat-file) |
+| `combat.txtpb` | `combat.proto` | chances of a miss and of a critical hit, its damage, and how health comes back | [The combat file](combat.md#the-combat-file) |
 
 The pages show each schema in full, an entry taken from the file as the docs build, the fields and
 the checks that refuse a bad entry. The files of the quests, recipes, factions, guilds, combat and the campus
@@ -139,8 +139,9 @@ serialization of what the client reads, which covers the following.
   out, since the client alone drops the pieces ([Monsters](monsters.md#pieces-that-come-off)) and plays
   the idles, and so does the `material` of a body or a look
   ([Monsters](monsters.md#what-a-monster-is-made-of)).
-- NPC kinds' ids, names, `talks`, looks, `teaches` and `sells`.
-- Quests, recipes, resources, factions, and the guilds, combat and campus files in full.
+- NPC kinds' ids, names, `talks`, looks, `teaches`, `sells` and `lines`.
+- Quests, recipes, resources, factions, and the guilds and campus files in full.
+- The combat file without its `recovery`, which the world alone reads.
 - Cinematics without their shots, their song and its volume, which the client alone plays.
 - Skills and parts without their `effect` and `art`, and skills without the `move`, the `variants` and
   the `casts` of their look, which change the picture alone, with the skills' `fishing` poses.

@@ -141,6 +141,14 @@ TEST(Content, HashesTheChanceOfACriticalHit) {
   EXPECT_NE(nanommo::ClientHash(content), hash);
 }
 
+TEST(Content, LeavesTheRecoveryOutOfTheHash) {
+  nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const uint64_t hash = nanommo::ClientHash(content);
+  EXPECT_GT(content.combat.recovery().full_s(), 0u);
+  content.combat.clear_recovery();
+  EXPECT_EQ(nanommo::ClientHash(content), hash);
+}
+
 TEST(Content, HashesWhatTheClientsRead) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   const uint64_t hash = nanommo::ClientHash(content);

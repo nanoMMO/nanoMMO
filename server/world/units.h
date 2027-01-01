@@ -157,6 +157,8 @@ struct Player {
   std::chrono::nanoseconds stood{0};
   /// Time left of World::kNoMount.
   std::chrono::nanoseconds no_mount{0};
+  /// Time since a blow to or from the player, or a monster hunting them.
+  std::chrono::nanoseconds calm{0};
   /// Server time of the monsters that the player saw at the last input, and of
   /// that input.
   std::chrono::nanoseconds saw{0};

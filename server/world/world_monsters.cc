@@ -88,6 +88,10 @@ void World::Act(Monster& monster, const std::vector<uint32_t>& around,
     }
     return;
   }
+  if (const auto hunted = scene_.players().find(monster.prey);
+      hunted != scene_.players().end()) {
+    hunted->second.calm = {};
+  }
   const bool pushed = Slide(monster, time);
   if (Fly(monster, time)) {
     return;

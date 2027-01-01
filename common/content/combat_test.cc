@@ -1,5 +1,6 @@
 #include "common/content/combat.h"
 
+#include <chrono>
 #include <string>
 
 #include "absl/status/status.h"
@@ -76,4 +77,24 @@ TEST(Combat, RoundsTheDamageOfACriticalHit) {
   EXPECT_EQ(nanommo::CriticalDamage(Rules(), 15), 23);
   EXPECT_EQ(nanommo::CriticalDamage(Rules(), 20), 30);
   EXPECT_EQ(nanommo::CriticalDamage(Rules(), 0), 0);
+}
+
+TEST(Combat, RecoversAShareOfTheHealthOnceASecond) {
+  using std::chrono::milliseconds;
+  using std::chrono::seconds;
+  nanommo::combat::Recovery rules;
+  EXPECT_EQ(nanommo::Recovered(rules, 100, seconds(0), seconds(500)), 0);
+  rules.set_after_s(10);
+  rules.set_full_s(90);
+  EXPECT_EQ(nanommo::Recovered(rules, 100, seconds(0), seconds(10)), 0);
+  EXPECT_EQ(
+      nanommo::Recovered(rules, 100, milliseconds(10950), milliseconds(10999)),
+      0);
+  EXPECT_EQ(nanommo::Recovered(rules, 100, milliseconds(10950), seconds(11)),
+            1);
+  int healed = 0;
+  for (milliseconds calm{0}; calm < seconds(100); calm += milliseconds(50)) {
+    healed += nanommo::Recovered(rules, 1234, calm, calm + milliseconds(50));
+  }
+  EXPECT_EQ(healed, 1234);
 }

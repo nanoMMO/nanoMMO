@@ -1,7 +1,9 @@
 #include "common/content/combat.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <string_view>
 
 #include "absl/status/status.h"
@@ -54,6 +56,21 @@ float MissChance(const combat::Miss& rules, int accuracy, int dodge) {
 int CriticalDamage(const combat::Critical& rules, int damage) {
   return std::max(damage, static_cast<int>(std::lround(
                               rules.damage() * static_cast<float>(damage))));
+}
+
+int Recovered(const combat::Recovery& rules, int most,
+              std::chrono::nanoseconds before, std::chrono::nanoseconds now) {
+  if (rules.full_s() == 0) {
+    return 0;
+  }
+  const auto healed = [&](std::chrono::nanoseconds calm) {
+    const int64_t seconds =
+        std::chrono::floor<std::chrono::seconds>(calm).count() -
+        static_cast<int64_t>(rules.after_s());
+    return std::max<int64_t>(seconds, 0) * most /
+           static_cast<int64_t>(rules.full_s());
+  };
+  return static_cast<int>(healed(now) - healed(before));
 }
 
 }  // namespace nanommo
