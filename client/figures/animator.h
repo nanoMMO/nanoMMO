@@ -438,6 +438,13 @@ class Animator {
  private:
   /// What a player is seen in.
   std::vector<uint32_t> Dressed(const protocol::Player& player) const;
+  /// The figure of this frame, from the one of the last.
+  Figure PlayerOf(const protocol::Player& player, bool you, float seconds,
+                  const WorldGround* ground) const;
+  /// `players` are those of this frame, whom a monster looks at.
+  Figure MonsterOf(const protocol::Monster& monster,
+                   const std::map<uint32_t, Figure>& players, float seconds,
+                   const WorldGround* ground) const;
 
   Content content_;
   bool battle_ = false;
