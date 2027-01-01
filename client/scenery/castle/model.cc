@@ -112,13 +112,20 @@ void AddWingInside(CastleModel& model, const Quarry& quarry,
       share(floor + 1);
     }
     Bake(rooms.works, lamps, rooms.daylight, plan, blockers, tall);
-    model.parts.push_back({.works = std::move(rooms.works),
-                           .near = storey == 0 ? kDoorsShow : kRoomsShow,
-                           .inside = true});
+    AddPart(model, {.works = std::move(rooms.works),
+                    .near = storey == 0 ? kDoorsShow : kRoomsShow,
+                    .inside = true});
   }
 }
 
 }  // namespace
+
+void AddPart(CastleModel& model, CastleModel::Part part) {
+  part.works.main.Fit();
+  part.works.fine.Fit();
+  part.works.shut.Fit();
+  model.parts.push_back(std::move(part));
+}
 
 CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                     const Look& look) {
@@ -140,14 +147,14 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
         AddButtress(outside, quarry, buttress);
       }
     }
-    model.parts.push_back(
-        {.works = std::move(outside), .near = 0.0f, .inside = false});
+    AddPart(model,
+            {.works = std::move(outside), .near = 0.0f, .inside = false});
   }
   for (const CastleRing& ring : plan.rings) {
     Works outside;
     AddTower(outside, quarry, castle, plan, ring, model.spouts);
-    model.parts.push_back(
-        {.works = std::move(outside), .near = 0.0f, .inside = false});
+    AddPart(model,
+            {.works = std::move(outside), .near = 0.0f, .inside = false});
   }
   {
     Works walls;
@@ -167,23 +174,21 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
       }
     }
     AddWalks(walls, quarry, castle);
-    model.parts.push_back(
-        {.works = std::move(walls), .near = 0.0f, .inside = false});
+    AddPart(model, {.works = std::move(walls), .near = 0.0f, .inside = false});
   }
   {
     Works cloisters;
     for (const castle::Cloister& cloister : castle.cloisters()) {
       AddCloister(cloisters, quarry, castle, cloister);
     }
-    model.parts.push_back(
-        {.works = std::move(cloisters), .near = 0.0f, .inside = false});
+    AddPart(model,
+            {.works = std::move(cloisters), .near = 0.0f, .inside = false});
   }
   if (castle.has_bridge()) {
     Works bridge;
     AddBridge(bridge, quarry, castle, model.lanterns);
     AddDeck(model, quarry, castle);
-    model.parts.push_back(
-        {.works = std::move(bridge), .near = 0.0f, .inside = false});
+    AddPart(model, {.works = std::move(bridge), .near = 0.0f, .inside = false});
   }
   if (!buried) {
     AddCourts(model, quarry, Courts(castle), LevelColor(look));
@@ -224,8 +229,8 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                door.after > 0 ? castle::Door::OPEN
                               : castle.doors(static_cast<int>(k)).kind());
   }
-  model.parts.push_back(
-      {.works = std::move(open), .near = kFittingsShow, .inside = false});
+  AddPart(model,
+          {.works = std::move(open), .near = kFittingsShow, .inside = false});
   std::vector<Daylight> daylight;
   for (int k = 0; k < castle.wings_size(); ++k) {
     AddWingInside(model, quarry, castle, plan, storeys, blockers, k, room_of,
@@ -266,8 +271,8 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
         }
       }
     }
-    model.parts.push_back(
-        {.works = std::move(rooms), .near = kDoorsShow, .inside = true});
+    AddPart(model,
+            {.works = std::move(rooms), .near = kDoorsShow, .inside = true});
     model.lamps.insert(model.lamps.end(), lamps.begin(), lamps.end());
     const float inner = ring.inner * 0.9f;
     model.rooms.push_back(

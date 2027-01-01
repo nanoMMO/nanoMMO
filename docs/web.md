@@ -255,6 +255,9 @@ watch.
 
 - The meshes of a land take 36 bytes a corner (`Triangles::UploadStill`), and their copies in RAM go
   as soon as they're on the GPU.
+- The houses come right after the ground, and the faces of a house go once they're in the squares of the
+  land (`LoadChunks`). The parts of a castle give back the spare room of their lists (`AddPart`) and go one by
+  one as they reach the GPU.
 - Pets, mounts, clothes and the creatures of other lands are built when they're first seen, and the loop of a
   weather sound when it's first heard. The hairstyles and the creatures of the land are built behind the
   [loading screen](interface.md#the-loading-screen).

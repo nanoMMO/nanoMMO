@@ -79,6 +79,8 @@ class Masonry {
   void Move(Vector3 by);
   /// Puts the triangles of another one behind these, with their light.
   void Append(const Masonry& other);
+  /// Gives back the memory kept for more triangles.
+  void Fit();
   /// As LightOf() gives it back.
   void Light(int corner, float sky, float torches);
   /// More torchlight than it has, but for panes and flames.

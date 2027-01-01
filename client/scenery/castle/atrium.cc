@@ -690,11 +690,11 @@ CastleModel AtriumOf(const campus::Campus& campus,
                       .in = {0.0f, -1.0f, 0.0f},
                       .area = 4.0f * plan.oculus * plan.oculus});
   const float whole = plan.heights.crown - floor;
-  model.parts.push_back({.works = std::move(works), .inside = true});
+  AddPart(model, {.works = std::move(works), .inside = true});
   for (CastleModel::Part& part : model.parts) {
     Bake(part.works, model.lamps, daylight, CastlePlan(), {}, whole);
   }
-  model.parts.push_back({.works = ShellOf(quarry, plan, bottom)});
+  AddPart(model, {.works = ShellOf(quarry, plan, bottom)});
   const float corner = plan.wall / std::cos(plan.half_side);
   const float reach = plan.sides == 4 ? plan.wall : corner;
   model.rooms.push_back(

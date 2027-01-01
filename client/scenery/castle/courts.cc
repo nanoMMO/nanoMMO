@@ -268,7 +268,7 @@ void AddCourts(CastleModel& model, const Quarry& quarry, const Courts& courts,
       kerb(0.0f, -1.0f);
     }
   }
-  model.parts.push_back({.works = std::move(lawns)});
+  AddPart(model, {.works = std::move(lawns)});
 
   world::Paving paving = PavingOf(quarry, kCobble);
   for (const Vector3& fountain : courts.fountains()) {
