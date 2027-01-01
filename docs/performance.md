@@ -175,8 +175,8 @@ serves the page from the same machine, which leaves out the download.
 
 | Median of five visits | The loading screen | The town |
 |---|---|---|
-| With shaders that the GPU driver doesn't know, as on a first visit | 0.93 s | 6.62 s |
-| With shaders it knows, as on later visits | 0.49 s | 4.30 s |
+| With shaders that the GPU driver doesn't know, as on a first visit | 0.93 s | 5.15 s |
+| With shaders it knows, as on later visits | 0.49 s | 4.08 s |
 
 These are the frames of ten seconds in the town at 1920×1080, with the camera turning.
 

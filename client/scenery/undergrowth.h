@@ -172,6 +172,18 @@ class Undergrowth {
     Vector4 lay;
   };
 
+  /// Where plants.vert has a member of Instance, which it says in its layout.
+  /// Asking the driver would wait for all shaders that it compiles.
+  struct Attribute {
+    int at = 0;
+    int parts = 0;
+    std::size_t offset = 0;
+  };
+  static constexpr std::array<Attribute, 3> kAttributes = {
+      {{.at = 10, .parts = 4, .offset = offsetof(Instance, place)},
+       {.at = 11, .parts = 3, .offset = offsetof(Instance, own)},
+       {.at = 12, .parts = 4, .offset = offsetof(Instance, lay)}}};
+
   struct Stretch {
     int first = 0;
     int count = 0;
@@ -230,7 +242,6 @@ class Undergrowth {
   std::array<unsigned int, kBuffers> buffers_{};
   int turn_ = 0;
   std::vector<Instance> upload_;
-  std::array<int, 3> attributes_{};
   Breeze breeze_;
   int draws_ = 0;
   int triangles_ = 0;

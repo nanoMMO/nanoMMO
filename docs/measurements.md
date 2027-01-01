@@ -240,6 +240,7 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
 | Waiting for shaders before the first picture, on a first visit | 1,941 ms | 492 ms | `PendingShader` asks for a result at the first use, and the shaders compile side by side |
 | The same on later visits | 161 ms | 41 ms | The same |
 | Clothes before the first picture | 459 ms | 0 ms | A garment is built when a character of its build first wears it |
+| The frame that builds the land, on a first visit | 4,740 ms | 2,960 ms | `Renderer::DrawAhead` has the GPU process finish the shared shaders while the page works |
 
 - The first picture, which is the loading screen, comes 0.9 s after the page opens on a first visit, where it took
   2.7 s that morning. On later visits it comes after 0.5 s, and took 1.5 s before.
@@ -250,3 +251,7 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
   The server makes the grid of ways too. Its five lands take 0.65 s in place of 1.19 s.
 - A first visit was imitated by a change to the text of each shader, since macOS keeps the compiled form of those it
   knows between runs of a browser.
+- The first draws of a first visit take 1.8 s of the GPU process, where the driver finishes the shaders. 1.2 s of it now
+  pass while the page makes the world and the town. Drawing ahead with the shaders of the plants and the sea gained
+  nothing, as the meshes that the page uploads at that point wait for the GPU process. A new set of vertex attributes
+  costs about 10 ms for a shader that is finished otherwise, and the first frame of the Meadows has 20 of them.

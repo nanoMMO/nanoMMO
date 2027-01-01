@@ -410,11 +410,9 @@ Undergrowth::Undergrowth(ProgramPool& programs, const Terrain& terrain,
   constexpr int kStride = sizeof(PlantCorner);
   const auto attribute = [](int place, int parts, int type, bool normalized,
                             std::size_t offset) {
-    if (place >= 0) {
-      rlSetVertexAttribute(place, parts, type, normalized, kStride,
-                           static_cast<int>(offset));
-      rlEnableVertexAttribute(place);
-    }
+    rlSetVertexAttribute(place, parts, type, normalized, kStride,
+                         static_cast<int>(offset));
+    rlEnableVertexAttribute(place);
   };
   attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION, 4, RL_FLOAT, false,
             offsetof(PlantCorner, at));
@@ -424,24 +422,15 @@ Undergrowth::Undergrowth(ProgramPool& programs, const Terrain& terrain,
             offsetof(PlantCorner, grain));
   attribute(RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR, 4, RL_UNSIGNED_BYTE, true,
             offsetof(PlantCorner, color));
-  attributes_ = {GetShaderLocationAttrib(program_.shader(), "place"),
-                 GetShaderLocationAttrib(program_.shader(), "own"),
-                 GetShaderLocationAttrib(program_.shader(), "lay")};
-  for (const int place : attributes_) {
-    if (place >= 0) {
-      rlEnableVertexAttribute(place);
-      rlSetVertexAttributeDivisor(place, 1);
-    }
+  for (const Attribute& each : kAttributes) {
+    rlEnableVertexAttribute(each.at);
+    rlSetVertexAttributeDivisor(each.at, 1);
   }
   for (unsigned int& buffer : buffers_) {
     buffer = rlLoadVertexBuffer(nullptr, kMost * sizeof(Instance), true);
   }
   rlDisableVertexArray();
   upload_.reserve(kMost);
-
-  // Two kinds of sampler on one slot would keep it from drawing.
-  constexpr int kShadows = ShadowMap::kSlot;
-  program_.Set("shadowMap", kShadows);
 }
 
 Undergrowth::~Undergrowth() {
@@ -619,6 +608,9 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
   const Vector2 drift = breeze_.drift();
   program_.Set("drift", drift);
   program_.Set("mvp", view_projection);
+  // Two kinds of sampler on one slot would keep it from drawing.
+  constexpr int kShadows = ShadowMap::kSlot;
+  program_.Set("shadowMap", kShadows);
 
   rlDrawRenderBatchActive();
   turn_ = (turn_ + 1) % kBuffers;
@@ -641,17 +633,10 @@ void Undergrowth::Draw(const Camera3D& camera, const Matrix& view_projection,
       }
       rlEnableShader(program_.shader().id);
       rlEnableVertexBuffer(buffers_[turn_]);
-      constexpr std::array<std::pair<int, std::size_t>, 3> kParts = {
-          {{4, offsetof(Instance, place)},
-           {3, offsetof(Instance, own)},
-           {4, offsetof(Instance, lay)}}};
-      for (std::size_t part = 0; part < kParts.size(); ++part) {
-        if (attributes_[part] >= 0) {
-          rlSetVertexAttribute(
-              attributes_[part], kParts[part].first, RL_FLOAT, false,
-              sizeof(Instance),
-              static_cast<int>(first * sizeof(Instance) + kParts[part].second));
-        }
+      for (const Attribute& each : kAttributes) {
+        rlSetVertexAttribute(
+            each.at, each.parts, RL_FLOAT, false, sizeof(Instance),
+            static_cast<int>(first * sizeof(Instance) + each.offset));
       }
       const Stretch& stretch = kind.shapes[shape];
       rlDrawVertexArrayInstanced(stretch.first, stretch.count, count);

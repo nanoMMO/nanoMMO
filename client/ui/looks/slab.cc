@@ -7,7 +7,6 @@
 
 #include <imgui.h>
 #include <raylib.h>
-#include "absl/base/no_destructor.h"
 
 #include "client/render/program.h"
 #include "client/ui/looks/carve.h"
@@ -31,14 +30,12 @@ struct Plank {
   float lit;
 };
 
-// Runs as the frame is drawn, when there is a graphics context.
 void BeginPlank(const ImDrawList* /*list*/, const ImDrawCmd* command) {
-  // Kept until the process ends.
-  static const absl::NoDestructor<Program> program(nullptr, "slab.frag");
+  const Program& program = Shaders().slab;
   const Plank& plank = *static_cast<const Plank*>(command->UserCallbackData);
-  BeginShaded(*program, plank.min, plank.max);
-  program->Set("plank", Vector2{plank.offset.x, plank.offset.y});
-  program->Set("lit", plank.lit);
+  BeginShaded(program, plank.min, plank.max);
+  program.Set("plank", Vector2{plank.offset.x, plank.offset.y});
+  program.Set("lit", plank.lit);
 }
 
 // A round pool of light, which fades out at its edge.

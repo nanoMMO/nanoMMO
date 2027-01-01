@@ -57,6 +57,31 @@ TEST(Renderer, DrawsACubeInTheMiddle) {
   EXPECT_EQ(target.ReadPixel(0, 0), (nanommo::Pixel{30, 144, 255, 255}));
 }
 
+TEST(Renderer, DrawsTheSameAfterADryRun) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Offscreen target(64, 64);
+  nanommo::Renderer renderer;
+  renderer.set_background({30 / 255.0f, 144 / 255.0f, 255 / 255.0f});
+  renderer.set_cubes({{.color = Color{255, 0, 0, 255}}});
+  const auto pixels = [&] {
+    target.Render(renderer);
+    std::vector<nanommo::Pixel> all;
+    all.reserve(64 * 64);
+    for (int k = 0; k < 64 * 64; ++k) {
+      all.push_back(target.ReadPixel(k % 64, k / 64));
+    }
+    return all;
+  };
+  const std::vector<nanommo::Pixel> before = pixels();
+
+  renderer.DrawAhead();
+
+  EXPECT_EQ(pixels(), before);
+}
+
 TEST(Renderer, DrawsTheTerrainBelowTheSky) {
   const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
       nanommo::Window::Create("test", 64, 64,

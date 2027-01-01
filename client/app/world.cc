@@ -286,6 +286,7 @@ const Terrain& App::Settle(uint32_t seed, int land, bool joined) {
     renderer_.Empty();
     return *terrain_;
   }
+  renderer_.DrawAhead();
   JoinLands(joined);
   const uint32_t of_world = seed - Lands()[land].seed;
   const bool next_tile = joined && same && terrain_ != nullptr && ground_ &&

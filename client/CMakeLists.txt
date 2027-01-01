@@ -138,6 +138,7 @@ add_library(nanommo_client_core
   render/cube.cc
   render/cube_batch.cc
   render/depth_layer.cc
+  render/dry_run.cc
   render/finish.cc
   render/glimpse.cc
   render/glow.cc

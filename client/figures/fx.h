@@ -116,6 +116,9 @@ class Fx {
 
   void DrawSolid(Billows::Pass pass = Billows::Pass::kFrame) const;
 
+  /// The shader of DrawLight(), for a DryRun.
+  void DrawAhead() { strokes_.DrawAhead(); }
+
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
 

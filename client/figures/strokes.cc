@@ -155,6 +155,13 @@ void Strokes::Draw(const Atmosphere& atmosphere, float tall) {
   rlEnableBackfaceCulling();
 }
 
+void Strokes::DrawAhead() {
+  corners_.assign(3, Vertex{});
+  inks_.assign(3, Vertex{});
+  Draw(Atmosphere{}, 1.0f);
+  Clear();
+}
+
 void Strokes::DrawBends(unsigned int framebuffer) {
   if (framebuffer == 0 || bends_.empty()) {
     return;

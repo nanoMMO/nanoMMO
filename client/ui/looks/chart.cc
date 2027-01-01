@@ -13,7 +13,6 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <raylib.h>
-#include "absl/base/no_destructor.h"
 #include "extras/IconsFontAwesome6.h"
 
 #include "client/i18n/names.h"
@@ -26,6 +25,7 @@
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
 #include "client/ui/looks/parts.h"
+#include "client/ui/looks/shaded.h"
 #include "client/ui/looks/town_print.h"
 #include "client/ui/looks/woodblock.h"
 #include "client/ui/theme.h"
@@ -378,9 +378,7 @@ Chalked::Chalked(ImDrawList* draw, bool bare, const ChartFade& fade)
   Look look{.bare = bare ? 1.0f : 0.0f, .fade = fade};
   draw_->AddCallback(
       [](const ImDrawList* /*list*/, const ImDrawCmd* command) {
-        // Kept until the process ends.
-        static const absl::NoDestructor<Program> program(nullptr,
-                                                         "chalked.frag");
+        const Program& program = Shaders().chalked;
         const Look& look = *static_cast<const Look*>(command->UserCallbackData);
         const ChartFade& fade = look.fade;
         // ImGui works in units of the display, gl_FragCoord in pixels.
@@ -389,16 +387,16 @@ Chalked::Chalked(ImDrawList* draw, bool bare, const ChartFade& fade)
         const auto pixels = [unit](float x, float y, float z, float w) {
           return Vector4{x * unit, y * unit, z * unit, w * unit};
         };
-        BeginShaderMode(program->shader());
-        program->Set("bare", look.bare);
-        program->Set("tall", static_cast<float>(GetRenderHeight()));
-        program->Set("around", fade.around * unit);
-        program->Set("box",
-                     pixels(fade.min.x, fade.min.y, fade.max.x, fade.max.y));
-        program->Set(
-            "fade", pixels(fade.fade.x, fade.fade.y, fade.fade.z, fade.fade.w));
-        program->Set("text", pixels(fade.text_min.x, fade.text_min.y,
-                                    fade.text_max.x, fade.text_max.y));
+        BeginShaderMode(program.shader());
+        program.Set("bare", look.bare);
+        program.Set("tall", static_cast<float>(GetRenderHeight()));
+        program.Set("around", fade.around * unit);
+        program.Set("box",
+                    pixels(fade.min.x, fade.min.y, fade.max.x, fade.max.y));
+        program.Set("fade",
+                    pixels(fade.fade.x, fade.fade.y, fade.fade.z, fade.fade.w));
+        program.Set("text", pixels(fade.text_min.x, fade.text_min.y,
+                                   fade.text_max.x, fade.text_max.y));
       },
       &look, sizeof(look));
 }

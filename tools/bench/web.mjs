@@ -105,8 +105,9 @@ const at = (values, share) => values.toSorted((a, b) => a - b)[Math.floor(share 
 // seconds of short frames follow.
 async function arrival(tab) {
   const times = await tab.waitForFunction(() => {
-    const last = window.frames.findLastIndex(([, took]) => took > 50);
-    return window.frames.length - last > 120 && [window.shownAt, window.frames[last][0] + window.frames[last][1]];
+    const last = window.frames.findLastIndex(
+      ([start, took], k, all) => took > 50 || (all[k + 1]?.[0] ?? start) - start > 50);
+    return window.frames.length - last > 120 && [window.shownAt, window.frames[last + 1][0]];
   });
   return times.jsonValue();
 }

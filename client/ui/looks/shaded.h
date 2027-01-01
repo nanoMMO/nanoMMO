@@ -7,8 +7,18 @@
 
 namespace nanommo::looks {
 
-/// Shapes of a draw list that go through a shader of ours, between two
-/// callbacks.
+/// Shaders of the interface.
+struct InterfaceShaders {
+  Program smoke{nullptr, "smoke.frag"};
+  Program slab{nullptr, "slab.frag"};
+  Program chalked{nullptr, "chalked.frag"};
+};
+
+/// Kept until the process ends. The first call hands them to the compiler,
+/// without waiting for it, and needs a window.
+const InterfaceShaders& Shaders();
+
+/// Shapes of a draw list that go through one of them, between two callbacks.
 ///
 /// ```
 ///   AddCallback(begin, &data, sizeof(data))   begin calls BeginShaded()

@@ -91,6 +91,18 @@ class Foliage {
     Vector4 leaf;
   };
 
+  /// Where foliage.vert has a member of Instance, as its layout says. Asking
+  /// the driver would wait for all shaders that it compiles.
+  struct Attribute {
+    int at = 0;
+    std::size_t offset = 0;
+  };
+  static constexpr std::array<Attribute, 4> kAttributes = {
+      {{.at = 10, .offset = offsetof(Instance, middle)},
+       {.at = 11, .offset = offsetof(Instance, reach)},
+       {.at = 12, .offset = offsetof(Instance, crown)},
+       {.at = 13, .offset = offsetof(Instance, leaf)}}};
+
   using Pile = std::vector<Instance>;
 
   struct Tree {
@@ -113,7 +125,6 @@ class Foliage {
   /// In turns, since the GPU may still draw from the last frame's.
   std::array<unsigned int, kBuffers> buffers_{};
   std::size_t turn_ = 0;
-  std::array<int, 4> attributes_{};
   /// The steps from afar, and then those up close.
   std::array<Pile, 2 * kSteps> shown_;
   std::vector<Instance> upload_;

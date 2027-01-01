@@ -11,9 +11,7 @@
 
 #include <imgui.h>
 #include <imgui_internal.h>
-#include "absl/base/no_destructor.h"
 
-#include "client/render/program.h"
 #include "client/ui/control.h"
 #include "client/ui/icon.h"
 #include "client/ui/looks/carve.h"
@@ -38,12 +36,9 @@ struct Smoke {
   ImVec2 max;
 };
 
-// Runs as the frame is drawn, when there is a graphics context.
 void BeginSmoke(const ImDrawList* /*list*/, const ImDrawCmd* command) {
-  // Kept until the process ends.
-  static const absl::NoDestructor<Program> program(nullptr, "smoke.frag");
   const Smoke& smoke = *static_cast<const Smoke*>(command->UserCallbackData);
-  BeginShaded(*program, smoke.min, smoke.max);
+  BeginShaded(Shaders().smoke, smoke.min, smoke.max);
 }
 
 ImU32 Shade(ImU32 color, float share) {

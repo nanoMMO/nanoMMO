@@ -148,6 +148,8 @@ Rendering
   timer of ours names that. Write into the next one of a ring, as `Window` has for raylib's batch. `sample` on macOS
   shows the wait as `semaphore_wait_trap` under `glBufferSubData`.
 - `rlSetBlendMode` draws the pending batch, which unbinds the current shader. Call it before `rlEnableShader`.
+- In a browser, a question to the driver waits until the GPU process has done all work before it, up to 0.7 s on a first
+  visit. `GetShaderLocationAttrib` is one, which is why a shader names the places of its attributes in a `layout`.
 - A vertex attribute at location -1 is a silent error on a desktop and can crash a browser. Open the
   [web build](docs/web.md) after a change to meshes or shaders.
 - The web build can't wait inside a virtual call, a callback or a `std::function` (`ASYNCIFY_IGNORE_INDIRECT`). Work

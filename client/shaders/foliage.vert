@@ -3,18 +3,18 @@
 // stands to the light.
 
 // From the middle of a unit ball to the leaf's foot, and its number.
-in vec4 grows;
+layout(location = 0) in vec4 grows;
 // Across the leaf from -1 to 1, along it from 0 to 1, its dice, and which
 // corner of its triangle this is.
-in vec4 corner;
+layout(location = 1) in vec4 corner;
 // Of the clump, its middle and its turn, its half axes along x, up, along z and
 // down, the crown's middle and the clump's color, and a leaf's length, dice,
 // how many leaves the clump shows, and a leaf's length up close. A tier of a
 // fir has its tip for a middle, and its radius, its height, its boughs and -1.
-in vec4 middle;
-in vec4 reach;
-in vec4 crown;
-in vec4 leaf;
+layout(location = 10) in vec4 middle;
+layout(location = 11) in vec4 reach;
+layout(location = 12) in vec4 crown;
+layout(location = 13) in vec4 leaf;
 
 uniform mat4 mvp;
 uniform vec3 eye;
