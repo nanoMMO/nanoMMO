@@ -273,6 +273,17 @@ vec3 Glowing(vec2 ground, float whole) {
          (1.0 - smoothstep(0.44, 0.5, max(edge.x, edge.y)));
 }
 
+// The way to the lamps and fires around `at`, by their strength there, or 0.
+vec3 TowardLamps(vec3 at) {
+  if (glowPlace.z <= 0.0) {
+    return vec3(0.0);
+  }
+  vec4 from = texture(glowFrom, (at.xz - glowPlace.xy) * glowPlace.z + 0.5);
+  return from.w < 1e-4
+      ? vec3(0.0)
+      : normalize(from.xyz / from.w - vec3(0.0, at.y, 0.0));
+}
+
 vec3 Nearby(vec3 facing) {
   vec3 sum = seaGlow * exp(-max(world.y, 0.0) / 1.2);
   if (glowPlace.z <= 0.0) {
@@ -421,8 +432,13 @@ vec3 Obsidian(vec3 own, vec3 at, vec3 facing, vec3 view, vec3 toward,
   float glint = smoothstep(0.94, 0.95, dot(bounced, toward)) * sunny;
   float flatly = pow(1.0 - max(dot(facing, view), 0.0), 4.0);
   vec3 mirrored = mix(fogColor, zenith, smoothstep(0.0, 0.7, bounced.y));
+  // A sheen around the fires, and the planes that mirror one stand out of it.
+  float caught = dot(bounced, TowardLamps(at));
+  float burns = 0.09 * smoothstep(-0.2, 0.74, caught) +
+                0.16 * smoothstep(0.74, 0.86, caught) +
+                0.3 * smoothstep(0.9, 0.96, caught);
   return mix(shown, mirrored, 0.03 + 0.12 * flatly) +
-         0.09 * glint * styleLight;
+         0.09 * glint * styleLight + burns * Glowing(at.xz, 1.0);
 }
 #endif
 

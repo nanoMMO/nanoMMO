@@ -425,7 +425,10 @@ from the distance to the closest way or court, `out`.
   ones at the foot of the walls. The alpha 247 marks their faces as volcanic glass for `world.frag`.
   `Obsidian` there breaks each face into large planes, about 1.2 m by 2.7 m on the sides of the columns and
   1.3 m on their tops. The planes lean by different angles and have thin bevels that catch the light. They
-  mirror a little of the sky, and the glow of fires and lamps falls on them as on other stone.
+  mirror a little of the sky. The stone is nearly black and takes little light, which is why it also mirrors the
+  closest fires, as a faint sheen around them and brightly in the planes whose reflection points within about 40° of
+  one (`TowardLamps` reads the way there from the [light map](shaders.md#post-processing)). Plates and columns
+  flare up one by one as the camera moves past.
 - The columns go on in the floor as six-sided plates of the same glass (`CanyonPlates`), 2 m across and
   tilted with the ground. They close up within 1.5 m of the walls and thin out to 30% of the cells by 8 m,
   which blends the walls into the open ground.
