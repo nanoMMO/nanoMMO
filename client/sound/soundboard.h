@@ -20,7 +20,6 @@
 #include "client/sound/bones.h"
 #include "client/sound/foley.h"
 #include "client/sound/impacts.h"
-#include "client/sound/loot.h"
 #include "client/sound/mixer.h"
 #include "client/sound/recordings.h"
 #include "client/sound/soundscape.h"
@@ -93,8 +92,8 @@ class Soundboard {
   /// Index into Lands().
   void Arrival(int land);
 
-  /// Each kind once, however much of it is taken.
-  void PickUp(const std::set<Loot>& taken);
+  /// Once for all loot of a frame.
+  void PickUp();
 
   void Mention();
 

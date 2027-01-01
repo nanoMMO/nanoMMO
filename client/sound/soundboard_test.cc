@@ -28,7 +28,6 @@ namespace {
 using nanommo::Contact;
 using nanommo::Figure;
 using nanommo::Gait;
-using nanommo::Loot;
 using nanommo::Mixer;
 using nanommo::Role;
 using nanommo::Samples;
@@ -276,18 +275,15 @@ TEST(Soundboard, PlaysTheCollapseOfATowerOnceAndFainterFromAfar) {
 }
 
 TEST(Soundboard, PlaysWhatGoesIntoTheBag) {
-  for (const std::set<Loot>& taken :
-       {std::set{Loot::kOther}, std::set{Loot::kCoins, Loot::kVial}}) {
-    Soundboard board(Data(), Takes::On::kWork);
-    EXPECT_FLOAT_EQ(nanommo::Peak(Heard(board, {})), 0.0f);
-    board.PickUp(taken);
-    float peak = 0.0f;
-    for (int frame = 0; frame < 12; ++frame) {
-      peak = std::max(peak, nanommo::Peak(Heard(board, {})));
-    }
-    EXPECT_EQ(board.mixer().Count(Role::kCall), taken.size());
-    EXPECT_GT(peak, 0.1f);
+  Soundboard board(Data(), Takes::On::kWork);
+  EXPECT_FLOAT_EQ(nanommo::Peak(Heard(board, {})), 0.0f);
+  board.PickUp();
+  float peak = 0.0f;
+  for (int frame = 0; frame < 12; ++frame) {
+    peak = std::max(peak, nanommo::Peak(Heard(board, {})));
   }
+  EXPECT_EQ(board.mixer().Count(Role::kCall), 1u);
+  EXPECT_GT(peak, 0.1f);
 }
 
 TEST(Soundboard, PlaysADashOnceAndNotAtFirstSight) {

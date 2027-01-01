@@ -322,9 +322,9 @@ void Sounds::Play(float seconds, bool in_world, bool covering,
   }
 }
 
-void Sounds::PickUp(const std::set<Loot>& taken) {
+void Sounds::PickUp() {
   if (soundboard_) {
-    soundboard_->PickUp(taken);
+    soundboard_->PickUp();
   }
 }
 
