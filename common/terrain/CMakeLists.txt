@@ -1,5 +1,6 @@
 add_library(nanommo_terrain
   blight.cc
+  box_grid.cc
   bridges.cc
   dais.cc
   dunes.cc
@@ -25,6 +26,7 @@ target_link_libraries(nanommo_terrain PUBLIC absl::check absl::log
 
 add_executable(nanommo_terrain_tests
   ${PROJECT_SOURCE_DIR}/common/content/world_for_tests.cc
+  box_grid_test.cc
   bridges_test.cc
   coordinate_test.cc
   dais_test.cc

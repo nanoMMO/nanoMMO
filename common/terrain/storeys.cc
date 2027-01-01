@@ -376,11 +376,15 @@ int Storeys::Site::CellOf(float x, float z) const {
 
 Storeys::Storeys(std::vector<StoreyPlan> plans) {
   sites_.reserve(plans.size());
+  std::vector<Bounds> bounds;
+  bounds.reserve(plans.size());
   std::set<int> storeys;
   for (StoreyPlan& plan : plans) {
     const Site& site = sites_.emplace_back(std::move(plan));
+    bounds.push_back(site.bounds());
     storeys.insert(site.storeys().begin(), site.storeys().end());
   }
+  grid_ = BoxGrid(bounds);
   storeys_.assign(storeys.begin(), storeys.end());
 }
 
@@ -390,6 +394,12 @@ Storeys Storeys::Opened(int stages) const {
     site.stages_ = stages;
   }
   return opened;
+}
+
+bool Storeys::Has(float x, float z) const {
+  return std::ranges::any_of(SitesBy(x, z), [x, z](const Site& site) {
+    return site.bounds_.Has(x, z);
+  });
 }
 
 bool Storeys::Near(float from_x, float from_z, float to_x, float to_z,
@@ -407,7 +417,7 @@ Storeys::Heights Storeys::At(float x, float z, bool swims, bool cut) const {
   Heights heights;
   heights.fill(kNone);
   heights[-kLowest] = 0.0f;
-  for (const Site& site : sites_) {
+  for (const Site& site : SitesBy(x, z)) {
     const int cell = site.CellOf(x, z);
     if (cell < 0 || (cut && site.plan_.cutaway)) {
       continue;
@@ -541,7 +551,7 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
   const Cover* roof = nullptr;
   // Underside of the solids overhead, which a body on the floor fits under too.
   float overhead = std::numeric_limits<float>::infinity();
-  for (const Site& site : sites_) {
+  for (const Site& site : SitesBy(x, z)) {
     const int cell = site.CellOf(x, z);
     if (cell < 0) {
       continue;
@@ -633,7 +643,7 @@ std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
 }
 
 bool Storeys::Blocked(float x, float z, float height) const {
-  for (const Site& site : sites_) {
+  for (const Site& site : SitesBy(x, z)) {
     const int cell = site.CellOf(x, z);
     if (cell < 0) {
       continue;
@@ -658,7 +668,7 @@ bool Storeys::Blocked(float x, float z, float height) const {
 }
 
 bool Storeys::Inside(float x, float y, float z, float room, bool cut) const {
-  return std::ranges::any_of(sites_, [&](const Site& site) {
+  return std::ranges::any_of(SitesBy(x, z), [&](const Site& site) {
     const int cell = site.CellOf(x, z);
     if (cell < 0 || (cut && site.plan_.cutaway)) {
       return false;
@@ -698,7 +708,7 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
       return true;
     }
   }
-  return std::ranges::any_of(sites_, [&](const Site& site) {
+  return std::ranges::any_of(SitesBy(to[0], to[2]), [&](const Site& site) {
     const int cell = site.CellOf(to[0], to[2]);
     return cell >= 0 && !(cut && site.plan_.cutaway) &&
            std::ranges::any_of(site.covers_in_[cell], [&](uint16_t k) {
@@ -759,7 +769,7 @@ std::optional<float> Storeys::Top(float x, float z, float from) const {
       rise(heights[k]);
     }
   }
-  for (const Site& site : sites_) {
+  for (const Site& site : SitesBy(x, z)) {
     const int cell = site.CellOf(x, z);
     if (cell < 0) {
       continue;

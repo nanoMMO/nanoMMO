@@ -418,6 +418,9 @@ from the distance to the closest way or court, `out`.
 - Ways are routes with a width, and courts are circles, or rectangles for a [fort](#forts). A court that is `even`
   is level and round, while noise moves the foot of the other walls by up to `ragged` meters, which has to stay
   under half the width of a way.
+- `Canyons::Near` picks the legs of the ways and the courts that can be the closest to a place in a square, and
+  `Terrain` keeps them for squares of 8 m. That's 5 on average and 14 at most in Campus Martius, out of 48 legs
+  and 16 courts.
 - `Terrain::OnTheCliff` counts all ground with `out` above 0, which keeps players, monsters and paths
   on the floor. Trees and rocks stay off the canyons and their plateau.
 - The client covers the walls and the first 7.5 m of the plateau with six-sided columns 2.2 m thick
