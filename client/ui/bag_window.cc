@@ -224,6 +224,20 @@ std::vector<std::string> ItemLines(const ItemTable& items,
   return lines;
 }
 
+std::vector<std::string> FootLines(const ItemTable& items,
+                                   const items::Stack& stack, bool offered) {
+  constexpr std::size_t kRoom = 3;
+  std::vector<std::string> lines = ItemLines(items, stack);
+  if (offered) {
+    lines.emplace_back(Tr("Offered in the trade"));
+  }
+  const items::Item* item = Find(items, stack.item());
+  if (item != nullptr && item->has_equip() && lines.size() <= kRoom) {
+    lines.insert(lines.begin() + 1, NameOf(item->equip().slot()));
+  }
+  return lines;
+}
+
 void StackTooltip(const ItemTable& items, const items::Stack& stack) {
   ItemTooltip(stack.item(), ItemLines(items, stack));
 }
@@ -532,14 +546,9 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   const float side = tall - Ui(16.0f);
   const ImVec2 at{min.x, min.y + Ui(16.0f)};
   looks::DrawItemTile(draw, at, {at.x + side, at.y + side}, stack->item());
-  std::vector<std::string> lines = ItemLines(items_, *stack);
-  if (const items::Item* item = Find(items_, stack->item());
-      item != nullptr && item->has_equip()) {
-    lines.insert(lines.begin() + 1, NameOf(item->equip().slot()));
-  }
-  if (front_->has_bag() && offered.bag().contains(front_->bag())) {
-    lines.emplace_back(Tr("Offered in the trade"));
-  }
+  const std::vector<std::string> lines =
+      FootLines(items_, *stack,
+                front_->has_bag() && offered.bag().contains(front_->bag()));
   const float left = at.x + side + Ui(16.0f);
   const float room = max.x - left;
   float y = at.y;

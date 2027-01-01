@@ -392,6 +392,10 @@ msgid "$0 for $1 s"
 msgstr "$0 timp de $1 s"
 
 #: client/ui/bag_window.cc
+msgid "Offered in the trade"
+msgstr "Oferit la schimb"
+
+#: client/ui/bag_window.cc
 msgid "Use"
 msgstr "Folosire"
 
@@ -415,10 +419,6 @@ msgstr "Lăsare pe jos"
 #: client/ui/bag_window.cc client/ui/character_screen.cc
 msgid "Empty"
 msgstr "Gol"
-
-#: client/ui/bag_window.cc
-msgid "Offered in the trade"
-msgstr "Oferit la schimb"
 
 #: client/ui/bag_window.cc client/ui/menu.cc
 msgid "Your bag"

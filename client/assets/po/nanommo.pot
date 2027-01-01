@@ -382,6 +382,10 @@ msgid "$0 for $1 s"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "Offered in the trade"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "Use"
 msgstr ""
 
@@ -403,10 +407,6 @@ msgstr ""
 
 #: client/ui/bag_window.cc client/ui/character_screen.cc
 msgid "Empty"
-msgstr ""
-
-#: client/ui/bag_window.cc
-msgid "Offered in the trade"
 msgstr ""
 
 #: client/ui/bag_window.cc client/ui/menu.cc
