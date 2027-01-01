@@ -62,9 +62,10 @@ TEST(Shades, FloorsDarkenBesideAPillarAndItsOwnSidesDoNot) {
               1.0f, 0.01f);
 }
 
-Masonry Floor(nanommo::Stuff stuff) {
+Masonry Floor(nanommo::Stuff stuff, int tiles = 2) {
   Masonry floor;
-  for (const float x : {0.0f, 2.0f}) {
+  for (int k = 0; k < tiles; ++k) {
+    const float x = 2.0f * static_cast<float>(k);
     floor.AddFlat({x, 0, 0}, {x + 2, 0, 0}, {x + 2, 0, 2}, {x, 0, 2}, {0, 1, 0},
                   {.stuff = stuff});
   }
@@ -97,6 +98,38 @@ TEST(Shades, SplitsTilesAlongAShadowAndLeavesTheRestWhole) {
   EXPECT_EQ(whole.triangles(), floor.triangles());
   const Masonry stones = Floor(nanommo::Stuff::kStone);
   EXPECT_EQ(nanommo::Refined(stones, kSpot).triangles(), stones.triangles());
+}
+
+TEST(Shades, CornersOfARefinedFloorHaveTheLightOfTheirPlace) {
+  for (const nanommo::Stuff stuff :
+       {nanommo::Stuff::kFlags, nanommo::Stuff::kStone}) {
+    const Masonry floor = nanommo::Refined(Floor(stuff), kSpot);
+    for (int k = 0; k < floor.corners(); ++k) {
+      const Vector2 light = kSpot(floor.At(k), floor.NormalAt(k));
+      EXPECT_EQ(floor.LightOf(k).x, light.x);
+      EXPECT_EQ(floor.LightOf(k).y, light.y);
+    }
+  }
+}
+
+TEST(Shades, ALongFloorIsRefinedInTheOrderOfItsTiles) {
+  constexpr int kTiles = 400;
+  const nanommo::LightAt stripes = [](Vector3 at, Vector3) {
+    return Vector2{1.0f, std::fmod(at.x, 8.0f) < 2.9f ? 0.2f : 1.0f};
+  };
+  const Masonry split =
+      nanommo::Refined(Floor(nanommo::Stuff::kFlags, kTiles), stripes);
+  EXPECT_GT(split.triangles(), 4 * kTiles);
+  EXPECT_NEAR(Area(split), 4.0f * kTiles, 0.1f);
+  int tile = 0;
+  for (int k = 0; k < split.corners(); k += 3) {
+    const float middle =
+        (split.At(k).x + split.At(k + 1).x + split.At(k + 2).x) / 3.0f;
+    const int of = static_cast<int>(middle / 2.0f);
+    EXPECT_GE(of, tile);
+    tile = of;
+  }
+  EXPECT_EQ(tile, kTiles - 1);
 }
 
 TEST(Shades, TilesThatJoinAreSplitAlikeOnTheirEdge) {

@@ -2,10 +2,16 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <span>
 #include <vector>
 
 #include <raymath.h>
+
+#include "client/render/spread.h"
 
 namespace nanommo {
 
@@ -37,17 +43,75 @@ Masonry::Corner Middle(const Masonry::Corner& a, const Masonry::Corner& b) {
            mean(a.tint.b, b.tint.b), a.tint.a}};
 }
 
+// Keeps what it worked out last, since faces that join have the same corners.
+class KeptLight {
+ public:
+  explicit KeptLight(const LightAt& light) : light_(light) {}
+
+  Vector2 At(Vector3 at, Vector3 normal) {
+    uint32_t hash = 0;
+    for (const float value : {at.x, at.y, at.z, normal.x, normal.y, normal.z}) {
+      hash = (std::rotl(hash, 5) ^ std::bit_cast<uint32_t>(value)) * 0x9e3779b1;
+    }
+    Entry& entry = entries_[hash >> (32 - kBits)];
+    if (!entry.used || !Same(entry.at, at) || !Same(entry.normal, normal)) {
+      entry = {at, normal, light_(at, normal), true};
+    }
+    return entry.light;
+  }
+
+  void Light(Masonry& masonry, int corner) {
+    const Vector2 light = At(masonry.At(corner), masonry.NormalAt(corner));
+    masonry.Light(corner, light.x, light.y);
+  }
+
+ private:
+  static constexpr int kBits = 12;
+  struct Entry {
+    Vector3 at;
+    Vector3 normal;
+    Vector2 light;
+    bool used = false;
+  };
+
+  static bool Same(Vector3 a, Vector3 b) {
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+  }
+
+  const LightAt& light_;
+  std::vector<Entry> entries_ = std::vector<Entry>(1 << kBits);
+};
+
 class Refiner {
  public:
   Refiner(Masonry& out, const LightAt& light) : out_(out), light_(light) {}
 
+  void Add(const Masonry::Corner& a, const Masonry::Corner& b,
+           const Masonry::Corner& c, Stuff stuff) {
+    if (Broad(stuff)) {
+      Split(Of(a), Of(b), Of(c), stuff);
+    } else {
+      Keep(a, b, c, stuff);
+    }
+  }
+
+ private:
   struct Spot {
     Masonry::Corner corner;
     Vector2 light;
   };
 
-  Spot Of(const Masonry::Corner& corner) const {
-    return {corner, light_(corner.at, corner.normal)};
+  Spot Of(const Masonry::Corner& corner) {
+    return {corner, light_.At(corner.at, corner.normal)};
+  }
+
+  void Keep(const Masonry::Corner& a, const Masonry::Corner& b,
+            const Masonry::Corner& c, Stuff stuff) {
+    const int first = out_.corners();
+    out_.Add(a, b, c, stuff);
+    for (int k = first; k < out_.corners(); ++k) {
+      light_.Light(out_, k);
+    }
   }
 
   void Split(const Spot& a, const Spot& b, const Spot& c, Stuff stuff) {
@@ -58,7 +122,7 @@ class Refiner {
     }
     const auto split = std::ranges::count(bends, true);
     if (split == 0) {
-      out_.Add(a.corner, b.corner, c.corner, stuff);
+      Keep(a.corner, b.corner, c.corner, stuff);
       return;
     }
     // Turned for its split edges to come first.
@@ -88,7 +152,6 @@ class Refiner {
     Split(pq, qr, rp, stuff);
   }
 
- private:
   // Beside a long edge that just stays whole, splitting would go on for good.
   static bool Sliver(const Spot& a, const Spot& b, const Spot& c) {
     constexpr float kThinnest = 0.08f;
@@ -99,7 +162,7 @@ class Refiner {
     return Vector3Length(Vector3CrossProduct(ab, ac)) < kThinnest * longest;
   }
 
-  bool Bends(const Spot& a, const Spot& b) const {
+  bool Bends(const Spot& a, const Spot& b) {
     constexpr float kShortest = 0.45f;
     constexpr float kShows = 0.07f;
     const float length = Vector3Distance(a.corner.at, b.corner.at);
@@ -111,9 +174,9 @@ class Refiner {
         break;
       }
       const Vector2 there =
-          light_(Vector3Lerp(a.corner.at, b.corner.at, share),
-                 Vector3Normalize(
-                     Vector3Lerp(a.corner.normal, b.corner.normal, share)));
+          light_.At(Vector3Lerp(a.corner.at, b.corner.at, share),
+                    Vector3Normalize(
+                        Vector3Lerp(a.corner.normal, b.corner.normal, share)));
       const Vector2 drawn = Vector2Lerp(a.light, b.light, share);
       if (std::abs(there.x - drawn.x) > kShows ||
           std::abs(there.y - drawn.y) > kShows) {
@@ -124,7 +187,7 @@ class Refiner {
   }
 
   Masonry& out_;
-  const LightAt& light_;
+  KeptLight light_;
 };
 
 }  // namespace
@@ -327,19 +390,34 @@ float Beside(const std::vector<Blocker>& blockers, Vector3 at, Vector3 normal) {
   return left;
 }
 
-Masonry Refined(const Masonry& masonry, const LightAt& light) {
-  Masonry out;
-  Refiner refiner(out, light);
-  for (int k = 0; k + 2 < masonry.corners(); k += 3) {
-    const Masonry::Corner a = masonry.CornerAt(k);
-    const Masonry::Corner b = masonry.CornerAt(k + 1);
-    const Masonry::Corner c = masonry.CornerAt(k + 2);
-    const Stuff stuff = masonry.StuffAt(k);
-    if (Broad(stuff)) {
-      refiner.Split(refiner.Of(a), refiner.Of(b), refiner.Of(c), stuff);
-    } else {
-      out.Add(a, b, c, stuff);
+void LightCorners(Masonry& masonry, std::span<const int> corners,
+                  const LightAt& light) {
+  constexpr std::size_t kEach = 1024;
+  const std::size_t parts = (corners.size() + kEach - 1) / kEach;
+  Spread(static_cast<int>(parts), [&](int part) {
+    KeptLight kept(light);
+    const std::span<const int> rest = corners.subspan(part * kEach);
+    for (const int corner : rest.first(std::min(kEach, rest.size()))) {
+      kept.Light(masonry, corner);
     }
+  });
+}
+
+Masonry Refined(const Masonry& masonry, const LightAt& light) {
+  constexpr int kEach = 256;
+  const int triangles = masonry.triangles();
+  std::vector<Masonry> parts((triangles + kEach - 1) / kEach);
+  Spread(static_cast<int>(parts.size()), [&](int part) {
+    Refiner refiner(parts[part], light);
+    const int end = std::min(triangles, (part + 1) * kEach);
+    for (int k = part * kEach; k < end; ++k) {
+      refiner.Add(masonry.CornerAt(3 * k), masonry.CornerAt(3 * k + 1),
+                  masonry.CornerAt(3 * k + 2), masonry.StuffAt(3 * k));
+    }
+  });
+  Masonry out;
+  for (const Masonry& part : parts) {
+    out.Append(part);
   }
   return out;
 }
