@@ -30,6 +30,10 @@ namespace nanommo::looks {
 
 namespace {
 
+// Of the name of an option, and of the mark before it.
+constexpr float kOption = 19.0f;
+constexpr float kOptionNick = 16.0f;
+
 void CutCoin(ImDrawList* draw, ImVec2 centre, float side) {
   const OnSheet drawn(draw);
   Stamped(draw, centre, StampKey("gold", 942, kOchre, side), [&](ImVec2 to) {
@@ -181,21 +185,25 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
   });
 }
 
+float OptionWidth(const char* name) {
+  const float size = Ui(kOption);
+  return Ui(kOptionNick + 4.0f) +
+         std::max(Extent(GetFonts().bold, size, name).x,
+                  Extent(GetFonts().text, size, name).x);
+}
+
 bool DrawOption(const char* name, bool picked) {
-  const float size = Ui(19.0f);
-  const float nick = Ui(16.0f);
-  const float wide = std::max(Extent(GetFonts().bold, size, name).x,
-                              Extent(GetFonts().text, size, name).x);
   const ImVec2 at = ImGui::GetCursorScreenPos();
   const float tall = Ui(28.0f);
-  const bool clicked = Control(name, {wide + nick + Ui(4.0f), tall});
+  const bool clicked = Control(name, {OptionWidth(name), tall});
   const bool lit = ImGui::IsItemHovered();
   ImDrawList* draw = ImGui::GetWindowDrawList();
   if (picked) {
     DrawNick(draw, {at.x + Ui(2.0f), at.y + tall / 2.0f}, tall * 0.7f);
   }
-  Say(draw, picked ? GetFonts().bold : GetFonts().text, size,
-      {at.x + nick, at.y + Ui(3.0f)}, picked || lit ? kChalk : kAsh, name);
+  Say(draw, picked ? GetFonts().bold : GetFonts().text, Ui(kOption),
+      {at.x + Ui(kOptionNick), at.y + Ui(3.0f)}, picked || lit ? kChalk : kAsh,
+      name);
   return clicked;
 }
 

@@ -358,6 +358,10 @@ msgstr "nimic"
 msgid "An item this client doesn't know"
 msgstr "Un obiect pe care acest client nu-l cunoaște"
 
+#: client/ui/bag_window.cc
+msgid "$0 damage every $1 s, $2 m reach"
+msgstr "$0 daune la $1 s, rază de $2 m"
+
 # To check: a bonus the item rolled when it dropped.
 #: client/ui/bag_window.cc
 msgid "$0, rolled"
@@ -2036,9 +2040,30 @@ msgstr "Un obiect ținut apăsat"
 msgid "Its menu, with Split for half a stack"
 msgstr "Meniul lui, cu Împărțire pentru jumătate din stivă"
 
+# To check: or "Fierăria armelor"?
 #: client/ui/merchant_window.cc
-msgid "Take your time, and tell me what you like."
-msgstr "Fără grabă, marfa e la vedere."
+msgid "Weapons"
+msgstr "Arme"
+
+#: client/ui/merchant_window.cc
+msgid "Armor"
+msgstr "Armuri"
+
+#: client/ui/merchant_window.cc
+msgid "Clothes"
+msgstr "Haine"
+
+#: client/ui/merchant_window.cc
+msgid "Pets and mounts"
+msgstr "Animale și monturi"
+
+#: client/ui/merchant_window.cc
+msgid "Supplies"
+msgstr "Provizii"
+
+#: client/ui/merchant_window.cc
+msgid "Materials"
+msgstr "Materiale"
 
 #: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
@@ -2047,6 +2072,14 @@ msgstr "Rucsacul e plin. Întâi trebuie făcut loc."
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
 msgid "You haven't that many aurei."
 msgstr "Nu sunt destui aurei."
+
+#: client/ui/merchant_window.cc
+msgid "Amount"
+msgstr "Cantitate"
+
+#: client/ui/merchant_window.cc
+msgid "Take your time, and tell me what you like."
+msgstr "Fără grabă, marfa e la vedere."
 
 #: client/ui/nerd_window.cc
 msgid "$0 kB a second"
@@ -4246,8 +4279,8 @@ msgid "You're too far away to buy from the $0."
 msgstr "Prea departe de $0 pentru cumpărături."
 
 #: server/world/townsfolk.cc
-msgid "The $0 costs $1, and you have less."
-msgstr "„$0” costă $1, iar aureii nu ajung."
+msgid "That costs $0, and you have less."
+msgstr "Costă $0, iar aureii nu ajung."
 
 #: server/world/townsfolk.cc
 msgid "You bought $0 for $1."
@@ -6141,6 +6174,21 @@ msgid_plural "$0 Wool Smocks"
 msgstr[0] "o rochie de lână"
 msgstr[1] "$0 rochii de lână"
 msgstr[2] "$0 de rochii de lână"
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 88"
+msgid "Wooden Maul"
+msgstr "Mai de lemn"
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 88"
+msgid "a Wooden Maul"
+msgid_plural "$0 Wooden Mauls"
+msgstr[0] "un Mai de lemn"
+msgstr[1] "$0 Maiuri de lemn"
+msgstr[2] "$0 de Maiuri de lemn"
 
 #. A skill's name.
 #: data/skills.txtpb
@@ -8354,9 +8402,6 @@ msgstr "Masiv"
 
 #~ msgid "Lv $0"
 #~ msgstr "Nv. $0"
-
-#~ msgid "Make an account"
-#~ msgstr "Cont nou"
 
 #~ msgid "Refresh"
 #~ msgstr "Reîncărcare"

@@ -4132,3 +4132,32 @@ items {
     }
   }
 }
+
+# A cheap one to try the two-handed skills with.
+items {
+  id: 88
+  name: "Wooden Maul"
+  weapon {
+    reach: 2
+    swing_ms: 2400
+    hit_ms: 1100
+    damage: 24
+  }
+  equip { slot: SLOT_MAIN_HAND two_handed: true }
+  rolls { stat: STAT_DAMAGE min: 0 max: 2 }
+  look {
+    mace {
+      head: HEAD_BLOCK
+      size: 0.34
+      haft: 0.04
+      wraps: 7
+      wood: 0x6B4A2CFF
+      steel: 0x7A5836FF
+      edge: 0x9C7A4EFF
+      wrap: 0x4A3020FF
+    }
+    length: 1.4
+    grip: 0.42
+    second_grip: 0.14
+  }
+}

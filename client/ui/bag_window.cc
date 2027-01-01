@@ -183,6 +183,12 @@ std::vector<std::string> ItemLines(const ItemTable& items,
     return {Tr("An item this client doesn't know")};
   }
   std::vector<std::string> lines = {NameOf(*item)};
+  if (item->has_weapon()) {
+    const items::Weapon& weapon = item->weapon();
+    lines.push_back(absl::Substitute(
+        Tr("$0 damage every $1 s, $2 m reach"), weapon.damage(),
+        static_cast<float>(weapon.swing_ms()) / 1000.0f, weapon.reach()));
+  }
   for (const items::Modifier& modifier : item->equip().modifiers()) {
     lines.push_back(Added(modifier));
   }

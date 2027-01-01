@@ -18,6 +18,8 @@ message Learn {
 message Buy {
   uint32 npc = 1;
   uint32 item = 2;
+  // At most a stack. 1 if 0.
+  uint32 count = 3;
 }
 
 message Design {

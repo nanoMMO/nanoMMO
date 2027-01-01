@@ -33,7 +33,9 @@ class Townsfolk {
 
   absl::Status Learn(uint32_t id, uint32_t npc, uint32_t skill);
 
-  absl::Status Buy(uint32_t id, uint32_t npc, uint32_t item);
+  /// All of `count` or none. More than a stack counts as one.
+  absl::Status Buy(uint32_t id, uint32_t npc, uint32_t item,
+                   uint32_t count = 1);
 
   absl::Status Enlist(uint32_t id, uint32_t npc);
   void Swear(uint32_t id, const factions::Faction& faction);

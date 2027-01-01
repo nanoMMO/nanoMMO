@@ -350,6 +350,10 @@ msgid "An item this client doesn't know"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "$0 damage every $1 s, $2 m reach"
+msgstr "ดาเมจ $0 ทุก $1 วินาที ระยะ $2 ม."
+
+#: client/ui/bag_window.cc
 msgid "$0, rolled"
 msgstr ""
 
@@ -2012,8 +2016,28 @@ msgid "Its menu, with Split for half a stack"
 msgstr "เปิดเมนูไอเทม เลือก Split เพื่อแบ่งครึ่งกอง"
 
 #: client/ui/merchant_window.cc
-msgid "Take your time, and tell me what you like."
-msgstr ""
+msgid "Weapons"
+msgstr "อาวุธ"
+
+#: client/ui/merchant_window.cc
+msgid "Armor"
+msgstr "เกราะ"
+
+#: client/ui/merchant_window.cc
+msgid "Clothes"
+msgstr "เสื้อผ้า"
+
+#: client/ui/merchant_window.cc
+msgid "Pets and mounts"
+msgstr "สัตว์เลี้ยงและพาหนะ"
+
+#: client/ui/merchant_window.cc
+msgid "Supplies"
+msgstr "เสบียง"
+
+#: client/ui/merchant_window.cc
+msgid "Materials"
+msgstr "วัตถุดิบ"
 
 #: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
@@ -2021,6 +2045,14 @@ msgstr ""
 
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
 msgid "You haven't that many aurei."
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Amount"
+msgstr "จำนวน"
+
+#: client/ui/merchant_window.cc
+msgid "Take your time, and tell me what you like."
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -4163,8 +4195,8 @@ msgid "You're too far away to buy from the $0."
 msgstr ""
 
 #: server/world/townsfolk.cc
-msgid "The $0 costs $1, and you have less."
-msgstr ""
+msgid "That costs $0, and you have less."
+msgstr "ราคา $0 แต่เหรียญที่มีไม่พอ"
 
 #: server/world/townsfolk.cc
 msgid "You bought $0 for $1."
@@ -5864,6 +5896,19 @@ msgstr ""
 msgctxt "item 87"
 msgid "a Wool Smock"
 msgid_plural "$0 Wool Smocks"
+msgstr[0] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 88"
+msgid "Wooden Maul"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 88"
+msgid "a Wooden Maul"
+msgid_plural "$0 Wooden Mauls"
 msgstr[0] ""
 
 #. A skill's name.

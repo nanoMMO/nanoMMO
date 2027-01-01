@@ -99,7 +99,8 @@ they really wear, and their usual clothes are back as they leave Campus Martius.
 ![The uniforms of Concordia, Fortuna and Victoria from the front and from behind](screens/uniforms.webp)
 
 The client dresses the figures (`InUniform` in `common/content/factions.cc`, called by `Animator::Dressed`), while the
-server and its messages go on with what each player wears. The clothes are ordinary items, which nothing sells or drops.
+server and its messages go on with what each player wears. The clothes are ordinary items, which
+the [Merchant](npcs.md#the-merchant) sells.
 
 Opened without lobbies, by `lobby_minutes` of 0 or by a game master's `/battle 0 10`, Campus
 Martius starts with the fight. A herald's window shows the next opening while it is closed. As the field closes, everyone there

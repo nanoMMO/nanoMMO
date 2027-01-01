@@ -7,15 +7,17 @@
 
 namespace nanommo {
 
-/// Width of a panel with a Shelf in it.
-float ShelfWidth(int count);
+/// Width of a panel with a Shelf of up to `most` rows in it.
+float ShelfWidth(int most);
 
 /// Rows of what a merchant sells or a trainer teaches, in two columns from six
 /// on. The rows scroll in a child window, below the title of the panel.
 class Shelf {
  public:
-  /// `lines` of facts under a name leave room before the next row.
-  explicit Shelf(int count, int lines = 2);
+  /// `lines` of facts under a name leave room before the next row. The size is
+  /// that for `most` rows if they are more, which keeps a panel as large while
+  /// its tabs change.
+  explicit Shelf(int count, int lines = 2, int most = 0);
   Shelf(const Shelf&) = delete;
   Shelf& operator=(const Shelf&) = delete;
   ~Shelf();

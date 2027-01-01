@@ -1,7 +1,10 @@
 #include "client/ui/merchant_window.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <imgui.h>
@@ -11,10 +14,24 @@
 #include "common/content/content.h"
 
 namespace {
+
+using Nothing = nanommo::protocol::Buy;
 using Built = std::optional<nanommo::protocol::Buy>;
 
+constexpr uint32_t kPotion = 2;
+constexpr uint32_t kKitten = 31;
+constexpr uint32_t kPup = 32;
+
+nanommo::npcs::Ware Of(uint32_t item, uint32_t price) {
+  nanommo::npcs::Ware ware;
+  ware.set_item(item);
+  ware.set_price(price);
+  return ware;
+}
+
 Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
-                   uint32_t full_slots = 0) {
+                   uint32_t full_slots = 0,
+                   const std::vector<float>& columns = {1060.0f}) {
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize = {1280.0f, 720.0f};
@@ -45,9 +62,11 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
   frame({5.0f, 5.0f}, false);
   frame({5.0f, 5.0f}, false);
   bool done = false;
-  for (float y = 200.0f; y < 720.0f && !done; y += 6.0f) {
-    const ImVec2 at{1060.0f, y};
-    done = frame(at, false) || frame(at, true) || frame(at, false);
+  for (int row = 0; row < 86 && !done; ++row) {
+    for (const float x : columns) {
+      const ImVec2 at{x, 200.0f + 6.0f * static_cast<float>(row)};
+      done = done || frame(at, false) || frame(at, true) || frame(at, false);
+    }
   }
   ImGui::DestroyContext();
   return asked;
@@ -57,23 +76,62 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
 
 TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  const auto& sells = content.npcs.kinds.at(2).sells();
-  ASSERT_GE(sells.size(), 2);
   nanommo::MerchantWindow window(content.items);
 
-  std::vector<nanommo::npcs::Ware> wares(2);
-  wares[0].set_item(sells[1].item());
-  wares[0].set_price(250);
-  wares[1].set_item(sells[0].item());
-  wares[1].set_price(150);
-  window.Open(9, "Merchant", wares);
-  const Built asked = ClickThrough(window, 150);
-  ASSERT_TRUE(asked.has_value());
-  EXPECT_EQ(asked->npc(), 9u);
-  EXPECT_EQ(asked->item(), sells[0].item());
+  window.Open(9, "Merchant", {Of(kPup, 250), Of(kKitten, 150)});
+  const auto asked = ClickThrough(window, 150).value_or(Nothing());
+  EXPECT_EQ(asked.npc(), 9u);
+  EXPECT_EQ(asked.item(), kKitten);
+  EXPECT_EQ(asked.count(), 1u);
   EXPECT_TRUE(window.open());
 
   EXPECT_FALSE(ClickThrough(window, 149).has_value());
   EXPECT_TRUE(ClickThrough(window, 150, nanommo::kBagSlots - 1).has_value());
   EXPECT_FALSE(ClickThrough(window, 150, nanommo::kBagSlots).has_value());
+}
+
+TEST(MerchantWindow, TheLastTabAndTheLargestAmountBuyTen) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::MerchantWindow window(content.items);
+  window.Open(9, "Merchant", {Of(kPotion, 8), Of(kKitten, 150)});
+  EXPECT_FALSE(ClickThrough(window, 80).has_value());
+
+  std::vector<float> beside_the_buttons;
+  beside_the_buttons.reserve(25);
+  for (int column = 0; column < 25; ++column) {
+    beside_the_buttons.push_back(700.0f + 12.0f * static_cast<float>(column));
+  }
+  EXPECT_FALSE(ClickThrough(window, 80, 0, beside_the_buttons).has_value());
+  EXPECT_FALSE(ClickThrough(window, 79).has_value());
+  const auto asked = ClickThrough(window, 80).value_or(Nothing());
+  EXPECT_EQ(asked.item(), kPotion);
+  EXPECT_EQ(asked.count(), 10u);
+}
+
+TEST(MerchantWindow, SortsWhatItSells) {
+  using Counter = nanommo::MerchantWindow::Counter;
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  const std::map<std::string, Counter> counters = {
+      {"Sword", Counter::kWeapons},
+      {"Ash Shield", Counter::kWeapons},
+      {"Steel Helm", Counter::kArmor},
+      {"Straw Hat", Counter::kClothes},
+      {"Night Cloak", Counter::kClothes},
+      {"Kitten", Counter::kCompanions},
+      {"Chestnut Horse", Counter::kCompanions},
+      {"Health Potion", Counter::kSupplies},
+      {"Fishing Rod", Counter::kSupplies},
+      {"Pickaxe", Counter::kSupplies},
+      {"Bone", Counter::kMaterials},
+      {"Golden Eel", Counter::kMaterials},
+  };
+  std::size_t found = 0;
+  for (const auto& [id, item] : content.items.by_id) {
+    if (const auto counter = counters.find(item.name());
+        counter != counters.end()) {
+      EXPECT_EQ(nanommo::CounterOf(item), counter->second) << item.name();
+      ++found;
+    }
+  }
+  EXPECT_EQ(found, counters.size());
 }

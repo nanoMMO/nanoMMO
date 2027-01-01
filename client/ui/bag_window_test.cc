@@ -130,8 +130,10 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
   nanommo::items::Modifier* roll = blade.add_rolls();
   roll->set_stat(nanommo::items::STAT_DAMAGE);
   roll->set_amount(3);
-  EXPECT_EQ(nanommo::ItemLines(Items(), blade),
-            (std::vector<std::string>{"Ash Blade", "+3 damage, rolled"}));
+  EXPECT_EQ(
+      nanommo::ItemLines(Items(), blade),
+      (std::vector<std::string>{"Ash Blade", "20 damage every 2 s, 1.8 m reach",
+                                "+3 damage, rolled"}));
   EXPECT_EQ(
       nanommo::ItemLines(Items(), Of(kTunic)),
       (std::vector<std::string>{"Leather Tunic", "+1 armor", "+10 health"}));

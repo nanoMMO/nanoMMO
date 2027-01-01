@@ -250,7 +250,8 @@ events have windows over the world as well.
   and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's widgets. What `AsDrawn`
   or `OnSheet` drew, such as an item's place or the picture of a quest, keeps its colors.
 - What a merchant sells and a trainer teaches is in rows that scroll under the title, in two columns from six
-  on (`Shelf`, `client/ui/shelf.h`). A row says what the item does, or the damage, the reach and the rest of the
+  on (`Shelf`, `client/ui/shelf.h`). [The Merchant](npcs.md#the-merchant) has a tab per kind of item, and the shelf
+  takes the size of the longest one in all of them, which keeps the window in place. A row says what the item does, or the damage, the reach and the rest of the
   skill. A price the player can't afford is red.
 - `client/shaders/slab.frag` shades the wood in the shape that `looks::Slab` cuts. Its grain is the contours of
   noise stretched along the window, faint in the middle where the words are and stronger toward the edges, and

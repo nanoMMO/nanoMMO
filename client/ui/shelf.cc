@@ -38,22 +38,25 @@ float Across(int columns) {
 
 }  // namespace
 
-float ShelfWidth(int count) {
-  return Across(Columns(count)) + 2.0f * ImGui::GetStyle().WindowPadding.x;
+float ShelfWidth(int most) {
+  return Across(Columns(most)) + 2.0f * ImGui::GetStyle().WindowPadding.x;
 }
 
 float Shelf::picture() { return Ui(kPicture); }
 
-Shelf::Shelf(int count, int lines)
-    : columns_(Columns(count)),
+Shelf::Shelf(int count, int lines, int most)
+    : columns_(Columns(std::max(count, most))),
       row_(Ui(kTop + static_cast<float>(lines) * kLine)) {
-  const int rows = (count + columns_ - 1) / columns_;
-  const float tall = static_cast<float>(rows) * row_;
-  const float most = kMost * ImGui::GetIO().DisplaySize.y;
-  ImGui::BeginChild("##shelf", {0.0f, std::min(tall, most)},
+  const auto tall = [&](int wares) {
+    const int rows = (wares + columns_ - 1) / columns_;
+    return static_cast<float>(rows) * row_;
+  };
+  const float room = kMost * ImGui::GetIO().DisplaySize.y;
+  ImGui::BeginChild("##shelf",
+                    {0.0f, std::min(tall(std::max(count, most)), room)},
                     ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoScrollbar);
   origin_ = ImGui::GetCursorScreenPos();
-  ImGui::Dummy({1.0f, tall});
+  ImGui::Dummy({1.0f, tall(count)});
 }
 
 Shelf::~Shelf() {

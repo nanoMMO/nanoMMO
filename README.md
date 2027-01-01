@@ -111,7 +111,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/wires.webp"><img src="docs/screens/wires.webp" alt="A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with"></a><br><sub>A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/merchant.webp"><img src="docs/screens/merchant.webp" alt="The Merchant sells pets, cloaks, a horse and clothes for aurei"></a><br><sub>The Merchant sells pets, cloaks, a horse and clothes for aurei</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/merchant.webp"><img src="docs/screens/merchant.webp" alt="The Merchant sells each item of the game for aurei, in a tab per kind"></a><br><sub>The Merchant sells each item of the game for aurei, in a tab per kind</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/login.webp"><img src="docs/screens/login.webp" alt="The login, in front of the town of the Meadows at dusk"></a><br><sub>The login, in front of the town of the Meadows at dusk</sub></td>
