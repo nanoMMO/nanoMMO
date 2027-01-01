@@ -104,7 +104,7 @@ Number Times(Number number, float factor) {
   return static_cast<Number>(std::lround(static_cast<double>(number) * factor));
 }
 
-inline Part Gold(uint32_t gold) {
+inline Part Gold(uint64_t gold) {
   return Of(MsgN("$0 aureus", "$0 aurei", gold, gold));
 }
 

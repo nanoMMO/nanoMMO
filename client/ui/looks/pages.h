@@ -38,6 +38,8 @@ float DrawStory(ImDrawList* draw, ImVec2 at, float width,
 
 bool DrawOption(const char* name, bool picked);
 
+float OptionWidth(const char* name);
+
 }  // namespace nanommo::looks
 
 #endif  // NANOMMO_CLIENT_UI_LOOKS_PAGES_H_

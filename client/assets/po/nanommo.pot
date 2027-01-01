@@ -350,6 +350,10 @@ msgid "An item this client doesn't know"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "$0 damage every $1 s, $2 m reach"
+msgstr ""
+
+#: client/ui/bag_window.cc
 msgid "$0, rolled"
 msgstr ""
 
@@ -2017,7 +2021,27 @@ msgid "Its menu, with Split for half a stack"
 msgstr ""
 
 #: client/ui/merchant_window.cc
-msgid "Take your time, and tell me what you like."
+msgid "Weapons"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Armor"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Clothes"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Pets and mounts"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Supplies"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Materials"
 msgstr ""
 
 #: client/ui/merchant_window.cc
@@ -2026,6 +2050,14 @@ msgstr ""
 
 #: client/ui/merchant_window.cc server/world/inventory.cc server/world/trades.cc
 msgid "You haven't that many aurei."
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Amount"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Take your time, and tell me what you like."
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -4185,7 +4217,7 @@ msgid "You're too far away to buy from the $0."
 msgstr ""
 
 #: server/world/townsfolk.cc
-msgid "The $0 costs $1, and you have less."
+msgid "That costs $0, and you have less."
 msgstr ""
 
 #: server/world/townsfolk.cc
@@ -5973,6 +6005,20 @@ msgstr ""
 msgctxt "item 87"
 msgid "a Wool Smock"
 msgid_plural "$0 Wool Smocks"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An item's name.
+#: data/items.txtpb
+msgctxt "item 88"
+msgid "Wooden Maul"
+msgstr ""
+
+#. So many of an item, as the servers say it: $0 is how many.
+#: data/items.txtpb
+msgctxt "item 88"
+msgid "a Wooden Maul"
+msgid_plural "$0 Wooden Mauls"
 msgstr[0] ""
 msgstr[1] ""
 

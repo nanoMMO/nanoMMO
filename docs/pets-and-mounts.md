@@ -17,10 +17,7 @@ website shop sells them at the same prices.
 | Bone Pup | Bone Hound | 0.7 m | 250 aurei |
 | Drakeling | Ash Drake | 0.8 m | 500 aurei |
 
-- A click on the Merchant lists what it sells. The client sends `Input`'s `buy` with the NPC id and the
-  item id, and `Townsfolk::Buy` checks that the player is in reach, takes the aurei and puts one in the bag.
-  Too few aurei or a full bag greys the Buy button, whose tooltip gives the reason. `Townsfolk::Buy`
-  refuses such a purchase with a chat line, and leaves the aurei where they were.
+- [The Merchant](npcs.md#the-merchant) has them in the tab for pets and mounts.
 - Pets move between players through trades, as other items do, once they're out of the slot.
 - The server sends the pet among what its player is `wearing`, and each client moves the pet
   (`Heel`, `client/figures/animator.cc`), which costs a byte a player and puts it in slightly

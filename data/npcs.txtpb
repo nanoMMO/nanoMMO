@@ -22,27 +22,102 @@ kinds {
     wearing: [45, 44, 47, 36]
   }
 }
-# --8<-- [start:merchant]
 kinds {
   id: 2
   name: "Merchant"
-  # scripts/shop.py checks these prices against web/config/shop.php.
-  sells { item: 31 price: 150 }
-  sells { item: 32 price: 250 }
-  sells { item: 33 price: 500 }
-  sells { item: 34 price: 80 }
-  sells { item: 35 price: 200 }
-  sells { item: 36 price: 400 }
-  sells { item: 37 price: 600 }
-  sells { item: 39 price: 300 }
+  # Each item of items.txtpb. scripts/shop.py checks these prices against
+  # web/config/shop.php.
+  # Weapons and shields.
+  sells { item: 1 price: 40 }
+  sells { item: 13 price: 70 }
+  sells { item: 24 price: 90 }
+  sells { item: 6 price: 100 }
+  sells { item: 25 price: 130 }
+  sells { item: 28 price: 140 }
+  sells { item: 26 price: 150 }
+  sells { item: 38 price: 180 }
+  sells { item: 30 price: 260 }
+  sells { item: 88 price: 45 }
+  sells { item: 27 price: 280 }
+  sells { item: 29 price: 550 }
+  sells { item: 23 price: 600 }
+  sells { item: 12 price: 60 }
+  sells { item: 7 price: 90 }
+  # Clothes that protect.
+  sells { item: 4 price: 40 }
+  sells { item: 5 price: 90 }
+  sells { item: 11 price: 70 }
+  sells { item: 49 price: 160 }
+  sells { item: 43 price: 250 }
+  sells { item: 44 price: 160 }
+  sells { item: 48 price: 220 }
+  sells { item: 45 price: 500 }
+  sells { item: 46 price: 220 }
+  sells { item: 47 price: 200 }
   sells { item: 40 price: 350 }
   sells { item: 41 price: 180 }
   sells { item: 42 price: 150 }
-  sells { item: 50 price: 350 }
   sells { item: 51 price: 120 }
+  sells { item: 50 price: 350 }
   sells { item: 52 price: 180 }
   sells { item: 53 price: 150 }
+  # Clothes for the look.
+  sells { item: 8 price: 20 }
+  sells { item: 9 price: 15 }
+  sells { item: 10 price: 15 }
+  sells { item: 78 price: 25 }
+  sells { item: 79 price: 40 }
+  sells { item: 80 price: 120 }
+  sells { item: 81 price: 150 }
+  sells { item: 82 price: 180 }
+  sells { item: 83 price: 200 }
+  sells { item: 84 price: 30 }
+  sells { item: 85 price: 80 }
+  sells { item: 86 price: 60 }
+  sells { item: 87 price: 40 }
+  sells { item: 34 price: 80 }
+  sells { item: 35 price: 200 }
+  sells { item: 36 price: 400 }
+  sells { item: 39 price: 300 }
+  sells { item: 64 price: 150 }
+  sells { item: 65 price: 100 }
+  sells { item: 66 price: 80 }
+  sells { item: 67 price: 120 }
+  sells { item: 69 price: 150 }
+  sells { item: 70 price: 100 }
+  sells { item: 71 price: 80 }
+  sells { item: 72 price: 120 }
+  sells { item: 74 price: 150 }
+  sells { item: 75 price: 100 }
+  sells { item: 76 price: 80 }
+  sells { item: 77 price: 120 }
+  # Pets and mounts.
+  sells { item: 31 price: 150 }
+  sells { item: 32 price: 250 }
+  sells { item: 33 price: 500 }
+  sells { item: 37 price: 600 }
   sells { item: 54 price: 2400 }
+  # Potions and tools.
+  sells { item: 14 price: 4 }
+  sells { item: 2 price: 8 }
+  sells { item: 15 price: 20 }
+  sells { item: 16 price: 30 }
+  sells { item: 17 price: 30 }
+  sells { item: 55 price: 30 }
+  sells { item: 56 price: 150 }
+  # Materials and fish.
+  sells { item: 3 price: 2 }
+  sells { item: 57 price: 6 }
+  sells { item: 58 price: 10 }
+  sells { item: 59 price: 15 }
+  sells { item: 60 price: 5 }
+  sells { item: 61 price: 8 }
+  sells { item: 62 price: 10 }
+  sells { item: 18 price: 3 }
+  sells { item: 19 price: 5 }
+  sells { item: 21 price: 25 }
+  sells { item: 22 price: 25 }
+  sells { item: 20 price: 60 }
   look {
     color: 0xE3B53BFF
     skin: 0xDEAA80FF
@@ -55,7 +130,6 @@ kinds {
     mouth: 3
   }
 }
-# --8<-- [end:merchant]
 kinds {
   id: 3
   name: "Healer"

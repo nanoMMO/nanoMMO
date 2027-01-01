@@ -203,7 +203,8 @@ void PlayerActions::Learn(uint32_t id, const protocol::Learn& learn) {
 
 void PlayerActions::Buy(uint32_t id, const protocol::Buy& buy) {
   World& land = *copies_.WorldOf(id);
-  const absl::Status bought = land.townsfolk().Buy(id, buy.npc(), buy.item());
+  const absl::Status bought =
+      land.townsfolk().Buy(id, buy.npc(), buy.item(), buy.count());
   if (!bought.ok()) {
     clients_.Refuse(id, SentenceOf(bought));
     return;

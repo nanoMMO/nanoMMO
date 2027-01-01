@@ -1321,7 +1321,7 @@ TEST(World, BuysFromAMerchantForGoldAndWearsAPet) {
 
   ASSERT_TRUE(world.GiveGold(1, 149).ok());
   EXPECT_EQ(world.townsfolk().Buy(1, merchant, 31).message(),
-            "The Kitten costs 150 aurei, and you have less.");
+            "That costs 150 aurei, and you have less.");
   EXPECT_EQ(world.players().at(1).inventory.gold(), 149u);
   ASSERT_TRUE(world.GiveGold(1, 1).ok());
   ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 31).ok());
@@ -1344,6 +1344,52 @@ TEST(World, BuysFromAMerchantForGoldAndWearsAPet) {
   EXPECT_EQ(world.townsfolk().Buy(2, merchant, 31).message(),
             "You're too far away to buy from the Merchant.");
   EXPECT_EQ(world.players().at(2).inventory.gold(), 150u);
+}
+
+TEST(World, BuysAStackAtMostAndAllOfItOrNone) {
+  const auto content = std::make_shared<nanommo::Content>(
+      *nanommo::testing::With(nanommo::testing::Sword()));
+  nanommo::items::Item& potion = content->items.by_id[2];
+  potion.set_id(2);
+  potion.set_name("Health Potion");
+  potion.set_stack(10);
+  nanommo::World world(1, nanommo::Terrain(), content);
+  const uint32_t merchant = world.Spawn(
+      nanommo::Npc{.name = "Merchant", .x = 3.0f, .sells = {{2, 8}}});
+  world.Join(1, {});
+  const nanommo::Inventory& bag = world.players().at(1).inventory;
+  const auto potions = [&] {
+    uint32_t count = 0;
+    for (const auto& [slot, stack] : bag.items().bag()) {
+      count += stack.item() == 2 ? nanommo::CountOf(stack) : 0;
+    }
+    return count;
+  };
+
+  ASSERT_TRUE(world.GiveGold(1, 120).ok());
+  ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 2, 5).ok());
+  EXPECT_EQ(bag.gold(), 80u);
+  EXPECT_EQ(potions(), 5u);
+
+  ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 2, 4'000'000'000).ok());
+  EXPECT_EQ(bag.gold(), 0u);
+  EXPECT_EQ(potions(), 15u);
+
+  ASSERT_TRUE(world.GiveGold(1, 39).ok());
+  EXPECT_EQ(world.townsfolk().Buy(1, merchant, 2, 5).message(),
+            "That costs 40 aurei, and you have less.");
+  EXPECT_EQ(bag.gold(), 39u);
+  EXPECT_EQ(potions(), 15u);
+
+  ASSERT_TRUE(world.GiveGold(1, 5000).ok());
+  while (potions() < 10 * nanommo::kBagSlots - 5) {
+    ASSERT_TRUE(world.townsfolk().Buy(1, merchant, 2, 5).ok());
+  }
+  const uint32_t left = bag.gold();
+  EXPECT_EQ(world.townsfolk().Buy(1, merchant, 2, 10).code(),
+            absl::StatusCode::kResourceExhausted);
+  EXPECT_EQ(bag.gold(), left);
+  EXPECT_EQ(potions(), 10 * nanommo::kBagSlots - 5);
 }
 
 TEST(World, CarriesAPlayerAtThePaceOfTheMountTheyWear) {

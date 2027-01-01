@@ -7,7 +7,7 @@ ground isn't walkable, which another world seed can cause.
 | Id | Kind | Stands in | Does |
 |---|---|---|---|
 | 1 | Guard | Meadows, beside the road to the gate | gives quests ([Quests](quests.md)), and is met in the first one |
-| 2 | Merchant | Meadows, behind the market stall, and Ashlands | sells pets, cloaks and a horse ([Pets](pets-and-mounts.md#pets), [Cloaks](items.md#cloaks), [Mounts](pets-and-mounts.md#mounts)) |
+| 2 | Merchant | Meadows, behind the market stall, and Ashlands | sells each item of the game ([The Merchant](#the-merchant)) |
 | 3 | Healer | Meadows and Ashlands | gives quests |
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows, by the bookshop, and Ashlands | tells stories ([The storyteller](ai/storyteller.md)), and in the Meadows gives the quest that characters start with |
@@ -64,12 +64,44 @@ silhouette and two or three colors, in place of one shirt in different dyes.
 | Farmer | Straw Hat, Linen Shirt | A yellow brim |
 | Villager | Wool Smock | A blue skirt with a pinafore |
 
-- The clothes are items 79 to 87 in `data/items.txtpb`. They have no place in a shop or among the loot yet,
-  and the [content graph](content.md#checked-as-a-graph) accepts them because an NPC wears them.
+- The clothes are items 79 to 87 in `data/items.txtpb`. Players get them from the [Merchant](#the-merchant) alone, since
+  monsters don't drop them.
 - The long ones are shells whose rings follow the thighs and the shins (`with` and `split` of a `Ring`), which
   opens a robe with each step.
 - The centers of a shell's rings set the direction it stands in, and rings lie across it. A slant between two
   that are close together tips the whole ring, which is why the crown of the cap has its slope from `tilt`.
+
+## The Merchant
+
+The Merchant sells all items of `data/items.txtpb`, in the Meadows and in the Ashlands. What monsters drop, what
+players craft and what they fish or harvest can therefore be bought too, at a price that makes the shop the slow way to
+a good weapon. A Spider leaves 1 to 4 aurei, while a Greatsword costs 600.
+
+A ware is a line of its kind, such as `sells { item: 31 price: 150 }` for the Kitten. A new item needs one, and the
+test `Content.SellsEachItem` fails without it.
+
+![The Merchant behind the stall with a customer, and the window with its tabs, on the weapons](screens/merchant.webp)
+
+| Tab | Items | Prices in aurei |
+|---|---|---|
+| Weapons | with a `weapon`, or worn in the off hand | 40 for a Sword to 600 for the Greatsword |
+| Armor | worn, with `modifiers` | 40 for a Leather Cap to 500 for the Steel Breastplate |
+| Clothes | worn, without `modifiers`, cloaks and uniforms among them | 15 for Plain Shoes to 400 for the Night Cloak |
+| Pets and mounts | of the pet slot or the mount slot | 150 for the Kitten to 2,400 for the Griffin |
+| Supplies | with a `use`, a `rod` or a `tool` | 4 for a Minor Health Potion to 150 for the Quartz Pickaxe |
+| Materials | the rest, which are bones, crystals, plants and fish | 2 for a Bone to 60 for the Golden Eel |
+
+- `CounterOf` (`client/ui/merchant_window.cc`) sorts an item by its entry in the items file, which puts a new one in
+  its tab without a change to the code. A merchant with one kind of ware has no tabs.
+- What stacks can be bought 1, 5 or 10 at a time. `Input.buy` has the NPC, the item and the `count`, and
+  `Townsfolk::Buy` takes at most a stack of it for one.
+- The server looks up the price, and checks that the player is within talking reach, has the aurei and has room for all
+  of it. It then changes a copy of the bag that replaces the old one, which gives a player all of a purchase or leaves
+  the bag as it was. A refusal comes as a chat line.
+- The Buy button is gray when the aurei or the room are short, and its tooltip says which.
+- `scripts/shop.py` holds the prices of the website shop to those of the Merchant.
+- The clothes of a faction dress a player in all lands. In Campus Martius the client shows each player in the uniform
+  of the faction they swore to ([Factions](factions.md#campus-martius)).
 
 ## An example
 
@@ -78,13 +110,6 @@ and the Black Leather Boots (items 43, 44 and 42) with the Sword in hand.
 
 ```protobuf
 --8<-- "data/npcs.txtpb:trainer"
-```
-
-The Merchant sells the pets, the cloaks and the horse, and wears a hat, an apron and the first pet, which sits
-behind the stall.
-
-```protobuf
---8<-- "data/npcs.txtpb:merchant"
 ```
 
 In the Meadows, the NPCs stand round the square, up to 22 meters from the point south of its

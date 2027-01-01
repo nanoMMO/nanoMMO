@@ -113,7 +113,7 @@ a fifth more damage. The other skills work with all weapons, and with bare hands
 
 | `grip` | Weapons | Skills |
 |---|---|---|
-| `TWO_HANDED` | One weapon in both hands, such as the Greatsword, the Halberd or the Crystal Staff ([Two-handed weapons](items.md#two-handed-weapons)) | Earthsplitter, Skyrend |
+| `TWO_HANDED` | One weapon in both hands, such as the Greatsword, the Halberd, the Crystal Staff or the Wooden Maul ([Two-handed weapons](items.md#two-handed-weapons)) | Earthsplitter, Skyrend |
 | `PAIR` | A one-handed weapon in the main hand and another one in the off hand | Tempest Flurry, Woodpecker |
 
 - `GripOf` in `common/content/grip.h` works the grip out from the worn items. The server, the hotbar and the bots

@@ -38,30 +38,34 @@ An item with `two_handed` in its `equip` is worn in the main hand and takes the 
 | Greatsword | 38 | 2.6 m | 2.6 s |
 | Halberd | 36 | 2.8 m | 2.6 s |
 | Crystal Staff | 25 | 2 m | 2 s |
+| Wooden Maul | 24 | 2 m | 2.4 s |
 
 - Putting one on sends what is in the off hand to the bag, and putting something in the off hand sends the
   two-handed weapon there (`Inventory::Move`). The move is refused when the bag has no slot for it.
 - The empty slot of the off hand shows the weapon faded, and its tooltip says that it takes both hands.
+- The Wooden Maul costs 45 aurei at the [Merchant](npcs.md#the-merchant), which makes it the cheapest way to the
+  skills for two hands.
 - The other weapons are one-handed and go with a shield or a second weapon, the Spear among them.
 - Two skills work with a two-handed weapon alone, and two with a weapon in each hand
   ([Weapons that a skill takes](skills.md#weapons-that-a-skill-takes)).
-- A character saved with a shield or a second weapon beside one of the three has it moved to the bag on joining
+- A character saved with a shield or a second weapon beside one of the four has it moved to the bag on joining
   (`Inventory::FreeOffHand`). It stays worn until the bag has a slot for it.
 - The left hand holds the weapon at the `second_grip` of its look ([Weapons](figures.md#weapons)).
 
 ## Armor
 
 Armor is worn on the head, the body, the legs and the feet. The pieces of a set can be mixed with
-those of another.
+those of another. The [Merchant](npcs.md#the-merchant) sells all of them, and the table names the other ways to
+get one.
 
 | Piece | Slot | Armour | Health | Comes from |
 |---|---|---|---|---|
 | Leather Cap | Head | 1 | | Spiders, Skeletons and others |
 | Leather Tunic | Body | 1 | 10 | Spiders, Skeletons and others |
 | Leather Boots | Feet | 1 | | Spiders, Skeletons and others, or [crafting](crafting.md) |
-| Black Leather Coat | Body | 2 | 20 | The Merchant and the website shop, 350 aurei |
-| Black Leather Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 aurei |
-| Black Leather Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 aurei |
+| Black Leather Coat | Body | 2 | 20 | The website shop, for the same 350 aurei |
+| Black Leather Trousers | Legs | 1 | 5 | The website shop, for the same 180 aurei |
+| Black Leather Boots | Feet | 1 | 5 | The website shop, for the same 150 aurei |
 | Quilted Gambeson, in the color of its player | Body | 1 | 15 | [Crafting](crafting.md) |
 | Riveted Jerkin | Body | 2 | 10 | Crypt Skeletons, or [crafting](crafting.md) |
 | Mail Leggings | Legs | 1 | 5 | Crypt Skeletons, or [crafting](crafting.md) |
@@ -69,10 +73,10 @@ those of another.
 | Steel Leg Plates | Legs | 1 | 5 | The Living Armor |
 | Steel Boots | Feet | 1 | 5 | The Living Armor |
 | Steel Helm | Head | 1 | 5 | The Living Armor and the Bone Colossus |
-| Black Hooded Jacket | Body | 1 | 25 | The Merchant and the website shop, 350 aurei |
-| Black Hood | Head | 1 | 5 | The Merchant and the website shop, 120 aurei |
-| Black Trousers | Legs | 1 | 5 | The Merchant and the website shop, 180 aurei |
-| Black Boots | Feet | 1 | 5 | The Merchant and the website shop, 150 aurei |
+| Black Hooded Jacket | Body | 1 | 25 | The website shop, for the same 350 aurei |
+| Black Hood | Head | 1 | 5 | The website shop, for the same 120 aurei |
+| Black Trousers | Legs | 1 | 5 | The website shop, for the same 180 aurei |
+| Black Boots | Feet | 1 | 5 | The website shop, for the same 150 aurei |
 
 - The Leather Boots add 2% and the Black Hooded Jacket 3% to the [dodge](combat.md#stats) of the player.
 - The coat includes the bracers, the gloves, the belt and the pouch, and leaves the head free for a
@@ -89,7 +93,8 @@ those of another.
 ## Cloaks
 
 A cloak is an item worn on the back, which hangs from the shoulders as cloth and adds nothing to a
-fight. The Merchant and the website shop sell four.
+fight. The Merchant and the website shop sell these four, and the Merchant the cloaks of the
+uniforms too.
 
 | Cloak | Length | Width | Stiffness | Lining | Trim | Price |
 |---|---|---|---|---|---|---|

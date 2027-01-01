@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <utility>
 
+#include "common/content/items.h"
 #include "common/protocol/messages.h"
 #include "server/world/cells.h"
 #include "server/world/levels.h"
@@ -77,7 +79,8 @@ absl::Status Townsfolk::Learn(uint32_t id, uint32_t npc, uint32_t skill) {
   return absl::OkStatus();
 }
 
-absl::Status Townsfolk::Buy(uint32_t id, uint32_t npc, uint32_t item) {
+absl::Status Townsfolk::Buy(uint32_t id, uint32_t npc, uint32_t item,
+                            uint32_t count) {
   const auto player = scene_.players().find(id);
   const auto merchant = npcs_.find(npc);
   const auto sold = scene_.content().items.by_id.find(item);
@@ -91,22 +94,22 @@ absl::Status Townsfolk::Buy(uint32_t id, uint32_t npc, uint32_t item) {
         absl::StatusCode::kOutOfRange,
         Msg("You're too far away to buy from the $0.", Of(merchant->second)));
   }
-  const uint32_t price = merchant->second.sells.at(item);
-  // On a copy, dropped with the gold already taken if the item doesn't fit.
+  count = std::clamp(count, 1u, StackSize(sold->second));
+  const uint64_t cost = uint64_t{merchant->second.sells.at(item)} * count;
+  // On a copy, dropped with the gold already taken if the items don't fit.
   Inventory bag = player->second.inventory;
-  if (!bag.TakeGold(price).ok()) {
+  if (cost > bag.gold() || !bag.TakeGold(static_cast<uint32_t>(cost)).ok()) {
     return Refusal(absl::StatusCode::kFailedPrecondition,
-                   Msg("The $0 costs $1, and you have less.", Of(sold->second),
-                       Gold(price)));
+                   Msg("That costs $0, and you have less.", Gold(cost)));
   }
-  if (scene_.Give(bag, item, 1) == 0) {
-    return Refusal(
-        absl::StatusCode::kResourceExhausted,
-        Msg("Your bag is full. Make room for $0 first.", Of(sold->second, 1)));
+  if (scene_.Give(bag, item, count) < count) {
+    return Refusal(absl::StatusCode::kResourceExhausted,
+                   Msg("Your bag is full. Make room for $0 first.",
+                       Of(sold->second, count)));
   }
   player->second.inventory = std::move(bag);
-  scene_.Tell(id,
-              Msg("You bought $0 for $1.", Of(sold->second, 1), Gold(price)));
+  scene_.Tell(
+      id, Msg("You bought $0 for $1.", Of(sold->second, count), Gold(cost)));
   return absl::OkStatus();
 }
 

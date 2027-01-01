@@ -188,8 +188,9 @@ void LocalConnection::Send(const protocol::Input& input) {
                                           input.learn().skill()));
   }
   if (input.has_buy()) {
+    const protocol::Buy& buy = input.buy();
     done.Update(
-        world_->townsfolk().Buy(kYou, input.buy().npc(), input.buy().item()));
+        world_->townsfolk().Buy(kYou, buy.npc(), buy.item(), buy.count()));
   }
   if (input.has_design()) {
     done.Update(world_->Design(kYou, input.design()));

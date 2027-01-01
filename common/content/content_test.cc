@@ -1854,6 +1854,19 @@ TEST(Content, RefusesNpcsThatDontAddUp) {
             "the Guard sells an item 99 that isn't in the items file");
 }
 
+TEST(Content, SellsEachItem) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  std::set<uint32_t> sold;
+  for (const auto& [id, kind] : content.npcs.kinds) {
+    for (const nanommo::npcs::Ware& ware : kind.sells()) {
+      sold.insert(ware.item());
+    }
+  }
+  for (const auto& [id, item] : content.items.by_id) {
+    EXPECT_TRUE(sold.contains(id)) << "no NPC sells the " << item.name();
+  }
+}
+
 TEST(Content, RefusesARouteThatAnNpcCantWalk) {
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::npcs::Spawn& spawn = content.npcs.spawns.emplace_back();

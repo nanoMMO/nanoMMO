@@ -1,6 +1,7 @@
 #include "common/content/graph.h"
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +19,19 @@ Content GamesContent() {
   absl::StatusOr<Content> content = ReadContent(NANOMMO_CONTENT);
   EXPECT_TRUE(content.ok()) << content.status();
   return *std::move(content);
+}
+
+void StopSelling(Content& content, const std::set<std::string>& names) {
+  for (auto& [id, kind] : content.npcs.kinds) {
+    auto* sells = kind.mutable_sells();
+    sells->erase(
+        std::remove_if(sells->begin(), sells->end(),
+                       [&](const npcs::Ware& ware) {
+                         return names.contains(
+                             content.items.by_id.at(ware.item()).name());
+                       }),
+        sells->end());
+  }
 }
 
 std::vector<std::string> Problems(const Content& content) {
@@ -55,6 +69,8 @@ TEST(ContentGraph, FindsAQuestNobodyCanTake) {
 
 TEST(ContentGraph, FindsAFactionNobodyCanJoin) {
   Content content = GamesContent();
+  StopSelling(content, {"Victoria Boots", "Victoria Breastplate",
+                        "Victoria Cloak", "Victoria Leg Plates"});
   std::erase_if(content.npcs.spawns, [&](const npcs::Spawn& spawn) {
     return content.npcs.kinds.at(spawn.kind()).name() == "Herald of Victoria";
   });
@@ -117,6 +133,7 @@ TEST(ContentGraph, FindsAPlaceToVisitNobodyCanReach) {
 
 TEST(ContentGraph, FindsAClothNoFactionDressesIn) {
   Content content = GamesContent();
+  StopSelling(content, {"Concordia Cloak"});
   content.factions.at(1).mutable_uniform()->RemoveLast();
   EXPECT_EQ(Problems(content),
             std::vector<std::string>{"Concordia Cloak, an item"});
@@ -124,6 +141,7 @@ TEST(ContentGraph, FindsAClothNoFactionDressesIn) {
 
 TEST(ContentGraph, FindsAUniformThatItsHeraldAloneWears) {
   Content content = GamesContent();
+  StopSelling(content, {"Concordia Gambeson"});
   auto* uniform = content.factions.at(1).mutable_uniform();
   uniform->erase(uniform->begin());
   EXPECT_EQ(Problems(content),
@@ -132,6 +150,7 @@ TEST(ContentGraph, FindsAUniformThatItsHeraldAloneWears) {
 
 TEST(ContentGraph, FindsACostumeNobodyWears) {
   Content content = GamesContent();
+  StopSelling(content, {"Wool Smock"});
   for (auto& [id, kind] : content.npcs.kinds) {
     if (kind.name() == "Villager") kind.mutable_look()->clear_wearing();
   }
@@ -150,12 +169,15 @@ TEST(ContentGraph, FindsAnItemNothingGives) {
                        }),
         loot->end());
   }
+  EXPECT_EQ(Problems(content), std::vector<std::string>{});
+  StopSelling(content, {"Leather Cap"});
   EXPECT_EQ(Problems(content),
             std::vector<std::string>{"Leather Cap, an item"});
 }
 
 TEST(ContentGraph, ARecipeNeedsAllItTakes) {
   Content content = GamesContent();
+  StopSelling(content, {"Bone Sword"});
   content.items.by_id[99].set_id(99);
   content.items.by_id[99].set_name("Silver Ingot");
   recipes::ItemCount* ingot = content.recipes.at(2).add_inputs();
@@ -180,6 +202,7 @@ TEST(ContentGraph, ARecipeNeedsAllItTakes) {
 
 TEST(ContentGraph, AResourceNeedsItsTool) {
   Content content = GamesContent();
+  StopSelling(content, {"Pickaxe", "Quartz Pickaxe", "Quartz Shard"});
   content.recipes.erase(26);
   EXPECT_EQ(CheckContent(content), absl::OkStatus());
   const std::vector<std::string> problems = Problems(content);
