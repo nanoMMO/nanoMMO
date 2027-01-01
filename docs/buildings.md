@@ -438,6 +438,8 @@ on several threads. It fills a grid of 25 cm cubes with the town's solids, a bit
 cubes, which takes 1.2 MB for the town of the Meadows. From each corner of the ground and the buildings it walks
 to the lights in reach, and keeps the light that arrives and how shut in from the sky the corner is, as under
 eaves and in alleys, in the vertex attribute that holds a tangent in other games.
+Stones, panes and the parts of furniture under 12 cm take one light for a face. The Meadows come to 3.4
+million such places and 7 million ways to a light, most of them in the furnished rooms.
 The lamps in a room light its walls and its door, and `Lamplight::At` leaves them out of the light on the
 outer walls, the roofs and the street, which the lights in front of the windows stand for.
 `world.frag` adds the lamplight as `lamplight` rises at dusk and darkens the sky's light by the rest, at the

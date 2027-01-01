@@ -81,6 +81,16 @@ class Joints {
   std::vector<int> corners_;
 };
 
+// std::acos() within 0.0001, which takes a call in WebAssembly. From the
+// Handbook of Mathematical Functions by Abramowitz and Stegun, 4.4.45.
+float AngleOf(float cosine) {
+  const float x = std::min(std::abs(cosine), 1.0f);
+  const float angle =
+      std::sqrt(1.0f - x) *
+      (1.5707288f + x * (-0.2121144f + x * (0.0742610f - 0.0187293f * x)));
+  return cosine < 0.0f ? PI - angle : angle;
+}
+
 // Angle at a vertex in radians, the weight of its face's normal.
 float AngleAt(const float* vertices, int corner) {
   const int first = corner - corner % 3;
@@ -90,7 +100,10 @@ float AngleAt(const float* vertices, int corner) {
   };
   const Vector3 one = Vector3Subtract(at(1), at(0));
   const Vector3 other = Vector3Subtract(at(2), at(0));
-  return Vector3Angle(one, other);
+  const float lengths =
+      std::sqrt(Vector3LengthSqr(one) * Vector3LengthSqr(other));
+  return lengths > 0.0f ? AngleOf(Vector3DotProduct(one, other) / lengths)
+                        : 0.0f;
 }
 
 // Maximum sum of channel differences, of 765, for blending two colors.

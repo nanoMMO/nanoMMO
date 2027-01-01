@@ -28,11 +28,20 @@ constexpr std::array<Vector3, 9> kWays = {
     {0.0f, 0.57f, 0.82f},      {0.0f, 0.57f, -0.82f},  {0.66f, 0.36f, 0.66f},
     {-0.66f, 0.36f, 0.66f},    {0.66f, 0.36f, -0.66f}, {-0.66f, 0.36f, -0.66f}};
 
+// In cubes, how far before a face its light is looked for.
+constexpr float kBefore = 1.3f;
+
 // In meters. A light's post and bracket don't count.
 constexpr float kNear = 0.45f;
 
+// Less light than this doesn't show.
+constexpr float kFaint = 1.0f / 255.0f;
+
 // In meters. A bigger face is lit at each of its corners.
 constexpr float kSmall = 0.95f;
+// The cells of a rug or a quilt are bigger, and one light for each would show
+// as steps.
+constexpr float kSmallOnWalls = 0.125f;
 
 float Longest(const std::array<Vector3, 3>& corners) {
   return std::max({Vector3Distance(corners[0], corners[1]),
@@ -70,9 +79,10 @@ Lamplight::Lamplight(const std::vector<Raised>& pieces,
     return (cubes + kBlock - 1) / kBlock;
   };
   blocks_wide_ = blocks(wide_);
+  blocks_tall_ = blocks(tall_);
   blocks_deep_ = blocks(deep_);
   blocks_.assign(
-      static_cast<std::size_t>(blocks_wide_) * blocks_deep_ * blocks(tall_), 0);
+      static_cast<std::size_t>(blocks_wide_) * blocks_deep_ * blocks_tall_, 0);
   for (const Raised& piece : pieces) {
     if (!piece.parts.open) {
       for (const Face& face : piece.parts.solid) {
@@ -111,6 +121,31 @@ bool Lamplight::Full(Vector3 cube) const {
   const unsigned k = place(cube.z);
   return i < wide_ && j < tall_ && k < deep_ &&
          (blocks_[BlockOf(i, j, k)] & BitOf(i, j, k)) != 0;
+}
+
+bool Lamplight::Holds(const BoundingBox& box) const {
+  constexpr float kSide = kCube * kBlock;
+  const auto first = [](float from, float least) {
+    return static_cast<unsigned>(std::max(from - least, 0.0f) / kSide);
+  };
+  const auto end = [](float to, float least, unsigned count) {
+    return std::min(
+        static_cast<unsigned>(std::max(to - least + kSide, 0.0f) / kSide),
+        count);
+  };
+  for (unsigned j = first(box.min.y, least_.y);
+       j < end(box.max.y, least_.y, blocks_tall_); ++j) {
+    for (unsigned k = first(box.min.z, least_.z);
+         k < end(box.max.z, least_.z, blocks_deep_); ++k) {
+      for (unsigned i = first(box.min.x, least_.x);
+           i < end(box.max.x, least_.x, blocks_wide_); ++i) {
+        if (blocks_[BlockOf(i * kBlock, j * kBlock, k * kBlock)] != 0) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 void Lamplight::Fill(const Face& face) {
@@ -156,27 +191,31 @@ bool Lamplight::Touches(const BoundingBox& box) const {
          box.max.z > least_.z - kPast;
 }
 
-std::vector<StillLight> Lamplight::LightsOver(const BoundingBox& box) const {
-  std::vector<StillLight> lights;
+Lamplight::Surroundings Lamplight::Around(const BoundingBox& box) const {
+  Surroundings around;
   std::ranges::copy_if(
-      lights_, std::back_inserter(lights), [&box](const StillLight& light) {
+      lights_, std::back_inserter(around.lights),
+      [&box](const StillLight& light) {
         // A stone that begins in the box can end this far outside.
         const Vector3 nearest = Vector3Clamp(light.at, box.min, box.max);
         return Vector3Distance(light.at, nearest) < light.reach + kSmall;
       });
-  return lights;
+  constexpr float kFar = kSmall + kBefore * kCube + kShade;
+  around.walls = Holds(
+      {Vector3SubtractValue(box.min, kFar), Vector3AddValue(box.max, kFar)});
+  return around;
 }
 
 Lamplight::Mood Lamplight::At(Vector3 at, Vector3 normal, Where where) const {
-  return By(lights_, at, normal, where);
+  return By(Around({at, at}), at, normal, where);
 }
 
-Lamplight::Mood Lamplight::By(std::span<const StillLight> lights, Vector3 at,
+Lamplight::Mood Lamplight::By(const Surroundings& around, Vector3 at,
                               Vector3 normal, Where where) const {
   constexpr float kMost = 1.6f;
   Mood mood;
-  const Vector3 from = Vector3Add(InCubes(at), Vector3Scale(normal, 1.3f));
-  for (const StillLight& light : lights) {
+  const Vector3 from = Vector3Add(InCubes(at), Vector3Scale(normal, kBefore));
+  for (const StillLight& light : around.lights) {
     if (light.indoors && where == Where::kOutdoors) {
       continue;
     }
@@ -188,11 +227,15 @@ Lamplight::Mood Lamplight::By(std::span<const StillLight> lights, Vector3 at,
     const float fall = 1.0f - far / light.reach;
     const float turned =
         0.65f * Vector3DotProduct(normal, apart) / std::max(far, 0.01f) + 0.35f;
-    if (turned > 0.0f && mood.lamp < kMost && Clear(from, InCubes(light.at))) {
-      mood.lamp += light.strength * fall * fall * turned;
+    const float share = light.strength * fall * fall * turned;
+    if (share > kFaint && mood.lamp < kMost && Clear(from, InCubes(light.at))) {
+      mood.lamp += share;
     }
   }
   mood.lamp = std::min(mood.lamp, kMost);
+  if (!around.walls) {
+    return mood;
+  }
   const bool inside = Full(from);
   float open = 0.0f;
   float all = 0.0f;
@@ -245,6 +288,7 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
     triangles.Light(corner, indoors ? std::min(-mood.lamp, -kLeast) : mood.lamp,
                     mood.shut);
   };
+  const float small = as.walls ? kSmallOnWalls : kSmall;
   const int stop = std::min(as.end, triangles.size());
   const int count = std::max(stop - as.first, 0);
   triangles.Prepare();
@@ -253,23 +297,23 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
   }
   Spread((count + kEach - 1) / kEach, [&](int part) {
     const int last = std::min(stop, as.first + (part + 1) * kEach);
-    std::vector<StillLight> near;
+    Surroundings around;
     int until = 0;
     CornerCache<Mood> known;
     for (int k = as.first + part * kEach; k < last; ++k) {
       if (k >= until) {
         until = std::min(k + kStretch, last);
-        near = LightsOver(triangles.Box(k, until - k));
+        around = Around(triangles.Box(k, until - k));
       }
       const std::array<Vector3, 3> corners = triangles.Corners(k);
       const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
-      if (!as.walls && Longest(corners) < kSmall) {
+      if (Longest(corners) < small) {
         // The triangles of one stone or one pane are lit as one.
         Vector3 sum{};
         int end = k;
         for (; end < last; ++end) {
           const std::array<Vector3, 3> next = triangles.Corners(end);
-          if (Longest(next) >= kSmall ||
+          if (Longest(next) >= small ||
               Vector3Distance(next[0], corners[0]) > 1e-4f ||
               Vector3DotProduct(FaceNormal(next[0], next[1], next[2]), normal) <
                   0.97f) {
@@ -281,7 +325,7 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
         }
         end = std::max(end, k + 1);
         const Mood mood = By(
-            near, Vector3Scale(sum, 1.0f / static_cast<float>(3 * (end - k))),
+            around, Vector3Scale(sum, 1.0f / static_cast<float>(3 * (end - k))),
             normal, as.where);
         for (int corner = 3 * k; corner < 3 * end; ++corner) {
           light(corner, mood);
@@ -292,7 +336,7 @@ void Lamplight::Paint(Triangles& triangles, const Painting& as) const {
       for (int corner = 0; corner < 3; ++corner) {
         const Vector3 at = corners.at(corner);
         light(3 * k + corner, known.Of(at, normal, [&] {
-          return By(near, at, normal, as.where);
+          return By(around, at, normal, as.where);
         }));
       }
     }

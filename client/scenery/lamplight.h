@@ -46,8 +46,8 @@ class Lamplight {
     /// Lamps burn by day too on what's indoors, which world.frag has from a
     /// share under 0.
     Where where = Where::kOutdoors;
-    /// Lit from corner to corner. Other small triangles, as those of a stone or
-    /// a pane, are each in one light.
+    /// Lit from corner to corner, but for the smallest triangles. The stones
+    /// and panes of others are each in one light.
     bool walls = false;
     /// From the triangle `first` to before `end`.
     int first = 0;
@@ -58,9 +58,13 @@ class Lamplight {
   void Paint(Triangles& triangles) const { Paint(triangles, Painting()); }
 
  private:
-  std::vector<StillLight> LightsOver(const BoundingBox& box) const;
-  /// At() by some of the lights.
-  Mood By(std::span<const StillLight> lights, Vector3 at, Vector3 normal,
+  /// What can light or shade the places in a box.
+  struct Surroundings {
+    std::vector<StillLight> lights;
+    bool walls = false;
+  };
+  Surroundings Around(const BoundingBox& box) const;
+  Mood By(const Surroundings& around, Vector3 at, Vector3 normal,
           Where where) const;
   // Cubes along a side of a block.
   static constexpr unsigned kBlock = 4;
@@ -71,6 +75,8 @@ class Lamplight {
   std::size_t BlockOf(unsigned i, unsigned j, unsigned k) const;
   static uint64_t BitOf(unsigned i, unsigned j, unsigned k);
   bool Full(Vector3 cube) const;
+  /// Whether a block that the box touches has a full cube.
+  bool Holds(const BoundingBox& box) const;
   void Fill(const Face& face);
   bool Clear(Vector3 from, Vector3 to) const;
 
@@ -81,6 +87,7 @@ class Lamplight {
   unsigned tall_ = 0;
   unsigned deep_ = 0;
   unsigned blocks_wide_ = 0;
+  unsigned blocks_tall_ = 0;
   unsigned blocks_deep_ = 0;
   // A bit for each cube of a block.
   std::vector<uint64_t> blocks_;
