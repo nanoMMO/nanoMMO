@@ -50,6 +50,7 @@
 namespace nanommo {
 
 struct Contest;
+struct Side;
 struct Tower;
 
 struct Thinking {
@@ -359,9 +360,28 @@ class World {
   const skills::Skill* Usable(const Player& player, uint32_t id) const;
   void Start(Player& player, const skills::Skill& skill);
   static void TakePick(Player& player);
-  /// The blows of a skill split its damage.
+
+  struct Impact;
+  /// Blow `index` of `blows`, which share the damage of the skill.
   void Land(uint32_t id, Player& player, const skills::Effect& effect,
             const skills::Blow& blow, int index, int blows);
+  /// Whether a blow lands on the target alone, in front of the player, or all
+  /// around its blast, and `other` is there.
+  static bool TakesIn(const Impact& impact, uint32_t target, uint32_t other,
+                      Position at);
+  /// Whether a monster, a boss of the field or a tower can be hit, and is in
+  /// reach.
+  bool Open(const Impact& impact, const Monster& monster) const;
+  bool Open(const Impact& impact, uint32_t unit, const Side& side,
+            const Monster& boss) const;
+  bool Open(const Impact& impact, const Side& side, const Tower& tower) const;
+  /// Ids of all that are open, ascending.
+  std::vector<uint32_t> InReach(const Impact& impact) const;
+  RolledBlow RollFor(const Impact& impact, std::optional<int> dodge);
+  void LandOnMonsters(const Impact& impact);
+  void LandOnField(const Impact& impact);
+  void LandOnPlayers(const Impact& impact);
+
   /// `before` is the time of the cast at the last tick.
   void Stride(Player& player, const skills::Effect& effect,
               std::chrono::nanoseconds before);

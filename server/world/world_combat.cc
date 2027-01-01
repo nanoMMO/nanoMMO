@@ -46,7 +46,47 @@ Sentence GripAsked(const skills::Skill& skill) {
              : Msg("$0 takes a weapon held in both hands.", Of(skill));
 }
 
+// The blows of a skill share its damage by their weights, or evenly, and the
+// last one takes the remainder.
+int DamageOf(const Player& player, const skills::Effect& effect,
+             const skills::Blow& blow, int index, int blows) {
+  const float pace =
+      effect.weapon() && effect.pace() > 0.0f ? effect.pace() : 1.0f;
+  const int extra = ExtraDamage(FightingLevel(player)) + player.stats.damage;
+  const int total =
+      static_cast<int>(effect.damage()) +
+      static_cast<int>(std::lround(pace * static_cast<float>(extra)));
+  if (blow.damage() > 0) {
+    return static_cast<int>(std::lround(static_cast<float>(total) *
+                                        static_cast<float>(blow.damage()) /
+                                        static_cast<float>(effect.damage())));
+  }
+  return total / blows + (index == blows - 1 ? total % blows : 0);
+}
+
 }  // namespace
+
+// A blow of a skill at the moment that it lands.
+struct World::Impact {
+  uint32_t by = 0;
+  Player& player;
+  const skills::Effect& effect;
+  const skills::Blow& blow;
+  int damage = 0;
+  // The player, or the blast, which stays where the target was at first.
+  Position middle;
+  // Meters from there.
+  float reach = 0.0f;
+  // A monster or a unit of the field. The barrier for a boss behind one.
+  uint32_t aimed = 0;
+};
+
+bool World::TakesIn(const Impact& impact, uint32_t target, uint32_t other,
+                    Position at) {
+  return impact.effect.blast() > 0.0f ||
+         ((impact.effect.all() || other == target) &&
+          InArc(impact.player, at, impact.effect.arc()));
+}
 
 bool Rivals(const Player& player, const Player& other) {
   return Lands()[player.land].battle && player.faction != 0 &&
@@ -201,148 +241,158 @@ void World::Start(Player& player, const skills::Skill& skill) {
 
 void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
                  const skills::Blow& blow, int index, int blows) {
-  const int level = FightingLevel(player);
   if (index == 0) {
     scene_.Heal(id, player, static_cast<int>(effect.heal()));
   }
   if (effect.damage() == 0) {
     return;
   }
-  const float blast = effect.blast();
-  if (blast > 0.0f) {
-    if (index == 0) {
-      player.blast = Target(player, effect.reach());
-    }
-    if (!player.blast) {
-      return;
-    }
+  const bool blast = effect.blast() > 0.0f;
+  if (blast && index == 0) {
+    player.blast = Target(player, effect.reach());
   }
-  const Position middle = player.blast.value_or(At(player));
-  const float reach = blast > 0.0f ? blast : effect.reach();
-  const auto strikes = [&](uint32_t aimed, uint32_t other, Position at) {
-    return blast > 0.0f || ((effect.all() || other == aimed) &&
-                            InArc(player, at, effect.arc()));
-  };
-  // The last blow takes the remainder.
-  const float pace =
-      effect.weapon() && effect.pace() > 0.0f ? effect.pace() : 1.0f;
-  const int total =
-      static_cast<int>(effect.damage()) +
-      static_cast<int>(std::lround(
-          pace * static_cast<float>(ExtraDamage(level) + player.stats.damage)));
-  const int damage =
-      blow.damage() > 0
-          ? static_cast<int>(std::lround(static_cast<float>(total) *
-                                         static_cast<float>(blow.damage()) /
-                                         static_cast<float>(effect.damage())))
-          : total / blows + (index == blows - 1 ? total % blows : 0);
-  const auto roll = [&](std::optional<int> dodge) {
-    return RollBlow(scene_.content().combat, player.stats, dodge, damage,
-                    scene_.rng());
-  };
-  // Skip evading monsters, or they could be killed from outside their leash.
-  const auto open = [&](const Monster& monster) {
-    return monster.motion != Motion::kDead && !monster.evading &&
-           !monster.peaceful &&
-           scene_.Reaches(middle, At(monster), reach + monster.girth);
-  };
-  const auto guards = [&](const Side& side, const Monster& boss,
-                          uint32_t unit) {
-    return Fights(side.faction, player.faction) &&
-           battlefield_.field()->InFrontOf(unit) == unit &&
-           boss.motion != Motion::kDead && !boss.evading &&
-           scene_.Reaches(middle, At(boss), reach + boss.girth);
-  };
-  const auto towers = [&](const Side& side, const Tower& tower) {
-    return Fights(side.faction, player.faction) && tower.health > 0 &&
-           scene_.Reaches(middle, At(tower), reach + tower.girth);
-  };
-  uint32_t aimed_at = battlefield_.field() != nullptr
-                          ? battlefield_.field()->InFrontOf(player.target)
-                          : player.target;
+  if (blast && !player.blast) {
+    return;
+  }
+  Impact impact{.by = id,
+                .player = player,
+                .effect = effect,
+                .blow = blow,
+                .damage = DamageOf(player, effect, blow, index, blows),
+                .middle = player.blast.value_or(At(player)),
+                .reach = blast ? effect.blast() : effect.reach(),
+                .aimed = battlefield_.field() != nullptr
+                             ? battlefield_.field()->InFrontOf(player.target)
+                             : player.target};
   if (effect.hops() && player.target != 0) {
-    std::vector<uint32_t> near;
-    for (const auto& [monster_id, monster] : monsters_) {
-      if (open(monster)) {
-        near.push_back(monster_id);
-      }
-    }
-    if (battlefield_.field() != nullptr) {
-      const auto& units = battlefield_.field()->units();
-      units.view<const Unit, const Monster, const Side>().each(
-          [&](const Unit& unit, const Monster& boss, const Side& side) {
-            if (guards(side, boss, unit.id)) {
-              near.push_back(unit.id);
-            }
-          });
-      units.view<const Unit, const Tower, const Side>(entt::exclude<Razed>)
-          .each([&](const Unit& unit, const Tower& tower, const Side& side) {
-            if (towers(side, tower)) {
-              near.push_back(unit.id);
-            }
-          });
-    }
-    std::ranges::sort(near);
-    aimed_at = HopAt(near, aimed_at, index).value_or(aimed_at);
+    impact.aimed =
+        HopAt(InReach(impact), impact.aimed, index).value_or(impact.aimed);
   }
-  for (auto& [monster_id, monster] : monsters_) {
-    if (strikes(aimed_at, monster_id, At(monster)) && open(monster)) {
-      const RolledBlow rolled = roll(monster.dodge);
-      if (rolled.result == protocol::HIT_MISSED) {
-        Hurt(id, player, monster_id, monster, rolled);
-        continue;
-      }
+  LandOnMonsters(impact);
+  LandOnField(impact);
+  LandOnPlayers(impact);
+}
+
+// Evading monsters are left out, or they could be killed from outside their
+// leash.
+bool World::Open(const Impact& impact, const Monster& monster) const {
+  return monster.motion != Motion::kDead && !monster.evading &&
+         !monster.peaceful &&
+         scene_.Reaches(impact.middle, At(monster),
+                        impact.reach + monster.girth);
+}
+
+bool World::Open(const Impact& impact, uint32_t unit, const Side& side,
+                 const Monster& boss) const {
+  return Fights(side.faction, impact.player.faction) &&
+         battlefield_.field()->InFrontOf(unit) == unit && Open(impact, boss);
+}
+
+bool World::Open(const Impact& impact, const Side& side,
+                 const Tower& tower) const {
+  return Fights(side.faction, impact.player.faction) && tower.health > 0 &&
+         scene_.Reaches(impact.middle, At(tower), impact.reach + tower.girth);
+}
+
+std::vector<uint32_t> World::InReach(const Impact& impact) const {
+  std::vector<uint32_t> ids;
+  for (const auto& [id, monster] : monsters_) {
+    if (Open(impact, monster)) {
+      ids.push_back(id);
+    }
+  }
+  if (const Field* field = battlefield_.field(); field != nullptr) {
+    field->units().view<const Unit, const Monster, const Side>().each(
+        [&](const Unit& unit, const Monster& boss, const Side& side) {
+          if (Open(impact, unit.id, side, boss)) {
+            ids.push_back(unit.id);
+          }
+        });
+    field->units()
+        .view<const Unit, const Tower, const Side>(entt::exclude<Razed>)
+        .each([&](const Unit& unit, const Tower& tower, const Side& side) {
+          if (Open(impact, side, tower)) {
+            ids.push_back(unit.id);
+          }
+        });
+  }
+  std::ranges::sort(ids);
+  return ids;
+}
+
+RolledBlow World::RollFor(const Impact& impact, std::optional<int> dodge) {
+  return RollBlow(scene_.content().combat, impact.player.stats, dodge,
+                  impact.damage, scene_.rng());
+}
+
+void World::LandOnMonsters(const Impact& impact) {
+  const skills::Effect& effect = impact.effect;
+  for (auto& [id, monster] : monsters_) {
+    if (!TakesIn(impact, impact.aimed, id, At(monster)) ||
+        !Open(impact, monster)) {
+      continue;
+    }
+    const RolledBlow rolled = RollFor(impact, monster.dodge);
+    if (rolled.result != protocol::HIT_MISSED) {
       // No crowd control on bosses, or a group could push one out of its leash.
       if (!monster.boss()) {
         // The target stands in the middle of its blast, and goes back.
-        const bool aimed = monster_id == aimed_at;
-        Push(aimed ? At(player) : middle, monster, blow.push());
-        Throw(monster, blow.lift());
+        const bool aimed = id == impact.aimed;
+        Push(aimed ? At(impact.player) : impact.middle, monster,
+             impact.blow.push());
+        Throw(monster, impact.blow.lift());
         monster.chilled = std::max<std::chrono::nanoseconds>(
             monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
       }
       if (effect.burn_ms() > 0) {
-        monster.burnt_by = id;
+        monster.burnt_by = impact.by;
         monster.burn = static_cast<int>(effect.burn());
         monster.burning = std::chrono::milliseconds(effect.burn_ms());
       }
-      Hurt(id, player, monster_id, monster, rolled);
     }
+    Hurt(impact.by, impact.player, id, monster, rolled);
   }
-  if (battlefield_.field() != nullptr) {
-    battlefield_.field()
-        ->units()
-        .view<const Unit, Monster, const Side, Contest>()
-        .each([&](const Unit& unit, Monster& boss, const Side& side,
-                  Contest& contest) {
-          if (strikes(aimed_at, unit.id, At(boss)) &&
-              guards(side, boss, unit.id)) {
-            Wound(id, player, unit.id, boss, contest, roll(boss.dodge));
-          }
-        });
-    battlefield_.field()
-        ->units()
-        .view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
-        .each([&](const Unit& unit, Tower& tower, const Side& side,
-                  Contest& contest) {
-          if (strikes(aimed_at, unit.id, At(tower)) && towers(side, tower)) {
-            Wound(id, player, unit.id, tower, contest, roll(std::nullopt));
-          }
-        });
+}
+
+void World::LandOnField(const Impact& impact) {
+  if (battlefield_.field() == nullptr) {
+    return;
   }
-  // Players are hit at their lag-compensated position, monsters at the current.
-  if (dueling_.Opponent(id) == 0 && !wars_.AtWar(player.guild) &&
+  entt::registry& units = battlefield_.field()->units();
+  units.view<const Unit, Monster, const Side, Contest>().each(
+      [&](const Unit& unit, Monster& boss, const Side& side, Contest& contest) {
+        if (TakesIn(impact, impact.aimed, unit.id, At(boss)) &&
+            Open(impact, unit.id, side, boss)) {
+          Wound(impact.by, impact.player, unit.id, boss, contest,
+                RollFor(impact, boss.dodge));
+        }
+      });
+  units.view<const Unit, Tower, const Side, Contest>(entt::exclude<Razed>)
+      .each([&](const Unit& unit, Tower& tower, const Side& side,
+                Contest& contest) {
+        if (TakesIn(impact, impact.aimed, unit.id, At(tower)) &&
+            Open(impact, side, tower)) {
+          Wound(impact.by, impact.player, unit.id, tower, contest,
+                RollFor(impact, std::nullopt));
+        }
+      });
+}
+
+// Players are hit at their lag-compensated position, monsters at the current.
+void World::LandOnPlayers(const Impact& impact) {
+  const Player& player = impact.player;
+  if (dueling_.Opponent(impact.by) == 0 && !wars_.AtWar(player.guild) &&
       !Lands()[player.land].battle) {
     return;
   }
   for (auto& [other, them] : scene_.players()) {
-    if (them.motion == Motion::kDead || !Hostile(id, other)) {
+    if (them.motion == Motion::kDead || !Hostile(impact.by, other)) {
       continue;
     }
     const Position seen = Seen(player, other);
-    if (strikes(player.target_player, other, seen) &&
-        scene_.Reaches(middle, seen, reach)) {
-      Hurt(id, other, them, roll(them.stats.dodge));
+    if (TakesIn(impact, player.target_player, other, seen) &&
+        scene_.Reaches(impact.middle, seen, impact.reach)) {
+      Hurt(impact.by, other, them, RollFor(impact, them.stats.dodge));
     }
   }
 }
