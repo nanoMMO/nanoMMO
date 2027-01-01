@@ -7,10 +7,14 @@
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
+
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 
 namespace nanommo {
+
+ImU32 RarityColor(const ItemTable& items, const items::Stack& stack);
 
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack);

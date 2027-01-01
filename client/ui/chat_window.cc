@@ -100,24 +100,6 @@ std::string Bracketed(const ItemTable& items, const items::Stack& stack) {
                       "]");
 }
 
-ImU32 RarityColor(const ItemTable& items, const items::Stack& stack) {
-  const items::Item* item = FindItem(items, stack.item());
-  if (item == nullptr) {
-    return colors::kMuted;
-  }
-  switch (RarityOf(*item, stack)) {
-    case Rarity::kCommon:
-      return colors::kPaper;
-    case Rarity::kUncommon:
-      return colors::kGood;
-    case Rarity::kRare:
-      return IM_COL32(96, 165, 255, 255);
-    case Rarity::kEpic:
-      return IM_COL32(196, 120, 255, 255);
-  }
-  return colors::kPaper;
-}
-
 void Piece(std::string_view piece, bool spaced) {
   ImGui::SameLine(0.0f, spaced ? ImGui::CalcTextSize(" ").x : 0.0f);
   const std::string text(piece);
