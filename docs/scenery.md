@@ -388,8 +388,9 @@ tile (`lifts` in `grass.vert`). Its streams, the figures and drops on it and the
 ### Brooks
 
 Where the fall of an island ends over dry ground, it lands in a pool, and a brook runs from there to the nearest
-sea, lake or river. The client draws both over the ground as it is, and bodies walk through them as over dry
-ground, which keeps them out of the server. In the Meadows there are four, 18 to 60 m long.
+sea, lake or river. The ground under the pool is level, because the terrain digs a `Basin` there
+([Basins](island.md#basins)). The client draws the water of both, and bodies walk through it as over dry ground,
+which keeps it out of the server. The Meadows have four brooks, 28 to 54 m long.
 
 ![The fall of an island lands in a pool with stones around it, which a brook leaves for the river](screens/island-pool.webp)
 
@@ -398,14 +399,12 @@ ground, which keeps them out of the server. In the Meadows there are four, 18 to
 `BrooksOf` (`client/scenery/brooks.cc`) finds the way as the land loads, in about 2 ms.
 
 ```
-  LandingOf(stream)          the place under the fall, nullopt over water
+  Terrain::basins()          one under each fall over dry, open ground
         |
         v
-  Way::From(place, radius)   Dijkstra over squares of a meter, from all places within 7 m with
-        |                    room for the pool, until 25 cm under the sea
+  Way::From(place)           Dijkstra over squares of a meter, until 25 cm under the sea
         |                    cost  600 a meter of climb, up to 5 for crossing a slope,
-        |                          4 on a road, 400 where trunks, rocks or houses stand,
-        |                          4 a meter from the fall and 20 a meter that the pool tilts
+        |                          4 on a road, 400 where trunks, rocks or houses stand
         v
   Rounded, Even, Wind        a step each half a meter, bent to and fro by about a meter
         |
@@ -418,9 +417,8 @@ ground, which keeps them out of the server. In the Meadows there are four, 18 to
         +--> ChunkBuilder    wet earth under it, stones around the pool, and pebbles along the banks
 ```
 
-The pool has a radius of three quarters of the width that the fall has at its lip, and 0.9 m more, which leaves
-water around the foot of the fall (`PoolUnder`). It shrinks to about half of that where trees or houses leave
-less room. Its foam runs outward in rings and thins out before the banks. The banks of the brook are 0.45 m from
+The water of the pool is one level sheet, 7 cm over its banks (`Brook::kFull`). Its foam runs outward in rings
+and thins out before them. The banks of the brook are 0.45 m from
 the middle at the pool and 0.8 m after 40 m, with a noise over both. The stones round the pool and the pebbles on the
 banks are rocks of the land (`GrowRock`), 0.2 to 1.2 m across, in the colors of its
 [`stones`](world.md#fields-of-an-island).

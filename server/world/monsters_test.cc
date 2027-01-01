@@ -341,6 +341,22 @@ TEST(Monsters, KeepOffTheCrossing) {
   EXPECT_NE(leaving.x, x);
 }
 
+TEST(Monsters, CampsKeepOffThePoolsUnderFalls) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain meadows(1, nanommo::ShapeOf(world, 0));
+  ASSERT_FALSE(meadows.basins().empty());
+
+  const auto camps = nanommo::Camps(meadows, 127, {});
+
+  ASSERT_GE(camps.size(), 100u);
+  for (const nanommo::Basin& pool : meadows.basins()) {
+    for (const auto& [x, z] : camps) {
+      EXPECT_GE(std::hypot(x - pool.x, z - pool.z),
+                pool.radius + nanommo::kHomeFromAPool);
+    }
+  }
+}
+
 TEST(Monsters, CampsSpreadOverTheLand) {
   const nanommo::Terrain island(
       1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT)));

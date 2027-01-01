@@ -11,9 +11,8 @@ namespace nanommo {
 
 class Survey;
 
-/// A pool where the fall of a floating island lands, and the shallow stream
-/// from there to the nearest water. They're drawn, and leave the ground that
-/// bodies stand on alone.
+/// The water in a Basin of the land, and the shallow stream from there to the
+/// nearest sea, lake or river. Bodies stand on the ground under both.
 ///
 /// ```
 ///   fall
@@ -23,6 +22,10 @@ class Survey;
 ///                      `--.____ sea, lake or river
 /// ```
 struct Brook {
+  /// Meters from the banks of a pool to its water, under the start of the
+  /// brook.
+  static constexpr float kFull = 0.07f;
+
   struct Step {
     /// On the ground, in the middle.
     Vector3 at{};
@@ -34,7 +37,7 @@ struct Brook {
   };
 
   struct Pool {
-    /// On the ground, in the middle.
+    /// On the water, in the middle.
     Vector3 at{};
     float radius = 0.0f;
   };

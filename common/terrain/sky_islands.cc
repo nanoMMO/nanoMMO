@@ -30,6 +30,8 @@ constexpr float kBelow = 0.3f;
 constexpr float kBanks = 3.5f;
 // Distance to the edge of grid corners away from all islands.
 constexpr float kFar = 1000.0f;
+// From the lip of a fall to where it lands.
+constexpr float kAhead = 5.0f;
 // Height of the cliff at the edge.
 constexpr float kRim = 2.4f;
 
@@ -310,7 +312,9 @@ SkyStream SkyIslands::StreamOf(int island, const SkyIsland::Fall& fall) const {
                    .pool = 0.9f * fall.width,
                    .route = {},
                    .lip = {.x = of.x + edge * way.x, .z = of.z + edge * way.z},
-                   .facing = fall.facing};
+                   .facing = fall.facing,
+                   .foot = {.x = of.x + (edge + kAhead) * way.x,
+                            .z = of.z + (edge + kAhead) * way.z}};
   for (int k = 0; k <= kLegs; ++k) {
     const float share = static_cast<float>(k) / kLegs;
     const float ahead = std::lerp(from, edge + 3.0f, share);

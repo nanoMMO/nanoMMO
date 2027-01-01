@@ -763,6 +763,10 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
       corners[j, i] = IslandHeight(seed, x, z, half_size(), shape);
     }
   }
+  if (!shape.sky_islands.empty()) {
+    sky_ = std::make_shared<const SkyIslands>(shape, middle);
+    DigBasins();
+  }
   for (const Footprint& given : shape.buildings) {
     Footprint placed = given;
     if (given.way >= 0) {
@@ -813,8 +817,7 @@ Terrain::Terrain(uint32_t seed, const IslandShape& shape, Place middle)
   for (StoreyPlan& plan : plans) {
     Move(plan, middle.x, middle.z);
   }
-  if (!shape.sky_islands.empty()) {
-    sky_ = std::make_shared<const SkyIslands>(shape, middle);
+  if (sky_ != nullptr) {
     std::ranges::move(PlansOf(*sky_, *this), std::back_inserter(plans));
   }
   if (!plans.empty()) {
@@ -856,8 +859,89 @@ Terrain::Terrain(uint32_t seed, std::vector<Channel> streams,
   MoveTo(middle);
 }
 
+void Terrain::DigBasins() {
+  // Level ground around the water, toward the hill and down the slope, where
+  // it's wider than a cell, as water would show over lower ground.
+  constexpr float kLedge = 1.0f;
+  constexpr float kShore = 1.5f * kCell;
+  // From the banks to the bed, and how far down that is.
+  constexpr float kShelf = 2.0f;
+  constexpr float kBed = 0.3f;
+  // In meters up or down per meter away.
+  constexpr float kCut = 0.8f;
+  constexpr float kFill = 0.55f;
+  // Over the sea.
+  constexpr float kDry = 0.4f;
+  // As far as the cut and the fill go at most.
+  constexpr float kReach = 16.0f;
+  constexpr int kSides = 16;
+  const Grid<float> corners(corners_.data(), cells_ + 1, cells_ + 1);
+  const std::vector<SkyStream>& streams = sky_->streams();
+  for (int s = 0; s < std::ssize(streams); ++s) {
+    const auto [x, z] = streams[s].foot;
+    const float radius = PoolUnder(streams[s].width);
+    const float open =
+        std::max(shape_.clearing, shape_.town.Farthest()) + radius + kReach;
+    if (std::max(std::abs(x), std::abs(z)) + radius + kReach > edge() ||
+        x * x + z * z < open * open || Height(x, z) < kSeaLevel ||
+        Built(seed_, shape_, x, z)) {
+      continue;
+    }
+    float lowest = Height(x, z);
+    bool open_around = true;
+    for (int k = 0; k < kSides; ++k) {
+      const float turn = static_cast<float>(k) / kSides;
+      const float east = SineOfTurn(turn + 0.25f);
+      const float south = SineOfTurn(turn);
+      lowest = std::min(lowest, Height(x + radius * east, z + radius * south));
+      const float far = radius + kReach;
+      open_around =
+          open_around && !Built(seed_, shape_, x + far * east, z + far * south);
+    }
+    if (!open_around) {
+      continue;
+    }
+    // Below the middle, as a cut holds on a steeper slope than a fill.
+    const float level =
+        std::max(0.5f * (lowest + Height(x, z)), kSeaLevel + kDry);
+    const auto cell = [this](float at) {
+      return static_cast<int>(std::floor((at + half_size()) / kCell));
+    };
+    for (int j = cell(z - radius - kReach); j <= cell(z + radius + kReach);
+         ++j) {
+      for (int i = cell(x - radius - kReach); i <= cell(x + radius + kReach);
+           ++i) {
+        const float dx = i * kCell - half_size() - x;
+        const float dz = j * kCell - half_size() - z;
+        const float out = std::sqrt(dx * dx + dz * dz);
+        const float down = kFill * std::max(out - radius - kShore, 0.0f);
+        const float up = kCut * std::max(out - radius - kLedge, 0.0f);
+        float& corner = corners[j, i];
+        corner = std::clamp(corner, level - down, level + up);
+        if (out < radius - kShelf) {
+          corner -= kBed;
+        }
+      }
+    }
+    basins_.push_back(
+        {.x = x, .z = z, .radius = radius, .level = level, .stream = s});
+  }
+}
+
+bool Terrain::InABasin(float x, float z) const {
+  // From the water to a trunk or a rock.
+  constexpr float kAround = 1.5f;
+  return std::ranges::any_of(basins_, [x, z](const Basin& basin) {
+    const float dx = x - basin.x;
+    const float dz = z - basin.z;
+    const float reach = basin.radius + kAround;
+    return dx * dx + dz * dz < reach * reach;
+  });
+}
+
 void Terrain::MoveTo(Place middle) {
   Move(shape_, middle);
+  MoveEach(basins_, middle);
   MoveEach(bridges_, middle);
   MoveEach(rooms_, middle);
   MoveEach(footprints_, middle);
@@ -968,7 +1052,7 @@ void Terrain::Plant() {
           std::sqrt(x * x + z * z) - shape_.town.Beyond({.x = x, .z = z}) <
               shape_.clearing ||
           InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z) ||
-          InAnOpening(shape_, x, z)) {
+          InAnOpening(shape_, x, z) || InABasin(x, z)) {
         continue;
       }
       const bool has_wood = wood_reach_ > 0.0f && among.grove == nullptr;
@@ -1064,7 +1148,7 @@ void Terrain::Scatter() {
         continue;
       }
       if (out < scatter.out || height < kDryRock || InFallsWay(shape_, x, z) ||
-          Built(seed_, shape_, x, z)) {
+          Built(seed_, shape_, x, z) || InABasin(x, z)) {
         continue;
       }
       // More rocks on steep, high and coastal ground, clustered by noise.

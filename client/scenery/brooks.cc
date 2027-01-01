@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
-#include <optional>
 #include <queue>
 #include <utility>
 #include <vector>
@@ -39,10 +38,8 @@ class Way {
         survey_(survey),
         side_(static_cast<int>(2.0f * terrain.half_size())) {}
 
-  // From the middle of a pool near the place, level and clear of what stands
-  // around it, or from the place without a radius. The pool is the one with the
-  // cheapest way of all. Empty where there's no room or no water.
-  std::vector<Vector2> From(Place place, std::optional<float> radius) const {
+  // Empty where there's no water to reach.
+  std::vector<Vector2> From(Place place) const {
     struct Reached {
       float cost;
       int at;
@@ -52,27 +49,9 @@ class Way {
     std::vector<float> costs(squares, std::numeric_limits<float>::infinity());
     std::vector<int> from(squares, -1);
     std::priority_queue<Reached, std::vector<Reached>, std::greater<>> next;
-    const int landing = At(place);
-    const int near = radius ? kNear : 0;
-    for (int dj = -near; dj <= near; ++dj) {
-      for (int di = -near; di <= near; ++di) {
-        const int i = landing % side_ + di;
-        const int j = landing / side_ + dj;
-        if (i < 0 || j < 0 || i >= side_ || j >= side_) {
-          continue;
-        }
-        const int at = j * side_ + i;
-        const std::optional<float> tilt =
-            radius ? Tilt(Middle(at), *radius) : 0.0f;
-        if (!tilt) {
-          continue;
-        }
-        costs[at] = kAside * std::hypot(static_cast<float>(di),
-                                        static_cast<float>(dj)) +
-                    kTilted * *tilt;
-        next.push({costs[at], at});
-      }
-    }
+    const int start = At(place);
+    costs[start] = 0.0f;
+    next.push({0.0f, start});
     while (!next.empty()) {
       const auto [cost, at] = next.top();
       next.pop();
@@ -106,11 +85,7 @@ class Way {
   }
 
  private:
-  // Meters from the place to a pool, and what a meter of them costs, and one
-  // between its highest and its lowest bank.
-  static constexpr int kNear = 7;
-  static constexpr float kAside = 4.0f;
-  static constexpr float kTilted = 20.0f;
+  // Of a meter.
   static constexpr float kRise = 600.0f;
   static constexpr float kAcross = 5.0f;
   static constexpr float kBlocked = 400.0f;
@@ -122,31 +97,6 @@ class Way {
       return std::clamp(static_cast<int>(past), 0, side_ - 1);
     };
     return square(place.z - corner.z) * side_ + square(place.x - corner.x);
-  }
-
-  // Meters between the highest and the lowest bank of a pool. nullopt where
-  // something is in its way.
-  std::optional<float> Tilt(Vector2 middle, float radius) const {
-    constexpr int kSides = 12;
-    constexpr float kFromBark = 0.5f;
-    if (!survey_.Free(middle.x, middle.y) ||
-        survey_.ToTree(middle.x, middle.y) < radius + kFromBark) {
-      return std::nullopt;
-    }
-    float lowest = std::numeric_limits<float>::infinity();
-    float highest = -lowest;
-    for (int k = 0; k < kSides; ++k) {
-      const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
-      const float x = middle.x + radius * std::cos(turn);
-      const float z = middle.y + radius * std::sin(turn);
-      const float height = terrain_.Height(x, z);
-      if (!survey_.Free(x, z) || height < Terrain::kSeaLevel) {
-        return std::nullopt;
-      }
-      lowest = std::min(lowest, height);
-      highest = std::max(highest, height);
-    }
-    return highest - lowest;
   }
 
   Vector2 Middle(int at) const {
@@ -272,36 +222,18 @@ float Brook::Away(float x, float z, float far) const {
 
 std::vector<Brook> BrooksOf(const Terrain& terrain, const Survey& survey) {
   std::vector<Brook> brooks;
-  if (terrain.sky() == nullptr) {
-    return brooks;
-  }
   const Way way(terrain, survey);
-  const std::vector<SkyStream>& streams = terrain.sky()->streams();
-  for (std::size_t s = 0; s < streams.size(); ++s) {
-    const std::optional<Place> landing = LandingOf(terrain, streams[s]);
-    if (!landing) {
-      continue;
-    }
-    std::vector<Vector2> found;
-    float radius = 0.0f;
-    // Smaller where there's little room.
-    for (const float share : {1.0f, 0.85f, 0.7f, 0.55f}) {
-      radius = share * PoolUnder(streams[s].width);
-      found = way.From(*landing, radius);
-      if (!found.empty()) {
-        break;
-      }
-    }
-    if (found.empty()) {
-      found = way.From(*landing, std::nullopt);
-    }
+  for (const Basin& basin : terrain.basins()) {
+    const std::vector<Vector2> found = way.From({.x = basin.x, .z = basin.z});
     if (found.size() < 4) {
       continue;
     }
     std::vector<Vector2> middles = Even(Rounded(found));
     Wind(middles, terrain, survey);
     const float own = terrain.Local(middles.front().x, middles.front().y).x;
-    Brook brook{.stream = static_cast<int>(s)};
+    Brook brook{.stream = basin.stream,
+                .pool = {.at = {basin.x, basin.level + Brook::kFull, basin.z},
+                         .radius = basin.radius}};
     brook.steps.resize(middles.size());
     for (std::size_t k = 0; k < middles.size(); ++k) {
       Brook::Step& step = brook.steps[k];
@@ -320,11 +252,10 @@ std::vector<Brook> BrooksOf(const Terrain& terrain, const Survey& survey) {
                0.1f * Noise(terrain.seed() + 6105, along / 0.9f, ragged);
         // Its mouth, where it leaves the pool.
         const float mouth =
-            std::clamp(1.0f - (along - radius) / 2.0f, 0.0f, 1.0f);
+            std::clamp(1.0f - (along - basin.radius) / 2.0f, 0.0f, 1.0f);
         bank += 0.7f * mouth * mouth;
       }
     }
-    brook.pool = {.at = brook.steps.front().at, .radius = radius};
     brooks.push_back(std::move(brook));
   }
   return brooks;
