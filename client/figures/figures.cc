@@ -10,6 +10,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -26,6 +27,7 @@
 #include "client/figures/skin.h"
 #include "client/figures/skull.h"
 #include "client/figures/solids.h"
+#include "client/render/corner_cache.h"
 #include "client/render/triangles.h"
 
 namespace nanommo {
@@ -60,9 +62,12 @@ class Builder {
         Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
     for (const auto& [at, normal] :
          {std::pair{&a, &na}, std::pair{&b, &nb}, std::pair{&c, &nc}}) {
-      *normal = head_.NormalAt(
-          head_.Creases(*at) ? Vector3Lerp(*at, middle, kAside) : *at, *normal);
-      *at = head_.At(*at);
+      if (head_.Creases(*at)) {
+        *normal = head_.NormalAt(Vector3Lerp(*at, middle, kAside), *normal);
+        *at = head_.At(*at);
+      } else {
+        std::tie(*at, *normal) = OnHead(*at, *normal);
+      }
     }
     Vector3 face = FaceNormal(a, b, c);
     if (Vector3DotProduct(face, Vector3Add(Vector3Add(na, nb), nc)) < 0.0f) {
@@ -84,8 +89,7 @@ class Builder {
 
   void Add(const SkinCorner& corner) {
     const auto& [from, was, color, bones, weights, surface] = corner;
-    const Vector3 at = head_.At(from);
-    const Vector3 normal = head_.NormalAt(from, was);
+    const auto [at, normal] = OnHead(from, was);
     positions_.insert(positions_.end(), {at.x, at.y, at.z});
     normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
     colors_.insert(colors_.end(), {color.r, color.g, color.b, color.a});
@@ -101,9 +105,11 @@ class Builder {
     for (const SkinCorner& corner : corners) {
       Add(corner);
     }
-    const Vector3 face =
-        FaceNormal(head_.At(corners[0].at), head_.At(corners[1].at),
-                   head_.At(corners[2].at));
+    const auto added = [&](std::size_t corner) {
+      const float* at = &positions_[first + 3 * corner];
+      return Vector3{at[0], at[1], at[2]};
+    };
+    const Vector3 face = FaceNormal(added(0), added(1), added(2));
     for (std::size_t i = first; i < normals_.size(); i += 3) {
       normals_[i] = face.x;
       normals_[i + 1] = face.y;
@@ -162,6 +168,13 @@ class Builder {
     return reinterpret_cast<float*>(MeshArray(marks));
   }
 
+  // The place and the normal through the outline of the head.
+  std::pair<Vector3, Vector3> OnHead(Vector3 at, Vector3 normal) {
+    return on_head_.Of(at, normal, [&] {
+      return std::pair{head_.At(at), head_.NormalAt(at, normal)};
+    });
+  }
+
   // The shape's normal there, which lights its faces as one round shape
   // under the looks of style.h.
   void Round(Vector3 at, Vector3 normal, Color color) {
@@ -175,6 +188,7 @@ class Builder {
   }
 
   HeadShape head_;
+  CornerCache<std::pair<Vector3, Vector3>> on_head_;
   std::vector<float> positions_;
   std::vector<float> normals_;
   std::vector<unsigned char> colors_;

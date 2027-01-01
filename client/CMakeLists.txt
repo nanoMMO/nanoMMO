@@ -777,6 +777,7 @@ add_executable(nanommo_client_tests
   platform/touch_test.cc
   platform/window_test.cc
   render/camera_test.cc
+  render/corner_cache_test.cc
   render/cube_test.cc
   render/figure_light_test.cc
   render/glimpse_test.cc
