@@ -31,7 +31,7 @@ msgstr ""
 
 #: client/app/hud.cc client/app/reading.cc client/app/windows.cc client/ui/character_screen.cc client/ui/combat_text.cc client/ui/craft_page.cc client/ui/friends_page.cc client/ui/looks/fight.cc client/ui/party_window.cc client/ui/players_near.cc client/ui/social_page.cc
 msgid "Level $0"
-msgstr ""
+msgstr "เลเวล $0"
 
 #. Two guilds, as a war between them starts.
 #: client/app/hud.cc
@@ -127,7 +127,7 @@ msgstr ""
 
 #: client/app/session.cc client/ui/friends_page.cc client/ui/login_screen.cc
 msgid "Offline"
-msgstr ""
+msgstr "ออฟไลน์"
 
 #: client/i18n/messages.cc client/ui/chat_window.cc common/protocol/messages.cc
 msgid "something"
@@ -315,7 +315,7 @@ msgstr ""
 #: client/ui/bag_window.cc client/ui/drop_names.cc client/ui/merchant_window.cc client/ui/social_page.cc client/ui/trade_window.cc server/world/world_helpers.h
 msgid "$0 aureus"
 msgid_plural "$0 aurei"
-msgstr[0] ""
+msgstr[0] "$0 aurei"
 
 #: client/ui/bag_window.cc
 msgid "damage"
@@ -424,7 +424,7 @@ msgstr[0] ""
 
 #: client/ui/bag_window.cc client/ui/guild_window.cc client/ui/quest_page.cc
 msgid "Keep it"
-msgstr ""
+msgstr "เก็บไว้"
 
 #. Under a number of players in the lobby of a battle.
 #: client/ui/battle_board.cc
@@ -656,7 +656,7 @@ msgstr ""
 
 #: client/ui/chat_window.cc client/ui/game_menu.cc client/ui/social_page.cc
 msgid "Guild"
-msgstr ""
+msgstr "กิลด์"
 
 #: client/ui/chat_window.cc
 msgid "Whispers"
@@ -814,7 +814,7 @@ msgstr ""
 
 #: client/ui/duel_window.cc client/ui/guild_window.cc client/ui/herald_window.cc client/ui/party_window.cc client/ui/trade_window.cc
 msgid "Not now"
-msgstr ""
+msgstr "ไว้ทีหลัง"
 
 #: client/ui/events_window.cc
 msgid "[Guild] $0"
@@ -858,31 +858,31 @@ msgstr ""
 
 #: client/ui/friends_page.cc
 msgid "Playing"
-msgstr ""
+msgstr "กำลังเล่น"
 
 #: client/ui/friends_page.cc client/ui/game_menu.cc
 msgid "Friends"
-msgstr ""
+msgstr "เพื่อน"
 
 #: client/ui/friends_page.cc client/ui/person_menu.cc
 msgid "Add to friends"
-msgstr ""
+msgstr "เพิ่มเพื่อน"
 
 #: client/ui/friends_page.cc
 msgid "Added"
-msgstr ""
+msgstr "เพิ่มแล้ว"
 
 #: client/ui/friends_page.cc
 msgid "Add someone by name here, or click a player in the world. They can be offline, and they aren't told."
-msgstr ""
+msgstr "เพิ่มเพื่อนโดยพิมพ์ชื่อที่นี่ หรือคลิกผู้เล่นในเกม ผู้เล่นนั้นไม่จำเป็นต้องออนไลน์ และจะไม่ได้รับการแจ้งเตือน"
 
 #: client/ui/friends_page.cc client/ui/social_page.cc
 msgid "$0 of $1 playing now."
-msgstr ""
+msgstr "กำลังเล่น $0 จาก $1 คน"
 
 #: client/ui/friends_page.cc
 msgid "Name of a player"
-msgstr ""
+msgstr "ชื่อผู้เล่น"
 
 #: client/ui/game_menu.cc client/ui/viewer_window.cc
 msgid "Character"
@@ -906,7 +906,7 @@ msgstr "การคราฟต์"
 
 #: client/ui/game_menu.cc client/ui/party_window.cc client/ui/social_page.cc
 msgid "Party"
-msgstr ""
+msgstr "ปาร์ตี้"
 
 #: client/ui/game_menu.cc client/ui/menu.cc
 msgid "Settings"
@@ -955,15 +955,15 @@ msgstr "ระบบเลือกค่าให้เหมาะกับอ
 
 #: client/ui/guild_window.cc
 msgid "Leader"
-msgstr ""
+msgstr "หัวหน้ากิลด์"
 
 #: client/ui/guild_window.cc
 msgid "Officer"
-msgstr ""
+msgstr "ผู้ดูแลกิลด์"
 
 #: client/ui/guild_window.cc
 msgid "Member"
-msgstr ""
+msgstr "สมาชิก"
 
 #. Neither side won.
 #: client/ui/guild_window.cc
@@ -981,44 +981,44 @@ msgstr ""
 
 #: client/ui/guild_window.cc
 msgid "Disband?"
-msgstr ""
+msgstr "ยุบกิลด์หรือไม่?"
 
 #: client/ui/guild_window.cc
 msgid "Disband $0, for everyone in it, for good?"
-msgstr ""
+msgstr "ต้องการยุบกิลด์ $0 อย่างถาวรสำหรับสมาชิกทุกคนหรือไม่?"
 
 #: client/ui/guild_window.cc
 msgid "The $0 aureus in its bank goes to you."
 msgid_plural "The $0 aurei in its bank go to you."
-msgstr[0] ""
+msgstr[0] "คุณจะได้รับเงิน $0 aurei จากคลังกิลด์"
 
 #: client/ui/guild_window.cc
 msgid "Disband"
-msgstr ""
+msgstr "ยุบกิลด์"
 
 #: client/ui/guild_window.cc
 msgid "Join a guild?"
-msgstr ""
+msgstr "เข้าร่วมกิลด์หรือไม่?"
 
 #: client/ui/guild_window.cc
 msgid "$0 asks you to join $1."
-msgstr ""
+msgstr "$0 เชิญคุณเข้าร่วมกิลด์ $1"
 
 #: client/ui/guild_window.cc client/ui/party_window.cc
 msgid "Join"
-msgstr ""
+msgstr "เข้าร่วม"
 
 #: client/ui/guild_window.cc
 msgid "Go to war?"
-msgstr ""
+msgstr "เข้าร่วมสงครามกิลด์หรือไม่?"
 
 #: client/ui/guild_window.cc
 msgid "$0 asks your guild to a war of $1 minutes."
-msgstr ""
+msgstr "$0 ท้ากิลด์ของคุณทำสงครามเป็นเวลา $1 นาที"
 
 #: client/ui/guild_window.cc
 msgid "To war"
-msgstr ""
+msgstr "ทำสงคราม"
 
 #: client/ui/help.cc
 msgid "The stick in the bottom left walks, and pushed far, it runs."
@@ -2257,11 +2257,11 @@ msgstr ""
 
 #: client/ui/party_window.cc
 msgid "Join a party?"
-msgstr ""
+msgstr "เข้าร่วมปาร์ตี้หรือไม่?"
 
 #: client/ui/party_window.cc
 msgid "$0 asks you to join their party."
-msgstr ""
+msgstr "$0 เชิญคุณเข้าร่วมปาร์ตี้"
 
 #: client/ui/person_menu.cc
 msgid "Whisper"
@@ -2650,7 +2650,7 @@ msgstr ""
 
 #: client/ui/skill_creator.cc client/ui/social_page.cc
 msgid "Its name"
-msgstr ""
+msgstr "ชื่อ"
 
 #: client/ui/skill_creator.cc
 msgid "You have it, on $0."
@@ -2731,67 +2731,67 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Ask them to join"
-msgstr ""
+msgstr "เชิญเข้าร่วม"
 
 #: client/ui/social_page.cc
 msgid "Asked"
-msgstr ""
+msgstr "เชิญแล้ว"
 
 #: client/ui/social_page.cc
 msgid "Leave the party"
-msgstr ""
+msgstr "ออกจากปาร์ตี้"
 
 #: client/ui/social_page.cc
 msgid "Someone playing here"
-msgstr ""
+msgstr "ผู้เล่นที่อยู่ในบริเวณนี้"
 
 #: client/ui/social_page.cc
 msgid "You're in no party. Asking someone starts one."
-msgstr ""
+msgstr "คุณยังไม่ได้อยู่ในปาร์ตี้ เชิญผู้เล่นคนอื่นเพื่อสร้างปาร์ตี้"
 
 #: client/ui/social_page.cc
 msgid "You see the health of the others, and where they are on the map."
-msgstr ""
+msgstr "คุณจะเห็นพลังชีวิตของสมาชิกคนอื่นและตำแหน่งของพวกเขาบนแผนที่"
 
 #: client/ui/social_page.cc
 msgid "You share one copy of a dungeon."
-msgstr ""
+msgstr "สมาชิกปาร์ตี้จะเข้าดันเจี้ยนเดียวกัน"
 
 #: client/ui/social_page.cc
 msgid "Level $0, leads"
-msgstr ""
+msgstr "เลเวล $0 · หัวหน้าปาร์ตี้"
 
 #: client/ui/social_page.cc
 msgid "You're in no guild. Found one with a name of 3 to 24 letters."
-msgstr ""
+msgstr "คุณยังไม่ได้อยู่ในกิลด์ สร้างกิลด์ได้โดยตั้งชื่อ 3 ถึง 24 ตัวอักษร"
 
 #: client/ui/social_page.cc
 msgid "Found the guild"
-msgstr ""
+msgstr "สร้างกิลด์"
 
 #: client/ui/social_page.cc
 msgid "A line that starts with /g goes to all members, wherever they are."
-msgstr ""
+msgstr "ข้อความที่ขึ้นต้นด้วย /g จะส่งถึงสมาชิกกิลด์ทุกคน ไม่ว่าจะอยู่ที่ไหน"
 
 #: client/ui/social_page.cc
 msgid "All members can put aurei in the bank, and the leader takes them out."
-msgstr ""
+msgstr "สมาชิกทุกคนสามารถฝากเงิน aurei ในคลังกิลด์ได้ แต่หัวหน้ากิลด์เท่านั้นที่ถอนเงินได้"
 
 #: client/ui/social_page.cc
 msgid "The leader can take the guild to war with another one, with /war and its name."
-msgstr ""
+msgstr "หัวหน้ากิลด์สามารถท้ากิลด์อื่นทำสงครามได้โดยใช้ /war ตามด้วยชื่อกิลด์นั้น"
 
 #: client/ui/social_page.cc
 msgid "At war with $0"
-msgstr ""
+msgstr "กำลังทำสงครามกับ $0"
 
 #: client/ui/social_page.cc
 msgid "Kills: $0 to $1"
-msgstr ""
+msgstr "จำนวนที่สังหาร: $0 ต่อ $1"
 
 #: client/ui/social_page.cc
 msgid "$0 left"
-msgstr ""
+msgstr "เหลือเวลา $0"
 
 #: client/ui/social_page.cc
 msgid "Last war, against $0"
@@ -2799,59 +2799,59 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "Leave the guild"
-msgstr ""
+msgstr "ออกจากกิลด์"
 
 #: client/ui/social_page.cc
 msgid "Disband the guild"
-msgstr ""
+msgstr "ยุบกิลด์"
 
 #: client/ui/social_page.cc
 msgid "Bank"
-msgstr ""
+msgstr "คลังกิลด์"
 
 #: client/ui/social_page.cc
 msgid "Members"
-msgstr ""
+msgstr "สมาชิก"
 
 #: client/ui/social_page.cc
 msgid "How many"
-msgstr ""
+msgstr "จำนวน"
 
 #: client/ui/social_page.cc
 msgid "Put in"
-msgstr ""
+msgstr "ฝาก"
 
 #: client/ui/social_page.cc
 msgid "Take out"
-msgstr ""
+msgstr "ถอน"
 
 #: client/ui/social_page.cc
 msgid "Nobody has put aurei in yet. All members can, and the leader takes them out."
-msgstr ""
+msgstr "ยังไม่มีใครฝากเงิน aurei สมาชิกทุกคนฝากเงินได้ แต่หัวหน้ากิลด์เท่านั้นที่ถอนเงินได้"
 
 #: client/ui/social_page.cc
 msgid "Someone who is gone"
-msgstr ""
+msgstr "ผู้เล่นที่ไม่อยู่แล้ว"
 
 #: client/ui/social_page.cc
 msgid "on its way"
-msgstr ""
+msgstr "กำลังดำเนินการ"
 
 #: client/ui/social_page.cc
 msgid "Ask them in"
-msgstr ""
+msgstr "เชิญเข้ากิลด์"
 
 #: client/ui/social_page.cc
 msgid "Make an officer"
-msgstr ""
+msgstr "แต่งตั้งเป็นผู้ดูแลกิลด์"
 
 #: client/ui/social_page.cc
 msgid "Make a member"
-msgstr ""
+msgstr "ปรับเป็นสมาชิก"
 
 #: client/ui/social_page.cc
 msgid "Remove from the guild"
-msgstr ""
+msgstr "นำออกจากกิลด์"
 
 #: client/ui/talk_window.cc
 msgid "Go on"
