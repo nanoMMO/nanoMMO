@@ -125,6 +125,7 @@ class Budget : public testing::Test {
     sent_ += 50'000;
     remembered_.Start(sent_, 1);
     std::vector<const Serialized*> in_view;
+    in_view.reserve(units_.size());
     for (const auto& [key, unit] : units_) {
       in_view.push_back(&unit);
     }
@@ -530,6 +531,7 @@ TEST_P(BudgetedWorlds, KeepAllInViewWhereTheyAreThoughSomeAreLost) {
       }
       const std::map<uint64_t, Serialized> units = SerializeThoseInView();
       std::vector<const Serialized*> in_view;
+      in_view.reserve(units.size());
       for (const auto& [key, unit] : units) {
         in_view.push_back(&unit);
       }

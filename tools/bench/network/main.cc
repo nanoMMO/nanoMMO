@@ -460,8 +460,8 @@ Result Measure(std::shared_ptr<const Content> content, uint32_t size,
         Remembered& known = remembered[id];
         client.TellSeen(now, known);
         known.Start(sent, 1);
-        const Chosen chosen =
-            chooser.Choose(known, in_view, id, player, origin, kBudget, true, tally);
+        const Chosen chosen = chooser.Choose(known, in_view, id, player, origin,
+                                             kBudget, true, tally);
         const auto chose = Clock::now();
         protocol::World you =
             YouIn(id, player, 1, 0, static_cast<uint32_t>(tick), middle);
