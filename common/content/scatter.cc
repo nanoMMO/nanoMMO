@@ -114,6 +114,19 @@ float Scatter::DensityAt(float x, float z, ToTree to_tree) const {
       over_ - kHem, over_ + kHem);
 }
 
+Place Scatter::At(float i, float j) const {
+  const float half = terrain_->half_size();
+  return {.x = origin_.middle.x - half + i * plant_->spacing(),
+          .z = origin_.middle.z - half + j * plant_->spacing()};
+}
+
+bool Scatter::Grounded(int i, int j) const {
+  const auto column = static_cast<float>(i);
+  const auto row = static_cast<float>(j);
+  return terrain_->HasGroundIn(At(column, row),
+                               At(column + kStretch, row + 1.0f));
+}
+
 std::optional<Sprout> Scatter::In(int i, int j, ToTree to_tree,
                                   Room room) const {
   const auto roll = [&](uint32_t die) {
@@ -124,12 +137,8 @@ std::optional<Sprout> Scatter::In(int i, int j, ToTree to_tree,
     return std::nullopt;
   }
   const Terrain& terrain = *terrain_;
-  const Place corner{.x = origin_.middle.x - terrain.half_size(),
-                     .z = origin_.middle.z - terrain.half_size()};
-  const float x =
-      corner.x + (static_cast<float>(i) + roll(2)) * plant_->spacing();
-  const float z =
-      corner.z + (static_cast<float>(j) + roll(3)) * plant_->spacing();
+  const auto [x, z] =
+      At(static_cast<float>(i) + roll(2), static_cast<float>(j) + roll(3));
   if (chance >= plant_->share() * DensityAt(x, z, to_tree) * room(x, z)) {
     return std::nullopt;
   }

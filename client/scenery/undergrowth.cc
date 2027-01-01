@@ -136,10 +136,17 @@ class Sower {
   /// Rows of the pattern of the land that it's from.
   void Sow(const NoiseOrigin& origin, int first, int last, Scatter::Room room) {
     const Habitat habitat(terrain_, survey_, plant_, origin);
+    const Scatter& scatter = habitat.scatter();
     for (int j = first; j < last; ++j) {
-      for (int i = 0; i < habitat.across(); ++i) {
-        if (const std::optional<Sprout> sprout = habitat.In(i, j, room)) {
-          Plant(*sprout);
+      for (int from = 0; from < scatter.across(); from += Scatter::kStretch) {
+        if (!scatter.Grounded(from, j)) {
+          continue;
+        }
+        const int to = std::min(from + Scatter::kStretch, scatter.across());
+        for (int i = from; i < to; ++i) {
+          if (const std::optional<Sprout> sprout = habitat.In(i, j, room)) {
+            Plant(*sprout);
+          }
         }
       }
     }

@@ -71,6 +71,12 @@ class Scatter {
   /// [0, 1], by the height, the trees and the plant's drifts.
   float DensityAt(float x, float z, ToTree to_tree) const;
 
+  /// Cells in a row that Grounded() is for.
+  static constexpr int kStretch = 16;
+  /// Whether there can be ground in the cells from `i` to before `i` +
+  /// kStretch. Most of the area of floating islands has none.
+  bool Grounded(int i, int j) const;
+
   /// The plant in the cell of a column and a row, or nullopt. Leaves
   /// Plant.inland, the roads and the buildings to the caller. Less `room`
   /// leaves some of them out, and the others as they are.
@@ -78,6 +84,9 @@ class Scatter {
                            Room room = Everywhere) const;
 
  private:
+  /// By columns and rows from the corner of the plant's land.
+  Place At(float i, float j) const;
+
   const Terrain* terrain_;
   const world::Plant* plant_;
   NoiseOrigin origin_;

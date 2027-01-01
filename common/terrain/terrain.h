@@ -593,6 +593,10 @@ class Terrain {
     return out_.empty() || Between(out_, x, z) <= 0.0f;
   }
 
+  /// Whether there can be ground between two corners of a rectangle. Exact to a
+  /// cell of the grid.
+  bool HasGroundIn(Place least, Place most) const;
+
   /// Meters to the edge of the nearest floating island at a grid corner,
   /// negative inside. Negative infinity on a land's ground.
   float OutAt(int i, int j) const {
