@@ -444,31 +444,30 @@ class FortMason {
                   works.main.AddFlat(on(a), on(b), on(c), on(d), out, inlay);
                 });
   }
+  // Drawn up, with its foot above the camera of a player in the gate.
   void AddPortcullis(Works& works, const Gap& gap) {
     constexpr float kApart = 0.62f;
     constexpr float kBar = 0.05f;
-    constexpr float kUnderSpring = 0.1f;
-    const float foot = gap.spring - floor_ - kUnderSpring;
+    constexpr float kHangs = 0.85f;
+    constexpr float kTooth = 0.26f;
+    const float foot = gap.top - floor_ - kHangs;
     const int most = static_cast<int>(gap.half / kApart);
     for (int k = -most; k <= most; ++k) {
       const float aside = kApart * static_cast<float>(k);
       const float head = gap.High(aside) - floor_;
+      if (head <= foot) {
+        continue;
+      }
       AddBeam(works.main, At({aside, fort_.front()}, foot),
               At({aside, fort_.front()}, head), kBar, kBar, quarry_.iron);
-      AddLathe(works.main, At({aside, fort_.front()}, foot - 0.26f),
-               std::vector<Vector2>{{0.0f, 0.0f}, {0.08f, 0.26f}}, 4, false,
+      AddLathe(works.main, At({aside, fort_.front()}, foot - kTooth),
+               std::vector<Vector2>{{0.0f, 0.0f}, {0.08f, kTooth}}, 4, false,
                quarry_.iron);
     }
-    constexpr float kEnds = 0.3f;
-    const float low = foot + kEnds;
-    const int across =
-        static_cast<int>(std::ceil((gap.top - floor_ - kEnds - low) / kApart));
-    for (int k = 0; k < across; ++k) {
-      const float up = low + kApart * static_cast<float>(k);
-      const float reach = gap.Reach(floor_ + up);
-      AddBeam(works.main, At({-reach, fort_.front()}, up),
-              At({reach, fort_.front()}, up), 0.04f, 0.045f, quarry_.iron);
-    }
+    const float up = foot + 0.25f;
+    const float reach = gap.Reach(floor_ + up);
+    AddBeam(works.main, At({-reach, fort_.front()}, up),
+            At({reach, fort_.front()}, up), 0.04f, 0.045f, quarry_.iron);
   }
 
   // A square tower beside the gate. Its parapet stands out on corbels.
