@@ -88,10 +88,15 @@ constexpr float kDropReach = 0.7f;
 constexpr float kDropsFar = 45.0f;
 constexpr float kDropShades = 9.0f;
 constexpr float kScrollShades = 20.0f;
-// In meters, how far down a swimmer shows a third as well as at the surface, in
-// water and in lava or ooze.
-constexpr float kWaterClear = 2.6f;
-constexpr float kThickClear = 0.4f;
+// In meters, how far down a swimmer shows a third as well as at the surface,
+// and where they begin to sink out of sight and are gone.
+struct Clarity {
+  float third;
+  Vector2 sinks;
+};
+constexpr Clarity kWaterClarity = {.third = 2.6f, .sinks = {7.0f, 9.0f}};
+// Lava and ooze.
+constexpr Clarity kThickClarity = {.third = 0.4f, .sinks = {0.3f, 0.8f}};
 // Meters to the player's chest below which the player is hidden.
 constexpr float kOutOfYourHead = 1.1f;
 // Meters. Props and figures beyond this have no reflection.
@@ -2169,13 +2174,14 @@ void Renderer::DrawSubmerged(const LandScene& land,
   const float most = std::max({deep.x, deep.y, deep.z, 0.01f});
   const Vector3 taken = {1.0f - deep.x / most, 1.0f - deep.y / most,
                          1.0f - deep.z / most};
-  const float clear = sea.plate > 0.0f ? kThickClear : kWaterClear;
+  const Clarity& clarity = sea.plate > 0.0f ? kThickClarity : kWaterClarity;
   const Program& submerged = programs_.submerged;
   submerged.Set("eye", frame.camera.position);
   submerged.Set("seconds", clock_);
   submerged.Set("height", sea.height);
   submerged.Set("taken", taken);
-  submerged.Set("clear", clear);
+  submerged.Set("clear", clarity.third);
+  submerged.Set("sinks", clarity.sinks);
   const auto draw = [&] {
     bodies_drawn_.DrawBlended(submerged.shader(), [&](const Figure& figure) {
       return swims(figure) &&

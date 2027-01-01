@@ -384,12 +384,16 @@ height that the server knows stays the same.
   out what is over the waves.
 - The parts under water are drawn after the sea from the matrices that the figures were drawn with. Their
   vertices keep their places on the screen and take the depth of the surface, which has a bridge or a bank
-  before the water hide them. The depth is up to 8 cm before the surface, and less for what is farther behind
-  it, for an arm to hide the chest it crosses.
+  before the water hide them. The depth of a plane is exact between the corners of a triangle, and
+  `submerged.frag` subtracts an offset from it, which is 8 cm at the surface and a third of that 3 m behind
+  it. An arm hides the chest it crosses by this, and trousers the skin a centimeter under them. From 8 m on
+  the offset grows by the square of the distance, as the steps of the depth buffer do.
 - They are drawn twice, into the depth buffer alone and then in color, and the nearest part blends over the
   sea once. The light loses what the deep color of the liquid lacks, which a meter of water in the Meadows
   does with 57% of the red and 37% of the green, while lava takes the blue. A part shows a third as well as
   at the surface at 2.6 m in water, and at 0.4 m in lava and ooze (`Renderer::DrawSubmerged`).
+- What the liquid hides sinks behind the surface, from 7 to 9 m down in water and from 0.3 to 0.8 m in lava
+  and ooze. The ink line, which follows the depth, fades out with it.
 - A mount levels its back as the water rises and swims from a depth of 0.8 m, which keeps its head and back
   out of the water until its rider gets off at 1.3 m.
 - A cloak lies on the surface behind a swimmer, streams along the body of a diver, and hangs down in the water
