@@ -156,9 +156,14 @@ docker run --rm --privileged alpine sysctl -w vm.mmap_rnd_bits=28
 ```
 
 ThreadSanitizer sees thread starts, and the locks and atomics in code it built. Under it, httplib
-resolves names without the thread glibc starts for that, and `tsan.supp` suppresses Mesa's threads,
-since Mesa draws the client tests in Docker and orders its threads in code ThreadSanitizer can't
-follow.
+resolves names without the thread glibc starts for that, and `tsan.supp` leaves out the calls of Mesa
+and of LLVM, which compiles Mesa's shaders. Mesa draws the client tests in Docker and orders its
+threads in code ThreadSanitizer can't follow. With Mesa alone left out, ThreadSanitizer saw a lock of
+LLVM for each compiled shader without its unlock, and it hangs once a thread holds 128 locks.
+
+`ctest` prints the output of a test at its end. The test presets stop a test after 15 minutes, which
+makes one that hangs fail with its name and output. The longest takes about three minutes under
+ThreadSanitizer on GitHub.
 
 `compose.sanitize.yaml` runs the login server, the world server, its Campus Martius, the saver, the
 bots and the tests from the `sanitize` stage, which puts the bots against sanitized servers. CI opens
