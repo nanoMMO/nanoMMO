@@ -86,10 +86,10 @@ void AddCobbles(CastleModel& model, const CobbleBed& bed,
     lay(works.shut, Stuff::kFlags, 0.0f);
   }
   for (auto& [cell, works] : patches) {
-    model.parts.push_back({.works = std::move(works),
-                           .near = kShows,
-                           .inside = inside,
-                           .flat = true});
+    AddPart(model, {.works = std::move(works),
+                    .near = kShows,
+                    .inside = inside,
+                    .flat = true});
   }
 }
 

@@ -34,6 +34,9 @@ struct CastleModel {
   std::vector<BoundingBox> rooms;
 };
 
+/// For a finished part, whose lists give back the room they kept to grow in.
+void AddPart(CastleModel& model, CastleModel::Part part);
+
 /// The castle and its storeys are around the middle of their land.
 CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                     const Look& look);

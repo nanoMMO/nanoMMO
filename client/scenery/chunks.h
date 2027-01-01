@@ -112,14 +112,14 @@ struct Scenery {
 };
 
 /// The land's chunks, with what its entry in the world file puts on it.
-/// `kinds` are those of `plants`, see PlantsOf(). `sketched` fills
-/// Chunk::sketches for a FarLand.
+/// `town` is freed piece by piece, as its faces go into the chunks. `kinds` are
+/// those of `plants`, see PlantsOf(). `sketched` fills Chunk::sketches for a
+/// FarLand.
 Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const Borderland& borderland, const GroundPaint& paint,
                    const world::Land& own, int land, const Plants& kinds,
                    std::span<const Planted> plants,
-                   const std::vector<Placed>& placed,
-                   const std::vector<Raised>& town,
+                   const std::vector<Placed>& placed, std::vector<Raised> town,
                    std::span<const Brook> brooks, const Lamplight& lamplight,
                    Shader shader, bool sketched);
 

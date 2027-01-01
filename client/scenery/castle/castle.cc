@@ -109,8 +109,10 @@ Castle::Castle(ProgramPool& programs, CastleModel model,
   program_.Set("mossTint", Vector3{moss.x, moss.y, moss.z});
   program_.Set("torchTint", kTorch);
 
-  for (const CastleModel::Part& part : model.parts) {
+  // All parts together take over 200 MB, and a part is on the GPU from here on.
+  for (CastleModel::Part& part : model.parts) {
     Keep(part);
+    part.works = {};
   }
   lamps_ = std::move(model.lamps);
   lanterns_ = std::move(model.lanterns);

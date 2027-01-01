@@ -138,6 +138,14 @@ void Masonry::Append(const Masonry& other) {
   append(colors_, other.colors_);
 }
 
+void Masonry::Fit() {
+  positions_.shrink_to_fit();
+  normals_.shrink_to_fit();
+  uvs_.shrink_to_fit();
+  light_.shrink_to_fit();
+  colors_.shrink_to_fit();
+}
+
 Vector2 Masonry::LightOf(int corner) const {
   return {light_[2 * corner], light_[2 * corner + 1]};
 }

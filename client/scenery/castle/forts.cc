@@ -293,9 +293,7 @@ class FortMason {
   }
   uint32_t Seed() { return seed_ += 17; }
 
-  void Keep(Works works) {
-    model_.parts.push_back({.works = std::move(works)});
-  }
+  void Keep(Works works) { AddPart(model_, {.works = std::move(works)}); }
 
   void Face(Works& works, Spot middle, Spot out, float half, float low,
             float high, std::vector<Gap> gaps = {}) {
@@ -788,7 +786,7 @@ class FortMason {
                   works.main.AddFlat(laid(a), laid(b), laid(c), laid(d),
                                      {0.0f, 1.0f, 0.0f}, inlay);
                 });
-    model_.parts.push_back({.works = std::move(works), .flat = true});
+    AddPart(model_, {.works = std::move(works), .flat = true});
   }
 
   const world::Canyons::Court& court_;

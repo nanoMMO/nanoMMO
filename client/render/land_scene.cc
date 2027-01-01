@@ -258,9 +258,9 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   }
   flame_lights_ = FlameLights(flames_);
   built("buildings");
-  Scenery scenery =
-      LoadChunks(terrain, look_, borderland_, paint, own, land, kinds, planted,
-                 placed, town.pieces, brooks, lamplight, surface, far);
+  Scenery scenery = LoadChunks(terrain, look_, borderland_, paint, own, land,
+                               kinds, planted, placed, std::move(town.pieces),
+                               brooks, lamplight, surface, far);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
   foliage_ = std::make_unique<Foliage>(programs, scenery.leafage);

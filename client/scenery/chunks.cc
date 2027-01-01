@@ -222,11 +222,12 @@ class ChunkBuilder {
  public:
   ChunkBuilder(const Terrain& terrain, const Look& look,
                const Borderland& borderland, const GroundPaint& paint,
-               const world::Land& own, bool sketched)
+               const world::Land& own, std::vector<Raised> town, bool sketched)
       : terrain_(terrain),
         look_(look),
         borderland_(borderland),
         own_(own),
+        town_(std::move(town)),
         sketched_(sketched),
         across_((terrain.cells() + kChunkCells - 1) / kChunkCells),
         squares_(static_cast<std::size_t>(across_) * across_),
@@ -242,11 +243,9 @@ class ChunkBuilder {
   }
 
   // Of the trees in the town, whose other faces AddTown() adds.
-  void AddTownBark(const std::vector<Raised>& town) {
-    solids_.reserve(town.size());
-    for (const Raised& piece : town) {
-      solids_.push_back(piece.parts.solid);
-      const std::vector<Face> bark = TakeBark(solids_.back());
+  void AddTownBark() {
+    for (Raised& piece : town_) {
+      const std::vector<Face> bark = TakeBark(piece.parts.solid);
       if (bark.empty()) {
         continue;
       }
@@ -432,17 +431,21 @@ class ChunkBuilder {
     }
   }
 
-  void AddTown(const std::vector<Raised>& town) {
+  // Lets go of the faces of a piece as soon as they're in the squares.
+  void AddTown() {
     using Cut = BuiltParts::Cut;
-    for (std::size_t k = 0; k < town.size(); ++k) {
-      const Raised& piece = town[k];
-      const BuiltParts& parts = piece.parts;
+    for (Raised& piece : town_) {
+      BuiltParts& parts = piece.parts;
       Square& square = At(piece.at);
       Fine& fine = FineAt(piece.at);
-      Stand(square.land, square.stands, piece, solids_[k], &Cut::solid);
-      Stand(square.trim, square.trims, piece, parts.trim, &Cut::trim);
-      Stand(fine.triangles, fine.stands, piece, parts.fine, &Cut::fine);
-      Stand(fine.rooms, fine.rooms_stand, piece, parts.inside, &Cut::inside);
+      Stand(square.land, square.stands, piece, std::exchange(parts.solid, {}),
+            &Cut::solid);
+      Stand(square.trim, square.trims, piece, std::exchange(parts.trim, {}),
+            &Cut::trim);
+      Stand(fine.triangles, fine.stands, piece, std::exchange(parts.fine, {}),
+            &Cut::fine);
+      Stand(fine.rooms, fine.rooms_stand, piece,
+            std::exchange(parts.inside, {}), &Cut::inside);
       for (const HungLine& line : parts.lines) {
         HangLine(square.trim, line);
       }
@@ -453,18 +456,18 @@ class ChunkBuilder {
     for (auto& [cell, fine] : fines_) {
       fine.glass = fine.rooms.size();
     }
-    for (const Raised& piece : town) {
+    for (Raised& piece : town_) {
       Fine& fine = FineAt(piece.at);
-      Stand(fine.rooms, fine.rooms_stand, piece, piece.parts.glass,
-            &Cut::glass);
+      Stand(fine.rooms, fine.rooms_stand, piece,
+            std::exchange(piece.parts.glass, {}), &Cut::glass);
     }
   }
 
   // In one run per patch, which is left out where the rooms are drawn.
-  void AddPanes(const std::vector<Raised>& town) {
+  void AddPanes() {
     std::map<std::pair<int, int>, std::vector<Face>> panes;
-    for (const Raised& piece : town) {
-      std::ranges::copy(piece.parts.panes,
+    for (Raised& piece : town_) {
+      std::ranges::copy(std::exchange(piece.parts.panes, {}),
                         std::back_inserter(panes[CellAt(piece.at)]));
     }
     for (const auto& [cell, faces] : panes) {
@@ -568,8 +571,7 @@ class ChunkBuilder {
 
   // Moves what the builder has into models on the GPU. Lets go of a square as
   // soon as it's there, since the squares take as much memory as the models.
-  Scenery Load(const std::vector<Raised>& town, const Lamplight& lamplight,
-               Shader shader) {
+  Scenery Load(const Lamplight& lamplight, Shader shader) {
     std::vector<Chunk> chunks;
     for (int j = 0; j < across_; ++j) {
       for (int i = 0; i < across_; ++i) {
@@ -596,7 +598,7 @@ class ChunkBuilder {
         patch.rooms = LoadRooms(fine, lamplight, shader);
       }
     }
-    for (const Raised& piece : town) {
+    for (const Raised& piece : town_) {
       for (const Hung& sign : piece.parts.signs) {
         Triangles hung;
         Hang(hung, sign, sign.faces, kSignSwing);
@@ -846,6 +848,7 @@ class ChunkBuilder {
   const Look& look_;
   const Borderland& borderland_;
   const world::Land& own_;
+  std::vector<Raised> town_;
   // For FarLand.
   bool sketched_;
   // Squares along a side of the land.
@@ -858,8 +861,6 @@ class ChunkBuilder {
   std::vector<Trunk> trunks_;
   std::vector<Leafage> leafage_;
   std::vector<Crown> crowns_;
-  // By the pieces of the town, without their bark.
-  std::vector<std::vector<Face>> solids_;
   // By row and column of kPatch meters.
   std::map<std::pair<int, int>, Fine> fines_;
 };
@@ -892,30 +893,31 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    const Borderland& borderland, const GroundPaint& paint,
                    const world::Land& own, int land, const Plants& kinds,
                    std::span<const Planted> plants,
-                   const std::vector<Placed>& placed,
-                   const std::vector<Raised>& town,
+                   const std::vector<Placed>& placed, std::vector<Raised> town,
                    std::span<const Brook> brooks, const Lamplight& lamplight,
                    Shader shader, bool sketched) {
-  ChunkBuilder builder(terrain, look, borderland, paint, own, sketched);
+  ChunkBuilder builder(terrain, look, borderland, paint, own, std::move(town),
+                       sketched);
   // The bark comes first in a mesh, as its places on the limbs are in a buffer
   // that ends with it.
   builder.AddTrees();
-  builder.AddTownBark(town);
+  builder.AddTownBark();
   builder.AddGrounds();
+  // Before the rest, as these take the most memory while they're added.
+  builder.AddTown();
+  builder.AddPanes();
+  builder.AddWalls();
   builder.AddCrowns();
   builder.AddRocks();
   builder.AddBrooks(brooks);
-  builder.AddWalls();
   builder.MarkBuildings(placed);
-  builder.AddTown(town);
   builder.AddFootbridges();
   builder.AddCanyons();
   builder.AddLandmarks();
   builder.MarkPlants(plants, kinds);
   builder.AddLanterns();
   builder.MarkGathering(land);
-  builder.AddPanes(town);
-  return builder.Load(town, lamplight, shader);
+  return builder.Load(lamplight, shader);
 }
 
 void FreeCopies(std::vector<Chunk>& chunks) {
