@@ -42,7 +42,7 @@ class Habitat {
 
   /// The plant in a cell of its Scatter.
   std::optional<Sprout> In(int i, int j, Scatter::Room room) const;
-  int across() const { return scatter_.across(); }
+  const Scatter& scatter() const { return scatter_; }
 
  private:
   /// Whether an inland plant has fresh water nearby.

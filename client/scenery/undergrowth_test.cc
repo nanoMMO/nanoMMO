@@ -24,8 +24,10 @@
 #include "common/content/content.h"
 #include "common/content/continent.h"
 #include "common/content/resources.h"
+#include "common/content/scatter.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/sky_islands.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -231,6 +233,27 @@ TEST(JoinedPlants, ToHarvestGrowInTheirOwnTile) {
     EXPECT_GT(neighbors, 0u);
     EXPECT_GT(kept, grown * 3 / 4);
     EXPECT_LT(kept, grown);
+  }
+}
+
+TEST(Scatter, AStretchBesideTheFloatingIslandsHasNoGround) {
+  const Seen seen(0);
+  const nanommo::Terrain& islands = seen.terrain.sky()->ground();
+  for (const nanommo::world::Plant& plant : seen.plants) {
+    const nanommo::Scatter scatter(islands, plant);
+    const auto to_tree = [&plant](float, float) { return plant.nearest(); };
+    int grounded = 0;
+    for (int j = 0; j < scatter.across(); ++j) {
+      for (int i = 0; i < scatter.across(); ++i) {
+        if (scatter.Grounded(i - i % nanommo::Scatter::kStretch, j)) {
+          ++grounded;
+        } else if (const auto sprout = scatter.In(i, j, to_tree)) {
+          ASSERT_FALSE(islands.HasGround(sprout->x, sprout->z)) << plant.name();
+        }
+      }
+    }
+    EXPECT_GT(grounded, 0) << plant.name();
+    EXPECT_LT(grounded, scatter.across() * scatter.across() / 2);
   }
 }
 

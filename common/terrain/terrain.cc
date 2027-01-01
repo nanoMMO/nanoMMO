@@ -1420,6 +1420,29 @@ float Terrain::Height(float x, float z) const {
   return Between(corners_, x, z);
 }
 
+bool Terrain::HasGroundIn(Place least, Place most) const {
+  if (out_.empty()) {
+    return true;
+  }
+  const Grid<const float> out(out_.data(), cells_ + 1, cells_ + 1);
+  const Place from = corner();
+  const auto cell = [this](float meters) {
+    return std::clamp(static_cast<int>(std::floor(meters / kCell)), 0,
+                      cells_ - 1);
+  };
+  const int right = cell(most.x - from.x) + 1;
+  const int bottom = cell(most.z - from.z) + 1;
+  // A triangle with ground has a corner on it.
+  for (int j = cell(least.z - from.z); j <= bottom; ++j) {
+    for (int i = cell(least.x - from.x); i <= right; ++i) {
+      if (out[j, i] <= 0.0f) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 float Terrain::Between(const std::vector<float>& corners, float x,
                        float z) const {
   const Grid<const float> at(corners.data(), cells_ + 1, cells_ + 1);
