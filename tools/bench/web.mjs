@@ -4,13 +4,14 @@
 //   npm ci --prefix tools/accessibility
 //   node tools/bench/web.mjs build-web/bin
 //
-// It takes the Chrome of this computer, or the program in CHROME, and three minutes.
+// It takes the Chrome of this computer, or the program in CHROME, and three minutes. `firefox` or `webkit` as a second
+// argument takes that build of Playwright, from `npx --prefix tools/accessibility playwright-core install firefox webkit`.
 import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 
-const { chromium } = createRequire(new URL('../accessibility/package.json', import.meta.url))('playwright-core');
+const { chromium, firefox, webkit } = createRequire(new URL('../accessibility/package.json', import.meta.url))('playwright-core');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
 const SETTINGS = 'nanommo:/home/web_user/.config/nanommo/settings.txtpb';
@@ -19,9 +20,26 @@ const FRAMES_MS = 10000;
 // Playwright would ask for frames otherwise, which the page counts.
 const WAITING = { polling: 20, timeout: 120000 };
 
-const folder = process.argv[2];
-if (!folder) {
-  console.error('usage: node tools/bench/web.mjs FOLDER_OF_THE_CLIENT');
+const BROWSERS = {
+  chrome: {
+    name: 'Chrome',
+    launch: () =>
+      chromium.launch({
+        args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-renderer-backgrounding'],
+        ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }),
+      }),
+  },
+  firefox: {
+    name: 'Firefox',
+    launch: () => firefox.launch({ firefoxUserPrefs: { 'media.volume_scale': '0.0' } }),
+  },
+  webkit: { name: 'WebKit', launch: () => webkit.launch() },
+};
+
+const [folder, wanted = 'chrome'] = process.argv.slice(2);
+const program = BROWSERS[wanted];
+if (!folder || !program) {
+  console.error('usage: node tools/bench/web.mjs FOLDER_OF_THE_CLIENT [chrome|firefox|webkit]');
   process.exit(2);
 }
 
@@ -48,7 +66,7 @@ function prepare({ key, quality, salt }) {
   window.requestAnimationFrame = (draw) => {
     if (from > 0) {
       window.frames.push([start, performance.now() - from]);
-      lookBehindCover();
+      followArrival();
     }
     return ask((refresh) => {
       start = refresh;
@@ -57,29 +75,24 @@ function prepare({ key, quality, salt }) {
     });
   };
 
-  // The left edge of the loading screen is plain and darker than a land. Reading a pixel waits for the GPU, which
-  // stops once the land shows.
-  let darkest = Infinity;
-  const lookBehindCover = () => {
-    if (!window.shownAt || window.landAt) {
-      return;
-    }
-    const gl = document.querySelector('canvas').getContext('webgl2');
-    const pixel = new Uint8Array(4);
-    gl.readPixels(2, gl.drawingBufferHeight / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-    const light = pixel[0] + pixel[1] + pixel[2];
-    darkest = Math.min(darkest, light);
-    if (light > darkest + 12) {
+  // The loading screen takes a few draws and a land hundreds. Reading its pixels instead would wait for the GPU.
+  const LAND = 60;
+  let draws = 0;
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+    const draw = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...given) {
+      ++draws;
+      return draw.apply(this, given);
+    };
+  }
+  const followArrival = () => {
+    if (!window.shownAt && globalThis.Module?.nanommoShown) {
+      window.shownAt = performance.now();
+    } else if (!window.landAt && draws > LAND) {
       window.landAt = performance.now();
     }
+    draws = 0;
   };
-
-  const look = setInterval(() => {
-    if (globalThis.Module?.nanommoShown) {
-      window.shownAt = performance.now();
-      clearInterval(look);
-    }
-  }, 2);
 
   // GPU drivers keep the compiled form of shaders between runs of a browser, and know a text by its bytes.
   // Asking a shader for its kind would wait for the ones before it.
@@ -104,10 +117,7 @@ function prepare({ key, quality, salt }) {
 
 // Plays offline in a browser without a history, and gives back what `measure` does with the page.
 async function visit({ quality = 'MEDIUM', salt = 0, width = 960, height = 540 }, measure) {
-  const browser = await chromium.launch({
-    args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-renderer-backgrounding'],
-    ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }),
-  });
+  const browser = await program.launch();
   try {
     const tab = await browser.newPage({ viewport: { width, height } });
     await tab.addInitScript(prepare, { key: SETTINGS, quality, salt });
@@ -163,7 +173,7 @@ async function framesOn(quality) {
 }
 
 const version = await visit({}, (_, browser) => browser.version());
-console.log(`Chrome ${version}\n`);
+console.log(`${program.name} ${version}\n`);
 console.log('| After opening the page | The loading screen | The town |\n|---|---|---|');
 console.log(`| With shaders the GPU driver doesn't know | ${await arrivals(true)} |`);
 console.log(`| With shaders it knows | ${await arrivals(false)} |\n`);
