@@ -12,34 +12,43 @@
 
 namespace nanommo {
 
-/// Dissolves trees and buildings close to the lens, and thins leaves in a cone
-/// from the camera to the player. Same math as parting.glsl.
+/// Dissolves trees and buildings close to the lens, and thins leaves and street
+/// furniture in a cone from the camera to the player. Same math as
+/// parting.glsl.
 class Parting {
  public:
-  enum class Of { kLeaves, kWood, kBuilt };
+  /// Street furniture is what the camera doesn't move in front of, such as a
+  /// stall, a well or a lamp post.
+  enum class Of { kLeaves, kWood, kBuilt, kFurniture };
 
   explicit Parting(const Camera3D& camera);
 
   /// Opacity at a point, [0, 1].
   float Left(Vector3 at, Of what) const;
 
-  /// Conservative test. False if the whole box stays opaque.
-  bool Reaches(const BoundingBox& box, bool built) const;
+  /// Conservative test. False if the whole box stays opaque. kLeaves includes
+  /// the wood of the tree.
+  bool Reaches(const BoundingBox& box, Of what) const;
 
-  /// `built` selects the parameters for buildings instead of trees.
-  void Shade(const Uniforms& shader, bool built) const;
+  /// Sets the parameters of leaves and wood for kLeaves and kWood, which the
+  /// shader tells apart by their color.
+  void Shade(const Uniforms& shader, Of what) const;
 
  private:
   /// Meters. Distances from the camera where it's gone and where it's opaque,
-  /// and the half size of the thinned part at the player, 0 for none.
+  /// and the half size of the thinned part at the player, 0 for none. `thins`
+  /// is the share of the opacity that's lost there.
   struct Give {
     float gone = 0.0f;
     float whole = 0.0f;
     float wide = 0.0f;
     float tall = 0.0f;
+    float thins = 0.0f;
   };
 
   static Give Mixed(const Give& a, const Give& b, float share);
+  /// The larger one of a tree, which is that of the leaves.
+  const Give& GiveOf(Of what) const;
 
   /// Bounds of the affected volume.
   BoundingBox zone_{};
@@ -50,6 +59,7 @@ class Parting {
   Give leaves_;
   Give wood_;
   Give built_;
+  Give furniture_;
 };
 
 /// A cylinder around the trunk of a tree. Meters.

@@ -201,7 +201,7 @@ Spills::Spills(ProgramPool& programs, const FountainWater& water,
 Spills::~Spills() { UnloadModel(model_); }
 
 void Spills::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-                  float seconds) const {
+                  float seconds, const Parting* gives) const {
   program_.Set("sun", atmosphere.sun);
   program_.Set("sunlight", atmosphere.sunlight);
   program_.Set("ambient", atmosphere.ambient);
@@ -210,6 +210,13 @@ void Spills::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   program_.Set("fogFar", atmosphere.fog_far);
   program_.Set("eye", camera.position);
   program_.Set("seconds", seconds);
+  if (gives != nullptr) {
+    gives->Shade(program_, Parting::Of::kFurniture);
+  } else {
+    // Whole from less than 0 m on.
+    program_.Set("toPlayer", Vector4{});
+    program_.Set("leavesGive", Vector4{-1.0f, -0.5f, 0.0f, 0.0f});
+  }
   rlDrawRenderBatchActive();
   rlDisableBackfaceCulling();
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,

@@ -296,7 +296,7 @@ void Foliage::Draw(const Camera3D& camera, const Matrix& view_projection,
     return;
   }
   if (parting != nullptr) {
-    parting->Shade(program_, false);
+    parting->Shade(program_, Parting::Of::kLeaves);
   } else {
     constexpr Vector4 kClose{0.3f, 1.0f, 0.0f, 0.0f};
     program_.Set("lens", camera.position);

@@ -32,6 +32,7 @@ out vec4 pixel;
 
 #include "wires.glsl"
 #include "style.glsl"
+#include "parting.glsl"
 
 const float kTurn = 6.2831853;
 
@@ -104,6 +105,9 @@ vec3 PrintSpill(vec3 water, float carried) {
 }
 
 void main() {
+  if (Parted(LeftBy(world, leavesGive))) {
+    discard;
+  }
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
   // Seconds since the water here left the source, less the clock.
   float carried = flow.x - seconds;

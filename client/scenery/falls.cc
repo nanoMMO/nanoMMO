@@ -911,7 +911,7 @@ bool Falls::Reached(const Parting& gives, const Raised& raised) {
   return std::ranges::any_of(raised.sheet->boxes, [&](BoundingBox box) {
     box.min.y += raised.lift - raised.settled;
     box.max.y += raised.lift;
-    return gives.Reaches(box, false);
+    return gives.Reaches(box, Parting::Of::kLeaves);
   });
 }
 
@@ -972,7 +972,7 @@ int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
       draw(raised, Drawn::kAll);
     }
     layer->End();
-    gives->Shade(program_, false);
+    gives->Shade(program_, Parting::Of::kLeaves);
   } else {
     thinned.clear();
   }

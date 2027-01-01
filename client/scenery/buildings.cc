@@ -14,6 +14,7 @@
 #include <rlgl.h>
 
 #include "client/figures/emblems.h"
+#include "client/render/parting.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/fountain.h"
 #include "client/scenery/houses.h"
@@ -1063,6 +1064,30 @@ std::vector<Placed> PlaceBuildings(const Terrain& terrain,
   return placed;
 }
 
+// Walls stay solid. The camera moves in front of those with a box in BulksOf().
+Parting::Of GivesAs(const world::Building& building) {
+  switch (building.kind_case()) {
+    case world::Building::kHouse:
+    case world::Building::kTower:
+    case world::Building::kClockTower:
+    case world::Building::kGatehouse:
+    case world::Building::kWindmill:
+      return Parting::Of::kBuilt;
+    case world::Building::kTree:
+      return Parting::Of::kLeaves;
+    case world::Building::kWell:
+    case world::Building::kStall:
+    case world::Building::kFlag:
+    case world::Building::kLamp:
+    case world::Building::kProp:
+    case world::Building::kFountain:
+    case world::Building::kAutomaton:
+    case world::Building::KIND_NOT_SET:
+      break;
+  }
+  return Parting::Of::kFurniture;
+}
+
 Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
                     const world::Town& town) {
   Townscape townscape;
@@ -1076,7 +1101,7 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
     townscape.pieces.push_back(
         {.at = at,
          .parts = Build(building, span, town.snow(), townscape),
-         .stands = true,
+         .gives = GivesAs(building.building),
          .room = building.building.has_house() ? terrain.RoomWith(at.x, at.z)
                                                : -1});
   }
@@ -1264,10 +1289,18 @@ void Movers::Update(float seconds, Vector2 wind, float day) {
 }
 
 void Movers::Draw() const {
+  if (most_ > 0) {
+    Draw(model_.materials[0].shader);
+  }
+}
+
+void Movers::Draw(const Shader& shader) const {
   if (most_ == 0 || shown_ == 0) {
     return;
   }
-  DrawMesh(model_.meshes[0], model_.materials[0], MatrixIdentity());
+  Material material = model_.materials[0];
+  material.shader = shader;
+  DrawMesh(model_.meshes[0], material, MatrixIdentity());
 }
 
 }  // namespace nanommo

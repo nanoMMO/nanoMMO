@@ -119,6 +119,10 @@ void main() {
   root += bow;
 
   float left = Left(root, vec4(1.0));
+  if (tier) {
+    // The leaves of a fir lie in more layers than those of a clump.
+    left *= left;
+  }
   float size = leaf.x * (0.72 + 0.56 * Dice(dice, 1.0)) * grown * left;
   if (size < 0.02) {
     return;

@@ -17,8 +17,10 @@ namespace nanommo {
 
 namespace {
 
-// Opacity that leaves lose at most in front of the player.
-constexpr float kThins = 0.55f;
+// Opacity that leaves and street furniture lose at most in front of the player.
+// The plain boards and cloth of a stall hide more than leaves do.
+constexpr float kLeavesThin = 0.55f;
+constexpr float kFurnitureThins = 0.7f;
 
 // Inner and outer radius of the soft edge, as fractions of the thinned part.
 constexpr float kInside = 0.7f;
@@ -79,7 +81,8 @@ Parting::Give Parting::Mixed(const Give& a, const Give& b, float share) {
   return {.gone = std::lerp(a.gone, b.gone, share),
           .whole = std::lerp(a.whole, b.whole, share),
           .wide = std::lerp(a.wide, b.wide, share),
-          .tall = std::lerp(a.tall, b.tall, share)};
+          .tall = std::lerp(a.tall, b.tall, share),
+          .thins = std::lerp(a.thins, b.thins, share)};
 }
 
 Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
@@ -93,10 +96,16 @@ Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
   leaves_ = {.gone = 0.35f * leaves,
              .whole = leaves,
              .wide = 1.0f + 0.13f * far_,
-             .tall = 1.4f + 0.13f * far_};
+             .tall = 1.4f + 0.13f * far_,
+             .thins = kLeavesThin};
   // Trunks and walls stay solid between the camera and the player.
-  wood_ = {.gone = 0.3f, .whole = 1.0f};
+  wood_ = {.gone = 0.3f, .whole = 1.0f, .thins = kLeavesThin};
   built_ = {.gone = 0.25f, .whole = 0.6f};
+  furniture_ = {.gone = wood_.gone,
+                .whole = wood_.whole,
+                .wide = leaves_.wide,
+                .tall = leaves_.tall,
+                .thins = kFurnitureThins};
   const float ends = kOutside * std::max(leaves_.wide, leaves_.tall);
   zone_ = {Vector3Min(Vector3SubtractValue(lens_, leaves_.whole),
                       Vector3SubtractValue(camera.target, ends)),
@@ -104,14 +113,25 @@ Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
                       Vector3AddValue(camera.target, ends))};
 }
 
+const Parting::Give& Parting::GiveOf(Of what) const {
+  switch (what) {
+    case Of::kBuilt:
+      return built_;
+    case Of::kFurniture:
+      return furniture_;
+    case Of::kLeaves:
+    case Of::kWood:
+      break;
+  }
+  return leaves_;
+}
+
 float Parting::Left(Vector3 at, Of what) const {
   const Vector3 apart = Vector3Subtract(at, lens_);
   const float over = apart.y - far_ * way_.y;
-  const Give give =
-      what == Of::kBuilt ? built_
-      : what == Of::kLeaves
-          ? leaves_
-          : Mixed(wood_, leaves_, Ramp(over, kBoughs, kAmongLeaves));
+  const Give give = what == Of::kWood ? Mixed(wood_, leaves_,
+                                              Ramp(over, kBoughs, kAmongLeaves))
+                                      : GiveOf(what);
   const float near = Ramp(Vector3Length(apart), give.gone, give.whole);
   const float along = Vector3DotProduct(apart, way_);
   if (along <= 0.0f || give.wide <= 0.0f) {
@@ -124,17 +144,16 @@ float Parting::Left(Vector3 at, Of what) const {
   const float aside =
       std::sqrt(std::max(Vector3DotProduct(seen, seen) - up * up, 0.0f));
   const float off = std::hypot(aside / give.wide, up / give.tall);
-  const float covers = kThins * (1.0f - Ramp(off, kInside, kOutside)) *
+  const float covers = give.thins * (1.0f - Ramp(off, kInside, kOutside)) *
                        Ramp(far_ - along, kBeside, kBefore);
   return std::min(near, 1.0f - covers);
 }
 
-bool Parting::Reaches(const BoundingBox& box, bool built) const {
+bool Parting::Reaches(const BoundingBox& box, Of what) const {
   if (!CheckCollisionBoxes(box, zone_)) {
     return false;
   }
-  // Leaves have the larger volume of the two tree materials.
-  const Give& give = built ? built_ : leaves_;
+  const Give& give = GiveOf(what);
   const auto away = [&](Vector3 at) {
     return Vector3Distance(at, Vector3Clamp(at, box.min, box.max));
   };
@@ -156,15 +175,17 @@ bool Parting::Reaches(const BoundingBox& box, bool built) const {
   return false;
 }
 
-void Parting::Shade(const Uniforms& shader, bool built) const {
+void Parting::Shade(const Uniforms& shader, Of what) const {
   const auto give = [&](const char* name, const Give& give) {
     shader.Set(name, Vector4{give.gone, give.whole, give.wide, give.tall});
   };
   shader.Set("lens", lens_);
   shader.Set("toPlayer", Vector4{way_.x, way_.y, way_.z, far_});
   shader.Set("upward", up_);
-  give("leavesGive", built ? built_ : leaves_);
-  give("woodGives", built ? built_ : wood_);
+  shader.Set("thins", GiveOf(what).thins);
+  const Give& gives = GiveOf(what);
+  give("leavesGive", gives);
+  give("woodGives", &gives == &leaves_ ? wood_ : gives);
 }
 
 bool TrunkFades::AtRest(const Camera3D& camera, float seconds) const {
