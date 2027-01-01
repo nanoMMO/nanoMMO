@@ -20,6 +20,7 @@
 #include "client/figures/billows.h"
 #include "client/figures/blows.h"
 #include "client/figures/characters.h"
+#include "client/figures/cover.h"
 #include "client/figures/flits.h"
 #include "client/figures/misses.h"
 #include "client/figures/pieces.h"
@@ -152,12 +153,12 @@ class Fx {
   /// Those since the last call.
   std::vector<Shock> TakeShocks() { return std::exchange(shocks_, {}); }
 
-  /// Hit frames reached since the last call.
   /// A blow without a hit effect, for its Contact to come.
   void Miss(uint32_t player, uint32_t target, bool monster) {
     misses_.Add(player, target, monster);
   }
 
+  /// Hit frames reached since the last call.
   std::vector<Contact> TakeContacts() { return std::exchange(contacts_, {}); }
 
   std::size_t casts() const { return casts_.size(); }
@@ -235,6 +236,36 @@ class Fx {
     /// Of the own player.
     bool yours = false;
   };
+
+  /// What all arts of a frame are drawn with.
+  struct Frame {
+    const Characters& characters;
+    /// Of the camera.
+    Vector3 target;
+    Viewpoint sight;
+    /// For what stands at a place.
+    std::function<Canvas(Vector3 at)> canvas_at;
+    /// From 0 for a few casts to 1 for a crowd of them.
+    float busy = 0.0f;
+  };
+
+  /// Factors on the number of pieces and on the strength of a cast's arts.
+  struct Share {
+    float many = 1.0f;
+    float calm = 1.0f;
+  };
+
+  void DrawFishing(const Frame& frame);
+  void DrawLoose(const Frame& frame) const;
+  void DrawCast(Cast& cast, const Frame& frame);
+  /// Returns whether one of them is a brush, which takes the place of the
+  /// ribbon after the blade.
+  bool DrawArts(const Cast& cast, const skills::Skill& skill, Share share,
+                const std::optional<HiddenDepths>& cover,
+                const Viewpoint& sight, Canvas& canvas);
+  /// In a crowd our own stands out, while everyone else's is told more
+  /// briefly. `away` is in meters.
+  static Share ShareOf(const Cast& cast, float away, float busy);
 
   /// Moves the arts without a cast on, and drops those that are over.
   void Age(const std::vector<Figure>& figures, float seconds);
