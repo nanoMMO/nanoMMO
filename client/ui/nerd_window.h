@@ -14,6 +14,7 @@
 #include "client/render/graphics.h"
 #include "client/render/renderer.h"
 #include "client/render/wires.h"
+#include "common/content/combat.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -42,6 +43,8 @@ struct NerdFrame {
   float round_trip = 0.0f;
   /// Interpolation delay in milliseconds.
   float behind = 0.0f;
+  /// Interpolation::Wait(), in seconds.
+  std::optional<double> wait;
   int waiting = 0;
   Traffic traffic;
 };
@@ -79,7 +82,10 @@ class NerdWindow {
   bool Add(const NerdFrame& frame, double now);
   const NerdNumbers& numbers() const { return numbers_; }
 
-  void Build();
+  /// Shows the formulas of a player's blow, an EVENT_HIT with a roll.
+  void Struck(const protocol::Event& blow) { blow_ = blow; }
+
+  void Build(const combat::Combat& rules);
 
   WireLook look() const { return open_ ? look_ : WireLook::kPicture; }
   Renderer::Parts parts() const { return open_ ? parts_ : Renderer::Parts(); }
@@ -95,6 +101,7 @@ class NerdWindow {
 
   NerdFrame last_;
   NerdNumbers numbers_;
+  std::optional<protocol::Event> blow_;
   std::optional<double> since_;
   int frames_ = 0;
   float took_ = 0.0f;

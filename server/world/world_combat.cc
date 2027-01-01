@@ -517,6 +517,7 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
   hit.monster_id = monster_id;
   hit.amount = static_cast<uint32_t>(blow.damage);
   hit.result = blow.result;
+  hit.roll = blow.roll;
   if (monster.health > 0) {
     while (monster.phase + 1 < monster.phases.size() &&
            FallenTo(monster, monster.phases[monster.phase + 1])) {
@@ -634,6 +635,7 @@ void World::Credit(uint32_t id, const Player& player, uint32_t unit,
   hit.monster_id = unit;
   hit.amount = static_cast<uint32_t>(blow.damage);
   hit.result = blow.result;
+  hit.roll = blow.roll;
 }
 
 void World::Reward(uint32_t id, Player& player, uint32_t monster_id,

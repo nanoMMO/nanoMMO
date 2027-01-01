@@ -1905,7 +1905,11 @@ TEST_F(ServerTest, ShowsEachHitToThePlayersNearIt) {
   EXPECT_EQ(hit(bob)->player(), alice_);
   EXPECT_EQ(hit(bob)->monster(), 1u);
   EXPECT_EQ(hit(bob)->amount(), 15u);
-  EXPECT_TRUE(RunUntil([&] { return hit(alice) != alice.events().end(); }));
+  EXPECT_FALSE(hit(bob)->has_roll());
+  ASSERT_TRUE(RunUntil([&] { return hit(alice) != alice.events().end(); }));
+  ASSERT_TRUE(hit(alice)->has_roll());
+  EXPECT_EQ(hit(alice)->roll().damage(), 15u);
+  EXPECT_TRUE(hit(alice)->roll().has_dodge());
 }
 
 TEST_F(ServerTest, FoundsAGuildFromTheGame) {

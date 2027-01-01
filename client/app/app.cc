@@ -409,7 +409,7 @@ void App::Draw() {
     CinemaScreen::DrawUnder(cinema_.reel());
     viewer_window_.Build(*viewer);
     CountFrame(*viewer);
-    nerd_.Build();
+    nerd_.Build(content_.combat);
   } else if (now_.in_world && terrain_ && cinema_.playing()) {
     DrawCinematic();
   } else if (now_.in_world && terrain_) {
@@ -437,7 +437,7 @@ void App::Draw() {
     if (windows_.chat.TakeNamed()) {
       sounds_.Mention();
     }
-    nerd_.Build();
+    nerd_.Build(content_.combat);
     DrawCinematic();
   } else if (LoggingIn()) {
     if (!ShowsPrologue()) {

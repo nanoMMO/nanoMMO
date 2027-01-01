@@ -25,8 +25,6 @@ constexpr std::size_t kMostSnapshots = 20;
 // Four seconds of arrivals. The delay ignores the kMayBeLate most delayed.
 constexpr std::size_t kMostArrivals = 80;
 constexpr std::size_t kMayBeLate = 2;
-// Margin on top of the measured jitter, in seconds.
-constexpr double kSpare = 0.004;
 // Maximum slew of the drawn time, in seconds per second.
 constexpr double kSlewing = 0.05;
 // Seconds. A larger error means another server clock or a stall, and snaps.
@@ -110,11 +108,11 @@ double Interpolation::LeastAhead() const {
   return std::ranges::min(arrivals_, {}, &Arrival::ahead).ahead;
 }
 
-double Interpolation::Wanted() const {
-  const double ahead = LeastAhead();
+std::optional<double> Interpolation::Wait() const {
   if (arrivals_.size() < kMostSnapshots) {
-    return ahead + kDelay;
+    return std::nullopt;
   }
+  const double ahead = LeastAhead();
   // Each snapshot has to last until the next one arrives.
   std::vector<double> needed;
   needed.reserve(arrivals_.size());
@@ -123,7 +121,13 @@ double Interpolation::Wanted() const {
   }
   const auto late = needed.begin() + static_cast<std::ptrdiff_t>(kMayBeLate);
   std::ranges::nth_element(needed, late, std::greater<>());
-  return ahead + std::clamp(*late + kSpare, kLeastDelay, kMostDelay);
+  return *late;
+}
+
+double Interpolation::Wanted() const {
+  const std::optional<double> wait = Wait();
+  return LeastAhead() +
+         (wait ? std::clamp(*wait + kSpare, kLeastDelay, kMostDelay) : kDelay);
 }
 
 int64_t Interpolation::Drawn(double now) const {

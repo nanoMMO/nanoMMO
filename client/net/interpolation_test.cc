@@ -303,6 +303,23 @@ TEST(Interpolation, TellsItsDelayWithoutTheDistanceBetweenTheClocks) {
   EXPECT_GE(drawing.told, nanommo::Interpolation::kLeastDelay - 0.001);
 }
 
+TEST(Interpolation, ItsDelayIsTheThirdLongestWaitAndAMargin) {
+  nanommo::Interpolation interpolation;
+  nanommo::protocol::World world;
+  double now = 0.0;
+  for (int i = 0; i < 80; ++i) {
+    EXPECT_EQ(interpolation.Wait().has_value(), i >= 20);
+    world.set_sent(1'000'000 + 50'000 * i);
+    const double late = i == 30 ? 0.045 : i == 40 ? 0.04 : i == 50 ? 0.03 : 0.0;
+    now = 1.0 + 0.05 * i + late;
+    interpolation.Add(world, now);
+  }
+  ASSERT_TRUE(interpolation.Wait().has_value());
+  EXPECT_NEAR(*interpolation.Wait(), 0.08, 1e-6);
+  EXPECT_NEAR(interpolation.Delay(now + 2.0),
+              0.08 + nanommo::Interpolation::kSpare, 1e-6);
+}
+
 TEST(Interpolation, WaitsNoLongerThanTheServerGoesBackForABlow) {
   std::mt19937 random(103);
   nanommo::Interpolation interpolation;

@@ -454,6 +454,8 @@ struct Event {
   uint32_t amount = 0;
   /// Of a kHit, or a kHurt by a player.
   protocol::HitResult result = protocol::HIT_NORMAL;
+  /// Of a kHit that was rolled.
+  std::optional<protocol::Roll> roll;
   uint32_t faction = 0;
   /// Player id of who struck a hurt player, or 0 for a monster.
   uint32_t striker = 0;

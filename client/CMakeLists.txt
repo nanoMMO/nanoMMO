@@ -331,6 +331,7 @@ add_library(nanommo_client_core
   ui/drop_names.cc
   ui/duel_window.cc
   ui/events_window.cc
+  ui/formulas.cc
   ui/friends_page.cc
   ui/game_menu.cc
   ui/gilded.cc
@@ -897,6 +898,7 @@ add_executable(nanommo_client_tests
   ui/death_screen_test.cc
   ui/drop_names_test.cc
   ui/duel_window_test.cc
+  ui/formulas_test.cc
   ui/friends_page_test.cc
   ui/game_menu_test.cc
   ui/graphics_rows_test.cc

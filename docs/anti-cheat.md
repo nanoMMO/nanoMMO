@@ -109,6 +109,10 @@ character can copy an item, as `twice` did
   directions ([What each player gets](networking.md#what-each-player-gets)), which bounds what a modified
   one can show on a map or through walls to that area.
 - The bag goes to its owner alone.
+- What a blow was rolled with goes to the player who struck, for blows at monsters. Blows at players leave it out, since it
+  has the dodge of the other player.
+- The random number of a roll stays on the server. The world draws its rolls and its loot from one `std::mt19937`, whose next
+  numbers follow from enough of the earlier ones.
 - An invisible game master is left out of what other players get.
 
 ## Reports and bans

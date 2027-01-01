@@ -208,6 +208,9 @@ events, delivered once each, which the client floats over their unit as combat t
   hit, the id of the player who struck another (`striker`), the amount, and whether it was critical or
   missed (`result`). Analytics uses the same events, keeping the kinds it counts (`ForAnalytics`) and
   dropping the blows, which come a second or so apart per player in a fight.
+- A hit on a monster also has the accuracy and the chance of a critical hit of the player, the dodge of the monster and the
+  damage before the roll (`Event.roll`), about ten bytes. They go to the player who struck, and `Updates::SendEvents` takes
+  them out for the others.
 - After the world, the server sends a player the events in their copy of the land from cells near
   theirs (`Near` in `server/world/cells.h`), the cells they receive units from, in one message a tick
   over TCP, which keeps them from being lost (`Event` in the protocol). Sending events after the

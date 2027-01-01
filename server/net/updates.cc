@@ -45,7 +45,11 @@ void Updates::SendEvents(const std::vector<Event>& happened) {
       const bool meant =
           event.kind != Event::Kind::kDeath || id == event.player_id;
       if (meant && clients_.Has(id) && Near(CellOf(player.x, player.z), cell)) {
-        *shown[id].add_events() = seen;
+        protocol::Event& added = *shown[id].add_events();
+        added = seen;
+        if (id != event.player_id) {
+          added.clear_roll();
+        }
       }
     }
   }

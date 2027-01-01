@@ -37,6 +37,8 @@ class Interpolation {
   static constexpr double kDelay = 0.1;
   static constexpr double kLeastDelay = 0.06;
   static constexpr double kMostDelay = 0.15;
+  /// Margin on top of Wait().
+  static constexpr double kSpare = 0.004;
 
   /// Seconds of extrapolation past the newest snapshot.
   static constexpr double kMostAhead = 0.1;
@@ -61,6 +63,10 @@ class Interpolation {
 
   /// Delay in seconds without the clock offset. 0 before the first snapshot.
   double Delay(double now) const;
+
+  /// The third longest time that one of the last 80 snapshots had to last, in
+  /// seconds, which the delay is made from. nullopt in the first second.
+  std::optional<double> Wait() const;
 
  private:
   struct Place {
@@ -106,7 +112,7 @@ class Interpolation {
   double Then(double now) const { return now - Behind(now); }
   /// Smallest Arrival::ahead, the clock offset plus the minimum latency.
   double LeastAhead() const;
-  /// Target for Behind(). Ignores the two most delayed arrivals.
+  /// Target for Behind().
   double Wanted() const;
 
   /// Extrapolates up to `most` seconds. nullopt if no snapshot has the unit.
