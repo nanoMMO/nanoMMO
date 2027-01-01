@@ -217,7 +217,7 @@ class Renderer {
   /// Uploads a land for Add(). The renderer goes on with the lands it has.
   /// `aloft` as in LandScene.
   std::unique_ptr<LandScene> Build(const Terrain& terrain, int land,
-                                   bool aloft = false) const;
+                                   bool aloft = false);
   /// Draws one more land. Its tile doesn't overlap the others.
   void Add(std::unique_ptr<LandScene> scene);
   /// Frees a land. The others stay as they are, up to their borders.
@@ -236,8 +236,10 @@ class Renderer {
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
   /// Stands a room in the land of the camera's target, until set_terrain() or
-  /// nullptr.
-  void set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks = {});
+  /// RemoveHall(). `floor` is its height in m.
+  void AddHall(CastleModel hall, const castle::Look& look, float floor,
+               std::vector<Bulk> bulks = {});
+  void RemoveHall();
   bool has_hall() const;
   /// Moves the doors and the devices of a dungeon, see LandScene.
   void set_dungeon(const protocol::Dungeon& dungeon);
@@ -526,6 +528,8 @@ class Renderer {
   bool soft_light_ = true;
   bool reflections_on_ = true;
   float sight_ = std::numeric_limits<float>::infinity();
+  /// Outlives the lands, which leave their shaders to it.
+  ProgramPool land_programs_;
   LandSet lands_;
   /// That the shared shaders are set for.
   mutable const LandScene* entered_ = nullptr;

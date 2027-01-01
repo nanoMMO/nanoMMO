@@ -146,6 +146,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
       progress(part);
     }
   };
+  ProgramPool& programs = sources.programs;
   const world::Biome& biome = BiomeOf(land);
   const bool far = aloft || terrain.sky() != nullptr;
   if (terrain.sky() != nullptr) {
@@ -183,7 +184,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   if (!kinds.empty()) {
     const ResourceNodes nodes(terrain, land, sources.resources);
     undergrowth_ = std::make_unique<Undergrowth>(
-        terrain, survey, biome, own.town(), borderland_, &nodes);
+        programs, terrain, survey, biome, own.town(), borderland_, &nodes);
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())
@@ -223,7 +224,7 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                  placed, town.pieces, brooks, lamplight, surface, far);
   chunks_ = std::move(scenery.chunks);
   trunks_ = std::move(scenery.trunks);
-  foliage_ = std::make_unique<Foliage>(scenery.leafage);
+  foliage_ = std::make_unique<Foliage>(programs, scenery.leafage);
   built("chunks");
   std::vector<Mesh> meshes;
   meshes.reserve(chunks_.size());
@@ -240,7 +241,8 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   built("ground map");
   panes_ = std::make_unique<Panes>(terrain, own);
   if (local.has_castle()) {
-    castle_ = std::make_unique<Castle>(local.castle(), terrain.middle(), look_);
+    castle_ = std::make_unique<Castle>(programs, local.castle(),
+                                       terrain.middle(), look_);
     buried_ = local.castle().buried();
   }
   if (castle_ && !own.stages().empty()) {
@@ -250,17 +252,17 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   if (const auto fort = std::ranges::find_if(own.canyons().courts(),
                                              &world::Canyons::Court::has_fort);
       fort != own.canyons().courts().end()) {
-    forts_ = std::make_unique<Castle>(FortsOf(own.canyons()), LookOf(*fort),
-                                      own.canyons().floor());
+    forts_ = std::make_unique<Castle>(programs, FortsOf(own.canyons()),
+                                      LookOf(*fort), own.canyons().floor());
   }
   built("forts");
-  sea_ = std::make_unique<Sea>(terrain, water_);
+  sea_ = std::make_unique<Sea>(programs, terrain, water_);
   thrown_ =
       std::make_unique<Splashes>(look_.sea, own.liquid().has_burn(), surface);
-  falls_ = std::make_unique<Falls>(terrain, look_, brooks);
+  falls_ = std::make_unique<Falls>(programs, terrain, look_, brooks);
   sea_->set_plunges(falls_->plunges());
   if (const FountainWater water = WaterOf(placed); !water.pools.empty()) {
-    spills_ = std::make_unique<Spills>(water, look_.sea);
+    spills_ = std::make_unique<Spills>(programs, water, look_.sea);
   }
   for (const Placed& building : placed) {
     if (building.building.has_fountain()) {
@@ -276,8 +278,8 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   lilies_ = std::make_unique<Lilies>(terrain, own.lake(), look_, surface);
   built("water");
   if (terrain_.sky() != nullptr) {
-    sky_land_ =
-        std::make_unique<SkyLand>(*terrain_.sky(), look_, own, biome, surface);
+    sky_land_ = std::make_unique<SkyLand>(programs, *terrain_.sky(), look_, own,
+                                          biome, surface);
   }
   if (far) {
     far_land_ = std::make_unique<FarLand>(
@@ -288,13 +290,13 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
     }
   }
   if (sky_land_) {
-    low_clouds_ = std::make_unique<LowClouds>(terrain);
+    low_clouds_ = std::make_unique<LowClouds>(programs, terrain);
   }
   built("floating islands");
   if (const world::Turf& turf = biome.turf();
       turf.cover() > 0.0f || !borderland_.empty()) {
-    grass_ = std::make_unique<Grass>(terrain, paint, turf, own, land, brooks,
-                                     borderland_);
+    grass_ = std::make_unique<Grass>(programs, terrain, paint, turf, own, land,
+                                     brooks, borderland_);
   }
   built("grass");
   if (!biome.flyers().empty()) {

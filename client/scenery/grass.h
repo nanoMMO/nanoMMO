@@ -35,7 +35,7 @@ class Grass {
  public:
   /// The land is a place in Lands(), and own its entry in the world file. On
   /// the way to a neighbor it turns into the grass of its grounds.
-  Grass(const Terrain& terrain, const GroundPaint& paint,
+  Grass(ProgramPool& programs, const Terrain& terrain, const GroundPaint& paint,
         const world::Turf& turf, const world::Land& own, int land,
         std::span<const Brook> brooks = {}, const Borderland& borderland = {});
   ~Grass();

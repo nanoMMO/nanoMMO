@@ -171,9 +171,8 @@ absl::Status Scene::Prepare() {
   lobby_.emplace(content_.campus, terrain_);
   view_->set_lobby(&*lobby_, faction->first);
   renderer_.set_cubes({});
-  renderer_.set_hall(std::make_unique<Castle>(lobby_->Model(faction->second),
-                                              content_.campus.lobby_look(),
-                                              lobby_->floor()));
+  renderer_.AddHall(lobby_->Model(faction->second),
+                    content_.campus.lobby_look(), lobby_->floor());
   return absl::OkStatus();
 }
 

@@ -18,6 +18,9 @@ post-processing.
   it again for `--watch` and unloads it. `Set(name, value)` sets a uniform. It takes the GLSL type from the type of
   the value, looks up the place of a name once, and leaves out a value that the shader has already. Each shader has
   one object that sets its uniforms for that reason.
+- The scenery of a land takes its programs from the `ProgramPool` of the renderer and gives them back as the land goes,
+  with their uniforms set to 0. The next land then draws with shaders that are compiled already, which matters most in
+  a browser. `--watch` empties the pool.
 - `RendererPrograms` (`client/render/renderer_programs.h`) has the shaders that the lands share. Functions that give
   several shaders the same light, such as `SetAtmosphere` and `ShadeStyle`, take a `const Uniforms&`, which a
   `Program` is.

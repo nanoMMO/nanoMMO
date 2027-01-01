@@ -34,7 +34,7 @@ class LowClouds {
   /// The same for the same terrain.
   static std::vector<Spot> Spots(const Terrain& terrain);
 
-  explicit LowClouds(const Terrain& terrain);
+  LowClouds(ProgramPool& programs, const Terrain& terrain);
   ~LowClouds();
 
   LowClouds(const LowClouds&) = delete;

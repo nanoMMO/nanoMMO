@@ -315,7 +315,8 @@ TEST(Undergrowth, BreaksAHarvestedNodeAndLetsItGrowBack) {
   const Seen seen(0);
   const nanommo::world::Biome& biome = BiomeOf(seen.own);
   const nanommo::ResourceNodes nodes(seen.terrain, 0, Resources());
-  nanommo::Undergrowth undergrowth(seen.terrain, seen.survey, biome,
+  nanommo::ProgramPool programs;
+  nanommo::Undergrowth undergrowth(programs, seen.terrain, seen.survey, biome,
                                    seen.own.town(), {}, &nodes);
   const auto planted = std::ranges::find_if(
       undergrowth.plants(),

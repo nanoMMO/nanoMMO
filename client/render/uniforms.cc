@@ -11,6 +11,20 @@ std::span<const std::byte> BytesOf(const T& value) {
   return std::as_bytes(std::span(&value, 1));
 }
 
+// In bytes, of one value of a ShaderUniformDataType.
+std::size_t SizeOf(int type) {
+  switch (type) {
+    case SHADER_UNIFORM_VEC2:
+      return sizeof(Vector2);
+    case SHADER_UNIFORM_VEC3:
+      return sizeof(Vector3);
+    case SHADER_UNIFORM_VEC4:
+      return sizeof(Vector4);
+    default:
+      return sizeof(float);
+  }
+}
+
 }  // namespace
 
 void Uniforms::Set(const char* name, int value) const {
@@ -42,7 +56,7 @@ void Uniforms::Set(const char* name, const std::array<float, 4>& value) const {
 }
 
 void Uniforms::Set(const char* name, const Matrix& value) const {
-  if (const auto at = Renew(name, BytesOf(value))) {
+  if (const auto at = Renew(name, BytesOf(value), kMatrix)) {
     SetShaderValueMatrix(shader_, *at, value);
   }
 }
@@ -72,6 +86,21 @@ void Uniforms::SetAll(const char* name, std::span<const Vector4> values) const {
   Send(name, std::as_bytes(values), SHADER_UNIFORM_VEC4, values.size());
 }
 
+void Uniforms::Clear() {
+  for (auto& [name, place] : places_) {
+    if (place.has.empty()) {
+      continue;
+    }
+    std::ranges::fill(place.has, std::byte{0});
+    if (place.type == kMatrix) {
+      SetShaderValueMatrix(shader_, place.at, Matrix{});
+    } else {
+      SetShaderValueV(shader_, place.at, place.has.data(), place.type,
+                      static_cast<int>(place.has.size() / SizeOf(place.type)));
+    }
+  }
+}
+
 Uniforms::Place& Uniforms::PlaceOf(const char* name) const {
   const auto [entry, added] = places_.try_emplace(name);
   Place& place = entry->second;
@@ -82,18 +111,25 @@ Uniforms::Place& Uniforms::PlaceOf(const char* name) const {
 }
 
 std::optional<int> Uniforms::Renew(const char* name,
-                                   std::span<const std::byte> value) const {
+                                   std::span<const std::byte> value,
+                                   int type) const {
   Place& place = PlaceOf(name);
-  if (place.at < 0 || value.empty() || std::ranges::equal(value, place.has)) {
+  const bool known =
+      value.size() <= place.has.size() &&
+      std::ranges::equal(value, std::span(place.has).first(value.size()));
+  if (place.at < 0 || known) {
     return std::nullopt;
   }
-  place.has.assign(value.begin(), value.end());
+  // A shorter array leaves the rest of a longer one in the shader.
+  place.has.resize(std::max(place.has.size(), value.size()));
+  std::ranges::copy(value, place.has.begin());
+  place.type = type;
   return place.at;
 }
 
 void Uniforms::Send(const char* name, std::span<const std::byte> value,
                     int type, std::size_t count) const {
-  if (const auto at = Renew(name, value)) {
+  if (const auto at = Renew(name, value, type)) {
     SetShaderValueV(shader_, *at, value.data(), type, static_cast<int>(count));
   }
 }

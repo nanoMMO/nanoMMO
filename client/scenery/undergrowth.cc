@@ -307,12 +307,12 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
   return nearest;
 }
 
-Undergrowth::Undergrowth(const Terrain& terrain, const Survey& survey,
-                         const world::Biome& biome, const world::Town& town,
-                         const Borderland& borderland,
+Undergrowth::Undergrowth(ProgramPool& programs, const Terrain& terrain,
+                         const Survey& survey, const world::Biome& biome,
+                         const world::Town& town, const Borderland& borderland,
                          const ResourceNodes* nodes)
     : planted_(PlacePlants(terrain, survey, biome.plants(), borderland, nodes)),
-      program_("plants.vert", "plants.frag") {
+      program_(programs, "plants.vert", "plants.frag") {
   const Plants plants = PlantsOf(biome, borderland);
   const std::vector<Planted> verges =
       PlaceVerges(terrain, town, biome.plants());

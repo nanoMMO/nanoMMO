@@ -47,7 +47,7 @@ class Foliage {
   /// Leaves of a clump at the most.
   static constexpr int kLeaves = 1024;
 
-  explicit Foliage(std::span<const Leafage> trees);
+  Foliage(ProgramPool& programs, std::span<const Leafage> trees);
   ~Foliage();
 
   Foliage(const Foliage&) = delete;

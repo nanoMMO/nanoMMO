@@ -354,49 +354,50 @@ each part besides.
 
 ```bash
 ./build/bin/nanommo_client_bench lands       # the fastest of 5 runs, of the world with the seed 1
-./build/bin/nanommo_client_bench lands 10 7  # of 10 runs, with the seed 7
+./build/bin/nanommo_client_bench lands 3 7   # of 3 runs, with the seed 7
 ```
 
-These are from an Apple M4 Pro with 64 GB, which other jobs shared, on December 26, 2026. The times are those of the
-fastest of five runs.
+These are from a Mac mini with an Apple M4 Pro (8 performance and 4 efficiency cores) and 64 GB, which a running
+game shared, on January 1, 2027. The times are those of the fastest of three runs.
 
 | Milliseconds | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
-| `Terrain` | 21 | 13 | 10 | 16 | 15 |
-| `set_terrain` | 1,139 | 240 | 502 | 244 | 1,223 |
-| Its ground colors | 19 | 8 | 11 | 11 | 14 |
-| Its undergrowth | 98 | 32 | 23 | 18 | 66 |
-| Its buildings | 70 | 0 | 0 | 2 | 1 |
-| Its chunks, with the ground, trees, rocks and houses | 623 | 122 | 358 | 143 | 519 |
-| Its map of the ground | 38 | 21 | 52 | 34 | 56 |
-| Its castle | 0 | 0 | 0 | 0 | 502 |
-| Its water | 44 | 32 | 32 | 32 | 32 |
-| Its floating islands | 195 | 0 | 0 | 0 | 0 |
-| Its grass | 36 | 22 | 22 | 0 | 23 |
-| Its lamps, animals and machines | 11 | 3 | 3 | 4 | 8 |
+| `Terrain` | 23 | 13 | 8 | 18 | 16 |
+| `set_terrain` | 1,075 | 170 | 362 | 208 | 1,064 |
+| Its ground colors | 22 | 10 | 10 | 36 | 14 |
+| Its undergrowth | 106 | 28 | 21 | 0 | 67 |
+| Its buildings | 116 | 0 | 0 | 4 | 1 |
+| Its chunks, with the ground, trees, rocks and houses | 537 | 96 | 185 | 95 | 414 |
+| Its map of the ground | 39 | 21 | 31 | 32 | 58 |
+| Its castle | 0 | 0 | 109 | 0 | 480 |
+| Its forts | 0 | 0 | 0 | 34 | 0 |
+| Its water | 9 | 2 | 3 | 2 | 3 |
+| Its floating islands | 201 | 0 | 0 | 0 | 0 |
+| Its grass | 29 | 11 | 0 | 0 | 12 |
+| Its lamps, animals and machines | 7 | 1 | 0 | 2 | 6 |
 
 | MB | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
-| `Terrain` in RAM | 1.6 | 0.5 | 0.5 | 0.4 | 0.9 |
-| The scene in RAM | 31 | 12 | 13 | 8 | 20 |
-| The most in RAM while it's built | 333 | 68 | 176 | 52 | 267 |
-| Its vertices on the GPU | 223 | 51 | 110 | 39 | 280 |
-| Its textures on the GPU | 7.4 | 4.9 | 4.9 | 2.4 | 5.0 |
+| `Terrain` in RAM | 2.3 | 0.5 | 0.6 | 0.6 | 0.9 |
+| The scene in RAM | 34 | 11 | 6 | 13 | 23 |
+| The most in RAM while it's built | 472 | 71 | 175 | 54 | 387 |
+| Its vertices on the GPU | 326 | 51 | 175 | 72 | 422 |
+| Its textures on the GPU | 7.4 | 4.9 | 2.4 | 2.4 | 5.0 |
 
 - The quality leaves all of this as it is, since `set_terrain` builds the same scene for each and the
   drawing then leaves parts of it out. The targets that a frame is drawn to take 48 MB at 1920×1080 on low
   and medium, and 54 on high.
 - The renderer takes another 46 MB of RAM, 33 MB of vertices and 18 MB of textures for the players and the
-  effects, whichever the land. It took 98 MB of RAM and 65 MB of vertices while it made all creatures, mounts
-  and hairstyles at the start. They're now made when they're first seen, or behind the
+  effects, whichever the land. Creatures, mounts and hairstyles are made when they're first seen, or behind the
   loading screen for the creatures of the land.
-- The same bench on the version before had 471 MB as the most in RAM for the Meadows and 387 for Candlemere, with
-  291 and 323 MB of vertices. The most that the system counted for a run through the five lands went from 1.96 to
-  1.45 GB.
-- A corner of the still land takes 36 bytes, and triangles don't share theirs. The castle of Candlemere takes
-  118 MB of its land's vertices.
-- When it was last profiled, under 2% of the time went to sending meshes to the GPU, 6% to compiling shaders again
-  for each land and a quarter to `RoundNormals`, which finds the rounded normal of each corner.
+- A corner of the still land takes 36 bytes, and triangles don't share theirs. The castle of Candlemere takes more
+  than half of the vertices of its land.
+- `Spread` (`client/render/spread.h`) divides three parts of the work between up to eight threads, which are the rounded
+  normals of large meshes (`RoundNormals`), the light in the rooms of a castle and the light of lamps on a town. They
+  take a fifth of the loading time. In a browser the main thread does this work alone.
+- Programs are compiled for the first land that draws with them, and the next land takes them from the `ProgramPool`
+  ([Shaders](shaders.md)). The times in the table are those of a land that finds its programs there.
+- Sending meshes to the GPU takes about 2% of the time.
 - `FreeCopies` (`client/render/triangles.h`) lets go of the copies of a mesh. The ground map and the lights
   of the windows read those of the chunks, which go once both have.
 

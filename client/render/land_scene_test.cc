@@ -6,6 +6,7 @@
 #include <iterator>
 #include <memory>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include <raylib.h>
@@ -164,6 +165,32 @@ TEST_F(LandSceneTest, LooksTheSameBesideAnother) {
   }
 }
 
+TEST_F(LandSceneTest, LooksTheSameAfterAnother) {
+  const std::vector<View> views = {
+      {{0.0f, 9.0f, 70.0f}, {0.0f, 4.0f, 30.0f}},
+      {{0.0f, 8.0f, 200.0f}, {0.0f, 3.0f, 160.0f}}};
+  for (const auto& [land, before] :
+       {std::pair(kMeadows, kCampus), std::pair(kCampus, kMeadows)}) {
+    const auto pictures = [&, land = land] {
+      renderer_->set_terrain(Land(land), land);
+      std::vector<std::vector<Color>> pictures;
+      for (const View& view : views) {
+        pictures.push_back(Picture(view));
+      }
+      return pictures;
+    };
+    Start();
+    const std::vector<std::vector<Color>> fresh = pictures();
+    Start();
+    renderer_->set_terrain(Land(before), before);
+    Draw(views.front());
+    const std::vector<std::vector<Color>> after = pictures();
+    for (std::size_t k = 0; k < views.size(); ++k) {
+      EXPECT_EQ(Different(after[k], fresh[k]), 0) << land << ", view " << k;
+    }
+  }
+}
+
 TEST_F(LandSceneTest, HasItsLightsAndTheirWallsBesideAnotherTown) {
   constexpr View kTown{{9.0f, 12.0f, 500.0f}, {0.0f, 4.0f, 530.0f}};
   renderer_->set_terrain(Land(kMeadows, true), kMeadows);
@@ -197,6 +224,8 @@ TEST_F(LandSceneTest, IsDrawnInAllPassesAndGoneAfterwards) {
   const std::vector<Color> alone = Picture(kOver);
   const nanommo::Renderer::Work before = renderer_->work();
   const std::size_t knots = renderer_->knots().size();
+  Add(kAshlands);
+  renderer_->Remove(kAshlands);
   const int objects = Objects();
 
   Add(kAshlands);

@@ -72,7 +72,7 @@ class FoliageTest : public testing::Test {
   }
 
   void Grow(const std::vector<nanommo::Leafage>& trees) {
-    foliage_ = std::make_unique<nanommo::Foliage>(trees);
+    foliage_ = std::make_unique<nanommo::Foliage>(programs_, trees);
   }
 
   Shown Picture(LeafDetail detail, float away = 9.0f) {
@@ -115,6 +115,7 @@ class FoliageTest : public testing::Test {
   }
 
   std::unique_ptr<nanommo::Window> window_;
+  nanommo::ProgramPool programs_;
   std::unique_ptr<nanommo::Foliage> foliage_;
   nanommo::Breeze breeze_;
 };

@@ -297,8 +297,9 @@ TEST(CastleLights, ShowTheStoreyYouAreOnAndTheLanternsFromOutside) {
   ASSERT_TRUE(window.ok());
   const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
   const int land = nanommo::LandNamed("Candlemere");
-  const nanommo::Castle castle(nanommo::LandOf(world, land).castle(), {},
-                               nanommo::Look{});
+  nanommo::ProgramPool programs;
+  const nanommo::Castle castle(programs, nanommo::LandOf(world, land).castle(),
+                               {}, nanommo::Look{});
   const auto lamp =
       std::ranges::find_if(castle.lamps(), [&](const nanommo::Lamp& torch) {
         return castle.StoreyAt(torch.at).has_value();

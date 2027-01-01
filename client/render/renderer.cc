@@ -324,6 +324,9 @@ void Renderer::Reshade(const Content& content) {
   for (const LandScene& scene : lands_.all()) {
     lands.emplace_back(scene.terrain(), scene.land());
   }
+  weather_->set_lands({});
+  lands_.Clear();
+  land_programs_.Clear();
   for (std::size_t k = 0; k < lands.size(); ++k) {
     const auto& [terrain, land] = lands[k];
     if (k == 0) {
@@ -462,14 +465,15 @@ void Renderer::set_terrain(const Terrain& terrain, int land) {
 }
 
 std::unique_ptr<LandScene> Renderer::Build(const Terrain& terrain, int land,
-                                           bool aloft) const {
+                                           bool aloft) {
   return std::make_unique<LandScene>(
       terrain, land,
       LandScene::Sources{.world = content_.world,
                          .clockwork = content_.automatons,
                          .rig = content_.rig,
                          .bodies = content_.monsters.bodies,
-                         .resources = content_.resources},
+                         .resources = content_.resources,
+                         .programs = land_programs_},
       programs_.surface.shader(), aloft, progress_);
 }
 
@@ -939,15 +943,22 @@ std::vector<const Program*> Renderer::WorldPrograms() const {
   return programs;
 }
 
-void Renderer::set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks) {
+void Renderer::AddHall(CastleModel hall, const castle::Look& look, float floor,
+                       std::vector<Bulk> bulks) {
   LandScene* here = Here();
   if (here == nullptr) {
     return;
   }
-  if (hall) {
-    shadow_map_->Shade(hall->program(), 0.0f);
+  auto room =
+      std::make_unique<Castle>(land_programs_, std::move(hall), look, floor);
+  shadow_map_->Shade(room->program(), 0.0f);
+  here->set_hall(std::move(room), std::move(bulks));
+}
+
+void Renderer::RemoveHall() {
+  if (LandScene* here = Here()) {
+    here->set_hall(nullptr, {});
   }
-  here->set_hall(std::move(hall), std::move(bulks));
 }
 
 void Renderer::set_dungeon(const protocol::Dungeon& dungeon) {

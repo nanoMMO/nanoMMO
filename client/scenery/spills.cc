@@ -178,8 +178,9 @@ void AddSpill(Grids& grids, const Spill& spill) {
 
 }  // namespace
 
-Spills::Spills(const FountainWater& water, const Liquid& liquid)
-    : program_("spill.vert", "spill.frag") {
+Spills::Spills(ProgramPool& programs, const FountainWater& water,
+               const Liquid& liquid)
+    : program_(programs, "spill.vert", "spill.frag") {
   Grids grids;
   for (const Pool& pool : water.pools) {
     AddPool(grids, pool);

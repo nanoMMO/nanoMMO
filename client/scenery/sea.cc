@@ -280,9 +280,9 @@ Vector3 WaterAt(const Terrain& terrain, const SeaMix& sea, float x, float z,
           by_z / Terrain::kCell};
 }
 
-Sea::Sea(const Terrain& terrain, const SeaMix& sea)
+Sea::Sea(ProgramPool& programs, const Terrain& terrain, const SeaMix& sea)
     : sea_(sea),
-      program_(sea.mixed() ? "sea_joined.vert" : "sea.vert",
+      program_(programs, sea.mixed() ? "sea_joined.vert" : "sea.vert",
                sea.mixed() ? "sea_joined.frag" : "sea.frag"),
       haze_(sea.own.haze),
       seam_glow_(sea.own.seam_glow),

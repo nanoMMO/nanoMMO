@@ -33,9 +33,11 @@ struct CastlePart {
 class Castle {
  public:
   /// `castle` is as the content has it, around the middle of its land.
-  Castle(const castle::Castle& castle, Place middle, const Look& look);
+  Castle(ProgramPool& programs, const castle::Castle& castle, Place middle,
+         const Look& look);
   /// `courts` is the height of the ground around it.
-  Castle(CastleModel model, const castle::Look& look, float courts);
+  Castle(ProgramPool& programs, CastleModel model, const castle::Look& look,
+         float courts);
   ~Castle();
 
   Castle(const Castle&) = delete;

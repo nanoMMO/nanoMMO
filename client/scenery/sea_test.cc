@@ -56,7 +56,9 @@ TEST(Sea, MovesWithTheTime) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
+  nanommo::ProgramPool programs;
   const nanommo::Sea sea(
+      programs,
       nanommo::Terrain(
           1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
       {.own = nanommo::LookOf(0).sea});
@@ -72,7 +74,9 @@ TEST(Sea, FoamsWhereAFallComesIn) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
+  nanommo::ProgramPool programs;
   nanommo::Sea sea(
+      programs,
       nanommo::Terrain(
           1, nanommo::PlainShape(*nanommo::ReadWorld(NANOMMO_CONTENT))),
       {.own = nanommo::LookOf(0).sea});
@@ -92,7 +96,9 @@ TEST(Sea, ShowsWhatStandsOverItUpsideDown) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  const nanommo::Sea sea(nanommo::Terrain(), {.own = nanommo::LookOf(0).sea});
+  nanommo::ProgramPool programs;
+  const nanommo::Sea sea(programs, nanommo::Terrain(),
+                         {.own = nanommo::LookOf(0).sea});
   const Vector3 eye = {0.0f, 4.0f, 0.0f};
 
   EXPECT_TRUE(sea.Shows({{-0.5f, 0.0f, 19.5f}, {0.5f, 2.0f, 20.5f}}, eye));
