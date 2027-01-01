@@ -151,11 +151,19 @@ float Clouded() {
   return world.y < islandsFrom ? left.r * left.g : left.r;
 }
 
+// How squarely the shadow map's sun meets a triangle or the smooth surface that
+// it's part of. By the triangle alone, those of a bumpy surface would each fade
+// a shadow over it by another share.
+float Squarely(vec3 face, vec3 facing) {
+  return max(dot(face, shadowSun), dot(facing, shadowSun));
+}
+
 // From 0, hidden, to 1, lit, by reads on a spiral turned at each pixel, of a
 // place `lift` meters off the surface.
-float Blocked(vec3 face, float lift, float towards, vec3 across, vec3 along) {
-  float edge_on = smoothstep(0.05, 0.25, dot(face, shadowSun));
-  if (shadowStrength <= 0.0 || towards <= 0.0 || edge_on <= 0.0) {
+float Blocked(vec3 face, float squarely, float lift, float towards, vec3 across,
+              vec3 along) {
+  float shows = smoothstep(0.05, 0.25, squarely);
+  if (shadowStrength <= 0.0 || towards <= 0.0 || shows <= 0.0) {
     return 1.0;
   }
   vec3 lifted = world + face * lift;
@@ -193,7 +201,7 @@ float Blocked(vec3 face, float lift, float towards, vec3 across, vec3 along) {
   // Most pixels are far from a shadow's edge, and need no more reads.
   bool edgeless = lit < 0.001 || lit > 3.999;
   if (edgeless) {
-    return mix(1.0, 0.25 * lit, shadowStrength * fade * edge_on);
+    return mix(1.0, 0.25 * lit, shadowStrength * fade * shows);
   }
   for (int i = 4; i < kReads; ++i) {
     vec2 shift = way * (radius * sqrt((float(i) - 3.5) / float(kReads - 4)));
@@ -201,7 +209,7 @@ float Blocked(vec3 face, float lift, float towards, vec3 across, vec3 along) {
                    vec3(at.xy + shift, at.z - bias + dot(slope, shift)));
     way = kGolden * way;
   }
-  return mix(1.0, lit / float(kReads), shadowStrength * fade * edge_on);
+  return mix(1.0, lit / float(kReads), shadowStrength * fade * shows);
 }
 
 float Hash3(vec3 p) {
@@ -332,9 +340,10 @@ vec3 OnBed(float level) {
          vec3(0.4, 0.46, 0.4);
 }
 
-float Shadowed(vec3 face, float lift, float towards, vec3 across, vec3 along) {
+float Shadowed(vec3 face, float squarely, float lift, float towards,
+               vec3 across, vec3 along) {
   return (underwater > 0.0 ? 0.4 : 1.0) * Clouded() *
-         Blocked(face, lift, towards, across, along);
+         Blocked(face, squarely, lift, towards, across, along);
 }
 
 #ifdef MASONRY
@@ -497,12 +506,14 @@ void main() {
 #else
   face = dot(face, outward) < 0.0 ? -face : face;
 #endif
+  float squarely = Squarely(face, facing);
   bool creeper = ragged <= 0.0 && abs(color.a * 255.0 - 248.0) < 0.5;
   // The leaves on a wall leave no shadows on one another, and those that turn
   // from the sun are in the shade, as Blocked() leaves that to the light.
-  float shade = creeper ? Shadowed(facing, 0.2, towards, across, along) *
-                              smoothstep(0.0, 0.2, dot(facing, shadowSun))
-                        : Shadowed(face, shadowTexel, towards, across, along);
+  float shade =
+      creeper ? Shadowed(facing, squarely, 0.2, towards, across, along) *
+                    smoothstep(0.0, 0.2, dot(facing, shadowSun))
+              : Shadowed(face, squarely, shadowTexel, towards, across, along);
 #ifndef MASONRY
   // The walls of a room that the sun grazes are in its shade.
   if (still.x < 0.0) {
