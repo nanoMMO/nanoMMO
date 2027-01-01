@@ -117,6 +117,9 @@ class Renderer {
   Renderer& operator=(const Renderer&) = delete;
 
   void Draw() const;
+  /// A DryRun of the sky and of the shaders that the lands share, at the first
+  /// call. For the time before the first land is built.
+  void DrawAhead();
 
   void DrawPreview(const Figure& figure, const Camera3D& camera) const;
   /// With the effects of their skills. Call fx.Update() before it.
@@ -524,6 +527,7 @@ class Renderer {
   RendererPrograms programs_;
   Vector3 hairline_{0.85f, 1.0f, 0.9f};
   mutable DepthLayer faded_depth_;
+  bool drawn_ahead_ = false;
   bool shadows_ = true;
   bool soft_light_ = true;
   bool reflections_on_ = true;

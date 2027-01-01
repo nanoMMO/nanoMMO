@@ -32,6 +32,7 @@
 #include "client/ui/graphics_rows.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/palette.h"
+#include "client/ui/looks/shaded.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
 #include "common/terrain/lands.h"
@@ -77,6 +78,8 @@ App::App(const Args& args, Content content, uint64_t content_hash,
   if (args_.watch) {
     hot_reload_.emplace(*args_.watch);
   }
+  // The compiler gets them ahead of the first frame with a HUD.
+  looks::Shaders();
   PickGraphics();
   login_screen_.set_graphics(&settings_.graphics);
   if (crashed_) {
@@ -225,6 +228,7 @@ void App::Frame() {
   }
   // Enter() blocks on the network, so it waits for an opaque loading screen.
   if (session_.entering() && loading_.covered()) {
+    renderer_.DrawAhead();
     session_.Enter(content_);
     Restart();
   }
@@ -368,17 +372,17 @@ void App::Draw() {
   ResetTally();
   const bool scene = (now_.in_world && !windows_.game_menu.covers()) ||
                      login_scene_ || cinema_.showing();
+  const GraphicsSettings& graphics = settings_.graphics;
+  const Drawing drawing = nerd_.Applied(DrawingOf(graphics));
+  renderer_.set_shadows(drawing.shadows);
+  renderer_.set_soft_light(drawing.soft_light);
+  renderer_.set_reflections(drawing.reflections);
+  renderer_.set_grass(drawing.grass);
+  renderer_.set_leaves(drawing.leaves);
+  renderer_.set_sight(drawing.sight);
+  const ScreenMotion motion = MotionOf(graphics, LessMotion());
+  renderer_.set_motion(motion);
   if (scene) {
-    const GraphicsSettings& graphics = settings_.graphics;
-    const Drawing drawing = nerd_.Applied(DrawingOf(graphics));
-    renderer_.set_shadows(drawing.shadows);
-    renderer_.set_soft_light(drawing.soft_light);
-    renderer_.set_reflections(drawing.reflections);
-    renderer_.set_grass(drawing.grass);
-    renderer_.set_leaves(drawing.leaves);
-    renderer_.set_sight(drawing.sight);
-    const ScreenMotion motion = MotionOf(graphics, LessMotion());
-    renderer_.set_motion(motion);
     renderer_.set_clear(login_scene_ ? 1.0f : loading_.clear());
     post_.Begin(drawing);
     post_.set_sun(renderer_.camera(), renderer_.atmosphere());

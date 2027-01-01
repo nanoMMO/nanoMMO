@@ -26,7 +26,15 @@ post-processing.
   its first use (`PendingShader`). A land names its programs to `ProgramPool::Prepare` before its meshes are built
   (`ProgramsOf` in `client/render/land_scene.cc`), and the compilers work through them in the meantime. A new
   program of a land goes into that list, which the test `HandsItsProgramsToTheCompilerAhead` checks. With `--watch`
-  each shader is asked about at once, which finds the broken ones.
+  each shader is asked about at once, which finds the broken ones. The shaders of the interface are handed over as the
+  client starts (`looks::Shaders`).
+- A driver finishes a shader at its first draw, and once more for another blending, color mask or format of the target.
+  A variant of `world.frag` takes 90 to 250 ms that way in Chrome on an Apple M4 Pro. `Renderer::DrawAhead` draws a
+  triangle without an area with the sky, the strokes and the shaders that the lands share, before the first land is
+  built (`client/render/dry_run.h`). The GPU process of the browser finishes them while the page builds the land. A
+  pass that draws with one of them in a new state needs it there as well.
+- A question to the driver waits for all work of the GPU process, even one about the place of an attribute.
+  `plants.vert` and `foliage.vert` name the places of theirs in a `layout`, which the vertex arrays repeat.
 - `RendererPrograms` (`client/render/renderer_programs.h`) has the shaders that the lands share. Functions that give
   several shaders the same light, such as `SetAtmosphere` and `ShadeStyle`, take a `const Uniforms&`, which a
   `Program` is.

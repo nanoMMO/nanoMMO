@@ -9,11 +9,11 @@ in vec4 vertexColor;
 // The place on a log, for bark.glsl.
 in vec2 vertexTexCoord;
 // Where it stands and its scale.
-in vec4 place;
+layout(location = 10) in vec4 place;
 // Its yaw, its dice and its color.
-in vec3 own;
+layout(location = 11) in vec3 own;
 // How the ground rises east and south, and the way feet push it.
-in vec4 lay;
+layout(location = 12) in vec4 lay;
 uniform mat4 mvp;
 uniform vec3 eye;
 uniform float clock;

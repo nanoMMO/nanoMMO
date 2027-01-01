@@ -109,6 +109,8 @@ class Strokes {
   /// pixels. The ink clears the frame's alpha, the mask of the outlines, which
   /// are for what is behind it.
   void Draw(const Atmosphere& atmosphere, float tall);
+  /// Strokes and ink without an area, for a DryRun. Clears the others.
+  void DrawAhead();
   /// Into the framebuffer that PostProcess bends the frame by.
   void DrawBends(unsigned int framebuffer);
 

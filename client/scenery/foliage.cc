@@ -202,30 +202,21 @@ Foliage::Foliage(ProgramPool& programs, std::span<const Leafage> trees)
   pattern_ = rlLoadVertexBuffer(
       pattern.data(), static_cast<int>(pattern.size() * sizeof(LeafCorner)),
       false);
-  const auto fixed = [](int place, std::size_t offset) {
-    if (place >= 0) {
-      rlSetVertexAttribute(place, 4, RL_FLOAT, false, sizeof(LeafCorner),
-                           static_cast<int>(offset));
-      rlEnableVertexAttribute(place);
-    }
+  // At the places in the layout of foliage.vert.
+  const auto fixed = [](int at, std::size_t offset) {
+    rlSetVertexAttribute(at, 4, RL_FLOAT, false, sizeof(LeafCorner),
+                         static_cast<int>(offset));
+    rlEnableVertexAttribute(at);
   };
-  fixed(GetShaderLocationAttrib(program_.shader(), "grows"),
-        offsetof(LeafCorner, grows));
-  fixed(GetShaderLocationAttrib(program_.shader(), "corner"),
-        offsetof(LeafCorner, corner));
+  fixed(0, offsetof(LeafCorner, grows));
+  fixed(1, offsetof(LeafCorner, corner));
   const std::vector<uint16_t> indices = Indices();
   indices_ = rlLoadVertexBufferElement(
       indices.data(), static_cast<int>(indices.size() * sizeof(uint16_t)),
       false);
-  attributes_ = {GetShaderLocationAttrib(program_.shader(), "middle"),
-                 GetShaderLocationAttrib(program_.shader(), "reach"),
-                 GetShaderLocationAttrib(program_.shader(), "crown"),
-                 GetShaderLocationAttrib(program_.shader(), "leaf")};
-  for (const int place : attributes_) {
-    if (place >= 0) {
-      rlEnableVertexAttribute(place);
-      rlSetVertexAttributeDivisor(place, 1);
-    }
+  for (const Attribute& each : kAttributes) {
+    rlEnableVertexAttribute(each.at);
+    rlSetVertexAttributeDivisor(each.at, 1);
   }
   for (unsigned int& buffer : buffers_) {
     buffer = rlLoadVertexBuffer(
@@ -333,16 +324,11 @@ void Foliage::Draw(const Camera3D& camera, const Matrix& view_projection,
     if (count == 0) {
       continue;
     }
-    constexpr std::array<std::size_t, 4> kParts = {
-        offsetof(Instance, middle), offsetof(Instance, reach),
-        offsetof(Instance, crown), offsetof(Instance, leaf)};
     rlEnableVertexBuffer(buffers_[turn_]);
-    for (std::size_t part = 0; part < kParts.size(); ++part) {
-      if (attributes_[part] >= 0) {
-        rlSetVertexAttribute(
-            attributes_[part], 4, RL_FLOAT, false, sizeof(Instance),
-            static_cast<int>(first * sizeof(Instance) + kParts[part]));
-      }
+    for (const Attribute& each : kAttributes) {
+      rlSetVertexAttribute(
+          each.at, 4, RL_FLOAT, false, sizeof(Instance),
+          static_cast<int>(first * sizeof(Instance) + each.offset));
     }
     const bool close = nth >= kSteps;
     const auto step = static_cast<float>(nth % kSteps);

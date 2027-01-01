@@ -25,6 +25,7 @@
 #include "client/figures/rig.h"
 #include "client/figures/strides.h"
 #include "client/figures/summons.h"
+#include "client/render/dry_run.h"
 #include "client/render/picking.h"
 #include "client/render/reflections.h"
 #include "client/render/targets.h"
@@ -1823,6 +1824,7 @@ void Renderer::DrawOpaque(const RenderFrame& frame) const {
     DrawFigures(frame);
   }
   if (parts_.props) {
+    const Unblended solid;
     DrawDrops(frame);
     DrawScrolls(frame);
   }
@@ -1894,6 +1896,31 @@ void Renderer::Draw() const {
   DrawTransparent(frame);
   EndMode3D();
   work_.world = DrawnSoFar() - before - work_.shadows - work_.mirror;
+}
+
+void Renderer::DrawAhead() {
+  if (std::exchange(drawn_ahead_, true)) {
+    return;
+  }
+  const DryRun run;
+  if (shadows_ && shadow_map_->ready()) {
+    shadow_map_->Begin(camera_, atmosphere_.sun);
+    DryRun::Draw({&programs_.surface});
+    shadow_map_->End();
+  }
+  BeginMode3D(camera_);
+  {
+    const Unblended solid;
+    sky_dome_->Draw(camera_, atmosphere_, clock_);
+    DryRun::Draw({&programs_.surface, &programs_.bark, &programs_.instanced,
+                  &programs_.instanced_cells});
+  }
+  {
+    const AlphaMask mask(false);
+    DryRun::Draw({&programs_.surface});
+    fx_->DrawAhead();
+  }
+  EndMode3D();
 }
 
 void Renderer::LightAlone(std::span<const Program* const> programs) const {

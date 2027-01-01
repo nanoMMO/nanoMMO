@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <raylib.h>
 #include <rlgl.h>
+#include "absl/base/no_destructor.h"
 
 #include "client/ui/theme.h"
 
@@ -62,6 +63,11 @@ Texture2D NoiseTexture() {
 }
 
 }  // namespace
+
+const InterfaceShaders& Shaders() {
+  static const absl::NoDestructor<InterfaceShaders> shaders;
+  return *shaders;
+}
 
 void BeginShaded(const Program& program, ImVec2 min, ImVec2 max) {
   // Kept until the process ends.

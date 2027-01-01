@@ -1367,6 +1367,7 @@ void LandScene::DrawCut(const RenderFrame& frame) const {
 
 void LandScene::DrawMarks(const RenderFrame& frame) {
   const Program& surface = frame.shading.programs->surface;
+  const AlphaMask mask(false);
   rlDisableDepthMask();
   surface.Set("ragged", 1.0f);
   MeshPass pass;
