@@ -1152,7 +1152,8 @@ bool Renderer::DrawReflections(const RenderFrame& frame) const {
       MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
   // The water plane is the same for both cameras.
   std::erase_if(seas, [&](const Sea* sea) {
-    return !sea->InView(under, view_projection, frame.atmosphere.fog_far);
+    return !sea->InView(under, view_projection, frame.atmosphere.fog_far) ||
+           sea->Reflecting(frame.steady) <= 0.0f;
   });
   if (seas.empty() || !reflections_->Begin()) {
     EndMode3D();

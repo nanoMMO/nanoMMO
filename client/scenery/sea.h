@@ -2,12 +2,14 @@
 #define NANOMMO_CLIENT_SCENERY_SEA_H_
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
 
 #include <raylib.h>
 
+#include "client/render/glimpse.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/borderland.h"
 #include "client/scenery/falls.h"
@@ -124,6 +126,10 @@ class Sea {
 
   bool mirrors() const { return mirrors_; }
 
+  /// The share of a reflection in what the water shows, in [0, 1], beside the
+  /// sky alone. It fades out as less of the water is in sight of `camera`.
+  float Reflecting(const Camera3D& camera) const;
+
   Shader shader() const { return shader_; }
 
   bool InView(Vector3 eye, const Matrix& view_projection, float farthest) const;
@@ -143,6 +149,8 @@ class Sea {
   float haze_ = 0.0f;
   float seam_glow_ = 0.0f;
   bool mirrors_ = false;
+  /// Of the water in the frame. A pointer, for Draw() to be const.
+  std::unique_ptr<Glimpse> glimpse_;
   /// Those of the land, and the part of them in its territory.
   std::vector<BoundingBox> all_waters_;
   std::vector<BoundingBox> waters_;

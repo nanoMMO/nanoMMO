@@ -10,6 +10,7 @@
 #include "gtest/gtest.h"
 
 #include "client/platform/window.h"
+#include "client/render/cube.h"
 #include "client/render/renderer.h"
 #include "common/content/content.h"
 #include "common/content/world.h"
@@ -91,6 +92,41 @@ TEST(CutBelow, KeepsWhatIsOverTheHeightWhereItWasOnScreen) {
     EXPECT_FLOAT_EQ(clip(cut, over).x, clip(whole, over).x);
     EXPECT_FLOAT_EQ(clip(cut, over).w, clip(whole, over).w);
   }
+}
+
+TEST(Reflections, AreLeftOutWhileSomethingHidesTheWater) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  nanommo::Content content;
+  content.world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  nanommo::Renderer renderer(content);
+  renderer.set_terrain(nanommo::Terrain(1, nanommo::PlainShape(content.world)),
+                       0);
+  renderer.set_camera(kOutToSea);
+  const auto mirrored_after = [&](int frames) {
+    for (int i = 0; i < frames; ++i) {
+      Picture(renderer);
+    }
+    return renderer.work().reflected_draws > 0;
+  };
+  constexpr int kFrames = 6;
+  const nanommo::Cube in_the_sea{.position = {0.0f, 1.5f, -222.0f},
+                                 .size = {4.0f, 3.0f, 4.0f},
+                                 .color = RED};
+  const nanommo::Cube wall{.position = {0.0f, 5.0f, -204.0f},
+                           .size = {40.0f, 40.0f, 1.0f},
+                           .color = BLUE};
+  renderer.set_cubes({in_the_sea});
+  EXPECT_TRUE(mirrored_after(kFrames));
+
+  renderer.set_cubes({in_the_sea, wall});
+  EXPECT_TRUE(mirrored_after(1));
+  EXPECT_FALSE(mirrored_after(kFrames));
+
+  renderer.set_cubes({in_the_sea});
+  EXPECT_TRUE(mirrored_after(kFrames));
 }
 
 TEST(Reflections, AreDrawnWithWaterInSightAndLeaveTheRestAsItWas) {

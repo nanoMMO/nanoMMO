@@ -137,6 +137,7 @@ add_library(nanommo_client_core
   render/cube_batch.cc
   render/depth_layer.cc
   render/finish.cc
+  render/glimpse.cc
   render/glow.cc
   render/graphics.cc
   render/house_cut.cc
@@ -772,6 +773,7 @@ add_executable(nanommo_client_tests
   render/camera_test.cc
   render/cube_test.cc
   render/figure_light_test.cc
+  render/glimpse_test.cc
   render/glow_test.cc
   render/glsl_test.cc
   render/graphics_test.cc
