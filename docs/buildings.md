@@ -151,10 +151,11 @@ roof. The lamps and the props of a street are made with the same `Carpenter`
 ### Lamps and signs in the wind
 
 What hangs from a hook is a `Hung` in the `BuiltParts`, with the place of the hook and the way along which it
-stays still. That covers the shop signs, the lamps over doors and under arches, and the lanterns on arms along
-the roads, on the bridges and at the fountain. Lamps on posts stand still.
+stays still. That covers the shop signs, the lamps over doors and on the walls of passages, and the lanterns on
+arms along the roads, on the bridges and at the fountain. Lamps on posts stand still. A passage has its lamps at
+both walls (`LightPassage` in `client/scenery/houses.cc`), since the camera follows a player through its middle.
 
-![A lamp under the arch of a gate, swinging in the wind](screens/lamp.webp)
+![A lamp on the wall of a gate, swinging in the wind](screens/lamp.webp)
 
 They sway on the GPU, as the strings of lights do. `Triangles::Sway` writes how far the wind moves a corner
 into its vertex, which grows with the depth under the hook, by 0.2 m a meter for a lamp and 0.18 m for a sign.

@@ -206,6 +206,27 @@ TEST(Houses, LeaveAPassageClearForARider) {
   }
 }
 
+TEST(Houses, HangTheLanternsOfAPassageBesideACamera) {
+  for (const char* kind :
+       {"house { width: 5.2 height: 2.9 storeys: 2 passage: 2.5 }",
+        "clock_tower { crooked: 1.2 }"}) {
+    const nanommo::Placed placed = Placed(kind);
+    const nanommo::BuiltParts parts = Build(placed, 0.6f);
+    int within = 0;
+    for (const nanommo::Hung& lamp : parts.lamps) {
+      const Vector3 hook = Vector3Subtract(lamp.at, placed.frame.origin);
+      within += std::abs(hook.z) < 0.5f ? 1 : 0;
+      for (const nanommo::Face& face : lamp.faces) {
+        for (const Vector3& at : {face.a, face.b, face.c}) {
+          const Vector3 to = Vector3Subtract(at, placed.frame.origin);
+          EXPECT_TRUE(std::abs(to.x) > 0.7f) << kind << ", " << to.x;
+        }
+      }
+    }
+    EXPECT_EQ(within, 2) << kind;
+  }
+}
+
 TEST(Houses, LightTheRoomThatPlayersWalkInto) {
   constexpr int kLamps = 2;
   constexpr int kHearths = 1;

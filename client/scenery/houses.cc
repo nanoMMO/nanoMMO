@@ -69,6 +69,20 @@ Color Within(Color walls) {
   return plaster;
 }
 
+// A lantern on an arm from both walls of a passage, `half` from its middle,
+// which leaves the middle to the camera behind a player.
+void LightPassage(Carpenter& carpenter, std::vector<Face>& arms, float half,
+                  float y, float size, float reach) {
+  const float drop = 1.2f * size;
+  const float away = half - 0.13f - size;
+  for (const float hand : {-1.0f, 1.0f}) {
+    AddBar(arms, carpenter.At(hand * (half + 0.05f), y + drop, 0.0f),
+           carpenter.At(hand * (away - 0.03f), y + drop, 0.0f), 0.02f, kIron);
+    carpenter.Lantern({hand * away, y, 0.0f}, size, kIron, kFlame, reach, 0.55f,
+                      drop);
+  }
+}
+
 // Of a clock tower, whose shaft ends at this share of the height to its eaves.
 constexpr float kShaft = 0.62f;
 constexpr float kJut = 0.38f;
@@ -751,10 +765,7 @@ class HouseBuilder {
         AddSolid(parts_.trim, ring(-0.02f), ring(0.08f), own, own);
       }
     }
-    // Over a rider's head.
-    const float y = floor.high - 0.46f;
-    carpenter_.Lantern({0.0f, y, 0.0f}, 0.22f, kIron, {232, 194, 122, 255},
-                       8.0f, 1.0f, 0.36f);
+    LightPassage(carpenter_, parts_.trim, half, spring + 0.22f, 0.2f, 8.0f);
   }
 
   void UpperFloor(const Floor& floor, int level) {
@@ -1488,8 +1499,8 @@ class ClockTowerBuilder {
     }
     Arch(rise, over);
     foot_ = over - 0.02f;
-    carpenter_.Lantern({0.0f, arch_top_ - 0.95f, 0.0f}, 0.34f, kIron,
-                       {232, 194, 122, 255}, 9.0f, 1.1f, 0.95f);
+    LightPassage(carpenter_, parts_.trim, half_, arch_top_ - rise - 0.1f, 0.28f,
+                 9.0f);
   }
 
   // The vault of the passage up to `over`, with a ring of stones at both ends.
