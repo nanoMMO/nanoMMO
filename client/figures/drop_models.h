@@ -12,8 +12,8 @@
 
 #include "client/figures/characters.h"
 #include "client/figures/glint.h"
+#include "client/figures/held_pass.h"
 #include "client/figures/lying_drops.h"
-#include "client/render/mesh_pass.h"
 #include "client/render/triangles.h"
 #include "common/content/items.h"
 
@@ -54,10 +54,10 @@ class DropModels {
   DropModels(const DropModels&) = delete;
   DropModels& operator=(const DropModels&) = delete;
 
-  MeshPass::Work Draw(const std::vector<LyingDrop>& drops,
+  HeldPass::Work Draw(const std::vector<LyingDrop>& drops,
                       const Filter& shown) const;
 
-  MeshPass::Work DrawGlints(const std::vector<LyingDrop>& drops,
+  HeldPass::Work DrawGlints(const std::vector<LyingDrop>& drops,
                             const Camera3D& camera, const Filter& shown) const;
 
   /// Height of its top over the ground, in meters.
@@ -81,7 +81,7 @@ class DropModels {
 
   ItemTable items_;
   FacesOf faces_;
-  MeshPass::Program program_;
+  HeldPass::Program program_;
   Glint glint_;
   mutable std::map<Key, Shape> shapes_;
 };

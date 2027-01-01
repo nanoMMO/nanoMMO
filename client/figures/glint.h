@@ -3,7 +3,7 @@
 
 #include <raylib.h>
 
-#include "client/render/mesh_pass.h"
+#include "client/figures/held_pass.h"
 
 namespace nanommo {
 
@@ -18,7 +18,7 @@ class Glint {
 
   /// It grows and goes out over a `share` from 0 to 1, up to `size` meters from
   /// its middle to its points.
-  void Draw(MeshPass& pass, Vector3 at, const Camera3D& camera, float share,
+  void Draw(HeldPass& pass, Vector3 at, const Camera3D& camera, float share,
             float size) const;
 
  private:

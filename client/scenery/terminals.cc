@@ -598,9 +598,10 @@ void Panes::Light(int terminal, float share) {
   share_ = share;
 }
 
-int Panes::Draw(Shader shader, double clock,
-                const std::function<bool(const BoundingBox&)>& shown) const {
-  int draws = 0;
+MeshPass::Work Panes::Draw(
+    Shader shader, double clock,
+    const std::function<bool(const BoundingBox&)>& shown) const {
+  MeshPass pass;
   const auto draw = [&](const Mesh& mesh, const Pane& pane, float x, float y,
                         float share) {
     // In front of the glass, and behind its cracks.
@@ -614,11 +615,8 @@ int Panes::Draw(Shader shader, double clock,
                         0.0f,         0.0f,      0.0f,       1.0f};
     SetShaderValue(shader, GetShaderLocation(shader, "grown"), &share,
                    SHADER_UNIFORM_FLOAT);
-    Material material = LoadMaterialDefault();
-    material.shader = shader;
-    DrawMesh(mesh, material, placed);
-    MemFree(material.maps);
-    ++draws;
+    pass.Place(placed);
+    pass.Draw(mesh, shader);
   };
   for (std::size_t k = 0; k < panes_.size(); ++k) {
     const Pane& pane = panes_[k];
@@ -637,7 +635,7 @@ int Panes::Draw(Shader shader, double clock,
     draw(cell_, pane, Off(*lit % across, across),
          Off(*lit / across % down, down), 1.0f);
   }
-  return draws;
+  return pass.work();
 }
 
 }  // namespace nanommo

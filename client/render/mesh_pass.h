@@ -1,46 +1,72 @@
 #ifndef NANOMMO_CLIENT_RENDER_MESH_PASS_H_
 #define NANOMMO_CLIENT_RENDER_MESH_PASS_H_
 
+#include <array>
+#include <span>
+#include <utility>
+
 #include <raylib.h>
 
 namespace nanommo {
 
-/// Draws meshes one at a time with world.vert and world.frag, shaded as held
-/// items are. The shader is bound for the life of the object, inside
-/// BeginMode3D or a shadow map's Begin().
+/// Draws meshes one after the other, as raylib's DrawMesh() does.
+///
+/// DrawMesh() sends the matrices, the tint and the textures again for each
+/// mesh, and unbinds them after it. The pass sends what differs from the mesh
+/// before, which for the ground and the houses of a land are their vertices.
+///
+/// Create it inside BeginMode3D() or a shadow map's Begin(), which set the
+/// camera. Uniforms can change in between. Other drawing waits for its end.
 class MeshPass {
  public:
-  /// The shader, with the locations that a pass sets.
-  struct Program {
-    explicit Program(Shader shader);
-
-    Shader shader;
-    int emission;
-    int rimmed;
-  };
+  /// A part of a mesh, as its first triangle and how many there are.
+  using Run = std::pair<int, int>;
 
   struct Work {
     int draws = 0;
     int triangles = 0;
   };
 
-  explicit MeshPass(const Program& program);
+  MeshPass();
   ~MeshPass();
 
   MeshPass(const MeshPass&) = delete;
   MeshPass& operator=(const MeshPass&) = delete;
 
-  /// Of the meshes after it.
-  void Place(const Matrix& at) const;
-  void Light(float emission) const;
+  /// Of the meshes after it, which stand at the origin without one.
+  void Place(const Matrix& at);
 
-  void Draw(const Mesh& mesh);
+  /// Leaves out cube maps.
+  void Draw(const Mesh& mesh, const Material& material);
+  void Draw(const Mesh& mesh, const Material& material,
+            std::span<const Run> runs);
+  /// In white, without a texture.
+  void Draw(const Mesh& mesh, const Shader& shader);
 
   const Work& work() const { return work_; }
 
  private:
-  const Program& program_;
-  unsigned int bound_ = 0;
+  /// What a material binds.
+  struct Surface {
+    Shader shader{};
+    Color tint = WHITE;
+    /// MAX_MATERIAL_MAPS, which raylib.h doesn't have. 0 for those without.
+    std::array<unsigned int, 12> textures{};
+  };
+
+  static Surface SurfaceOf(const Material& material);
+  void Use(const Surface& surface);
+  void SendPlace() const;
+  void Unbind() const;
+  /// Binds the vertices.
+  void Take(const Mesh& mesh);
+  void DrawRun(const Mesh& mesh, Run run);
+
+  Matrix at_;
+  /// Without a shader before the first mesh.
+  Surface bound_;
+  /// The constant of ResetExtras() is lost.
+  bool extras_stale_ = true;
   Work work_;
 };
 

@@ -40,7 +40,7 @@ Glint::Glint() : star_(Star()) {}
 
 Glint::~Glint() { UnloadMesh(star_); }
 
-void Glint::Draw(MeshPass& pass, Vector3 at, const Camera3D& camera,
+void Glint::Draw(HeldPass& pass, Vector3 at, const Camera3D& camera,
                  float share, float size) const {
   const Vector3 to = Vector3Normalize(Vector3Subtract(camera.position, at));
   const Vector3 right =

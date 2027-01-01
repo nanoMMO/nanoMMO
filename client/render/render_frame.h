@@ -4,6 +4,7 @@
 #include <raylib.h>
 
 #include "client/render/graphics.h"
+#include "client/render/mesh_pass.h"
 #include "client/render/tally.h"
 #include "client/scenery/atmosphere.h"
 
@@ -104,6 +105,7 @@ struct RenderFrame {
   /// Regardless of the fog.
   bool InView(Vector3 at, float reach) const;
   void Count(int draws, int triangles) const;
+  void Count(const MeshPass::Work& drawn) const;
 };
 
 /// Sets the fog of a shader with the lighting of world.frag.

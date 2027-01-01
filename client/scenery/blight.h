@@ -12,6 +12,7 @@
 #include <raylib.h>
 
 #include "client/render/cells.h"
+#include "client/render/mesh_pass.h"
 #include "common/terrain/blight.h"
 #include "common/terrain/terrain.h"
 
@@ -50,9 +51,10 @@ class Blight {
   void Update(float seconds, const Terrain& terrain,
               std::span<const Blighted> patches);
 
-  /// For the patches in view. Returns the number of triangles.
-  int Draw(Shader shader,
-           const std::function<bool(const BoundingBox&)>& shown) const;
+  /// For the patches in view.
+  MeshPass::Work Draw(
+      Shader shader,
+      const std::function<bool(const BoundingBox&)>& shown) const;
 
   bool empty() const { return patches_.empty(); }
 
