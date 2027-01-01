@@ -30,6 +30,7 @@ Redis, Consul, the website, and the bots that live in the town.
 | 15 minutes with a battle of the factions | Ember | 26 | 903 | 20.0 | 1.13 ms | 0.72 ms | 8.60 ms | 4.4 KB | 5.2% |
 | The same | Campus Martius | 30 | 0 | 20.0 | 2.29 ms | 2.11 ms | 9.32 ms | 16.4 KB | 9.4% |
 | The battle two hours later, with other work on the machine | Campus Martius | 30 | 0 | 20.0 | 6.14 ms | 4.95 ms | 27.9 ms | 13.6 KB | 12.9% |
+| 15 minutes without an event, with positions saved once a second | Ember | 34 | 831 | 20.0 | 1.71 ms | 1.68 ms | 7.35 ms | 3.9 KB | 8.2% |
 
 The mean tick divides into these parts.
 
@@ -39,11 +40,14 @@ The mean tick divides into these parts.
 | War of two guilds | 2.02 ms | 0.41 ms | 1.42 ms | 0.37 ms | 0.82 ms |
 | Battle, Campus Martius | 1.26 ms | 0.22 ms | 0.21 ms | 0.00 ms | 0.81 ms |
 | The battle two hours later | 2.53 ms | 0.34 ms | 0.38 ms | 0.01 ms | 3.22 ms |
+| Positions saved once a second | 0.88 ms | 0.09 ms | 0.24 ms | 0.29 ms | 0.29 ms |
 
 - Over 73 minutes and 87,621 ticks of Ember, 98.5% took less than 10 ms, 99.9% less than 20 ms, and one took more
   than 50 ms.
 - Saving is a round trip to Redis at the end of a tick, with the players who changed in it
-  ([Saving players](saving.md)).
+  ([Saving players](saving.md)). The last sample is of the version that saves the position of a walking player
+  once a second in place of 20 times, which takes 7 µs of a tick per player where the first sample took 30
+  ([Saving positions once a second](measurements.md#saving-positions-once-a-second)).
 - The world kept 20 ticks a second in all samples and dropped no player.
 - The two battles ran the same version with as many players. Other programs kept the load average of the machine at 3.4
   during the second one, on two vCPUs, and a tick took 6.1 ms.
