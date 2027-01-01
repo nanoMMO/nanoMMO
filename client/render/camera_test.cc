@@ -409,6 +409,36 @@ TEST(FollowCamera, StaysOutOfTheWallAtThePlayersBack) {
   EXPECT_GT(shown, 100);
 }
 
+TEST(FollowCamera, ComesBackOutAsSoonAsAWallIsGone) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  const float ground = terrain.Height(0.0f, 0.0f);
+  const Vector3 player = {0.0f, ground, 0.0f};
+  const nanommo::Bulk wall = {.at = {0.0f, ground, 1.1f},
+                              .half_x = 4.0f,
+                              .half_z = 1.0f,
+                              .low = ground - 1.0f,
+                              .high = ground + 9.0f};
+  const nanommo::Bulk roof = {.at = {0.0f, ground, -3.0f},
+                              .half_x = 4.0f,
+                              .half_z = 4.0f,
+                              .low = ground + 3.0f,
+                              .high = ground + 9.0f};
+  nanommo::FollowCamera camera;
+  const auto stand = [&](float seconds, const std::vector<nanommo::Bulk>& by) {
+    for (float time = 0.0f; time < seconds; time += kFrame) {
+      camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, by, kFrame);
+    }
+  };
+  stand(0.7f * nanommo::FollowCamera::kHolds, {wall, roof});
+  EXPECT_LT(camera.distance(), 0.15f);
+  stand(0.2f, {});
+  EXPECT_GT(camera.distance(), 0.7f);
+  stand(3.0f, {});
+  EXPECT_GT(camera.distance(), 10.0f);
+}
+
 namespace nanommo {
 namespace {
 

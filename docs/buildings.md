@@ -468,7 +468,7 @@ player for a moment.
 | 1.6 m or more (`kCornered`) | Comes in front of the wall and keeps its height |
 | Less than that | Looks from higher up, at the first pitch with 1.6 m of room, up to 68° (`kClimbs`) |
 | Less than that at 68° too | Climbs the wall to 2.6 m over the chest and stays 25 cm in front of it (`kOffTheWall`). It keeps its direction, which moves the player toward the lower edge of the picture |
-| The same under a roof, as in an archway | Keeps its height and comes in as close as 1 m (`kPressed`), and up to the chest where the wall is nearer than that. The player is left out of the picture from 1.1 m |
+| The same under a roof, as in an archway | Keeps its height and comes in as close as 1 m (`kPressed`), and up to the chest where the wall is nearer than that. It's back at 1 m about 0.3 seconds after such a wall is gone. The player is left out of the picture from 1.1 m |
 
 A sign that hangs between the camera and the player isn't drawn (`Hides`).
 
