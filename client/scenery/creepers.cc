@@ -106,14 +106,14 @@ class Climber {
     for (const WallLine::Run& run : trellis_.runs()) {
       const float to = run.to - kClear;
       float next = run.from + kClear;
-      for (int row = 0; next < to; ++row) {
+      while (next < to) {
         const float along = next;
         next += kPlot;
         Rolls rolls(seed_ + 2, nth++);
         if (!trellis_.Stands(along)) {
           continue;
         }
-        Cover(rolls, along, row);
+        Cover(rolls, along);
         const float over = Reach(along);
         if (over <= 0.0f) {
           continue;
@@ -159,7 +159,7 @@ class Climber {
   // From 0, bare, to 1 in the middle of a stretch.
   float Vigor(float along) const {
     const float in = NoiseAt(seed_, along) - over_;
-    return in <= 0.0f ? 0.0f : 0.25f + 0.75f * Smooth(0.0f, 0.3f, in);
+    return in <= 0.0f ? 0.0f : std::sqrt(Smooth(0.0f, 0.3f, in));
   }
 
   // The height that the leaves cover without a gap.
@@ -173,33 +173,66 @@ class Climber {
         Smooth(0.12f, 0.4f, Noise(seed_ + 31, along / 5.0f, 3.5f));
     const float tongues = Noise(seed_ + 32, along / 1.5f, 4.5f) +
                           0.45f * Noise(seed_ + 33, along / 0.5f, 5.5f);
-    return creeper_.height() * vigor * (0.62f + 1.15f * old) *
-           (1.0f + 0.62f * tongues);
+    return std::min(creeper_.height() * vigor * (0.62f + 1.15f * old) *
+                        (1.0f + 0.62f * tongues),
+                    Ceiling(along));
+  }
+
+  // The highest that leaves cover. Uneven below a top that they stop at, where
+  // a level one would draw a line.
+  float Ceiling(float along) const {
+    const float top = trellis_.Top(along);
+    if (trellis_.Crested()) {
+      return top + 0.05f;
+    }
+    return top - 0.15f + 0.2f * Noise(seed_ + 34, along / 0.7f, 6.5f);
   }
 
   // The leaves of one column of plots, in clumps that overlap from the top
   // down.
-  void Cover(Rolls& rolls, float along, int row) {
-    const float middle = along + 0.5f * kPlot;
-    const float reach = std::min(Reach(middle), trellis_.Top(middle) + 0.05f);
+  void Cover(Rolls& rolls, float along) {
+    const float reach = Reach(along + 0.5f * kPlot);
     if (reach <= 0.0f) {
       return;
     }
-    const float foot = -0.08f + 0.5f * kPlot * static_cast<float>(row % 2);
-    for (const float up : Steps(foot, reach, kPlot)) {
-      const float left = reach - up;
-      const float full = Smooth(-0.1f, 0.9f, left);
-      if (left > 0.75f * kPlot) {
+    const float beside =
+        std::min(Reach(along - 0.5f * kPlot), Reach(along + 1.5f * kPlot));
+    for (const float up : Steps(-0.08f, reach, kPlot)) {
+      const float full = Smooth(-0.1f, 0.9f, reach - up);
+      if (std::min(reach, beside) - up > 1.5f * kPlot) {
         AddPlot(along, up);
+      } else {
+        AddFringe(rolls, along, up);
       }
       const auto count = static_cast<int>(creeper_.density() * kPlot * kPlot *
                                               std::lerp(0.55f, 1.0f, full) +
                                           rolls.Between(0.0f, 1.0f));
+      // One in each of `count` rows, since leaves that fall anywhere lie on one
+      // another beside bare places.
       for (int k = 0; k < count; ++k) {
+        const float place = static_cast<float>(k) + rolls.Between(0.0f, 1.0f);
         const Spot at{along + kPlot * rolls.Between(-0.1f, 1.1f),
-                      up + kPlot * rolls.Between(0.0f, 1.0f)};
+                      up + kPlot * place / static_cast<float>(count)};
         AddClumped(rolls, at, full);
       }
+    }
+  }
+
+  // Dark leaves at the edge of the shade, which give it their outline.
+  void AddFringe(Rolls& rolls, float along, float up) const {
+    for (int k = 0; k < 2; ++k) {
+      const Spot at{along + kPlot * rolls.Between(0.1f, 0.9f),
+                    up + kPlot * rolls.Between(0.4f, 1.1f)};
+      const float size = kPlot * rolls.Between(0.9f, 1.3f);
+      const float down = rolls.Between(-0.9f, 0.9f);
+      const auto point = [&](float across, float way) {
+        return On(OnLeaf(at, size, down, across, way), 0.01f);
+      };
+      const Vector3 out = Outward(at.along);
+      const Vector3 root = point(0.0f, 0.0f);
+      const Vector3 tip = point(0.0f, 1.0f);
+      Emit(along, {root, point(-0.45f, 0.3f), tip}, out, out, Dark(), {});
+      Emit(along, {root, tip, point(0.45f, 0.3f)}, out, out, Dark(), {});
     }
   }
 
@@ -284,38 +317,38 @@ class Climber {
                  rolls.Between(0.9f, 1.1f));
   }
 
-  // A leaf from its stalk's end, `down` its way on the wall in radians from
-  // straight down.
+  // A place on a leaf that hangs from `at`, `across` and `way` in its sizes and
+  // `down` its way on the wall in radians from straight down.
+  static Spot OnLeaf(Spot at, float size, float down, float across, float way) {
+    return {at.along + size * (way * std::sin(down) + across * std::cos(down)),
+            at.up + size * (across * std::sin(down) - way * std::cos(down))};
+  }
+
+  // A leaf from its stalk's end, in two triangles.
+  //
+  //      stalk
+  //     /-----\
+  //   /_________\   a lobe on each side
+  //      \   /
+  //       \ /       the tip, over them
   void AddLeaf(Rolls& rolls, Spot at, float deep, float size, float down,
                Vector3 normal, Color color, float sway) const {
     const Vector3 out = Outward(at.along);
     const float lift = rolls.Between(0.1f, 0.5f) * size;
     const float roll = rolls.Between(-0.16f, 0.16f) * size;
     const auto point = [&](float across, float along, float off) {
-      const Spot place{
-          at.along + size * (along * std::sin(down) + across * std::cos(down)),
-          at.up + size * (across * std::sin(down) - along * std::cos(down))};
-      return On(place,
+      return On(OnLeaf(at, size, down, across, along),
                 deep + off + lift * along * along + 2.0f * roll * across);
     };
-    const Vector3 root = point(0.0f, 0.0f, 0.0f);
-    const Vector3 tip = point(0.0f, 1.0f, 0.0f);
     const float edge = 0.1f * size;
-    const auto add = [&](const Vector3& a, const Vector3& b, float shade) {
-      Emit(at.along, {root, a, b}, out, normal, Shade(color, shade),
-           {0.3f * sway, 0.7f * sway, sway});
-    };
-    if (at.up > 2.4f || rolls.Chance(0.4f)) {
-      add(point(-0.42f, 0.36f, edge), tip, 0.93f);
-      add(tip, point(0.42f, 0.36f, edge), 1.05f);
-      return;
-    }
-    const Vector3 left = point(-0.2f, 0.46f, 0.6f * edge);
-    const Vector3 right = point(0.2f, 0.46f, 0.6f * edge);
-    add(point(-0.5f, 0.24f, edge), left, 0.93f);
-    add(left, tip, 0.96f);
-    add(tip, right, 1.05f);
-    add(right, point(0.5f, 0.24f, edge), 1.02f);
+    Emit(at.along,
+         {point(0.0f, 0.0f, 0.0f), point(-0.5f, 0.38f, edge),
+          point(0.5f, 0.38f, edge)},
+         out, normal, Shade(color, 0.94f), {0.0f, 0.5f * sway, 0.5f * sway});
+    Emit(at.along,
+         {point(-0.31f, 0.22f, edge), point(0.0f, 1.0f, edge),
+          point(0.31f, 0.22f, edge)},
+         out, normal, Shade(color, 1.05f), {0.3f * sway, sway, 0.3f * sway});
   }
 
   // A strip of dark leaves behind the drawn ones.

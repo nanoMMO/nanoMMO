@@ -100,11 +100,14 @@ and the maps come from the terrain's outline of the wall alone, which the relief
   than those below, which draws the relief without a texture.
 - The leaves of the ivy lie over one another in clumps of about 0.6 m. A clump bulges by up to 15 cm, and
   its leaves take the normals of the bulge, which gives the styles one shape to shade in place of each leaf.
-  Behind them lies a layer in a darker green.
+- Behind the leaves lies a layer in a darker green, in squares of 0.3 m. Where it ends, dark leaves take the
+  place of the squares (`AddFringe`), since a straight edge would look like a sheet on the wall.
+- A leaf is two triangles, one for the lobes at its sides and one for the tip.
 - A leaf has the alpha 248 (`kCreeping`), which the world shader reads as the surface `kCreeper`. It is lit
   by the sun and shaded by what stands in front of the wall, while its reads of the shadow map start 0.2 m
   off the wall, which leaves out the shadows of the leaves on one another. The print draws it in the
-  ink of the foliage, and the styles with lines draw none inside a clump.
+  ink of the foliage, and the styles with lines draw none inside a clump. That ink is about 2.5 times as bright
+  as the color of a leaf, and a lamp shows the leaf that much brighter too (`kLampOnIvy` in `flat.glsl`).
 - The wind moves the leaves on the wall by about a centimeter and the ends of hanging stems by up to 6 cm.
 - The grass grows up to the stones, and stands taller beside them as it does beside a trunk.
 - The two faces of the wall lie apart in the mesh of a chunk, in pieces 2 m long that `TakeFaces` splits off. The

@@ -227,6 +227,10 @@ const vec3 kFresh = vec3(0.9, 1.06, 0.88);
 // The same of an autumn crown's, whose accent is a red as loud as a flag's.
 const float kRust = 0.85;
 
+// How much brighter the ink of ivy is by day than its color, which is how
+// bright a lamp shows it.
+const float kLampOnIvy = 2.5;
+
 // The inks of a crown in the light and in the shade. An autumn crown is the
 // accent's, and the rest are the foliage's.
 void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
@@ -337,6 +341,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
       PrintInk(own, kFoliage, stylePrint.x, light, shade);
       light = PrintHue(light, own, kFoliage, kOwnHue);
       shade = PrintHue(shade, own, kFoliage, kOwnHue);
+      own *= kLampOnIvy;
     } else {
       PrintInks(own, kind == kFigure ? stylePrint.y : stylePrint.x, light,
                 shade);

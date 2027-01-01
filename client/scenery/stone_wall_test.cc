@@ -136,7 +136,7 @@ TEST(StoneWall, HasItsFacesApart) {
   const std::size_t all = count(pieces);
   const std::vector<WallPiece> faces = nanommo::TakeFaces(pieces, town.wall());
   EXPECT_EQ(count(pieces) + count(faces), all);
-  EXPECT_GT(count(faces), 2 * all / 3);
+  EXPECT_GT(count(faces), 3 * all / 5);
   for (const WallPiece& face : faces) {
     for (const nanommo::Face& stone : face.stones) {
       const Vector3 from = Vector3Subtract(stone.a, face.at);

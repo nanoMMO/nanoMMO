@@ -30,8 +30,8 @@ constexpr float kTall = 7.5f;
 
 // In meters, and per square meter. Bigger and fewer than on a town's wall, for
 // the triangles of a castle to stay few.
-constexpr float kLeaf = 0.24f;
-constexpr float kDensity = 25.0f;
+constexpr float kLeaf = 0.25f;
+constexpr float kDensity = 28.0f;
 
 // In meters, the molding round a window or a door.
 constexpr float kFrame = 0.2f;
@@ -209,7 +209,7 @@ std::vector<IvyPatch> CastleIvy(const castle::Castle& placed) {
   }
   for (const castle::Cloister& cloister : castle.cloisters()) {
     const Arcade arcade = ArcadeOf(castle, cloister);
-    grow(arcade.front, arcade.length, arcade.top + 0.3f, arcade.gaps, true);
+    grow(arcade.front, arcade.length, arcade.top, arcade.gaps, true);
   }
   for (const CastleRing& ring : plan.rings) {
     std::vector<Gap> gaps;
