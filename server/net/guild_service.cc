@@ -28,6 +28,17 @@ constexpr std::chrono::seconds kReadWarsEvery{5};
 constexpr std::chrono::seconds kReadGoldEvery{10};
 constexpr std::chrono::seconds kSettleEvery{1};
 
+// As the members of `guild` see it.
+protocol::GuildWar SeenBy(uint32_t guild, const War& war) {
+  const bool challenger = war.challenger == guild;
+  protocol::GuildWar seen;
+  seen.set_enemy(challenger ? war.challenged_name : war.challenger_name);
+  seen.set_kills(challenger ? war.challenger_kills : war.challenged_kills);
+  seen.set_enemy_kills(challenger ? war.challenged_kills
+                                  : war.challenger_kills);
+  return seen;
+}
+
 }  // namespace
 
 GuildService::GuildService(std::string world, StorageThread& storage,
@@ -446,7 +457,20 @@ void GuildService::Challenged(const Actor& actor, const War& war) {
   }
 }
 
+void GuildService::ShowResults() {
+  const auto now = std::chrono::steady_clock::now();
+  for (auto counted = counted_at_.begin(); counted != counted_at_.end();) {
+    if (now < counted->second) {
+      ++counted;
+      continue;
+    }
+    Refresh(counted->first);
+    counted = counted_at_.erase(counted);
+  }
+}
+
 void GuildService::ReadWars() {
+  ShowResults();
   const auto now = std::chrono::steady_clock::now();
   if (reading_wars_ || now - wars_read_ < kReadWarsEvery) {
     return;
@@ -466,7 +490,7 @@ void GuildService::ReadWars() {
 }
 
 void GuildService::TakeWars(std::vector<War> read) {
-  // Wars no longer in MySQL have ended.
+  // Wars that the read leaves out have ended.
   for (const War& war : wars_) {
     if (std::ranges::find(read, war.id, &War::id) != read.end()) {
       continue;
@@ -477,6 +501,8 @@ void GuildService::TakeWars(std::vector<War> read) {
     for (const uint32_t guild : {war.challenger, war.challenged}) {
       Tell(guild, news, protocol::CHANNEL_GUILD);
       Refresh(guild);
+      counted_at_[guild] =
+          std::chrono::steady_clock::now() + Guilds::kWarSettles;
     }
   }
   for (const War& war : read) {
@@ -601,6 +627,7 @@ void GuildService::SendNews() {
           absl::StatusOr<std::vector<protocol::GuildMember>> roster =
               stores.guilds.Roster(guild);
           absl::StatusOr<Bank> bank = stores.guilds.BankOf(guild);
+          absl::StatusOr<War> last_war = stores.guilds.LastWar(guild);
           Read& read = rosters[guild];
           if (roster.ok()) {
             read.roster = *std::move(roster);
@@ -613,6 +640,12 @@ void GuildService::SendNews() {
           } else if (!absl::IsNotFound(bank.status())) {
             LOG(ERROR) << "couldn't read guild " << guild
                        << "'s bank: " << bank.status();
+          }
+          if (last_war.ok()) {
+            read.last_war = *std::move(last_war);
+          } else if (!absl::IsNotFound(last_war.status())) {
+            LOG(ERROR) << "couldn't read guild " << guild
+                       << "'s last war: " << last_war.status();
           }
         }
         return rosters;
@@ -679,15 +712,12 @@ void GuildService::Show(uint32_t id, const Rosters& rosters) {
     guild->mutable_members()->Add(read.roster.begin(), read.roster.end());
     *guild->mutable_bank() = Shown(member->guild, read.bank);
     if (const War* war = WarOf(member->guild); war != nullptr) {
-      const bool challenger = war->challenger == member->guild;
-      protocol::GuildWar* shown = guild->mutable_war();
-      shown->set_enemy(challenger ? war->challenged_name
-                                  : war->challenger_name);
-      shown->set_kills(challenger ? war->challenger_kills
-                                  : war->challenged_kills);
-      shown->set_enemy_kills(challenger ? war->challenged_kills
-                                        : war->challenger_kills);
-      shown->set_left(static_cast<uint32_t>(war->left.count()));
+      *guild->mutable_war() = SeenBy(member->guild, *war);
+      guild->mutable_war()->set_left(static_cast<uint32_t>(war->left.count()));
+    }
+    if (read.last_war) {
+      *guild->mutable_last_war() = SeenBy(member->guild, *read.last_war);
+      guild->mutable_last_war()->set_ended(read.last_war->ends_at);
     }
   }
   clients_.Send(id, news);

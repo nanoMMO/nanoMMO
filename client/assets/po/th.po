@@ -42,6 +42,11 @@ msgstr ""
 msgid "Guild war"
 msgstr ""
 
+#. The kills of both sides in a guild war that is over.
+#: client/app/hud.cc
+msgid "$0 to $1 against $2"
+msgstr ""
+
 #: client/app/hud.cc
 msgid "New skill"
 msgstr ""
@@ -926,6 +931,20 @@ msgstr ""
 
 #: client/ui/guild_window.cc
 msgid "Member"
+msgstr ""
+
+#. Neither side won.
+#: client/ui/guild_window.cc
+msgctxt "guild war"
+msgid "Draw"
+msgstr ""
+
+#: client/ui/guild_window.cc
+msgid "Victory"
+msgstr ""
+
+#: client/ui/guild_window.cc
+msgid "Defeat"
 msgstr ""
 
 #: client/ui/guild_window.cc
@@ -2716,6 +2735,10 @@ msgstr ""
 
 #: client/ui/social_page.cc
 msgid "$0 left"
+msgstr ""
+
+#: client/ui/social_page.cc
+msgid "Last war, against $0"
 msgstr ""
 
 #: client/ui/social_page.cc

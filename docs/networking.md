@@ -585,9 +585,10 @@ war with yours too, with blows checked as in a duel (below).
 |---|---|---|
 | `GuildAction` | `war`, 11 | A leader's ask, by the other guild's name, or a yes, which asking back also is, once, over TCP |
 | `Guild` | `war`, 4 | The guild's war, a `GuildWar`, with the enemy guild by name, `kills` and `enemy_kills` from your side as MySQL has them (a few seconds behind), and `left`, the seconds left, which the client counts down from. Empty without a war |
+| `Guild` | `last_war`, 6 | The latest war that ended at least ten seconds ago, a `GuildWar` with the final kills and `ended`, its end in seconds since the epoch. The client announces the result when it gets a newer one than before (`WarNews::Decided`) |
 
-The news comes as the war starts, as its score moves and as it ends, since the world reads its wars
-at five-second intervals. A kill is a line from nobody in both guilds' chat on `CHANNEL_GUILD`, which the
+The news comes as the war starts, as its score moves, as it ends and as its result is known, since the world
+reads its wars at five-second intervals. A kill is a line from nobody in both guilds' chat on `CHANNEL_GUILD`, which the
 client shows in green after `[Guild]`.
 
 ## What crafting sends

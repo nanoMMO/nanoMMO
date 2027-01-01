@@ -357,8 +357,8 @@ events have windows over the world as well.
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
   leaves the middle of the screen to the fight. They tell a land or a town on arriving, a town on
   walking in after at least 20 s outside (`TownGate::kAway`), a crossing likewise, a level, a finished
-  quest, a new skill, and the two sides of a guild war as it starts or as the player comes to one
-  (`WarNews`). One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
+  quest, a new skill, the two sides of a guild war as it starts or as the player comes to one, and the
+  result of one that ended while they played (`WarNews`). One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
   - The words end 34 points before the frame of the target (`kSaidBeside`, `client/ui/layout.cc`), whose smoke
     reaches 24 points out. A line that is too long for that shrinks to as little as 70% of its size

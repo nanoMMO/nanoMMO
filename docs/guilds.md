@@ -76,6 +76,9 @@ told.
   ([Parties](parties.md#in-a-guild-war)).
 - A guild is in one war at a time. A war ends when its time is up, with a line to both guilds, and
   neither side can give up.
+- Ten to fifteen seconds after the end both guilds hear the result, "Victory", "Defeat" or "Draw" with the
+  kills of both sides ([The HUD](interface.md#the-hud)). The wait (`Guilds::kWarSettles`) covers the kills that
+  are still on their way to MySQL ([Saving players](saving.md#guild-wars)).
 - Enemies have crossed swords over their heads up to 45 m off, with a red name and a meter of their
   health closer by, while the names of guildmates are blue ([The HUD](interface.md#the-hud)). A click
   picks an enemy as it picks a monster or a duel opponent. An area skill hits all enemies it reaches, as
@@ -95,7 +98,8 @@ told.
   guild, and its characters can't be deleted, which keeps a losing side from dodging the war or
   erasing its kills.
 - The guild's page shows the enemy, kills both ways and the time left. The score comes from MySQL
-  and lags the game by a few seconds, like the roster levels.
+  and lags the game by a few seconds, like the roster levels. Between wars it has the enemy, the result,
+  the kills and the day of the last one.
 
 The world rules are independent of MySQL. The server tells the worlds the guild of a player as it
 changes, and the wars of the world as they change, and `World::Hostile` decides who may hurt whom, a

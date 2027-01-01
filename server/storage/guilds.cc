@@ -173,6 +173,49 @@ absl::StatusOr<uint32_t> EndGuild(Database& database, uint32_t guild,
   return gold;
 }
 
+// `which` follows WHERE. The kills are counted over the index war_kills_score
+// (war, guild).
+absl::StatusOr<std::vector<War>> ReadWars(
+    Database& database, std::string_view which,
+    const std::vector<std::string>& parameters) {
+  const absl::StatusOr<Result> rows = database.Run(
+      absl::StrCat(
+          "SELECT guild_wars.id, challenger, asking.name, challenged, "
+          "asked.name, "
+          "(SELECT COUNT(*) FROM war_kills WHERE war = guild_wars.id "
+          "AND guild = challenger), "
+          "(SELECT COUNT(*) FROM war_kills WHERE war = guild_wars.id "
+          "AND guild = challenged), "
+          "TIMESTAMPDIFF(SECOND, NOW(), ends_at), "
+          "FLOOR(UNIX_TIMESTAMP(ends_at)) FROM guild_wars "
+          "JOIN guilds AS asking ON asking.id = guild_wars.challenger "
+          "JOIN guilds AS asked ON asked.id = guild_wars.challenged WHERE ",
+          which),
+      parameters);
+  if (!rows.ok()) {
+    return rows.status();
+  }
+  std::vector<War> wars;
+  wars.reserve(rows->rows.size());
+  for (const std::vector<std::string>& row : rows->rows) {
+    War& war = wars.emplace_back();
+    int64_t left = 0;
+    if (!absl::SimpleAtoi(row[0], &war.id) ||
+        !absl::SimpleAtoi(row[1], &war.challenger) ||
+        !absl::SimpleAtoi(row[3], &war.challenged) ||
+        !absl::SimpleAtoi(row[5], &war.challenger_kills) ||
+        !absl::SimpleAtoi(row[6], &war.challenged_kills) ||
+        !absl::SimpleAtoi(row[7], &left) ||
+        !absl::SimpleAtoi(row[8], &war.ends_at)) {
+      return absl::InternalError("a war that isn't numbers");
+    }
+    war.challenger_name = row[2];
+    war.challenged_name = row[4];
+    war.left = std::chrono::seconds(left);
+  }
+  return wars;
+}
+
 }  // namespace
 
 absl::Status CheckGuildName(std::string_view name) {
@@ -718,39 +761,25 @@ absl::StatusOr<War> Guilds::StartWar(const std::string& world, uint32_t from,
 }
 
 absl::StatusOr<std::vector<War>> Guilds::Wars(const std::string& world) {
-  // The kills are counted over the index war_kills_score (war, guild).
-  const absl::StatusOr<Result> rows = database_.Run(
-      "SELECT guild_wars.id, challenger, asking.name, challenged, asked.name, "
-      "(SELECT COUNT(*) FROM war_kills WHERE war = guild_wars.id "
-      "AND guild = challenger), "
-      "(SELECT COUNT(*) FROM war_kills WHERE war = guild_wars.id "
-      "AND guild = challenged), "
-      "TIMESTAMPDIFF(SECOND, NOW(), ends_at) FROM guild_wars "
-      "JOIN guilds AS asking ON asking.id = guild_wars.challenger "
-      "JOIN guilds AS asked ON asked.id = guild_wars.challenged "
-      "WHERE guild_wars.world = ? AND ends_at > NOW()",
-      {world});
-  if (!rows.ok()) {
-    return rows.status();
+  return ReadWars(database_, "guild_wars.world = ? AND ends_at > NOW()",
+                  {world});
+}
+
+absl::StatusOr<War> Guilds::LastWar(uint32_t guild) {
+  const std::string id = absl::StrCat(guild);
+  absl::StatusOr<std::vector<War>> last =
+      ReadWars(database_,
+               "(challenger = ? OR challenged = ?) "
+               "AND ends_at <= NOW() - INTERVAL ? SECOND "
+               "ORDER BY ends_at DESC, guild_wars.id DESC LIMIT 1",
+               {id, id, absl::StrCat(kWarSettles.count())});
+  if (!last.ok()) {
+    return last.status();
   }
-  std::vector<War> wars;
-  wars.reserve(rows->rows.size());
-  for (const std::vector<std::string>& row : rows->rows) {
-    War& war = wars.emplace_back();
-    int64_t left = 0;
-    if (!absl::SimpleAtoi(row[0], &war.id) ||
-        !absl::SimpleAtoi(row[1], &war.challenger) ||
-        !absl::SimpleAtoi(row[3], &war.challenged) ||
-        !absl::SimpleAtoi(row[5], &war.challenger_kills) ||
-        !absl::SimpleAtoi(row[6], &war.challenged_kills) ||
-        !absl::SimpleAtoi(row[7], &left)) {
-      return absl::InternalError("a war that isn't numbers");
-    }
-    war.challenger_name = row[2];
-    war.challenged_name = row[4];
-    war.left = std::chrono::seconds(left);
+  if (last->empty()) {
+    return absl::NotFoundError("no war of that guild is over");
   }
-  return wars;
+  return std::move(last->front());
 }
 
 absl::Status Guilds::Decline(uint32_t player) {

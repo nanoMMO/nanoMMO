@@ -33,6 +33,12 @@ namespace {
 // Of a member of the party.
 float RowHeight(const MenuPage& page) { return Ui(page.small ? 40.0f : 54.0f); }
 
+// "31/12 22:40" from seconds since the epoch.
+std::string DayAndTime(int64_t at) {
+  return absl::FormatTime("%d/%m %H:%M", absl::FromUnixSeconds(at),
+                          absl::LocalTimeZone());
+}
+
 }  // namespace
 
 std::optional<protocol::PartyAction> PartyWindow::BuildPage(
@@ -235,6 +241,17 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                  "    ",
                  absl::Substitute(Tr("$0 left"), TimeLeft(WarLeft(war))))) +
          Ui(18.0f);
+  } else if (yours.has_last_war()) {
+    const protocol::GuildWar& war = yours.last_war();
+    y += looks::Say(draw, fonts.bold, Ui(21.0f), {left, y}, looks::kAsh,
+                    absl::Substitute(Tr("Last war, against $0"), war.enemy()));
+    y += looks::Say(
+             draw, fonts.text, Ui(18.0f), {left, y}, looks::kChalk,
+             absl::StrCat(ResultOf(war), "    ",
+                          absl::Substitute(Tr("Kills: $0 to $1"), war.kills(),
+                                           war.enemy_kills()),
+                          "    ", DayAndTime(war.ended()))) +
+         Ui(18.0f);
   }
   MenuPage rest = page;
   rest.min.y = y;
@@ -352,10 +369,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
     looks::SayRight(
         inner, fonts.text, Ui(16.0f), {at.x + wide, at.y + Ui(5.0f)},
         looks::kAsh,
-        entry.at() == 0
-            ? Tr("on its way")
-            : absl::FormatTime("%d/%m %H:%M", absl::FromUnixSeconds(entry.at()),
-                               absl::LocalTimeZone()));
+        entry.at() == 0 ? Tr("on its way") : DayAndTime(entry.at()));
     looks::Hairline(inner, {at.x, at.y + row - Ui(1.0f)},
                     {at.x + wide, at.y + row - Ui(1.0f)},
                     Faded(looks::kChalk, 0.14f));

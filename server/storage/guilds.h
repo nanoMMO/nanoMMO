@@ -85,6 +85,10 @@ class Guilds {
   static constexpr std::chrono::seconds kInvitationLife{60};
   static constexpr std::chrono::seconds kWarAskLife{60};
   static constexpr std::chrono::minutes kWarLength{30};
+  /// From the end of a war until all of its kills are in MySQL. A world hears
+  /// of the end within five seconds, and the saver writes at five-second
+  /// intervals.
+  static constexpr std::chrono::seconds kWarSettles{10};
   static constexpr int kBankLog = 30;
 
   Guilds(Database& database, Redis& redis)
@@ -129,6 +133,10 @@ class Guilds {
                                const std::string& name);
 
   absl::StatusOr<std::vector<War>> Wars(const std::string& world);
+
+  /// The guild's latest war that ended kWarSettles ago or earlier. NotFound
+  /// without one.
+  absl::StatusOr<War> LastWar(uint32_t guild);
 
  private:
   absl::StatusOr<War> StartWar(const std::string& world, uint32_t from,

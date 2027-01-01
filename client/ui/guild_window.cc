@@ -46,6 +46,14 @@ std::string TimeLeft(uint32_t seconds) {
   return absl::StrCat(seconds / 60, past < 10 ? ":0" : ":", past);
 }
 
+const char* ResultOf(const protocol::GuildWar& war) {
+  if (war.kills() == war.enemy_kills()) {
+    // Translators: Neither side won.
+    return Tr("guild war", "Draw");
+  }
+  return war.kills() > war.enemy_kills() ? Tr("Victory") : Tr("Defeat");
+}
+
 std::optional<uint32_t> TypedGold(std::string_view text) {
   uint32_t gold = 0;
   if (text.size() > 9 || !absl::SimpleAtoi(text, &gold) || gold == 0) {

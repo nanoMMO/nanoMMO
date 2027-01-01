@@ -222,6 +222,26 @@ TEST(WarNews, AWarIsNewsOnceUntilTheNextOne) {
   EXPECT_TRUE(news.Started(war));
 }
 
+TEST(WarNews, TheResultOfAWarIsNewsToThoseWhoSawItEnd) {
+  nanommo::WarNews news;
+  nanommo::protocol::Guild guild;
+  EXPECT_FALSE(news.Decided(guild));
+  guild.set_name("Iron Wolves");
+  guild.mutable_last_war()->set_ended(1000);
+  EXPECT_FALSE(news.Decided(guild));
+  guild.mutable_last_war()->set_ended(2800);
+  EXPECT_TRUE(news.Decided(guild));
+  EXPECT_FALSE(news.Decided(guild));
+  guild.clear_last_war();
+  EXPECT_FALSE(news.Decided(guild));
+  guild.mutable_last_war()->set_ended(2800);
+  EXPECT_FALSE(news.Decided(guild));
+
+  guild.set_name("Stone Bears");
+  guild.mutable_last_war()->set_ended(5000);
+  EXPECT_FALSE(news.Decided(guild));
+}
+
 TEST(TownGate, ComingInIsToldAndCrossingTheGateAgainIsnt) {
   nanommo::TownGate gate;
   EXPECT_FALSE(gate.Entered(false, 0.0));

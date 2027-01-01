@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -59,6 +60,7 @@ class GuildService {
 
   void TellKills(const std::vector<WarKill>& kills);
 
+  /// Each tick, and reads MySQL at five-second intervals.
   void ReadWars();
 
   /// Hands over the gold out of the banks to the players `here`, and forgets
@@ -102,10 +104,14 @@ class GuildService {
   void Challenged(const Actor& actor, const War& war);
   void TakeWars(std::vector<War> read);
 
+  /// Once the kills of a war that ended are counted.
+  void ShowResults();
+
   /// As read from MySQL.
   struct Read {
     std::vector<protocol::GuildMember> roster;
     Bank bank;
+    std::optional<War> last_war;
   };
   using Rosters = std::map<uint32_t, Read>;
 
@@ -129,6 +135,8 @@ class GuildService {
   std::set<uint32_t> news_;
   std::vector<War> wars_;
   std::chrono::steady_clock::time_point wars_read_;
+  /// When all kills of its last war are counted, by guild.
+  std::map<uint32_t, std::chrono::steady_clock::time_point> counted_at_;
   /// While the storage thread reads them, one read at a time.
   bool reading_wars_ = false;
   bool reading_rosters_ = false;

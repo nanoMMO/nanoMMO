@@ -434,6 +434,45 @@ TEST_F(GuildsTest, AGuildIsInOneWarAtATimeUntilItsTimeIsUp) {
   EXPECT_TRUE(guilds.AskToWar(world_, bob_, "Iron Wolves").ok());
 }
 
+TEST_F(GuildsTest, RemembersTheScoreOfTheLastWar) {
+  nanommo::Guilds guilds(*database_, *redis_);
+  const absl::StatusOr<nanommo::War> war = AtWar(guilds);
+  ASSERT_TRUE(war.ok()) << war.status();
+  for (const uint32_t victim : {bob_, carol_}) {
+    ASSERT_TRUE(
+        database_
+            ->Run("INSERT INTO war_kills (id, war, world, killer, victim, "
+                  "guild, killed_at) VALUES (?, ?, ?, ?, ?, ?, NOW(3))",
+                  {absl::StrCat(name_, victim), absl::StrCat(war->id), world_,
+                   absl::StrCat(dave_), absl::StrCat(victim),
+                   absl::StrCat(war->challenged)})
+            .ok());
+  }
+  const auto ended = [&](int64_t seconds) {
+    return database_
+        ->Run(
+            "UPDATE guild_wars SET ends_at = NOW() - INTERVAL ? SECOND "
+            "WHERE id = ?",
+            {absl::StrCat(seconds), absl::StrCat(war->id)})
+        .status();
+  };
+  EXPECT_TRUE(absl::IsNotFound(guilds.LastWar(war->challenger).status()));
+  ASSERT_TRUE(ended(1).ok());
+  EXPECT_TRUE(absl::IsNotFound(guilds.LastWar(war->challenger).status()));
+
+  ASSERT_TRUE(ended(nanommo::Guilds::kWarSettles.count() + 1).ok());
+
+  for (const uint32_t guild : {war->challenger, war->challenged}) {
+    const absl::StatusOr<nanommo::War> last = guilds.LastWar(guild);
+    ASSERT_TRUE(last.ok()) << last.status();
+    EXPECT_EQ(last->id, war->id);
+    EXPECT_EQ(last->challenger_name, "Iron Wolves");
+    EXPECT_EQ(last->challenger_kills, 0u);
+    EXPECT_EQ(last->challenged_kills, 2u);
+    EXPECT_GT(last->ends_at, 0);
+  }
+}
+
 TEST_F(GuildsTest, TwoYesesAtOnceStartOneWar) {
   nanommo::Guilds guilds(*database_, *redis_);
   const absl::StatusOr<nanommo::Membership> wolves =

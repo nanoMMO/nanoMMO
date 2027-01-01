@@ -274,6 +274,20 @@ bool WarNews::Started(const protocol::GuildWar& war) {
   return !enemy_.empty();
 }
 
+bool WarNews::Decided(const protocol::Guild& guild) {
+  const int64_t ended = guild.last_war().ended();
+  if (guild.name() != guild_) {
+    guild_ = guild.name();
+    ended_ = ended;
+    return false;
+  }
+  if (ended <= ended_) {
+    return false;
+  }
+  ended_ = ended;
+  return true;
+}
+
 bool TownGate::Entered(bool in_town, double now) {
   const bool entered = in_town && !in_ && now - left_ >= kAway;
   if (in_ && !in_town) {
