@@ -111,6 +111,12 @@ void AddBuffer(Mesh* mesh, int location, const std::vector<T>& values, int size,
 
 }  // namespace
 
+Vector3 RoundedNormal(const float* packed, Vector3 flat) {
+  constexpr float kLeast = 4096.5f;
+  const float code = std::abs(packed[0]);
+  return code < kLeast ? flat : UnpackNormal(code);
+}
+
 void PackRounded(Vector3 normal, Color color, bool sheen, float* packed) {
   packed[0] = PackNormal(normal) * (sheen ? -1.0f : 1.0f);
   packed[1] = PackColor(color);

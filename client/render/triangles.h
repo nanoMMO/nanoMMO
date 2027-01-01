@@ -38,6 +38,10 @@ void AddFacing(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
 /// ```
 void PackRounded(Vector3 normal, Color color, bool sheen, float* packed);
 
+/// The normal that PackRounded() packed, or `flat` for a corner without one.
+/// round.glsl has the same.
+Vector3 RoundedNormal(const float* packed, Vector3 flat);
+
 /// Packs a corner that touches the ground.
 ///
 /// ```

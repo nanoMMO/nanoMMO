@@ -1,5 +1,6 @@
 #include "client/figures/outfits.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -12,6 +13,7 @@
 
 #include "client/figures/corner_marks.h"
 #include "client/platform/window.h"
+#include "client/render/triangles.h"
 
 namespace {
 
@@ -21,6 +23,24 @@ struct Ball {
   std::vector<Color> colors;
   std::vector<unsigned char> bones;
   std::vector<float> weights;
+  std::vector<Vector2> rounded;
+
+  // With flat faces, whose rounded normals are as in Triangles.
+  void Flatten() {
+    rounded.resize(points.size());
+    for (std::size_t i = 0; i < points.size(); ++i) {
+      nanommo::PackRounded(normals[i], colors[i], false, &rounded[i].x);
+    }
+    for (std::size_t i = 0; i < points.size(); i += 3) {
+      const Vector3 flat = Vector3Normalize(
+          Vector3CrossProduct(Vector3Subtract(points[i + 1], points[i]),
+                              Vector3Subtract(points[i + 2], points[i])));
+      const Vector3 out = Vector3DotProduct(flat, points[i]) < 0.0f
+                              ? Vector3Negate(flat)
+                              : flat;
+      std::fill_n(normals.begin() + static_cast<std::ptrdiff_t>(i), 3, out);
+    }
+  }
 
   Mesh mesh() {
     Mesh mesh{};
@@ -31,6 +51,7 @@ struct Ball {
     mesh.colors = &colors[0].r;
     mesh.boneIndices = bones.data();
     mesh.boneWeights = weights.data();
+    mesh.texcoords2 = rounded.empty() ? nullptr : &rounded[0].x;
     return mesh;
   }
 };
@@ -79,6 +100,46 @@ TEST(Outfits, KeepsACornerThatFacesShareOnce) {
   EXPECT_LT(welded.points.size(), ball.points.size() / 4);
   EXPECT_EQ(welded.bones.size(), welded.points.size());
   EXPECT_EQ(welded.bones[0][0], 3);
+}
+
+TEST(Outfits, KeepsACornerOfFlatFacesOnceByItsRoundedNormal) {
+  Ball ball = Round();
+  ball.Flatten();
+
+  const nanommo::Skinned welded = nanommo::Weld(ball.mesh());
+
+  EXPECT_LT(welded.points.size(), ball.points.size() / 4);
+  for (std::size_t i = 0; i < welded.points.size(); ++i) {
+    ASSERT_GT(Vector3DotProduct(welded.normals[i], welded.points[i]), 0.999f);
+  }
+}
+
+TEST(Outfits, KeepsCornersWithAnotherSheenApart) {
+  Ball ball = Round();
+  ball.Flatten();
+  const std::size_t plain = nanommo::Weld(ball.mesh()).points.size();
+  for (std::size_t i = 0; i < ball.points.size() / 2; ++i) {
+    nanommo::PackRounded(ball.points[i], ball.colors[i], true,
+                         &ball.rounded[i].x);
+  }
+
+  const nanommo::Skinned welded = nanommo::Weld(ball.mesh());
+
+  EXPECT_GT(welded.points.size(), plain);
+}
+
+TEST(Outfits, KeepsANormalOnTheSideOfItsFace) {
+  Ball ball = Round();
+  ball.Flatten();
+  for (Vector3& normal : ball.normals) {
+    normal = Vector3Negate(normal);
+  }
+
+  const nanommo::Skinned welded = nanommo::Weld(ball.mesh());
+
+  for (std::size_t i = 0; i < welded.points.size(); ++i) {
+    ASSERT_LT(Vector3DotProduct(welded.normals[i], welded.points[i]), -0.999f);
+  }
 }
 
 TEST(Outfits, NumbersTheThreeCornersOfEachFace) {

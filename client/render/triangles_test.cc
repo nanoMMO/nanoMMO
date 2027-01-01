@@ -70,6 +70,21 @@ TEST(PackRounded, KeepsTheColorAndMarksHairByTheSign) {
   EXPECT_EQ(Painted(packed.data()).b, 255);
 }
 
+TEST(RoundedNormal, GivesThePackedOneOrTheFlatOneWithoutIt) {
+  const Vector3 normal = Vector3Normalize({0.3f, -0.8f, 0.52f});
+  const Vector3 flat{0.0f, 1.0f, 0.0f};
+  std::array<float, 2> packed{};
+
+  EXPECT_EQ(nanommo::RoundedNormal(packed.data(), flat).y, 1.0f);
+  for (const bool sheen : {false, true}) {
+    nanommo::PackRounded(normal, WHITE, sheen, packed.data());
+
+    EXPECT_GT(
+        Vector3DotProduct(nanommo::RoundedNormal(packed.data(), flat), normal),
+        0.99998f);
+  }
+}
+
 TEST(PackGrounded, KeepsTheNormalTheGroundsColorAndTheHeight) {
   const Vector3 normal = Vector3Normalize({0.3f, 0.8f, -0.52f});
   for (const float over : {-0.5f, -0.1f, 0.0f, 0.37f, 2.0f, 5.8f}) {
