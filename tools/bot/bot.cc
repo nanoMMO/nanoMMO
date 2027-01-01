@@ -344,77 +344,86 @@ void Bot::Receive(std::string_view bytes) {
   if (!world.ParseFromArray(bytes.data(), static_cast<int>(bytes.size()))) {
     return;
   }
+  Hear(world);
+  // Messages without a land, which would parse as land 0, the Meadows.
+  if (!world.chat().empty() || !world.events().empty() || TakeNews(world)) {
+    return;
+  }
+  parts_.Add(world);
+  you_ = world.you();
+  ForgetTheDead(world);
+  const uint32_t parts = std::max(world.parts(), 1u);
+  newest_.resize(parts);
+  if (world.part() < parts) {
+    newest_[world.part()] = std::max(newest_[world.part()], world.sent());
+  }
+  if (const auto them = parts_.players().find(followed_);
+      beside_ && them != parts_.players().end()) {
+    crowd_.Track(them->second);
+  }
+  TakeMe(world);
+  skills_ = {world.skills().begin(), world.skills().end()};
+  StepOutOfHarm();
+  ChangeLand(world);
+  for (const protocol::Npc& npc : world.npcs()) {
+    if (npc.tells_stories()) {
+      storyteller_ = npc;
+    }
+  }
+}
+
+void Bot::Hear(const protocol::World& world) {
+  const auto now = std::chrono::steady_clock::now();
   for (const protocol::Event& event : world.events()) {
     if (followed_ == 0 || event.player() != followed_) {
       continue;
     }
     if (event.kind() == protocol::EVENT_HIT && event.monster() != 0) {
-      assist_.Hit(event.monster(), std::chrono::steady_clock::now());
+      assist_.Hit(event.monster(), now);
     } else if (event.kind() == protocol::EVENT_HURT) {
-      assist_.Hurt(std::chrono::steady_clock::now());
+      assist_.Hurt(now);
     }
   }
   for (const protocol::Chat& line : world.chat()) {
     if (std::string name = AsksToTrade(line); !name.empty()) {
       trader_ = std::move(name);
     }
-  }
-  if (!joins_.empty()) {
-    for (const protocol::Chat& line : world.chat()) {
-      if (std::string guild = AsksToWar(line); !guild.empty()) {
-        asked_to_war_ = std::move(guild);
-      }
+    if (std::string guild = AsksToWar(line);
+        !joins_.empty() && !guild.empty()) {
+      asked_to_war_ = std::move(guild);
     }
   }
-  // Messages without a land, which would parse as land 0, the Meadows.
-  if (!world.chat().empty() || !world.events().empty()) {
-    return;
-  }
+}
+
+bool Bot::TakeNews(const protocol::World& world) {
   if (world.has_move()) {
     move_ = world.move();
-    return;
-  }
-  if (world.has_inventory()) {
+  } else if (world.has_inventory()) {
     bag_ = world.inventory();
-    return;
-  }
-  if (world.has_quests()) {
+  } else if (world.has_quests()) {
     quests_ = world.quests();
-    return;
-  }
-  if (world.has_guild()) {
+  } else if (world.has_guild()) {
     guild_ = world.guild();
-    return;
-  }
-  if (world.has_invite()) {
+  } else if (world.has_invite()) {
     const std::string& guild = world.invite().guild();
     asked_in_ = (side_ && guild == side_->guild) ||
                 (!joins_.empty() && guild == joins_);
-    return;
-  }
-  if (world.has_duel()) {
+  } else if (world.has_duel()) {
     duel_ = world.duel();
-    return;
-  }
-  if (world.has_party()) {
+  } else if (world.has_party()) {
     party_ = world.party();
-    return;
-  }
-  if (world.has_friends()) {
-    return;
-  }
-  if (world.has_trade()) {
+  } else if (world.has_trade()) {
     trade_ = world.trade();
     trading_until_ = std::chrono::steady_clock::now() + kPatience;
-    return;
-  }
-  if (world.has_drops()) {
+  } else if (world.has_drops()) {
     gathering_.Take(world.drops(), std::chrono::steady_clock::now());
-    return;
+  } else {
+    return world.has_friends();
   }
-  parts_.Add(world);
-  you_ = world.you();
-  // Pick a new target, or it would keep attacking the corpse.
+  return true;
+}
+
+void Bot::ForgetTheDead(const protocol::World& world) {
   if (hunting_ != 0 && Dead(world, hunting_)) {
     hunting_ = 0;
     WanderIn(kRethink);
@@ -428,62 +437,59 @@ void Bot::Receive(std::string_view bytes) {
     enemy_ = 0;
     WanderIn(kRethink);
   }
-  const uint32_t parts = std::max(world.parts(), 1u);
-  newest_.resize(parts);
-  if (world.part() < parts) {
-    newest_[world.part()] = std::max(newest_[world.part()], world.sent());
+}
+
+void Bot::TakeMe(const protocol::World& world) {
+  const auto own =
+      std::ranges::find(world.players(), world.you(), &protocol::Player::id);
+  if (own == world.players().end()) {
+    return;
   }
-  if (const auto them = parts_.players().find(followed_);
-      beside_ && them != parts_.players().end()) {
-    crowd_.Track(them->second);
+  const Position at = PositionIn(world, *own);
+  x_ = at.x.metres();
+  z_ = at.z.metres();
+  storey_ = at.storey;
+  height_ = at.height;
+  dead_ = own->motion() == protocol::MOTION_DEAD;
+  if (!own->name().empty()) {
+    name_ = own->name();
   }
-  for (const protocol::Player& player : world.players()) {
-    if (player.id() == world.you()) {
-      const Position at = PositionIn(world, player);
-      x_ = at.x.metres();
-      z_ = at.z.metres();
-      storey_ = at.storey;
-      height_ = at.height;
-      dead_ = player.motion() == protocol::MOTION_DEAD;
-      if (!player.name().empty()) {
-        name_ = player.name();
-      }
-      can_respawn_ = dead_ && world.respawn() == 0;
-      health_ = static_cast<int>(player.health());
-      // Sent once per second.
-      if (player.max_health() != 0) {
-        max_health_ = static_cast<int>(player.max_health());
-      }
-    }
+  can_respawn_ = dead_ && world.respawn() == 0;
+  health_ = static_cast<int>(own->health());
+  // Sent once per second.
+  if (own->max_health() != 0) {
+    max_health_ = static_cast<int>(own->max_health());
   }
-  skills_ = {world.skills().begin(), world.skills().end()};
-  // Dodge a telegraphed skill, then pick a new target.
+}
+
+void Bot::StepOutOfHarm() {
   std::optional<protocol::Input> out;
-  const bool stands = !dead_ && !escort_.flies();
-  if (stands) {
+  if (!dead_ && !escort_.flies()) {
     out = StepOut(content_.monsters, parts_.monsters(), x_, z_);
-  }
-  if (stands && !out) {
-    out = StepOut(parts_.blights(), x_, z_);
-  }
-  if (out) {
-    if (!stepping_out_) {
-      hunting_ = 0;
-      trip_.reset();
-      errand_.reset();
-      const float yaw = std::atan2(out->x(), out->z());
-      if (ground_ != nullptr &&
-          dashing_.Escapes(*ground_, {.x = x_, .z = z_, .storey = storey_}, yaw,
-                           std::chrono::steady_clock::now(), random_)) {
-        Dash(yaw);
-      }
-      Send(*out);
+    if (!out) {
+      out = StepOut(parts_.blights(), x_, z_);
     }
-    stepping_out_ = true;
-    WanderIn(kRethink);
-  } else {
-    stepping_out_ = false;
   }
+  const bool already = std::exchange(stepping_out_, out.has_value());
+  if (!out) {
+    return;
+  }
+  if (!already) {
+    hunting_ = 0;
+    trip_.reset();
+    errand_.reset();
+    const float yaw = std::atan2(out->x(), out->z());
+    if (ground_ != nullptr &&
+        dashing_.Escapes(*ground_, {.x = x_, .z = z_, .storey = storey_}, yaw,
+                         std::chrono::steady_clock::now(), random_)) {
+      Dash(yaw);
+    }
+    Send(*out);
+  }
+  WanderIn(kRethink);
+}
+
+void Bot::ChangeLand(const protocol::World& world) {
   if (world.joined() && !LandsAreJoined()) {
     // Stays for the battles, whose server says otherwise, as their land is the
     // same in both.
@@ -510,11 +516,6 @@ void Bot::Receive(std::string_view bytes) {
     const int land = static_cast<int>(world.land());
     terrain_ = &ground_->Of(land);
     fires_ = CampfiresOf(content_.world, land, *terrain_);
-  }
-  for (const protocol::Npc& npc : world.npcs()) {
-    if (npc.tells_stories()) {
-      storyteller_ = npc;
-    }
   }
 }
 
