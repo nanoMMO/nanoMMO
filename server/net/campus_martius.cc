@@ -69,16 +69,16 @@ void CampusMartius::SetListing(std::optional<CampusListing> campus) {
           ? MsgN(
                 "The lobbies of Campus Martius are open for $0 minute, and "
                 "its fight starts after them. Each faction's herald in the "
-                "Meadows sends its own there.",
+                "Meadows sends its people there.",
                 "The lobbies of Campus Martius are open for $0 minutes, and "
                 "its fight starts after them. Each faction's herald in the "
-                "Meadows sends its own there.",
+                "Meadows sends its people there.",
                 lobby, lobby)
           : MsgN(
                 "Campus Martius is open for $0 minute. Each faction's herald "
-                "in the Meadows sends its own there.",
+                "in the Meadows sends its people there.",
                 "Campus Martius is open for $0 minutes. Each faction's herald "
-                "in the Meadows sends its own there.",
+                "in the Meadows sends its people there.",
                 minutes, minutes);
   for (const auto& [copy_id, copy] : copies_.all()) {
     for (const auto& [id, player] : copy.world.players()) {

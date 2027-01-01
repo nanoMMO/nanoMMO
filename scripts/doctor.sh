@@ -179,7 +179,7 @@ for service in 3306:MySQL 6379:Redis 8500:Consul 7778:"the login server" \
   who=$(listener "$port")
   case $who in
     "") ok "$port, for ${service#*:}, is free" ;;
-    nanommo*) ok "$port, for ${service#*:}, is nanoMMO's own: $who" ;;
+    nanommo*) ok "$port, for ${service#*:}, is taken by nanoMMO: $who" ;;
     *) note "$port, for ${service#*:}, is taken by $who" \
       "stop it, or ${service#*:} can't start" ;;
   esac

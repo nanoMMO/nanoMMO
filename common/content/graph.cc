@@ -455,7 +455,7 @@ absl::StatusOr<std::vector<std::string>> Cycles(
     const std::string item = Text(row[0]);
     const auto back = ways.find({Text(row[1]), item});
     if (back != ways.end()) {
-      lines.push_back(absl::StrCat(item, " goes back into itself: (", item,
+      lines.push_back(absl::StrCat(item, " leads back to ", item, ": (", item,
                                    ")-[:INTO]->", back->second));
     }
   }

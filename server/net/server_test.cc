@@ -1215,7 +1215,7 @@ TEST_F(ServerTest, NobodyMarchesWhileItsClosed) {
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
   EXPECT_EQ(alice.notices().back(),
             "Campus Martius is open for 10 minutes. Each faction's herald in "
-            "the Meadows sends its own there.");
+            "the Meadows sends its people there.");
 
   world->SetCampus(nanommo::CampusListing{
       .host = "localhost", .port = 7779, .closes = Now() + 30});

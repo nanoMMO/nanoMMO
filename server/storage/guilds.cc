@@ -670,7 +670,7 @@ absl::StatusOr<War> Guilds::AskToWar(const std::string& world, uint32_t from,
   war.challenged_name = found->rows.front()[1];
   if (war.challenged == war.challenger) {
     return Refusal(absl::StatusCode::kInvalidArgument,
-                   Msg("Your guild can't go to war with itself."));
+                   Msg("You can't declare war on your guild."));
   }
   // A request back to the asking guild accepts.
   const absl::StatusOr<std::string> asked =

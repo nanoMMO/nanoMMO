@@ -1197,7 +1197,7 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
             "the Hen walks at 0 m/s and runs at -2 m/s");
   EXPECT_EQ(
       refused("kinds { id: 1 name: \"Hen\" fight { reach: 1.5 girth: 2 } }"),
-      "the Hen has a girth of 2 m, past its own reach");
+      "the Hen has a girth of 2 m, past its reach");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::figures::Part* part = content.monsters.bodies.at("cat").add_parts();
@@ -1317,7 +1317,7 @@ TEST(Content, RefusesItemsThatDontAddUp) {
                                 "rolls { stat: STAT_DAMAGE max: 2 } }")
                 .status()
                 .message(),
-            "the Bone stacks, so it can't be worn, or roll its own");
+            "the Bone stacks, so it can't be worn, or have rolls");
   EXPECT_TRUE(nanommo::ParseItems("items { id: 1 name: \"Blade\" "
                                   "rolls { stat: STAT_DAMAGE max: 2 } }")
                   .ok());

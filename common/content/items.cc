@@ -125,7 +125,7 @@ absl::Status CheckParts(const items::Item& item) {
   // Equipment and items with rolls are unique and can't stack.
   if (StackSize(item) > 1 && (item.has_equip() || !item.rolls().empty())) {
     return absl::InvalidArgumentError(absl::StrCat(
-        "the ", name, " stacks, so it can't be worn, or roll its own"));
+        "the ", name, " stacks, so it can't be worn, or have rolls"));
   }
   for (const items::Modifier& modifier : item.equip().modifiers()) {
     if (modifier.stat() == items::STAT_NONE) {

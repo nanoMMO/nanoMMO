@@ -163,7 +163,7 @@ windows fade when left alone, and closing it puts the world back as it was.
 | Row | Where it comes from |
 |---|---|
 | Frames a second, a frame's milliseconds and the worst frame | The time between frames over the last half second, with the last 160 frames as a graph |
-| The game's own work, drawing the world, drawing the interface | Timers in `App::Frame` and `App::Draw`, which measure the main thread before the GPU does its part |
+| The game's work, drawing the world, drawing the interface | Timers in `App::Frame` and `App::Draw`, which measure the main thread before the GPU does its part |
 | Draw calls and triangles | `DrawnSoFar` (`client/render/tally.h`), which counts where raylib calls OpenGL, with the shadow map and the mirror of the water apart |
 | Characters and pixels | The figures the renderer was given and the size of the frame |
 | To the server and back | `RoundTrip`, from an input's number to the world that answers it |

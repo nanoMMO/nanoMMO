@@ -317,7 +317,7 @@ gets from one to the next.
   the game's content expects none. smollerGraph looks for a shortest path by
   [breadth-first search](https://algs4.cs.princeton.edu/42digraph/), from both ends at once.
 - `Cycles` lists items that lead back into themselves through recipes, with the loop, such as
-  `Bone goes back into itself: (Bone)-[:INTO]->(Bind a Bone Sword)-[:MAKES]->(Bone Sword)-[:INTO]->...`.
+  `Bone leads back to Bone: (Bone)-[:INTO]->(Bind a Bone Sword)-[:MAKES]->(Bone Sword)-[:INTO]->...`.
   smollerGraph's Cypher can't bind one variable to both ends of a path, and its shortest path from a
   node back to the same node is the bare node, which leaves two queries joined in C++, a shortest path from each
   recipe to each item it leads to along `MAKES` and `INTO`, and each item `INTO` each recipe. An item
