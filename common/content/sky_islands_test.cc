@@ -1,13 +1,17 @@
 #include "common/content/sky_islands.h"
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/noise.h"
 #include "common/terrain/sky_islands.h"
+#include "common/terrain/terrain.h"
 
 namespace {
 
@@ -41,6 +45,58 @@ TEST(SkyIslandContent, HangsSixOverTheMeadows) {
   }
   EXPECT_EQ(std::ssize(sky.streams()), streams);
   EXPECT_EQ(nanommo::Terrain(1, nanommo::ShapeOf(world, 1)).sky(), nullptr);
+}
+
+TEST(SkyIslandContent, DigsALevelBasinUnderEachFallOverDryGround) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain meadows(1, nanommo::ShapeOf(world, 0));
+  const std::vector<nanommo::SkyStream>& streams = meadows.sky()->streams();
+  ASSERT_GE(meadows.basins().size(), 3u);
+  for (const nanommo::Basin& basin : meadows.basins()) {
+    SCOPED_TRACE(basin.stream);
+    EXPECT_EQ(basin.x, streams[basin.stream].foot.x);
+    EXPECT_EQ(basin.z, streams[basin.stream].foot.z);
+    EXPECT_GT(basin.level, nanommo::Terrain::kSeaLevel);
+    EXPECT_LE(meadows.Height(basin.x, basin.z), basin.level);
+    for (int k = 0; k < 32; ++k) {
+      const float turn = static_cast<float>(k) / 32.0f;
+      const float x =
+          basin.x + basin.radius * nanommo::SineOfTurn(turn + 0.25f);
+      const float z = basin.z + basin.radius * nanommo::SineOfTurn(turn);
+      EXPECT_GT(meadows.Height(x, z), basin.level - 0.31f) << turn;
+      EXPECT_LT(meadows.Height(x, z), basin.level + 0.8f) << turn;
+    }
+    for (const nanommo::Tree& tree : meadows.trees()) {
+      EXPECT_GT(std::hypot(tree.x - basin.x, tree.z - basin.z), basin.radius);
+    }
+    for (const nanommo::Rock& rock : meadows.rocks()) {
+      EXPECT_GT(std::hypot(rock.x - basin.x, rock.z - basin.z), basin.radius);
+    }
+  }
+}
+
+TEST(SkyIslandContent, LeavesTheLandAwayFromTheFallsAsItWas) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::IslandShape shape = nanommo::ShapeOf(world, 0);
+  nanommo::IslandShape without = shape;
+  without.sky_islands.clear();
+  const nanommo::Terrain meadows(1, shape);
+  const nanommo::Terrain bare(1, without);
+  ASSERT_TRUE(bare.basins().empty());
+  for (int j = 0; j <= meadows.cells(); ++j) {
+    for (int i = 0; i <= meadows.cells(); ++i) {
+      const nanommo::Place at = meadows.CornerAt(i, j);
+      const bool near_a_basin = std::ranges::any_of(
+          meadows.basins(), [&at](const nanommo::Basin& basin) {
+            return std::hypot(at.x - basin.x, at.z - basin.z) <
+                   basin.radius + 24.0f;
+          });
+      if (!near_a_basin) {
+        ASSERT_EQ(meadows.Corner(i, j), bare.Corner(i, j))
+            << at.x << ", " << at.z;
+      }
+    }
+  }
 }
 
 TEST(SkyIslandContent, TakesAnIslandOfUsualNumbers) {

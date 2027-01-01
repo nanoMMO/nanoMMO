@@ -633,20 +633,6 @@ class SkyWater {
   float all_;
 };
 
-// The lowest ground under the foot of a fall in a pool.
-float LowestOf(const Terrain& terrain, const Brook::Pool& pool) {
-  constexpr int kSides = 12;
-  float lowest = pool.at.y;
-  for (int k = 0; k < kSides; ++k) {
-    const float turn = 2.0f * PI * static_cast<float>(k) / kSides;
-    lowest = std::min(
-        lowest,
-        terrain.Height(pool.at.x + 0.7f * pool.radius * std::cos(turn),
-                       pool.at.z + 0.7f * pool.radius * std::sin(turn)));
-  }
-  return lowest;
-}
-
 // The fall of a floating island, from the bend of its stream at `since`, into
 // the water under it or the pool of `brook`. Without one it parts into spray
 // in the air.
@@ -660,11 +646,12 @@ std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
     return terrain.Height(stream.lip.x + ahead * out.x,
                           stream.lip.z + ahead * out.y);
   };
-  const bool wet = brook != nullptr || !LandingOf(terrain, stream).has_value();
+  const Place foot = terrain.InWorld(stream.foot);
+  const bool wet =
+      brook != nullptr || terrain.Height(foot.x, foot.z) < Terrain::kSeaLevel;
   const float drop =
       wet ? level + kUnder -
-                (brook != nullptr ? LowestOf(terrain, brook->pool)
-                                  : Terrain::kSeaLevel)
+                (brook != nullptr ? brook->pool.at.y : Terrain::kSeaLevel)
           : kShare * (level - std::max(ground(0.0f), Terrain::kSeaLevel));
   // The wind takes it the rest of the way to the pool.
   Vector2 drift{0.0f, 0.0f};
@@ -713,13 +700,11 @@ float SideAt(const Brook& brook, float x, float z) {
   return std::min(kEnds * side, 1.0f);
 }
 
-// The pool of a brook over the ground, in rings out from where the fall comes
-// down. Its foam goes the same way.
+// The pool of a brook, in rings out from where the fall comes down. Its foam
+// goes the same way. It's level up to its banks, and over the ground past them.
 std::vector<Sheets::Row> PoolOf(const Terrain& terrain, const Brook& brook) {
   constexpr int kSides = 36;
   constexpr float kRing = 0.4f;
-  // Under the start of the brook.
-  constexpr float kBelow = 0.02f;
   // In m/s, at the foot of the fall and at the banks.
   constexpr float kNear = 3.4f;
   constexpr float kFar = 0.7f;
@@ -740,11 +725,13 @@ std::vector<Sheets::Row> PoolOf(const Terrain& terrain, const Brook& brook) {
       const float turn = 2.0f * PI * (static_cast<float>(j) / kSides - 0.5f);
       const float x = brook.pool.at.x + out * std::cos(turn);
       const float z = brook.pool.at.z + out * std::sin(turn);
-      row.drops.push_back(
-          {.at = {x, terrain.Height(x, z) + kOverMarks - kBelow, z},
-           .normal = {0.0f, 1.0f, 0.0f},
-           .across = 0.7f * turn * brook.pool.radius,
-           .side = SideAt(brook, x, z)});
+      const float y = out < brook.pool.radius
+                          ? brook.pool.at.y
+                          : terrain.Height(x, z) + Brook::kFull;
+      row.drops.push_back({.at = {x, y, z},
+                           .normal = {0.0f, 1.0f, 0.0f},
+                           .across = 0.7f * turn * brook.pool.radius,
+                           .side = SideAt(brook, x, z)});
     }
     rows.push_back(std::move(row));
     since += reach / static_cast<float>(rings) / speed;
@@ -796,19 +783,6 @@ std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
 }
 
 }  // namespace
-
-std::optional<Place> LandingOf(const Terrain& terrain,
-                               const SkyStream& stream) {
-  // Meters ahead of the edge, after a fall of 50 m.
-  constexpr float kFarthest = 5.0f;
-  const Vector2 out = OutOf(stream);
-  const Place at{.x = stream.lip.x + kFarthest * out.x,
-                 .z = stream.lip.z + kFarthest * out.y};
-  if (terrain.Height(at.x, at.z) < Terrain::kSeaLevel) {
-    return std::nullopt;
-  }
-  return at;
-}
 
 Falls::Falls(const Terrain& terrain, const Look& look,
              std::span<const Brook> brooks)

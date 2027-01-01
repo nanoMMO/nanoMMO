@@ -23,14 +23,6 @@ struct Plunge {
   Vector3 across;
 };
 
-/// Where the fall of a floating island comes down on dry ground. nullopt over
-/// water.
-std::optional<Place> LandingOf(const Terrain& terrain, const SkyStream& stream);
-
-/// Radius of the pool under a fall of an island that is `width` wide at its
-/// lip, clear of the foot.
-constexpr float PoolUnder(float width) { return 0.75f * width + 0.9f; }
-
 /// The streams of the land's falls, from the hills' tops into their pools, and
 /// those of the floating islands with the brooks they feed. A fall is a closed
 /// body of water:

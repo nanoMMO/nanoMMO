@@ -233,6 +233,11 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count,
       return ByTheTown(terrain, x + home.first, z + home.second);
     });
   };
+  const auto by_a_pool = [&terrain](float x, float z) {
+    return std::ranges::any_of(terrain.basins(), [x, z](const Basin& pool) {
+      return std::hypot(x - pool.x, z - pool.z) < pool.radius + kHomeFromAPool;
+    });
+  };
   const auto spaced = [&camps, &homes](float x, float z) {
     const auto crowds = [x, z](float other_x, float other_z) {
       return std::hypot(other_x - x, other_z - z) < kCampSpacing;
@@ -254,7 +259,7 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count,
         height >= kLowestCamp && height <= kHighestCamp &&
         terrain.Walkable(x, z) && !terrain.Guarded(x, z) &&
         terrain.FromNeckRoads(x, z) >= kHomeFromARoad && !by_the_town(x, z) &&
-        spaced(x, z)) {
+        !by_a_pool(x, z) && spaced(x, z)) {
       camps.emplace_back(x, z);
     }
   }

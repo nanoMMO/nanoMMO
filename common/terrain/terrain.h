@@ -228,6 +228,28 @@ struct Fall {
   std::pair<float, float> At(float out, float across) const;
 };
 
+/// A level place in a slope, dug where the fall of a floating island lands.
+/// Meters.
+///
+/// ```
+///   ___ land
+///      \.
+///       \ cut
+///        \_~~~~~~~~~~~_ level
+///          \__bed__/  `.  filled
+///          |<-----  2 radius   `--.___ land
+/// ```
+struct Basin {
+  float x = 0.0f;
+  float z = 0.0f;
+  /// Of the water.
+  float radius = 0.0f;
+  /// Height of the ground around the water.
+  float level = 0.0f;
+  /// Index into SkyIslands::streams().
+  int stream = 0;
+};
+
 /// Collision shape of a building. A round one uses half_x as its radius.
 struct Footprint {
   float x = 0.0f;
@@ -594,6 +616,9 @@ class Terrain {
                : nullptr;
   }
 
+  /// One for each fall of a floating island that lands on dry, open ground.
+  const std::vector<Basin>& basins() const { return basins_; }
+
   /// Resolved bridges. Their plans follow those of the shape in storeys().
   const std::vector<Bridge>& bridges() const { return bridges_; }
 
@@ -809,6 +834,9 @@ class Terrain {
   float Between(const std::vector<float>& corners, float x, float z) const;
   /// Top of the island at x, z under set_drift(), if it's `from` or lower.
   std::optional<float> DriftingTop(float x, float z, float from) const;
+  /// Before all that stands on the ground.
+  void DigBasins();
+  bool InABasin(float x, float z) const;
   /// Moves what has been generated around (0, 0), but for the storeys.
   void MoveTo(Place middle);
   /// Levels the ground at both ends of a bridge and sets its heights.
@@ -857,6 +885,7 @@ class Terrain {
   // As they were given, for the noise of their edges.
   Crag local_crag_;
   Canyons local_canyons_;
+  std::vector<Basin> basins_;
   std::vector<Bridge> bridges_;
   std::vector<HouseRoom> rooms_;
   // Shared by copies of the terrain.

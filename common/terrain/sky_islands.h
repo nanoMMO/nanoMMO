@@ -25,7 +25,13 @@ struct SkyStream {
   Place lip;
   /// Direction of the fall. Turns, clockwise from north.
   float facing = 0.0f;
+  /// Where the fall comes down after some 50 m.
+  LocalPlace foot;
 };
+
+/// Radius of the pool under a fall that is `width` wide at its lip, clear of
+/// its foot.
+constexpr float PoolUnder(float width) { return 0.75f * width + 0.9f; }
 
 /// Tapered rock below a floating island. Its tip is `length` below
 /// SkyIsland::height.
