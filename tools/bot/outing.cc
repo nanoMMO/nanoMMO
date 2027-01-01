@@ -202,14 +202,20 @@ int LandOfTurn(int land, uint32_t number, uint32_t turn) {
                                         static_cast<float>(lands.size()))];
 }
 
-uint32_t Prey(const std::map<uint32_t, protocol::Monster>& monsters, Place at,
+uint32_t Prey(const MonsterTable& table,
+              const std::map<uint32_t, protocol::Monster>& monsters, Place at,
               float reach, uint32_t level, uint32_t number) {
+  const auto peaceful = [&table](const protocol::Monster& monster) {
+    const auto kind = table.kinds.find(monster.kind());
+    return kind != table.kinds.end() && kind->second.peaceful();
+  };
   std::vector<std::pair<float, uint32_t>> close;
   for (const auto& [id, monster] : monsters) {
     const float away =
         std::hypot(monster.drawn_x() - at.x, monster.drawn_z() - at.z);
     if (monster.motion() != protocol::MOTION_DEAD && monster.phase() == 0 &&
-        monster.level() <= level + kMostLevelsAbove && away <= reach) {
+        monster.level() <= level + kMostLevelsAbove && away <= reach &&
+        !peaceful(monster)) {
       close.emplace_back(away, id);
     }
   }

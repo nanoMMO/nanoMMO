@@ -214,6 +214,9 @@ inline constexpr std::chrono::milliseconds kSteady{2000};
 /// trip.
 inline constexpr std::chrono::milliseconds kMostRewind{200};
 
+/// Of a monster between two strolls, without a rest of its kind.
+inline constexpr std::chrono::milliseconds kLongestRest{6000};
+
 struct Monster {
   uint32_t kind = 0;
   Coordinate x;
@@ -241,9 +244,15 @@ struct Monster {
   float leash = 0.0f;
   float wander = 0.0f;
   bool swims = false;
+  /// Hunts nobody and takes no damage.
+  bool peaceful = false;
   /// m/s.
   float walk_speed = kWalkSpeed;
   float run_speed = kRunSpeed;
+  /// Radians a second as it strolls. 0 to face its way at once.
+  float turn_rate = 0.0f;
+  /// Between two strolls. The shortest is a third of it.
+  std::chrono::milliseconds longest_rest = kLongestRest;
   /// The first skill off cooldown and in range replaces the basic attack.
   std::vector<monsters::Skill> skills;
   /// Bosses use the skills of their current phase instead.

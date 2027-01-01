@@ -93,7 +93,7 @@ void Broods::Send(const campus::Point& from, uint32_t faction) {
     small.home_z = at.z;
     small.home_storey = at.storey;
     small.health = small.max_health;
-    small.rest = RandomRest(scene_.rng());
+    small.rest = RandomRest(small, scene_.rng());
     small.yaw = std::atan2(at.x - middle.x, at.z - middle.z);
     const entt::entity unit = field_.Make(scene_.NextUnit());
     units.emplace<Monster>(unit, std::move(small));

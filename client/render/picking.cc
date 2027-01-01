@@ -111,7 +111,8 @@ bool Enemy(const Figure& figure, const Hostility& hostility) {
 bool Attackable(const Figure& figure, const Hostility& hostility) {
   return ((figure.monster && !Ours(figure, hostility.rival_of)) ||
           Enemy(figure, hostility)) &&
-         !figure.enclosed && figure.to != protocol::MOTION_DEAD;
+         !figure.enclosed && !figure.peaceful &&
+         figure.to != protocol::MOTION_DEAD;
 }
 
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,

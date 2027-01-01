@@ -29,7 +29,8 @@ the client walks with a custom gait and inverse kinematics ([Spiders](ai/spiders
 | Brood Mother | 10 | 4000 | 600 | 16 | 1.4 s, 0.9 s | 3.5 m | 8 m | 20 m | 2 m | 30–70 |
 | Wild Griffin | 5 | 340 | 260 | 19 | 1.4 s, 0.76 s | 2.4 m | 6 m | 12 m | 9 m | 20–45 |
 
-The values come from the `fight` and `gold` of the kinds in `data/monsters.txtpb`.
+The values come from the `fight` and `gold` of the kinds in `data/monsters.txtpb`. The Brontosaurus doesn't
+fight ([Peaceful kinds](#peaceful-kinds)).
 
 ## Where they live
 
@@ -38,7 +39,7 @@ monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places th
 
 | Land | Fixed spawns | Camps |
 |---|---|---|
-| Meadows | the Brood Mother, and 9 Wild Griffins and 6 Grove Stags on the [floating islands](island.md#floating-islands) | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
+| Meadows | the Brood Mother, a Brontosaurus outside the north gate, and 9 Wild Griffins and 6 Grove Stags on the [floating islands](island.md#floating-islands) | 58 of Spiders, 23 of Wildcats, 19 of Grove Stags, 19 of Tusked Boars, 16 of Wild Horses, 14 of Blade Mantises, 12 of Mossback Tortoises, 6 of Woolly Mammoths |
 | Ashlands | 3 Ash Skeletons round the middle, the Bone Colossus | 56 of Ash Skeletons, 28 of Skeletons, 16 of Cinder Scorpions, 16 of Ember Salamanders, 14 of Magma Beetles, 14 of Ash Raptors, 12 of Ash Drakes |
 | Crypt | 32 Crypt Skeletons, 15 Plague Rats, 9 Grave Spiders, 8 Tomb Centipedes and 7 Bone Hounds in the [rooms](dungeons.md#the-crypt), the Bell Ringer and the Buried King | |
 | Candlemere | 8 Living Armors and 6 Sleepless Scholars in the castle | |
@@ -48,10 +49,10 @@ which `KeepsSkeletonsOutOfTheMeadows` in `common/content/content_test.cc` checks
 wardens, guardians and towers from the [campus file](factions.md#the-campus-file).
 
 `Camps` places the camps from the land seed between the beach and the rock, at least 30 m from the middle
-(`kCampsFromTheMiddle`), by throwing darts. A place in the sea or within 19 m of a camp already placed
-(`kCampSpacing`) is thrown again, which spreads the camps evenly where uniform random places bunch up
-and leave gaps. The kinds of a land share these places, dealt out in turn by how many camps each asks for,
-which keeps one kind to a camp.
+(`kCampsFromTheMiddle`), by throwing darts. A place in the sea is thrown again, as is one within 19 m
+(`kCampSpacing`) of a fixed spawn or a camp already placed, which spreads the camps evenly where uniform
+random places bunch up and leave gaps. The kinds of a land share these places, dealt out in turn by how
+many camps each asks for, which keeps one kind to a camp.
 
 In a land with a town, a place is also thrown again when one of its homes would be within 30 m of a gate
 (`kHomeFromAGate`) or 15 m of the wall (`kHomeFromTheWall`). A hurt Wild Horse has the longest chase of
@@ -59,7 +60,7 @@ the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a 
 gate out of reach of them all, while their wandering ends 12 m from home or sooner.
 
 The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
-Meadows place 121 of their 167 on world seed 1 and 118 on seed 2, while the Ashlands place all 156 on both.
+Meadows place 120 of their 167 on world seed 1 and 118 on seed 2, while the Ashlands place all 156 on both.
 
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
 Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in
@@ -86,6 +87,18 @@ them on a [mount that flies](pets-and-mounts.md#flying).
 A monster at rest waits 2 to 6 s, walks at its kind's `walk_speed`, 2.2 m/s as a player when unset,
 to a random place within the `wander` of its kind from its spawn, and rests again. Stopped by the sea or a tree, it rests and picks another place. The
 random generator of the world takes a seed, which lets the tests pick theirs.
+
+Two fields of `fight` slow this down for a large animal, which would otherwise spin round on the spot.
+
+| Field | Unit | Unset |
+|---|---|---|
+| `turn` | degrees a second | The monster faces its way at once |
+| `rest_ms` | the longest rest, with a third of it as the shortest | 6000 |
+
+With a `turn`, the monster walks an arc with a radius of `walk_speed / turn`, which is 2.9 m for a Brontosaurus at
+0.9 m/s and 18° a second. A place inside that circle can't be reached by walking ahead, and therefore the monster is
+there once it comes within the radius. Where a tree, the sea or a player holds it up, it turns on the spot before it
+walks on (`Wander` in `server/world/monsters.cc`).
 
 ## Near and far
 
@@ -136,6 +149,27 @@ and one already swinging slides round its target within reach, which rings a pla
 A boss keeps its place. A monster whose target runs off or dies wanders
 back. Ash and Crypt Skeletons have a skill apiece too (see [Skills](#skills)).
 
+## Peaceful kinds
+
+A kind with `peaceful: true` lives in a land without a part in its fights. The Brontosaurus is peaceful.
+
+![A Brontosaurus on the meadow outside the north gate, beside a player](screens/brontosaurus.webp)
+
+| Part | What it does with a peaceful monster |
+|---|---|
+| The server | `World::Pick` refuses it as a target, `World::Land` leaves it out of the areas of skills, and `Spot` gives it a sight of 0 m |
+| [Corruption](#corrupted-monsters) | Passes it by |
+| The client | Clicks, the next-target key and predicted hits pass it by (`Attackable`, `Strikable`), and its nameplate has the name alone, as the one of an NPC does |
+| The [bots](monitoring.md) | Hunt other prey (`Prey` in `tools/bot/outing.cc`) |
+| The content checks | Refuse skills, phases, experience and loot on it, and a quest that asks to kill it |
+
+It still has a `girth`, which moves players out of its legs, and a `max_health`, which the protocol sends for each
+monster.
+
+```protobuf
+--8<-- "data/monsters.txtpb:brontosaurus"
+```
+
 ## Room round a monster
 
 The room of a monster is 70% of the `reach` of its `fight` (`RoomOf` in `server/world/monsters.cc`), which comes to
@@ -162,6 +196,7 @@ player stops at 80% of its reach, or at its girth where that is more (`StopsAt`)
 | Warden of Mars, Guardian | 2.6 m | 4.4 m |
 | Brood Mother | 2.4 m | 4.4 m |
 | Woolly Mammoth | 1.8 m | 3.2 m |
+| Brontosaurus | 1.7 m | 3.6 m |
 | Tower | 1.5 m | 18 m |
 | Cinder Scorpion | 1.1 m | 2.6 m |
 | Bone Colossus, Wild Griffin | 1 m | 3 m, 2.4 m |
@@ -351,11 +386,12 @@ aren't shaped as a person are in `data/monsters.txtpb`, whose schema is `common/
 |---|---|---|
 | `id`, `name` | both | An id from 1, kept for good, and the English name, translated as `monster <id>` ([Translations](translations.md)) |
 | `level`, `max_health`, `experience` | server | The level sent with its name, its health, and the experience its killer gets |
-| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](movement.md#jumping-over-a-blow)). `accuracy` and `dodge` are percentage points on the chance of a [miss](combat.md#stats) |
+| `fight` | server | Reach, swing and hit times, damage, in metres how far it sees, chases from its home (`leash`, and further after whoever hurt it) and wanders, and in m/s how fast it wanders (`walk_speed`) and chases (`run_speed`), as a player walks and runs when unset, whether it `swims` after players in deep water ([Monsters and water](#monsters-and-water)), and in metres how `low` along the ground its blows run, which a jump clears ([Jumping over a blow](movement.md#jumping-over-a-blow)). The `turn` and `rest_ms` of its strolls are under [Wandering](#wandering). `accuracy` and `dodge` are percentage points on the chance of a [miss](combat.md#stats) |
 | `loot`, `gold` | server | Items it drops, each with a `chance` and a count from `min` to `max`, and aurei from `min` to `max` |
 | `look` | client | Its `body` by name, `height`, `tint`, the item it `holds`, the skill it swings with (`swing`), `tower` (drawn in stones, without a body), `barrier` (a [force field](factions.md#barriers) as wide as the `girth` of its fight) or `spider` (walked on eight legs by the client's controller, see [Spiders](ai/spiders.md), or with `bones` as a skeleton on ten), the degrees that its back is bent by (`hunch`, `Hunched` in `client/figures/rig.cc`), and a `material` in place of the one of its body ([What a monster is made of](#what-a-monster-is-made-of)) |
 | `skills` | both | Telegraphed blows ([Skills](#skills)) |
 | `phases` | both | The stages of a boss ([Bosses](#bosses)) |
+| `peaceful` | both | Keeps the kind out of fights ([Peaceful kinds](#peaceful-kinds)) |
 | `respawn_ms` | server | How long it lies dead, 10 s when unset |
 
 The file also holds `spawns`, monsters with a fixed home `x` metres east and `z` metres south of the
@@ -449,6 +485,7 @@ its chin on the floor, with its feet on `tracks`.
 | Tomb Centipede | Crypt | `centipede` | 18, in waves from the tail to the head | Pincer Bite |
 | Plague Rat | Crypt | `rat` | 4, a scurry and a bounding run | Gnaw |
 | Wild Griffin | Meadows | `griffin` | 4, the front ones with talons, under folded wings | Talon Strike |
+| Brontosaurus | Meadows | `brontosaurus` | 4, like pillars, one at a time, with a neck of five joints and a tail of five | |
 
 ![A Blade Mantis with one of its pale scythes drawn back beside its head](screens/mantis.webp)
 
@@ -462,7 +499,7 @@ make up its wings and the ruff round its neck ([The figures](characters.md)). It
 `flight` ([Flight](characters.md#flight)), which fold the wings along the body on the ground and beat them in the air.
 
 A body with a `blend`, in meters, gets one skin over its parts (`client/figures/skin.cc`), where the
-others show each limb and ball. The stag, the boar, the mammoth, the horse and the griffin have one,
+others show each limb and ball. The stag, the boar, the mammoth, the horse, the griffin and the brontosaurus have one,
 which `Flesh` makes in four steps.
 
 1. The density at a point is the sum of `exp(-distance / blend)` over the parts. It is 1 on the skin and
@@ -475,8 +512,9 @@ which `Flesh` makes in four steps.
 4. A corner follows up to four bones by how near they are, which bends a knee without a crease. Its color fades over a
    shorter distance, which keeps the edges of the patches.
 
-A skin is made when a creature is first seen, on up to eight threads, or on one in the browser. On one core of an
-M-series Mac, a horse is ready to draw after 22 ms and a griffin after 39 ms. They took 215 and 425 ms while the
+A skin is made behind the loading screen of the creature's land (`Renderer::BuildNext`), or when one is first seen,
+on up to eight threads, or on one in the browser. On one core of an M-series Mac, a horse is ready to draw after
+22 ms, a griffin after 39 ms and a Brontosaurus of 10 m from head to tail after 118 ms. The first two took 215 and 425 ms while the
 grid was sampled in full and the slopes came from six more samples a point.
 
 A new creature needs a rig, a body on it, a kind whose look names the body, and a camp or a spawn

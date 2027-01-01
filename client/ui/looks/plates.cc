@@ -79,7 +79,7 @@ Plate::Kind KindOf(const Figure& figure, const Noticed& noticed,
   if (figure.you) {
     return Plate::Kind::kYou;
   }
-  if (figure.npc) {
+  if (figure.npc || figure.peaceful) {
     return Plate::Kind::kNpc;
   }
   if (figure.monster) {
@@ -300,7 +300,7 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     if (!anonymous) {
       plate.extent = Extent(font, size, figure.name);
     }
-    if (figure.monster) {
+    if (plate.kind == Plate::Kind::kMonster) {
       plate.extent.x += Extent(font, size, absl::StrCat(figure.level, "  ")).x;
     }
     plates.push_back(plate);
@@ -342,8 +342,9 @@ void DrawPlates(const std::vector<Figure>& figures, const Camera3D& camera,
     }
     float top = at.y;
     if (plate.named && plate.extent.x > 0.0f) {
-      const std::string level =
-          figure.monster ? absl::StrCat(figure.level, "  ") : "";
+      const std::string level = plate.kind == Plate::Kind::kMonster
+                                    ? absl::StrCat(figure.level, "  ")
+                                    : "";
       const std::optional<Color> faction = FactionMark(figure);
       const float marked = faction ? size * 0.8f : 0.0f;
       const float wide = plate.extent.x + marked;

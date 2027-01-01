@@ -159,6 +159,8 @@ struct Figure {
   /// the blow covers around it.
   float cast = 0.0f;
   float cast_arc = 0.0f;
+  /// A monster that nobody can attack.
+  bool peaceful = false;
   bool tower = false;
   /// Drawn by ForceFields.
   bool barrier = false;

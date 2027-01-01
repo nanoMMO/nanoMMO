@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+#include "common/content/monsters.h"
 #include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/terrain.h"
@@ -64,8 +65,10 @@ Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
 int LandOfTurn(int land, uint32_t number, uint32_t turn);
 
 /// Living monster within `reach` meters, up to three levels above the bot, or
-/// 0. Bosses don't count. number spreads the bots over the closest three.
-uint32_t Prey(const std::map<uint32_t, protocol::Monster>& monsters, Place at,
+/// 0. Bosses and peaceful ones don't count. number spreads the bots over the
+/// closest three.
+uint32_t Prey(const MonsterTable& table,
+              const std::map<uint32_t, protocol::Monster>& monsters, Place at,
               float reach, uint32_t level, uint32_t number);
 
 }  // namespace nanommo

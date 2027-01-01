@@ -1227,6 +1227,29 @@ kinds {
 }
 # --8<-- [end:crypt-bosses]
 
+# --8<-- [start:brontosaurus]
+kinds {
+  id: 33
+  name: "Brontosaurus"
+  level: 1
+  max_health: 1000
+  fight {
+    reach: 3.6
+    girth: 1.7
+    wander: 10
+    walk_speed: 0.9
+    run_speed: 1.9
+    turn: 18
+    rest_ms: 26000
+  }
+  look {
+    body: "brontosaurus"
+    height: 5.9
+  }
+  peaceful: true
+}
+# --8<-- [end:brontosaurus]
+
 # --8<-- [start:homes]
 spawns { kind: 2 land: "Ashlands" x: -3.5 z: -3 }
 spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
@@ -1251,6 +1274,8 @@ spawns { kind: 27 land: "Candlemere" x: -54 z: -112 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -48 z: -128 storey: -1 }
 spawns { kind: 27 land: "Candlemere" x: -57.5 z: -113 storey: 2 }
 spawns { kind: 27 land: "Candlemere" x: 28.4 z: -171 storey: 8 }
+# One outside the north gate.
+spawns { kind: 33 land: "Meadows" x: 8 z: -102 }
 # Tops of the floating islands, seven on the largest. The stags are prey.
 spawns { kind: 28 land: "Meadows" x: 112 z: -92 storey: 2 }
 spawns { kind: 28 land: "Meadows" x: 122.4 z: -110 storey: 2 }
@@ -9819,3 +9844,757 @@ bodies {
     }
   }
 }
+# --8<-- [start:brontosaurus-rig]
+rigs {
+  name: "brontosaurus"
+  height: 5.9
+  joints { name: "Hips" at { y: 2.75 z: -1.2 } }
+  joints { name: "Spine" parent: "Hips" at { y: 3.05 z: -0.2 } }
+  joints { name: "Spine2" parent: "Spine" at { y: 2.8 z: 0.8 } }
+  joints { name: "Neck" parent: "Spine2" at { y: 2.66 z: 1.6 } }
+  joints { name: "Neck2" parent: "Neck" at { y: 2.78 z: 2.42 } }
+  joints { name: "Neck3" parent: "Neck2" at { y: 3.25 z: 3.08 } }
+  joints { name: "Neck4" parent: "Neck3" at { y: 3.98 z: 3.42 } }
+  joints { name: "Neck5" parent: "Neck4" at { y: 4.76 z: 3.5 } }
+  joints { name: "Head" parent: "Neck5" at { y: 5.42 z: 3.66 } }
+  joints { name: "Jaw" parent: "Head" at { y: 5.28 z: 3.74 } }
+  joints { name: "Tail1" parent: "Hips" at { y: 2.5 z: -2.1 } }
+  joints { name: "Tail2" parent: "Tail1" at { y: 2.18 z: -3.05 } }
+  joints { name: "Tail3" parent: "Tail2" at { y: 1.95 z: -4 } }
+  joints { name: "Tail4" parent: "Tail3" at { y: 1.95 z: -4.95 } }
+  joints { name: "TailTip" parent: "Tail4" at { y: 2.3 z: -5.95 } }
+  joints { name: "LeftHindUpLeg" parent: "Hips" at { x: 0.58 y: 2.4 z: -1.2 } mirrored: true }
+  joints { name: "LeftHindLeg" parent: "LeftHindUpLeg" at { x: 0.64 y: 1.35 z: -0.9 } mirrored: true }
+  joints { name: "LeftHindFoot" parent: "LeftHindLeg" at { x: 0.64 y: 0.38 z: -1.2 } mirrored: true }
+  joints { name: "LeftHindPaw" parent: "LeftHindFoot" at { x: 0.64 z: -1.08 } mirrored: true }
+  joints { name: "LeftFrontUpLeg" parent: "Spine2" at { x: 0.56 y: 2.25 z: 0.85 } mirrored: true }
+  joints { name: "LeftFrontLeg" parent: "LeftFrontUpLeg" at { x: 0.62 y: 1.3 z: 0.62 } mirrored: true }
+  joints { name: "LeftFrontFoot" parent: "LeftFrontLeg" at { x: 0.62 y: 0.36 z: 0.85 } mirrored: true }
+  joints { name: "LeftFrontPaw" parent: "LeftFrontFoot" at { x: 0.62 z: 0.95 } mirrored: true }
+  legs { hip: "LeftHindUpLeg" knee: "LeftHindLeg" ankle: "LeftHindFoot" ball: "LeftHindPaw" mirrored: true }
+  legs { hip: "LeftFrontUpLeg" knee: "LeftFrontLeg" ankle: "LeftFrontFoot" ball: "LeftFrontPaw" mirrored: true backward: true }
+  idle {
+    keys {
+      at_ms: 0
+      turns { bone: "Neck2" yaw: -1.307 }
+      turns { bone: "Neck3" yaw: -2.228 }
+      turns { bone: "Neck4" yaw: -2.492 }
+      turns { bone: "Neck5" yaw: -2.021 }
+      turns { bone: "Tail2" yaw: 3.136 }
+      turns { bone: "Tail3" yaw: 6.684 }
+      turns { bone: "Tail4" yaw: 9.47 }
+    }
+    keys {
+      at_ms: 1750
+      turns { bone: "Spine2" pitch: -1.2 }
+      turns { bone: "Neck" yaw: 2.5 pitch: 1.6 }
+      turns { bone: "Neck2" yaw: 2.131 }
+      turns { bone: "Neck3" yaw: 1.134 pitch: -1.4 }
+      turns { bone: "Neck4" yaw: -0.198 }
+      turns { bone: "Neck5" yaw: -1.471 }
+      turns { bone: "Head" pitch: 2 }
+      turns { bone: "Tail1" yaw: -4.5 }
+      turns { bone: "Tail2" yaw: -5.115 }
+      turns { bone: "Tail3" yaw: -3.402 }
+      turns { bone: "Tail4" yaw: 0.752 }
+    }
+    keys {
+      at_ms: 3500
+      turns { bone: "Neck2" yaw: 1.307 }
+      turns { bone: "Neck3" yaw: 2.228 }
+      turns { bone: "Neck4" yaw: 2.492 }
+      turns { bone: "Neck5" yaw: 2.021 }
+      turns { bone: "Tail2" yaw: -3.136 }
+      turns { bone: "Tail3" yaw: -6.684 }
+      turns { bone: "Tail4" yaw: -9.47 }
+    }
+    keys {
+      at_ms: 5250
+      turns { bone: "Spine2" pitch: -1.2 }
+      turns { bone: "Neck" yaw: -2.5 pitch: 1.6 }
+      turns { bone: "Neck2" yaw: -2.131 }
+      turns { bone: "Neck3" yaw: -1.134 pitch: -1.4 }
+      turns { bone: "Neck4" yaw: 0.198 }
+      turns { bone: "Neck5" yaw: 1.471 }
+      turns { bone: "Head" pitch: 2 }
+      turns { bone: "Tail1" yaw: 4.5 }
+      turns { bone: "Tail2" yaw: 5.115 }
+      turns { bone: "Tail3" yaw: 3.402 }
+      turns { bone: "Tail4" yaw: -0.752 }
+    }
+    keys {
+      at_ms: 7000
+      turns { bone: "Neck2" yaw: -1.307 }
+      turns { bone: "Neck3" yaw: -2.228 }
+      turns { bone: "Neck4" yaw: -2.492 }
+      turns { bone: "Neck5" yaw: -2.021 }
+      turns { bone: "Tail2" yaw: 3.136 }
+      turns { bone: "Tail3" yaw: 6.684 }
+      turns { bone: "Tail4" yaw: 9.47 }
+    }
+  }
+  walk {
+    speed: 0.9
+    cycle_ms: 2400
+    stance: 0.66
+    lift: 0.26
+    width: 1.16
+    crouch: 0.16
+    bob: 0.03
+    sway: 0.06
+    toe_off: 0
+    lands: [ 0, 0.5, 0.25, 0.75 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Neck" pitch: 3 }
+        turns { bone: "Neck2" yaw: -2.352 }
+        turns { bone: "Neck3" yaw: -4.01 }
+        turns { bone: "Neck4" yaw: -4.486 pitch: -4 }
+        turns { bone: "Neck5" yaw: -3.638 }
+        turns { bone: "Head" pitch: 3 }
+        turns { bone: "Tail2" yaw: 5.645 }
+        turns { bone: "Tail3" yaw: 12.031 }
+        turns { bone: "Tail4" yaw: 17.046 }
+      }
+      keys {
+        at_ms: 600
+        turns { bone: "Neck" yaw: 4.5 }
+        turns { bone: "Neck2" yaw: 3.836 }
+        turns { bone: "Neck3" yaw: 2.041 }
+        turns { bone: "Neck4" yaw: -0.356 }
+        turns { bone: "Neck5" yaw: -2.648 }
+        turns { bone: "Tail1" yaw: -8.1 }
+        turns { bone: "Tail2" yaw: -9.207 }
+        turns { bone: "Tail3" yaw: -6.124 }
+        turns { bone: "Tail4" yaw: 1.353 }
+      }
+      keys {
+        at_ms: 1200
+        turns { bone: "Neck" pitch: 3 }
+        turns { bone: "Neck2" yaw: 2.352 }
+        turns { bone: "Neck3" yaw: 4.01 }
+        turns { bone: "Neck4" yaw: 4.486 pitch: -4 }
+        turns { bone: "Neck5" yaw: 3.638 }
+        turns { bone: "Head" pitch: 3 }
+        turns { bone: "Tail2" yaw: -5.645 }
+        turns { bone: "Tail3" yaw: -12.031 }
+        turns { bone: "Tail4" yaw: -17.046 }
+      }
+      keys {
+        at_ms: 1800
+        turns { bone: "Neck" yaw: -4.5 }
+        turns { bone: "Neck2" yaw: -3.836 }
+        turns { bone: "Neck3" yaw: -2.041 }
+        turns { bone: "Neck4" yaw: 0.356 }
+        turns { bone: "Neck5" yaw: 2.648 }
+        turns { bone: "Tail1" yaw: 8.1 }
+        turns { bone: "Tail2" yaw: 9.207 }
+        turns { bone: "Tail3" yaw: 6.124 }
+        turns { bone: "Tail4" yaw: -1.353 }
+      }
+      keys {
+        at_ms: 2400
+        turns { bone: "Neck" pitch: 3 }
+        turns { bone: "Neck2" yaw: -2.352 }
+        turns { bone: "Neck3" yaw: -4.01 }
+        turns { bone: "Neck4" yaw: -4.486 pitch: -4 }
+        turns { bone: "Neck5" yaw: -3.638 }
+        turns { bone: "Head" pitch: 3 }
+        turns { bone: "Tail2" yaw: 5.645 }
+        turns { bone: "Tail3" yaw: 12.031 }
+        turns { bone: "Tail4" yaw: 17.046 }
+      }
+    }
+  }
+  run {
+    speed: 1.9
+    cycle_ms: 1400
+    stance: 0.52
+    lift: 0.32
+    width: 1.16
+    crouch: 0.22
+    bob: 0.04
+    sway: 0.06
+    toe_off: 0
+    lands: [ 0, 0.5, 0.25, 0.75 ]
+    move {
+      keys {
+        at_ms: 0
+        turns { bone: "Neck" pitch: 3 }
+        turns { bone: "Neck2" yaw: -2.875 }
+        turns { bone: "Neck3" yaw: -4.902 }
+        turns { bone: "Neck4" yaw: -5.483 pitch: -4 }
+        turns { bone: "Neck5" yaw: -4.447 }
+        turns { bone: "Head" pitch: 3 }
+        turns { bone: "Tail2" yaw: 6.899 }
+        turns { bone: "Tail3" yaw: 14.705 }
+        turns { bone: "Tail4" yaw: 20.834 }
+      }
+      keys {
+        at_ms: 350
+        turns { bone: "Neck" yaw: 5.5 }
+        turns { bone: "Neck2" yaw: 4.689 }
+        turns { bone: "Neck3" yaw: 2.495 }
+        turns { bone: "Neck4" yaw: -0.435 }
+        turns { bone: "Neck5" yaw: -3.237 }
+        turns { bone: "Tail1" yaw: -9.9 }
+        turns { bone: "Tail2" yaw: -11.253 }
+        turns { bone: "Tail3" yaw: -7.484 }
+        turns { bone: "Tail4" yaw: 1.654 }
+      }
+      keys {
+        at_ms: 700
+        turns { bone: "Neck" pitch: 3 }
+        turns { bone: "Neck2" yaw: 2.875 }
+        turns { bone: "Neck3" yaw: 4.902 }
+        turns { bone: "Neck4" yaw: 5.483 pitch: -4 }
+        turns { bone: "Neck5" yaw: 4.447 }
+        turns { bone: "Head" pitch: 3 }
+        turns { bone: "Tail2" yaw: -6.899 }
+        turns { bone: "Tail3" yaw: -14.705 }
+        turns { bone: "Tail4" yaw: -20.834 }
+      }
+      keys {
+        at_ms: 1050
+        turns { bone: "Neck" yaw: -5.5 }
+        turns { bone: "Neck2" yaw: -4.689 }
+        turns { bone: "Neck3" yaw: -2.495 }
+        turns { bone: "Neck4" yaw: 0.435 }
+        turns { bone: "Neck5" yaw: 3.237 }
+        turns { bone: "Tail1" yaw: 9.9 }
+        turns { bone: "Tail2" yaw: 11.253 }
+        turns { bone: "Tail3" yaw: 7.484 }
+        turns { bone: "Tail4" yaw: -1.654 }
+      }
+      keys {
+        at_ms: 1400
+        turns { bone: "Neck" pitch: 3 }
+        turns { bone: "Neck2" yaw: -2.875 }
+        turns { bone: "Neck3" yaw: -4.902 }
+        turns { bone: "Neck4" yaw: -5.483 pitch: -4 }
+        turns { bone: "Neck5" yaw: -4.447 }
+        turns { bone: "Head" pitch: 3 }
+        turns { bone: "Tail2" yaw: 6.899 }
+        turns { bone: "Tail3" yaw: 14.705 }
+        turns { bone: "Tail4" yaw: 20.834 }
+      }
+    }
+  }
+  idles {
+    name: "graze"
+    weight: 7
+    either_side: true
+    move {
+      keys {}
+      keys {
+        at_ms: 1300
+        turns { bone: "Spine2" pitch: 1.8 }
+        turns { bone: "Neck" pitch: 12.15 }
+        turns { bone: "Neck2" pitch: 13.95 }
+        turns { bone: "Neck3" pitch: 15.3 }
+        turns { bone: "Neck4" pitch: 7.2 }
+        turns { bone: "Neck5" pitch: -6.3 }
+        turns { bone: "Head" pitch: -18 }
+      }
+      keys {
+        at_ms: 2700
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 }
+        turns { bone: "Head" pitch: -40 }
+      }
+      keys {
+        at_ms: 3050
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 }
+        turns { bone: "Head" pitch: -40 }
+        turns { bone: "Jaw" pitch: 14 }
+      }
+      keys {
+        at_ms: 3350
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 yaw: 4.5 }
+        turns { bone: "Head" pitch: -40 yaw: 9 roll: 3.6 }
+      }
+      keys {
+        at_ms: 3900
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 yaw: 1.5 }
+        turns { bone: "Head" pitch: -40 yaw: 3 roll: 1.2 }
+        turns { bone: "Jaw" pitch: 14 }
+      }
+      keys {
+        at_ms: 4200
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 yaw: -4.5 }
+        turns { bone: "Head" pitch: -40 yaw: -9 roll: -3.6 }
+      }
+      keys {
+        at_ms: 5300
+        turns { bone: "Spine2" pitch: 2.64 }
+        turns { bone: "Neck" pitch: 17.82 }
+        turns { bone: "Neck2" pitch: 20.46 }
+        turns { bone: "Neck3" pitch: 22.44 }
+        turns { bone: "Neck4" pitch: 10.56 }
+        turns { bone: "Neck5" pitch: -9.24 }
+        turns { bone: "Head" pitch: -26.4 }
+        turns { bone: "Jaw" pitch: 6 }
+      }
+      keys {
+        at_ms: 5650
+        turns { bone: "Spine2" pitch: 2.64 }
+        turns { bone: "Neck" pitch: 17.82 }
+        turns { bone: "Neck2" pitch: 20.46 }
+        turns { bone: "Neck3" pitch: 22.44 }
+        turns { bone: "Neck4" pitch: 10.56 }
+        turns { bone: "Neck5" pitch: -9.24 }
+        turns { bone: "Head" pitch: -26.4 }
+      }
+      keys {
+        at_ms: 6000
+        turns { bone: "Spine2" pitch: 2.64 }
+        turns { bone: "Neck" pitch: 17.82 }
+        turns { bone: "Neck2" pitch: 20.46 }
+        turns { bone: "Neck3" pitch: 22.44 }
+        turns { bone: "Neck4" pitch: 10.56 }
+        turns { bone: "Neck5" pitch: -9.24 }
+        turns { bone: "Head" pitch: -26.4 }
+        turns { bone: "Jaw" pitch: 6 }
+      }
+      keys {
+        at_ms: 6350
+        turns { bone: "Spine2" pitch: 2.64 }
+        turns { bone: "Neck" pitch: 17.82 }
+        turns { bone: "Neck2" pitch: 20.46 }
+        turns { bone: "Neck3" pitch: 22.44 }
+        turns { bone: "Neck4" pitch: 10.56 }
+        turns { bone: "Neck5" pitch: -9.24 }
+        turns { bone: "Head" pitch: -26.4 }
+      }
+      keys {
+        at_ms: 7300
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 yaw: 2 }
+        turns { bone: "Head" pitch: -40 yaw: 4 roll: 1.6 }
+        turns { bone: "Jaw" pitch: 14 }
+      }
+      keys {
+        at_ms: 7650
+        turns { bone: "Spine2" pitch: 4 }
+        turns { bone: "Neck" pitch: 27 }
+        turns { bone: "Neck2" pitch: 31 }
+        turns { bone: "Neck3" pitch: 34 }
+        turns { bone: "Neck4" pitch: 16 }
+        turns { bone: "Neck5" pitch: -14 yaw: 5.5 }
+        turns { bone: "Head" pitch: -40 yaw: 11 roll: 4.4 }
+      }
+      keys {
+        at_ms: 8700
+        turns { bone: "Spine2" pitch: 3 }
+        turns { bone: "Neck" pitch: 20.25 }
+        turns { bone: "Neck2" pitch: 23.25 }
+        turns { bone: "Neck3" pitch: 25.5 }
+        turns { bone: "Neck4" pitch: 12 }
+        turns { bone: "Neck5" pitch: -10.5 }
+        turns { bone: "Head" pitch: -30 }
+        turns { bone: "Jaw" pitch: 5 }
+      }
+      keys {
+        at_ms: 9100
+        turns { bone: "Spine2" pitch: 2.4 }
+        turns { bone: "Neck" pitch: 16.2 }
+        turns { bone: "Neck2" pitch: 18.6 }
+        turns { bone: "Neck3" pitch: 20.4 }
+        turns { bone: "Neck4" pitch: 9.6 }
+        turns { bone: "Neck5" pitch: -8.4 }
+        turns { bone: "Head" pitch: -24 }
+      }
+      keys { at_ms: 10800 }
+    }
+  }
+  idles {
+    name: "pull at leaves"
+    weight: 3
+    move {
+      keys {}
+      keys {
+        at_ms: 1500
+        turns { bone: "Neck" pitch: -16 }
+        turns { bone: "Neck2" pitch: -14 }
+        turns { bone: "Neck3" pitch: -6 }
+        turns { bone: "Neck4" pitch: 4 }
+        turns { bone: "Neck5" pitch: 4 }
+        turns { bone: "Head" pitch: -10 }
+        turns { bone: "Jaw" pitch: 16 }
+      }
+      keys {
+        at_ms: 1900
+        turns { bone: "Neck" pitch: -16 }
+        turns { bone: "Neck2" pitch: -14 }
+        turns { bone: "Neck3" pitch: -6 }
+        turns { bone: "Neck4" pitch: 4 }
+        turns { bone: "Head" pitch: -10 }
+        turns { bone: "Jaw" pitch: 18 }
+      }
+      keys {
+        at_ms: 2250
+        turns { bone: "Neck" pitch: -16 }
+        turns { bone: "Neck2" pitch: -14 }
+        turns { bone: "Neck3" pitch: -6 }
+        turns { bone: "Neck4" pitch: 4 }
+        turns { bone: "Neck5" pitch: 9 }
+        turns { bone: "Head" pitch: -4 }
+        turns { bone: "Jaw" pitch: 12 }
+      }
+      keys {
+        at_ms: 3300
+        turns { bone: "Neck" pitch: -8 }
+        turns { bone: "Neck2" pitch: -7 }
+        turns { bone: "Neck3" pitch: -3 }
+        turns { bone: "Neck4" pitch: 2 }
+        turns { bone: "Neck5" pitch: 2 }
+        turns { bone: "Head" pitch: -5 }
+        turns { bone: "Jaw" pitch: 13 }
+      }
+      keys {
+        at_ms: 3650
+        turns { bone: "Neck" pitch: -7.68 }
+        turns { bone: "Neck2" pitch: -6.72 }
+        turns { bone: "Neck3" pitch: -2.88 }
+        turns { bone: "Neck4" pitch: 1.92 }
+        turns { bone: "Neck5" pitch: 1.92 }
+        turns { bone: "Head" pitch: -4.8 }
+        turns { bone: "Jaw" pitch: 5.76 }
+      }
+      keys {
+        at_ms: 4000
+        turns { bone: "Neck" pitch: -7.04 }
+        turns { bone: "Neck2" pitch: -6.16 }
+        turns { bone: "Neck3" pitch: -2.64 }
+        turns { bone: "Neck4" pitch: 1.76 }
+        turns { bone: "Neck5" pitch: 1.76 }
+        turns { bone: "Head" pitch: -4.4 }
+        turns { bone: "Jaw" pitch: 12.28 }
+      }
+      keys {
+        at_ms: 4350
+        turns { bone: "Neck" pitch: -6.4 }
+        turns { bone: "Neck2" pitch: -5.6 }
+        turns { bone: "Neck3" pitch: -2.4 }
+        turns { bone: "Neck4" pitch: 1.6 }
+        turns { bone: "Neck5" pitch: 1.6 }
+        turns { bone: "Head" pitch: -4 }
+        turns { bone: "Jaw" pitch: 4.8 }
+      }
+      keys {
+        at_ms: 4700
+        turns { bone: "Neck" pitch: -5.76 }
+        turns { bone: "Neck2" pitch: -5.04 }
+        turns { bone: "Neck3" pitch: -2.16 }
+        turns { bone: "Neck4" pitch: 1.44 }
+        turns { bone: "Neck5" pitch: 1.44 }
+        turns { bone: "Head" pitch: -3.6 }
+        turns { bone: "Jaw" pitch: 11.32 }
+      }
+      keys { at_ms: 6200 }
+    }
+  }
+  idles {
+    name: "look around"
+    weight: 4
+    either_side: true
+    move {
+      keys {}
+      keys {
+        at_ms: 1900
+        turns { bone: "Neck" pitch: 4 yaw: 14 }
+        turns { bone: "Neck2" pitch: 2 yaw: 16 }
+        turns { bone: "Neck3" yaw: 16 }
+        turns { bone: "Neck4" yaw: 12 }
+        turns { bone: "Neck5" yaw: 10 }
+        turns { bone: "Head" pitch: 4 yaw: 14 }
+        turns { bone: "Tail1" yaw: -6 }
+        turns { bone: "Tail2" yaw: -8 }
+      }
+      keys {
+        at_ms: 3500
+        turns { bone: "Neck" pitch: 4 yaw: 14 }
+        turns { bone: "Neck2" pitch: 2 yaw: 16 }
+        turns { bone: "Neck3" yaw: 16 }
+        turns { bone: "Neck4" pitch: 3 yaw: 12 }
+        turns { bone: "Neck5" yaw: 10 }
+        turns { bone: "Head" pitch: 7 yaw: 16 }
+        turns { bone: "Tail1" yaw: -6 }
+        turns { bone: "Tail2" yaw: -8 }
+      }
+      keys {
+        at_ms: 6000
+        turns { bone: "Neck" pitch: 4 yaw: -9.8 }
+        turns { bone: "Neck2" pitch: 2 yaw: -11.2 }
+        turns { bone: "Neck3" yaw: -11.2 }
+        turns { bone: "Neck4" yaw: -8.4 }
+        turns { bone: "Neck5" yaw: -7 }
+        turns { bone: "Head" pitch: 4 yaw: -9.8 }
+        turns { bone: "Tail1" yaw: 4.2 }
+        turns { bone: "Tail2" yaw: 5.6 }
+      }
+      keys {
+        at_ms: 7300
+        turns { bone: "Neck" pitch: 4 yaw: -10.5 }
+        turns { bone: "Neck2" pitch: 2 yaw: -12 }
+        turns { bone: "Neck3" yaw: -12 }
+        turns { bone: "Neck4" yaw: -9 }
+        turns { bone: "Neck5" yaw: -7.5 }
+        turns { bone: "Head" pitch: 4 yaw: -10.5 }
+        turns { bone: "Tail1" yaw: 4.5 }
+        turns { bone: "Tail2" yaw: 6 }
+      }
+      keys { at_ms: 9200 }
+    }
+  }
+  idles {
+    name: "swing the tail"
+    weight: 4
+    either_side: true
+    move {
+      keys {}
+      keys {
+        at_ms: 700
+        turns { bone: "Tail1" yaw: 9 }
+        turns { bone: "Tail2" yaw: 4 }
+        turns { bone: "Tail3" yaw: -4 }
+        turns { bone: "Tail4" yaw: -10 }
+      }
+      keys {
+        at_ms: 1400
+        turns { bone: "Tail1" yaw: 13 }
+        turns { bone: "Tail2" yaw: 18 }
+        turns { bone: "Tail3" yaw: 16 }
+        turns { bone: "Tail4" yaw: 8 }
+      }
+      keys {
+        at_ms: 2100
+        turns { bone: "Tail1" yaw: 2 }
+        turns { bone: "Tail2" yaw: 12 }
+        turns { bone: "Tail3" yaw: 22 }
+        turns { bone: "Tail4" yaw: 26 }
+      }
+      keys {
+        at_ms: 2800
+        turns { bone: "Tail1" yaw: -11 }
+        turns { bone: "Tail2" yaw: -6 }
+        turns { bone: "Tail3" yaw: 6 }
+        turns { bone: "Tail4" yaw: 18 }
+      }
+      keys {
+        at_ms: 3500
+        turns { bone: "Tail1" yaw: -12 }
+        turns { bone: "Tail2" yaw: -18 }
+        turns { bone: "Tail3" yaw: -18 }
+        turns { bone: "Tail4" yaw: -10 }
+      }
+      keys {
+        at_ms: 4200
+        turns { bone: "Tail1" yaw: -3 }
+        turns { bone: "Tail2" yaw: -9 }
+        turns { bone: "Tail3" yaw: -18 }
+        turns { bone: "Tail4" yaw: -22 }
+      }
+      keys { at_ms: 5400 }
+    }
+  }
+  idles {
+    name: "shift its weight"
+    weight: 3
+    either_side: true
+    move {
+      keys {}
+      keys {
+        at_ms: 850
+        turns { bone: "Hips" roll: 2 }
+        turns { bone: "Spine2" roll: 0.8 }
+        turns { bone: "Neck" roll: -2 }
+        turns { bone: "Neck3" roll: -1.2 }
+        aside: 0.14
+      }
+      keys {
+        at_ms: 1900
+        turns { bone: "Hips" roll: 2 }
+        turns { bone: "Spine2" roll: 0.8 }
+        turns { bone: "Neck" roll: -2 }
+        turns { bone: "Neck3" roll: -1.2 }
+        turns { bone: "Head" yaw: 6 }
+        aside: 0.14
+      }
+      keys {
+        at_ms: 2700
+        turns { bone: "Hips" roll: -2 }
+        turns { bone: "Spine2" roll: -0.8 }
+        turns { bone: "Neck" roll: 2 }
+        turns { bone: "Neck3" roll: 1.2 }
+        aside: -0.14
+      }
+      keys {
+        at_ms: 3700
+        turns { bone: "Hips" roll: -2 }
+        turns { bone: "Spine2" roll: -0.8 }
+        turns { bone: "Neck" roll: 2 }
+        turns { bone: "Neck3" roll: 1.2 }
+        turns { bone: "Head" yaw: -6 }
+        aside: -0.14
+      }
+      keys { at_ms: 4600 }
+      tracks {
+        joint: "RightFrontFoot"
+        places { at_ms: 600 }
+        places { at_ms: 1250 at { y: 0.3 z: 0.2 } pitch: 12 }
+        places { at_ms: 1800 ease: GATHER at { z: 0.08 } }
+        places { at_ms: 3700 at { z: 0.08 } }
+        places { at_ms: 4300 arc: 0.16 }
+      }
+      tracks {
+        joint: "LeftHindFoot"
+        places { at_ms: 2300 }
+        places { at_ms: 2850 at { y: 0.24 z: 0.14 } pitch: 12 }
+        places { at_ms: 3350 ease: GATHER }
+      }
+    }
+  }
+}
+# --8<-- [end:brontosaurus-rig]
+# --8<-- [start:brontosaurus-body]
+bodies {
+  name: "brontosaurus"
+  rig: "brontosaurus"
+  blend: 0.1
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.53 z: -0.1 } size { x: 0.92 y: 0.98 z: 1.5 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.25 z: -0.05 } size { x: 0.8 y: 0.86 z: 0.85 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.42 z: 0.02 } size { x: 0.76 y: 0.78 z: 0.85 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.15 z: -0.25 } size { x: 0.66 y: 0.86 z: 1.15 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -1.05 } size { x: 0.74 y: 0.62 z: 1.4 } color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.38 z: 0.15 } to: "Neck" start_radius: 0.66 end_radius: 0.5 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Spine2" from_offset { y: -0.591 z: 0.228 } to: "Neck" to_offset { y: -0.165 z: 0.04 } start_radius: 0.502 end_radius: 0.38 color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Neck" to: "Neck2" start_radius: 0.5 end_radius: 0.39 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: -0.165 z: 0.04 } to: "Neck2" to_offset { y: -0.123 z: 0.049 } start_radius: 0.38 end_radius: 0.296 color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Neck2" to: "Neck3" start_radius: 0.39 end_radius: 0.3 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Neck2" from_offset { y: -0.123 z: 0.049 } to: "Neck3" to_offset { y: -0.065 z: 0.078 } start_radius: 0.296 end_radius: 0.228 color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Neck3" to: "Neck4" start_radius: 0.3 end_radius: 0.24 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Neck3" from_offset { y: -0.065 z: 0.078 } to: "Neck4" to_offset { y: -0.022 z: 0.079 } start_radius: 0.228 end_radius: 0.182 color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Neck4" to: "Neck5" start_radius: 0.24 end_radius: 0.195 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Neck4" from_offset { y: -0.022 z: 0.079 } to: "Neck5" to_offset { y: -0.011 z: 0.065 } start_radius: 0.182 end_radius: 0.148 color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Neck5" to: "Head" start_radius: 0.195 end_radius: 0.165 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Neck5" from_offset { y: -0.011 z: 0.065 } to: "Head" to_offset { y: -0.013 z: 0.055 } start_radius: 0.148 end_radius: 0.125 color: 0xC9B98BFF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.036 z: 0.12 } size { x: 0.228 y: 0.216 z: 0.324 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: -0.036 z: 0.408 } size { x: 0.156 y: 0.132 z: 0.312 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: -0.066 z: 0.672 } size { x: 0.18 y: 0.114 z: 0.168 } color: 0x8F8156FF }
+  parts { shape: SHAPE_BALL bone: "Head" from_offset { y: 0.054 z: 0.504 } size { x: 0.102 y: 0.072 z: 0.24 } color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Jaw" from_offset { y: -0.016 z: 0.04 } to: "Jaw" to_offset { y: -0.052 z: 0.592 } start_radius: 0.102 end_radius: 0.102 color: 0xC9B98BFF }
+  parts { shape: SHAPE_LIMB bone: "Hips" from_offset { y: -0.25 z: -0.3 } to: "Tail1" start_radius: 0.66 end_radius: 0.52 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Tail1" to: "Tail2" start_radius: 0.52 end_radius: 0.38 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Tail2" to: "Tail3" start_radius: 0.38 end_radius: 0.25 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Tail3" to: "Tail4" start_radius: 0.25 end_radius: 0.14 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "Tail4" to: "TailTip" start_radius: 0.14 end_radius: 0.03 color: 0x8F8156FF }
+  parts { shape: SHAPE_LIMB bone: "LeftHindUpLeg" to: "LeftHindLeg" start_radius: 0.5 end_radius: 0.33 color: 0x8F8156FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftHindLeg" to: "LeftHindFoot" start_radius: 0.33 end_radius: 0.27 color: 0x8F8156FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { y: -0.2 z: 0.06 } size { x: 0.32 y: 0.2 z: 0.34 } color: 0x5F5540FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { x: -0.15 y: -0.3 z: 0.318 } size { x: 0.075 y: 0.075 z: 0.07 } color: 0xD9CCA6FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { y: -0.3 z: 0.37 } size { x: 0.075 y: 0.075 z: 0.07 } color: 0xD9CCA6FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftHindFoot" from_offset { x: 0.15 y: -0.3 z: 0.318 } size { x: 0.075 y: 0.075 z: 0.07 } color: 0xD9CCA6FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontUpLeg" to: "LeftFrontLeg" start_radius: 0.4 end_radius: 0.29 color: 0x8F8156FF mirrored: true }
+  parts { shape: SHAPE_LIMB bone: "LeftFrontLeg" to: "LeftFrontFoot" start_radius: 0.29 end_radius: 0.24 color: 0x8F8156FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { y: -0.2 z: 0.06 } size { x: 0.29 y: 0.2 z: 0.31 } color: 0x5F5540FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { x: -0.15 y: -0.3 z: 0.287 } size { x: 0.075 y: 0.075 z: 0.07 } color: 0xD9CCA6FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { y: -0.3 z: 0.34 } size { x: 0.075 y: 0.075 z: 0.07 } color: 0xD9CCA6FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "LeftFrontFoot" from_offset { x: 0.15 y: -0.3 z: 0.287 } size { x: 0.075 y: 0.075 z: 0.07 } color: 0xD9CCA6FF mirrored: true }
+  parts { shape: SHAPE_BALL bone: "Tail1" from_offset { y: -0.004 z: -0.35 } size { x: 0.495 y: 0.5 z: 0.15 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.189 z: -0.78 } size { x: 0.614 y: 0.6 z: 0.163 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Hips" from_offset { y: -0.041 z: -0.3 } size { x: 0.886 y: 0.72 z: 0.175 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.164 z: -0.8 } size { x: 0.843 y: 0.8 z: 0.188 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.086 z: -0.3 } size { x: 0.814 y: 0.82 z: 0.188 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Spine" from_offset { y: -0.114 z: 0.22 } size { x: 0.803 y: 0.78 z: 0.188 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.036 z: -0.28 } size { x: 0.768 y: 0.7 z: 0.175 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Spine2" from_offset { y: -0.117 z: 0.18 } size { x: 0.772 y: 0.56 z: 0.15 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Tail2" from_offset { y: 0.149 z: -0.05 } size { x: 0.411 y: 0.33 z: 0.125 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Tail2" from_offset { y: -0.013 z: -0.55 } size { x: 0.296 y: 0.24 z: 0.112 } color: 0x4A3838FF }
+  parts { shape: SHAPE_BALL bone: "Tail3" from_offset { y: 0.154 z: -0.1 } size { x: 0.264 y: 0.17 z: 0.1 } color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: 0.239 z: -0.161 } to: "Neck" to_offset { y: 0.27 z: -0.165 } start_radius: 0.291 end_radius: 0.27 color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck" from_offset { y: 0.277 z: 0.336 } to: "Neck" to_offset { y: 0.303 z: 0.333 } start_radius: 0.252 end_radius: 0.234 color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck2" from_offset { y: 0.186 z: -0.083 } to: "Neck2" to_offset { y: 0.206 z: -0.097 } start_radius: 0.224 end_radius: 0.208 color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck2" from_offset { y: 0.448 z: 0.327 } to: "Neck2" to_offset { y: 0.465 z: 0.315 } start_radius: 0.196 end_radius: 0.182 color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck3" from_offset { y: 0.248 z: -0.056 } to: "Neck3" to_offset { y: 0.256 z: -0.072 } start_radius: 0.174 end_radius: 0.161 color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck3" from_offset { y: 0.68 z: 0.162 } to: "Neck3" to_offset { y: 0.687 z: 0.147 } start_radius: 0.157 end_radius: 0.146 color: 0x4A3838FF }
+  parts { shape: SHAPE_LIMB bone: "Neck4" from_offset { y: 0.403 z: -0.087 } to: "Neck4" to_offset { y: 0.405 z: -0.102 } start_radius: 0.143 end_radius: 0.133 color: 0x4A3838FF }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x33271FFF mirrored: true
+    sheet {
+      back: 0x33271FFF
+      facets { corners { x: 0.334 y: 0.083 z: 0.186 } corners { x: 0.324 y: 0.117 z: 0.216 } corners { x: 0.314 y: 0.129 z: 0.263 } corners { x: 0.309 y: 0.114 z: 0.31 } corners { x: 0.311 y: 0.079 z: 0.339 } corners { x: 0.319 y: 0.036 z: 0.339 } corners { x: 0.329 y: 0.002 z: 0.31 } corners { x: 0.339 y: -0.01 z: 0.263 } corners { x: 0.344 y: 0.004 z: 0.216 } corners { x: 0.342 y: 0.04 z: 0.186 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0xB9853AFF mirrored: true
+    sheet {
+      back: 0xB9853AFF
+      facets { corners { x: 0.338 y: 0.079 z: 0.205 } corners { x: 0.332 y: 0.092 z: 0.228 } corners { x: 0.327 y: 0.091 z: 0.264 } corners { x: 0.321 y: 0.09 z: 0.3 } corners { x: 0.32 y: 0.076 z: 0.322 } corners { x: 0.326 y: 0.042 z: 0.322 } corners { x: 0.335 y: 0.014 z: 0.3 } corners { x: 0.342 y: 0.005 z: 0.264 } corners { x: 0.346 y: 0.016 z: 0.228 } corners { x: 0.344 y: 0.045 z: 0.205 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x1C1618FF mirrored: true
+    sheet {
+      back: 0x1C1618FF
+      facets { corners { x: 0.341 y: 0.071 z: 0.233 } corners { x: 0.335 y: 0.089 z: 0.246 } corners { x: 0.332 y: 0.09 z: 0.268 } corners { x: 0.329 y: 0.088 z: 0.289 } corners { x: 0.33 y: 0.069 z: 0.303 } corners { x: 0.334 y: 0.047 z: 0.303 } corners { x: 0.339 y: 0.029 z: 0.289 } corners { x: 0.344 y: 0.022 z: 0.268 } corners { x: 0.346 y: 0.03 z: 0.246 } corners { x: 0.345 y: 0.049 z: 0.233 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0xFFFFFFFF mirrored: true
+    sheet {
+      back: 0xFFFFFFFF
+      facets { corners { x: 0.343 y: 0.082 z: 0.277 } corners { x: 0.34 y: 0.086 z: 0.285 } corners { x: 0.34 y: 0.081 z: 0.294 } corners { x: 0.342 y: 0.072 z: 0.294 } corners { x: 0.344 y: 0.067 z: 0.285 } corners { x: 0.344 y: 0.072 z: 0.277 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x3A2A2AFF mirrored: true
+    sheet {
+      back: 0x3A2A2AFF
+      facets { corners { x: 0.25 y: 0.144 z: 0.603 } corners { x: 0.239 y: 0.15 z: 0.634 } corners { x: 0.241 y: 0.137 z: 0.665 } corners { x: 0.254 y: 0.119 z: 0.665 } corners { x: 0.265 y: 0.113 z: 0.634 } corners { x: 0.263 y: 0.125 z: 0.603 } }
+    }
+  }
+  parts {
+    shape: SHAPE_SHEET bone: "Head" color: 0x3A2A2AFF mirrored: true
+    sheet {
+      back: 0x3A2A2AFF
+      facets { corners { x: 0.081 y: -0.157 z: 0.94 } corners { x: 0.198 y: -0.156 z: 0.87 } corners { x: 0.198 y: -0.13 z: 0.87 } corners { x: 0.081 y: -0.129 z: 0.94 } }
+      facets { corners { x: 0.198 y: -0.156 z: 0.87 } corners { x: 0.271 y: -0.155 z: 0.757 } corners { x: 0.271 y: -0.13 z: 0.757 } corners { x: 0.198 y: -0.13 z: 0.87 } }
+      facets { corners { x: 0.271 y: -0.155 z: 0.757 } corners { x: 0.295 y: -0.155 z: 0.638 } corners { x: 0.295 y: -0.132 z: 0.638 } corners { x: 0.271 y: -0.13 z: 0.757 } }
+      facets { corners { x: 0.295 y: -0.155 z: 0.638 } corners { x: 0.297 y: -0.154 z: 0.546 } corners { x: 0.297 y: -0.133 z: 0.546 } corners { x: 0.295 y: -0.132 z: 0.638 } }
+      facets { corners { x: 0.297 y: -0.154 z: 0.546 } corners { x: 0.299 y: -0.147 z: 0.476 } corners { x: 0.299 y: -0.128 z: 0.476 } corners { x: 0.297 y: -0.133 z: 0.546 } }
+      facets { corners { x: 0.299 y: -0.147 z: 0.476 } corners { x: 0.308 y: -0.127 z: 0.416 } corners { x: 0.308 y: -0.109 z: 0.416 } corners { x: 0.299 y: -0.128 z: 0.476 } }
+      facets { corners { x: 0.308 y: -0.127 z: 0.416 } corners { x: 0.322 y: -0.093 z: 0.35 } corners { x: 0.322 y: -0.078 z: 0.35 } corners { x: 0.308 y: -0.109 z: 0.416 } }
+    }
+  }
+}
+# --8<-- [end:brontosaurus-body]

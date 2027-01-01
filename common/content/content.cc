@@ -585,6 +585,13 @@ absl::Status CheckQuests(const Content& content) {
           "the ", quest.name(), " asks for a monster ", quest.kill().monster(),
           " that isn't in the monsters file"));
     }
+    if (quest.has_kill() &&
+        content.monsters.kinds.at(quest.kill().monster()).peaceful()) {
+      return absl::InvalidArgumentError(
+          absl::StrCat("the ", quest.name(), " asks to kill a ",
+                       content.monsters.kinds.at(quest.kill().monster()).name(),
+                       ", which is peaceful"));
+    }
     if (const absl::Status people = CheckPeople(content, quest); !people.ok()) {
       return people;
     }
@@ -1102,6 +1109,7 @@ uint64_t ClientHash(const Content& content) {
     seen.set_name(kind.name());
     *seen.mutable_look() = kind.look();
     seen.mutable_look()->clear_material();
+    seen.set_peaceful(kind.peaceful());
     for (monsters::Skill skill : kind.skills()) {
       skill.clear_damage();
       skill.clear_cooldown_ms();

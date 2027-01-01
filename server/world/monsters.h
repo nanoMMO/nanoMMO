@@ -10,14 +10,12 @@
 #include "common/content/monsters.h"
 #include "common/terrain/ground.h"
 #include "common/terrain/paths.h"
+#include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
 #include "server/world/id_map.h"
 #include "server/world/world.h"
 
 namespace nanommo {
-
-constexpr std::chrono::milliseconds kShortestRest{2000};
-constexpr std::chrono::milliseconds kLongestRest{6000};
 
 Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
                   int storey = 0);
@@ -25,7 +23,8 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
 /// `land` is an index into Lands().
 void SpawnMonsters(World& world, int land, const MonsterTable& table);
 
-/// Meters between the centers of two camps, at least.
+/// Meters between the centers of two camps, and from one to a fixed home, at
+/// least.
 constexpr float kCampSpacing = 19.0f;
 
 /// Meters from a home in a camp to a gate of the town, at least. Past the
@@ -38,10 +37,14 @@ constexpr float kHomeFromTheWall = 15.0f;
 /// about as many camps in a land as it has without its necks.
 constexpr float kHomeFromARoad = 30.0f;
 
-/// Deterministic from the terrain's seed. May return fewer than count.
-std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count);
+/// Deterministic from the terrain's seed and the fixed `homes` in the land. May
+/// return fewer than count.
+std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count,
+                                           const std::vector<Place>& homes);
 
-std::chrono::nanoseconds RandomRest(std::mt19937& random);
+/// Between two strolls.
+std::chrono::nanoseconds RandomRest(const Monster& monster,
+                                    std::mt19937& random);
 
 /// Meters from its middle that others keep clear of.
 float RoomOf(const Monster& monster);

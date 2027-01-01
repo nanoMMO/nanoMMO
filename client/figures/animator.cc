@@ -1040,6 +1040,7 @@ std::vector<Figure> Animator::Update(const protocol::World& world,
             DEG2RAD *
             (skill->shape() == monsters::CONE ? skill->arc() : 360.0f);
       }
+      figure.peaceful = kind->second.peaceful();
       figure.tower = look.tower();
       figure.barrier = look.barrier();
       figure.spider = look.spider();

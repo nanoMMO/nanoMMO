@@ -262,7 +262,7 @@ void Battlefield::Raise(const campus::Point& point, uint32_t faction) {
   boss.home_z = boss.z;
   boss.home_storey = boss.storey;
   boss.health = boss.max_health;
-  boss.rest = RandomRest(scene_.rng());
+  boss.rest = RandomRest(boss, scene_.rng());
   entt::registry& units = field_->units();
   const entt::entity unit = field_->Make(scene_.NextUnit());
   units.emplace<Monster>(unit, std::move(boss));

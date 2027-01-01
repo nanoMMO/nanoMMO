@@ -122,6 +122,20 @@ TEST(Blows, StrikeAroundTheTargetWithABlast) {
       nanommo::StruckBy(blast, nullptr, you, {you, beside, nearer}).empty());
 }
 
+TEST(Blows, PassPeacefulMonsters) {
+  nanommo::skills::Skill around;
+  around.mutable_effect()->set_damage(20);
+  around.mutable_effect()->set_reach(3.0f);
+  around.mutable_effect()->set_all(true);
+  Figure grazing = Wolf(2.0f);
+  grazing.id = 8;
+  grazing.peaceful = true;
+
+  EXPECT_EQ(nanommo::StruckBy(around, nullptr, {.id = 1},
+                              {{.id = 1}, grazing, Wolf(1.5f)}),
+            std::vector<uint32_t>{kWolf});
+}
+
 TEST(Blows, StrikeTheRivalsThatAnAreaCovers) {
   nanommo::skills::Skill skill;
   skill.mutable_effect()->set_damage(20);

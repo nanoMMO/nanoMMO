@@ -142,9 +142,13 @@ TEST_F(OutingTest, PicksPreyThatIsCloseAliveAndNotTooStrong) {
   monsters[5].set_motion(protocol::MOTION_DEAD);
   add(6, 1.5f, 5);
   monsters[6].set_phase(1);
-  EXPECT_EQ(Prey(monsters, {}, 16.0f, 4, 0), 3u);
-  EXPECT_EQ(Prey(monsters, {}, 16.0f, 4, 1), 2u);
-  EXPECT_EQ(Prey(monsters, {}, 16.0f, 1, 0), 0u);
+  add(7, 1.0f, 5);
+  monsters[7].set_kind(9);
+  MonsterTable table;
+  table.kinds[9].set_peaceful(true);
+  EXPECT_EQ(Prey(table, monsters, {}, 16.0f, 4, 0), 3u);
+  EXPECT_EQ(Prey(table, monsters, {}, 16.0f, 4, 1), 2u);
+  EXPECT_EQ(Prey(table, monsters, {}, 16.0f, 1, 0), 0u);
 }
 
 }  // namespace

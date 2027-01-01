@@ -1346,7 +1346,7 @@ void Bot::Beside(const protocol::Player& them) {
           prey->second.motion() == protocol::MOTION_DEAD ||
           std::hypot(prey->second.drawn_x() - at.x,
                      prey->second.drawn_z() - at.z) > 1.5f * kBesides) {
-        prey_ = Prey(parts_.monsters(), at, kBesides,
+        prey_ = Prey(content_.monsters, parts_.monsters(), at, kBesides,
                      self != nullptr ? self->level() : 0, number_);
       }
     } else {
@@ -1554,7 +1554,8 @@ void Bot::GoAbout() {
         prey->second.motion() == protocol::MOTION_DEAD ||
         std::hypot(prey->second.drawn_x() - x_, prey->second.drawn_z() - z_) >
             2.0f * kPrey) {
-      prey_ = Prey(parts_.monsters(), here, kPrey, self->level(), number_);
+      prey_ = Prey(content_.monsters, parts_.monsters(), here, kPrey,
+                   self->level(), number_);
       prey_until_ = now + kGiveUpOnPrey;
     }
     if (prey_ != 0 && now < prey_until_) {

@@ -71,7 +71,10 @@ void World::Pick(uint32_t id, uint32_t monster, uint32_t player) {
     return;
   }
   const bool hostile = player != 0 && Hostile(id, player);
-  found->second.picked = hostile ? 0 : monster;
+  const auto creature = monsters_.find(monster);
+  const bool peaceful =
+      creature != monsters_.end() && creature->second.peaceful;
+  found->second.picked = hostile || peaceful ? 0 : monster;
   found->second.picked_player = hostile ? player : 0;
   const uint32_t rival = found->second.target_player;
   const bool over = rival != 0 && !Hostile(id, rival);
@@ -240,6 +243,7 @@ void World::Land(uint32_t id, Player& player, const skills::Effect& effect,
   // Skip evading monsters, or they could be killed from outside their leash.
   const auto open = [&](const Monster& monster) {
     return monster.motion != Motion::kDead && !monster.evading &&
+           !monster.peaceful &&
            scene_.Reaches(middle, At(monster), reach + monster.girth);
   };
   const auto guards = [&](const Side& side, const Monster& boss,

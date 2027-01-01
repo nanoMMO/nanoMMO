@@ -57,7 +57,8 @@ bool InReach(const skills::Effect& effect, const items::Weapon* weapon,
 }
 
 bool Strikable(const Figure& figure) {
-  return figure.to != protocol::MOTION_DEAD || figure.to_time < kJustDied;
+  return !figure.peaceful &&
+         (figure.to != protocol::MOTION_DEAD || figure.to_time < kJustDied);
 }
 
 }  // namespace
