@@ -262,6 +262,13 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   its distance. `sea.frag` reads the picture where the smooth slope of its waves, a fifth as steep,
   turns the way to a point 10 m off, with less of a bend within a tenth of the picture's edges, and
   mixes it in where the sky's colors go without it, a little more strongly.
+- Houses and hills hide the water in many views of a town, where a mirror would draw the land a second
+  time in vain. `Glimpse` (`client/render/glimpse.h`) counts the pixels of the water with
+  an occlusion query around its draw, which the GPU answers a few frames later. The mirror is skipped while
+  the water covers less than 0.1% of the frame, and the reflection fades in from there to 0.3%. A camera
+  that has moved 1.5 m or turned 6° since the count gets the mirror without an answer, which keeps the
+  reflection through a quick turn or a cut. OpenGL ES can't count pixels, and has the mirror in all views
+  toward the water.
 - The combine pass grades the frame in the colours of its land. Each biome in the
   [world file](world.md#biomes) gives a `grade` by day and a `night_grade`, whose `lift` raises the
   shadows towards a colour, `gamma` bends the middle tones and `gain` scales the whole, as

@@ -4,12 +4,14 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/render/glimpse.h"
 #include "client/render/glsl.h"
 #include "client/render/shadows.h"
 #include "client/render/triangles.h"
@@ -312,6 +314,7 @@ Sea::Sea(const Terrain& terrain, const SeaMix& sea)
       haze_(sea.own.haze),
       seam_glow_(sea.own.seam_glow),
       mirrors_(Mirrors(sea.own)),
+      glimpse_(std::make_unique<Glimpse>()),
       all_waters_(Waters(terrain)) {
   // On the ground's cells, which gives each pixel the right depth of water.
   const int cells = static_cast<int>(2.0f * kReach / Terrain::kCell);
@@ -514,7 +517,7 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   }
   // Another unit's texture could be of a kind the GPU refuses here.
   const int slot = reflection != 0 ? kReflectionSlot : 0;
-  const float reflecting = reflection != 0 ? 1.0f : 0.0f;
+  const float reflecting = reflection != 0 ? Reflecting(camera) : 0.0f;
   Set(shader_, "reflection", &slot, SHADER_UNIFORM_INT);
   Set(shader_, "reflecting", &reflecting, SHADER_UNIFORM_FLOAT);
   // A whole cell at a time, which keeps its corners over the ground's.
@@ -546,12 +549,14 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     rlDisableColorBlend();
     rlDisableBackfaceCulling();
   }
+  glimpse_->Begin(camera);
   DrawMesh(model_.meshes[0], model_.materials[0], place);
   if (wide) {
     Material material = rim_->materials[0];
     material.maps = model_.materials[0].maps;
     DrawMesh(rim_->meshes[0], material, place);
   }
+  glimpse_->End();
   if (underwater) {
     rlEnableBackfaceCulling();
     rlEnableColorBlend();
@@ -562,6 +567,14 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     rlDisableTexture();
     rlActiveTextureSlot(0);
   }
+}
+
+float Sea::Reflecting(const Camera3D& camera) const {
+  // Shares of the frame, of which the second is 79 by 79 pixels at 1080p.
+  constexpr float kHardly = 0.001f;
+  constexpr float kPlainly = 0.003f;
+  const float share = glimpse_->Share(camera).value_or(kPlainly);
+  return std::clamp((share - kHardly) / (kPlainly - kHardly), 0.0f, 1.0f);
 }
 
 bool Sea::InView(Vector3 eye, const Matrix& view_projection,

@@ -63,6 +63,7 @@ uniform int plungeCount;
 uniform float heatPass;
 // What the camera would see in still water, turned left to right.
 uniform mediump sampler2D reflection;
+// Share of it beside the sky alone, in [0, 1].
 uniform float reflecting;
 uniform mat4 matView;
 uniform mat4 matProjection;
@@ -504,14 +505,13 @@ void main() {
   vec3 bounced = reflect(-eyeward, surface);
   vec3 reflected =
       mix(fogColor, zenith, smoothstep(0.0, 0.6, max(bounced.y, 0.0)));
-  if (reflecting > 0.0) {
-    reflected = Mirrored(eyeward);
-  }
   float facing = clamp(dot(eyeward, surface), 0.0, 1.0);
   float mirror = glint * Sheen(facing);
   if (reflecting > 0.0) {
+    reflected = mix(reflected, Mirrored(eyeward), reflecting);
     // Stronger than the sky alone, for shapes to show from above too.
-    mirror = glint * mix(0.12, 0.8, pow(1.0 - facing, 3.0));
+    mirror = mix(mirror, glint * mix(0.12, 0.8, pow(1.0 - facing, 3.0)),
+                 reflecting);
   }
   added = added * (1.0 - mirror) + reflected * mirror;
   hidden = 1.0 - (1.0 - hidden) * (1.0 - mirror);
