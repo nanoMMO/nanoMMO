@@ -579,7 +579,7 @@ class ChunkBuilder {
         if (lamplight.Touches(
                 {{left, 0.0f, top}, {left + kSize, 0.0f, top + kSize}})) {
           lamplight.Paint(square.land, {.walls = true});
-          lamplight.Paint(square.trim);
+          lamplight.Paint(square.trim, {.walls = true});
         }
         chunks.push_back(LoadChunk(std::exchange(square, {}), shader));
       }

@@ -248,9 +248,10 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   golden-angle spiral, which gives a shadow a soft edge about 16 cm wide.
   The depth a point is compared with is the one the surface has there, found from how its depth in
   the map changes between neighbouring pixels, with 2 cm to spare, which keeps a surface from
-  casting stripes of shadow on its face. A face turned nearly edge on to the map's sun fades out
-  of the map's shade, since the map holds its flat triangle while the light follows the normals
-  smoothed between triangles. The map is cast from the sun while it's 27° up or higher, and below
+  casting stripes of shadow on its face. Where the map's sun grazes a surface, the map's shade fades out,
+  since the map holds flat triangles while the light follows the normals smoothed between them. The
+  fade goes by the triangle's normal or the smoothed one, by whichever meets the sun more squarely
+  (`Squarely`), so that a shadow crosses bumpy snow or a hill without a step at each triangle. The map is cast from the sun while it's 27° up or higher, and below
   that from a sun on the same way across the ground lifted to 27° (`ShadowSun`), which keeps a
   shadow within about twice the height of what casts it, as games keep them. The faces are shaded from
   there too, while the light's colour follows the real sun. The shadows fade out towards the map's edge
