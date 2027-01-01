@@ -7,6 +7,49 @@ A version is MAJOR.MINOR.PATCH, from `project()` in `CMakeLists.txt`. While the 
 changing what the client and the servers say to each other. The login server lets in a client with
 the same major and minor version, and turns the others away.
 
+## 0.118.80 (2027-01-01)
+
+The Merchant sells all items, health comes back slowly outside of a fight, and the browser version loads in less time
+and with less memory. The clients and the servers have to be updated together, since the content of the two has changed.
+The database stays as it is.
+
+Items
+
+- The Merchant has all 85 items, in the Meadows and in the Ashlands, in tabs for weapons, armor, clothes, pets and
+  mounts, supplies and materials. What stacks can be bought 1, 5 or 10 at a time
+  ([The Merchant](docs/npcs.md#the-merchant)).
+- The Wooden Maul is a new weapon for two hands. It costs 45 aurei, which makes it the cheapest way to the skills that
+  need both hands.
+- Weapons say their damage, their swing and their reach, in the shop and in the tooltips of the bag.
+- All loot has one soft sound.
+
+Fights
+
+- Health comes back outside of a fight. It starts 10 seconds after the last blow or the end of a hunt, and takes
+  90 seconds from no health to full health ([Recovery](docs/combat.md#recovery)).
+
+World
+
+- Light and shadow lie on snowy roofs and on hills without the edges of triangles showing.
+
+Interface
+
+- The texts about friends, the party and the guild are in Thai.
+
+Speed
+
+- On a first visit in Chrome, the loading screen shows 0.9 seconds after opening the page and the town after
+  5.5 seconds, measured on an Apple M4 Pro without the download
+  ([In a browser](docs/performance.md#in-a-browser)).
+- The page needs 430 MB of memory in the Meadows, where it needed 718.
+- The client builds clothes when somebody first wears them, which halves the start of the renderer and takes 80 MB off
+  the graphics memory.
+
+Downloads
+
+- The README of the Linux client has `libopengl0` in its install command, without which the client doesn't start on
+  a system that lacks it.
+
 ## 0.118.79 (2027-01-01)
 
 The Crypt is a dungeon with rooms, doors and two bosses, the factions fight from walled forts, and the game can be
