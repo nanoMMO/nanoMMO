@@ -84,7 +84,7 @@ class Prediction {
   /// The server moves the player onto a seat and off it, through solids that
   /// Walk() and Lead() would step out of. The drawn position follows it.
   void set_held(bool held) { held_ = held; }
-  /// The other players, and the own body.
+  /// The other players, and the client's body.
   void set_others(std::vector<Body> others, const Body& own) {
     bodies_.Fill(std::move(others));
     own_ = own;
@@ -130,8 +130,8 @@ class Prediction {
   Body own_;
 };
 
-/// The own player's position and state in the air. Exact to the millimeter in
-/// the air, where the snapshot has them.
+/// The client's player's position and state in the air. Exact to the millimeter
+/// in the air, where the snapshot has them.
 std::pair<Position, Air> OwnIn(const protocol::World& world,
                                const protocol::Player& you);
 

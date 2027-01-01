@@ -97,7 +97,7 @@ hour their pair of colors.
 | Light | `sun` of the sun's light, 80%, with what the sky gives a face turned up |
 | Shade | `shade_depth` of the light, 62%, turned `shade_turn`, 42%, of the way to a violet (0.42, 0.36, 0.92) that takes `shade_sky`, 30%, of the color of the sky overhead |
 | Under a high sun | The violet gives way to slate (0.44, 0.46, 0.58) as the sun climbs from 12° to 30° (`HighSun`), and comes back toward the evening |
-| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks. `styleSoft` tells the shaders, and `FlatOpen` leaves 16% of a shadow and `FlatShade` 45% of the step between the light and the shade, while `PrintHue` lets the greens keep 55% as much of their own hue |
+| Under a ceiling of cloud | The shade closes on the light as the sun's share of the light falls from 45% to 10%, down to 30% of its depth and its turn, while `InkOf` takes 15% of the color and 20% of the brightness out of the inks. `styleSoft` tells the shaders, and `FlatOpen` leaves 16% of a shadow and `FlatShade` 45% of the step between the light and the shade, while `PrintHue` lets the greens keep 55% as much of their hue |
 | In the rain, by day | `gloom` is 0.5 in rain and 1 in a storm, where `InkOf` takes another 25% of the color and 10% of the brightness and turns the inks toward blue |
 | Under a moon | The light gives up `calm`, 50%, of its color and 15% of its brightness as it dims from 0.75 to 0.3, since a wall in full moonlight would glow blue |
 
@@ -159,14 +159,14 @@ mesh.
 - `RoundNormals` (`client/render/triangles.h`) gives a corner the mean of the faces that meet at its
   place less than 66° apart, weighted by the corner's angle in each. A trunk of six sides and a rock
   come out round, while a wall keeps its corners. It gives the corner the mean color of those faces
-  whose paint is close to its own as well, which hides the tint that the ground has triangle by
+  whose paint is close to that of the corner as well, which hides the tint that the ground has triangle by
   triangle and keeps a striped awning striped.
 - `PackRounded` packs the two as whole numbers under 2^24, which a float holds exactly. The normal
   takes 12 bits each way of an octahedron's unfolding, the color 8 bits a channel, and a negative
   number marks hair. `round.glsl` unpacks them in `world.vert` and `instanced.vert` as `rounded`
-  and `massed`, and a mesh without them gets its own normal and color.
+  and `massed`, and a mesh without them gets its normal and color.
 - A figure's parts take the normals of the shapes they were cut from, a limb's capsule, a ball or the
-  skin's own slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the
+  skin's slope (`Builder` in `client/figures/figures.cc`). Hair leans 55% of the way to the
   normals of a ball about the head and takes the mean of its shades, which gives it one edge between
   light and shade. The color of a lock over that mean comes back as a factor on the result.
   `Characters::Joined` tints the packed colors as it tints an outfit's parts.
@@ -177,21 +177,21 @@ mesh.
 
 ## Flat color
 
-`flat.glsl` draws a surface as its own color in the light or in the shade.
+`flat.glsl` draws a surface as its color in the light or in the shade.
 
 | Part | How it's drawn |
 |---|---|
-| Land and buildings | Lit by the sun's own direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker. The corners of the mesh hold its color 2 m apart, and the fade between two of them is drawn as shapes (`FlatSteps`), with earth ending on turf at one ragged line and getting lighter in five steps for each doubling. Earth and turf have damp and dry patches from two noises, 7 m and 1.7 m across, and earth has grit within 10 to 30 m of the camera (`FlatGround`). Stone and planks, which have little hue or tones already, are left as they are |
+| Land and buildings | Lit by the sun's direction, with the shadow map's shadows as crisp shapes. Ground that faces up is in three tones, in patches about 13 m across, and wet ground is 38% darker. The corners of the mesh hold its color 2 m apart, and the fade between two of them is drawn as shapes (`FlatSteps`), with earth ending on turf at one ragged line and getting lighter in five steps for each doubling. Earth and turf have damp and dry patches from two noises, 7 m and 1.7 m across, and earth has grit within 10 to 30 m of the camera (`FlatGround`). Stone and planks, which have little hue or tones already, are left as they are |
 | Figures | Lit from the side, by a light that leans to the camera, which leaves about two thirds of a figure in the light and runs the shade down the side of a face. One read of the shadow map, 0.7 m toward the sun, says whether the figure stands in the sun, which keeps the shadows of its hair and limbs off it. In a shadow, its light side keeps half of the way from the shade to the light (`kFigureInShade`), which sets it off from the ground there. A figure has no highlight along its outline, since the land around it has none. Hair is matte, with lighter and darker locks (`ToneOf` in `client/figures/hair.cc`) and a line between them. Creatures are matte (`kMatte` in `client/figures/characters.cc`), with their colors held to 86% of white (`kMostMatte`), under what blooms, which keeps a halo off pale bone and shell |
 | Clothes, weapons and bone | The figure's colors times the marks of wear (`wear.glsl`), within 14 to 30 m of the camera, which leave skin and hair clean. Cloth, leather and steel have different ones ([Wear](figures.md#wear)) |
 | Trees | A crown is in two tones of a fresher green, lit from the sky, with an edge clumped by noise. Its [leaves](scenery.md#leaves-on-the-trees) are in the same two tones, each lit as a part of its crown (`FlatLeaf`), and an autumn crown has gold among its rust. It is printed in the ink of the accent with 85% of the hue of its leaves, since the bare ink is as red as a flag. The shadow map's shadows fall from trees and stay off them |
-| Grass | A blade is the color of its turf, which is the blades' own without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. Within 9 to 38 m of the camera, tall blades are darker toward the root and lighter toward the tip. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
-| Undergrowth | A plant is one mass in its own color, in the light or the shade by the corner, and what glows on it keeps the color it has |
+| Grass | A blade is the color of its turf, which is that of the blades without what sets one blade from the next, and takes the tone of the ground's patch, which makes a meadow one mass. Within 9 to 38 m of the camera, tall blades are darker toward the root and lighter toward the tip. The tips of one blade in three are lighter, one in fourteen is drawn lighter along its length, and flowers keep their colors |
+| Undergrowth | A plant is one mass in its color, in the light or the shade by the corner, and what glows on it keeps the color it has |
 | Water | 40% of the way to four flat steps of its light, with white dashes across the camera's view that hold for 0.4 s each, more of them where the sun comes off the water |
-| Sky | The gradient in three steps with soft edges, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and `FlatBillow` swells their outline into lumps of two sizes. Its lit side is what its own shape leaves bare when moved from the sun, and its foot is in the shade from side to side |
+| Sky | The gradient in three steps with soft edges, with two banks of cumulus along the horizon, white where the sun is on them and in one lavender tone elsewhere. They get no brighter than 2.2 times the `clouds` color of the land's sky, which turns them red over the Ashlands at night and dark blue over Campus Martius. A cloud is a mound of twelve stacks of discs with a flat foot, and `FlatBillow` swells their outline into lumps of two sizes. Its lit side is what its shape leaves bare when moved from the sun, and its foot is in the shade from side to side |
 | Clouds over the land and low over the sea | The same mounds as models, in the same two tones and without lines ([One kind of cloud](sky.md#one-kind-of-cloud)) |
 | Fires and lamps | Their light thins out evenly over its reach (`FlatGlow`), at up to 0.15 of a white surface's light by day and 1.15 by night. On the stones of castles and forts it is as strong wherever a torch pushes the light of the sky back (`flatLeft`) |
-| The night beside a lamp | `FlatBeside` turns up to 65% of the moonlight on stone and plaster to the hue of the lamp, since blue and orange would add up to pink, and up to 20% on cloth and paint, whose own color counts for more |
+| The night beside a lamp | `FlatBeside` turns up to 65% of the moonlight on stone and plaster to the hue of the lamp, since blue and orange would add up to pink, and up to 20% on cloth and paint, whose color counts for more |
 | Windows, bulbs, stars and embers | What they shine with stays as it is |
 | Distance | Past 90 m a surface goes to one tone, and the fog comes on in six steps, which sets far hills and trees apart as flat layers |
 
@@ -230,7 +230,7 @@ in the `hues` of the biome is nearest. A color with little hue, such as stone, p
 snow, is printed from the shadow's block, thinned to bare paper for white. The block has the shadow's ink at
 sunrise, at sunset and by moonlight, and is slate under a high sun, with 15% of the hue of that ink (`StoneInk`).
 A color much darker than its ink has a little of the key ink over it. `PrintShade` makes the dark side of an ink. A color
-with a hue is multiplied by itself, which keeps grass green and a banner red in the shade, and stone
+with a hue is squared, which keeps grass green and a banner red in the shade, and stone
 or snow takes the shadow's block. Leaves, turf and climbing plants keep 60% of the
 hue that sets them apart from their ink (`PrintHue`), a third of that by moonlight, which is how the colors of
 two species or two patches of grass come through one ink. Figures take less of the pull (`figure_inks`)

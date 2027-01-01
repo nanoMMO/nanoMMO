@@ -109,7 +109,7 @@ time, and `CreatureBody` takes four of those steps a control step, with an actio
 joint, half a radian a unit from the middle of its range.
 
 MuJoCo comes in through FetchContent, built as a static library by `tools/patches/mujoco-static.patch`.
-It fetches its own libraries with git.
+It fetches its libraries with git.
 
 ## The problem
 
@@ -129,7 +129,7 @@ simulation, since the policy doesn't see the shape of the ground ahead.
 
 Each control step, the policy gets 87 numbers from the spider, 51 from the hound and 45 from the skeleton
 (`machine-learning/observation.cc`), each scaled to be about one at most. They are which way is down, how fast the body moves and turns in its
-own frame, each joint's angle and speed, the action it took last, the command (metres a second forward
+frame, each joint's angle and speed, the action it took last, the command (metres a second forward
 and to its left, and radians a second of turn), how high the body is above the ground under it, and the
 gait's clock, as the sine and cosine of its phase. Training and `CreatureWalker` build them with the
 same function, which gives a policy the same numbers in both. `CreatureWalker` runs a policy on a flat ground,

@@ -95,7 +95,7 @@ jobs:
               --tag "$IMAGES/$name:$VERSION-$ARCH" .
             docker push "$IMAGES/$name:$VERSION-$ARCH"
           done
-          # Its own context, since .dockerignore excludes db/ from the game's.
+          # A separate context, since .dockerignore excludes db/ from the game's.
           docker build \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$VERSION" \

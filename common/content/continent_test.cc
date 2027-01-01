@@ -91,7 +91,7 @@ TEST(Continent, GivesBothTilesOfASeamTheSameNumbers) {
 
 TEST(Continent, JoinsTheRoadsOfTheLands) {
   const world::World world = World();
-  // From the closest place of the land's own roads, or where players come back
+  // From the closest place of the land's roads, or where players come back
   // to life in Candlemere.
   const auto from_roads = [&world](int land, Place at) {
     float closest = 1e9f;

@@ -27,7 +27,7 @@ by a building's frame, whose x runs across its front, y up and z out of its fron
   of drooping boughs, and a planted broad-leaved tree by `GrowTree`, as a wild one is.
   `AddDecorations` hangs what a building wears where `AddFir` says its boughs are, or on the highest
   of a building's faces over its middle. A fir's bulbs have the alpha 250 and a star 249, which the
-  shader draws in their own colour, brighter as `lamplight` rises, and the bulbs twinkle by the
+  shader draws in their colour, brighter as `lamplight` rises, and the bulbs twinkle by the
   renderer's `clock`, out of step with one another, from a hash of the last bits of their colours,
   which `AddBulb` nudges from one bulb to the next. At night a fir that wears lights also casts a
   warm light round it (`TreeLights`), which is among the town's [lamplight](#lamplight).
@@ -114,7 +114,7 @@ and the maps come from the terrain's outline of the wall alone, which the relief
 ### Houses
 
 `HouseBuilder` (`client/scenery/houses.cc`) builds a house from the numbers in its entry with a
-`Carpenter` (`client/scenery/carpentry.cc`), which measures in the house's own meters and moves each
+`Carpenter` (`client/scenery/carpentry.cc`), which measures in the house's meters and moves each
 corner as the house leans, bends and twists with its height. What touches the ground stays on the
 footprint, and a test holds the walls to it up to a player's head. The quirks roll from the house's
 `seed` with integer hashes, which come out alike on each machine.
@@ -260,7 +260,7 @@ beside a door leaves it closed as well, and pushes it open as it walks through a
 ### Streets
 
 `LayCobbles` (`client/scenery/paving.cc`) lays each lane in rows across its way and each square in rings,
-a stone at a time, as high as the terrain says players stand. The ground's own mesh sinks under them
+a stone at a time, as high as the terrain says players stand. The ground's mesh sinks under them
 (`SunkFor`), a plain bed shows between them and from afar, and grass and plants keep off them. A cobble has a
 flat top with sides that slope down to the joint. The courts of [a castle](castles.md#drawing) and the lobbies of
 [Campus Martius](factions.md#campus-martius) are laid in the same way. One in seven stands about 2 cm higher and is lighter in
@@ -449,7 +449,7 @@ colors, which `world.frag` leaves out where it draws the land. A light for the f
 its share there, which grass and plants leave out as well. `Lamplight::SightFrom` walks the grid from each
 light on 48 ways round it, and a row of a small texture holds how far it gets before a wall on each, which
 stops the light in the map there as well. A town's campfires, which flicker and burn by day too, are in the
-map alone, with their own sight and a reach of 6.5 m where a fire in the wild has 15 m.
+map alone, with a separate sight and a reach of 6.5 m where a fire in the wild has 15 m.
 
 The windows glow in colors a little apart, since panes differ from each other, and some rooms are dark.
 

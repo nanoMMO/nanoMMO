@@ -51,7 +51,7 @@ docker run --rm -it nanommo-debug gdb -q --args build-debug/bin/nanommo_server_t
 | `libc6-dbg` | names C library frames, which otherwise show as `??` |
 | xdotool | presses keys on a virtual display |
 
-The debug build compiles through its own ccache mount, since its objects would evict the release
+The debug build compiles through a separate ccache mount, since its objects would evict the release
 build's from a shared one. While the image builds, gdb runs a world test to a blow and checks the
 printers' output for the player, the monster and the world, and does the same for a client
 interpolation test (`GdbPrinters.Server` and `GdbPrinters.Client`, from `scripts/gdb/check.py`). CI
@@ -60,7 +60,7 @@ builds the image with the slow checks, nightly in a private repository.
 ## gdb's settings
 
 gdb reads `.gdbinit` in its starting folder once that folder is marked safe, which the debug image
-does for `/src`. On your own Linux machine, add this line to `~/.config/gdb/gdbinit`, with the folder
+does for `/src`. On your Linux machine, add this line to `~/.config/gdb/gdbinit`, with the folder
 you cloned to.
 
 ```
@@ -73,7 +73,7 @@ add-auto-load-safe-path ~/nanoMMO/.gdbinit
 - `step` enters our functions and steps over those of the standard library and of FetchContent
   libraries, such as `std::min`, which gdb reports in two lines at start.
 
-## Printers for our own types
+## Printers for our types { #printers-for-our-own-types }
 
 A player or a monster is a struct of 40 fields, and a world holds them in `IdMap`s, which `print` would
 dump in full. `scripts/gdb/nanommo.py`, loaded by `.gdbinit`, prints each as one line.
@@ -99,7 +99,7 @@ functions read memory without calling into the program.
 
 ## A running server
 
-`compose.debug.yaml` runs the worlds from the debug image, on top of `compose.yaml`, for your own
+`compose.debug.yaml` runs the worlds from the debug image, on top of `compose.yaml`, for your
 machine. `compose.prod.yaml` and `scripts/deploy.sh` don't read it.
 
 ```bash
@@ -121,7 +121,7 @@ dozen bots is a sensible limit.
 
 ### What a stop does to the world
 
-A breakpoint stops all server threads. The world thread doesn't tick, and clients carry their own
+A breakpoint stops all server threads. The world thread doesn't tick, and clients carry their
 player on and stop the others after 0.1 s.
 
 | When | Effect |

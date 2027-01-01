@@ -16,7 +16,7 @@ was back, about twice as often. That had been possible since episode 40.
 ## Decision
 
 - Everything a client sends is taken as made up. What it asks for is checked on the server, against
-  the world as the server has it, never against anything the client says about itself.
+  the world as the server has it, never against anything the client says about its player.
 - `nanommo_cheat` is the server's red-team client, in the repo with the game. It tries each rule a
   client should keep and prints what it gets for breaking it. A server test proves each rule holds.
 - A cheat found to work gets its fix and its test in the same release, so the red-team client never

@@ -50,7 +50,7 @@ Trip RandomTrip(std::mt19937& random, const Gate* gate, Place center);
 std::vector<int> LandsNextTo(int land);
 
 /// The center of a land next to this one in a joined world, with a probability
-/// of 1/5. nullopt otherwise, and for a land on its own.
+/// of 1/5. nullopt otherwise, and for a separate land.
 std::optional<Place> NextLand(std::mt19937& random, int land);
 
 /// Meters. Inside the wall of the Meadows' town.

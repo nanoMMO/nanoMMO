@@ -23,7 +23,7 @@ message Graphics {
   optional float resolution = 15;
   // Frames per second at most.
   optional int32 frame_rate = 16;
-  // False while quality, resolution and frame_rate are the client's own pick.
+  // False while quality, resolution and frame_rate are the client's pick.
   // Unset in older files, whose quality counts as the player's.
   optional bool picked = 17;
   optional bool full_screen = 18;

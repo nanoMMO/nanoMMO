@@ -132,7 +132,7 @@ class Fx {
   /// In meters, for the caster alone. The strongest of the casts.
   Vector3 Shake() const;
 
-  /// In meters, for our own camera.
+  /// In meters, for our camera.
   float Zoom() const;
 
   /// The two tones of an impact frame, for the caster alone.
@@ -234,7 +234,7 @@ class Fx {
     uint32_t seed = 0;
     /// Who() it goes with, or 0.
     uint64_t with = 0;
-    /// Of the own player.
+    /// Of the client's player.
     bool yours = false;
   };
 
@@ -264,7 +264,7 @@ class Fx {
   bool DrawArts(const Cast& cast, const skills::Skill& skill, Share share,
                 const std::optional<HiddenDepths>& cover,
                 const Viewpoint& sight, Canvas& canvas);
-  /// In a crowd our own stands out, while everyone else's is told more
+  /// In a crowd ours stands out, while everyone else's is told more
   /// briefly. `away` is in meters.
   static Share ShareOf(const Cast& cast, float away, float busy);
 

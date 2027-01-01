@@ -72,7 +72,7 @@ class Snapshots {
   ///     |
   ///   SendView()       for each client
   ///     +-- Delta()    units that changed for them, up to kBudget
-  ///     +-- OwnPart()  their own fields, the sky, the battle, the dungeon
+  ///     +-- OwnPart()  their fields, the sky, the battle, the dungeon
   ///     +-- SendDatagrams() over UDP, or SendFramed() over TCP
   /// ```
   void SendCopy(uint32_t copy_id, const Copy& copy, bool full,

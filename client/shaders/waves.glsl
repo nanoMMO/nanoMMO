@@ -34,7 +34,7 @@ vec2 SlopeOf(vec2 at, float height, float wavelength, float pace) {
 }
 
 #ifdef JOINED
-// Of the northern water, the land's own and the southern one. Height, length
+// Of the northern water, that of the land and the southern one. Height, length
 // and pace of the waves, and glint.
 uniform vec4 swells[3];
 // Of the seams to the north and to the south.

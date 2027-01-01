@@ -1,4 +1,4 @@
-# Runs a release's images on your own Linux machine, as in docs/deployment.md.
+# Runs a release's images on your Linux machine, as in docs/deployment.md.
 name: nanommo
 
 # Docker doesn't rotate logs by default.

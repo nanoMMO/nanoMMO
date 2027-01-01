@@ -48,7 +48,7 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   changed by the time of day and weather (see [The weather](#the-weather)).
 - In bad weather a ceiling of cloud closes over the sky (`overcast`), all of it in rain, a storm or
   ash, and with gaps in cloudy weather. The sky shader draws it as a grid of triangles with heights
-  from smooth noise, lit face by face, dark where the cloud hangs low. The clouds on their own go
+  from smooth noise, lit face by face, dark where the cloud hangs low. The single clouds go
   into it as it closes.
 - Cloud shadows drift over the land. A cloud shades it by five disks along its length (`CumulusShade`).
   Once per frame `Sky::CastShade` draws the shade of the 64 disks
@@ -86,7 +86,7 @@ The server sends the time of day with the world (`World.sky`, see
 noon and 0.75 sunset, and a day lasts 40 minutes. `AtmosphereUnder` (`client/scenery/daylight.h`) works out
 the atmosphere from it each frame.
 
-- A land's own look is its day. A biome with a `dawn`, `dusk` and `night`, as the Meadows, the
+- A land's look is its day. A biome with a `dawn`, `dusk` and `night`, as the Meadows, the
   Ashlands and Campus Martius have, blends night to dawn to day between 0.18 and 0.33 and day to
   dusk to night between 0.67 and 0.82, across all colours, the fog, the sun disc and the clouds.
 - The sun rises in the east, stands 55° high in the south at noon and sets in the west (`SunAt`). While
@@ -101,7 +101,7 @@ the atmosphere from it each frame.
   third stronger than the shade's, which keeps the woods from going black under it, and the fires and windows
   bring back the warm colors round them.
 - At night stars come out on the sky ball, a few per cell of the sky seen from below, bright enough
-  to bloom, twinkling at their own phases. Weather that covers the sky hides them.
+  to bloom, twinkling at their phases. Weather that covers the sky hides them.
 - The Crypt is under the ground and has no sky ([Dungeons](dungeons.md#on-screen)).
 - The windows, lanterns and arrow slits of a town's buildings burn at the `lamps` of the
   day's sky, 45%, and light up in full from dusk to dawn ([Buildings](buildings.md#buildings)).
@@ -110,7 +110,7 @@ the atmosphere from it each frame.
 ## The weather
 
 The server also sends the weather's kind, its strength (0 to 1 as it comes and goes) and the wind.
-The server ramps its own spells up and down in strength over 90 s, while a game master's
+The server ramps its spells up and down in strength over 90 s, while a game master's
 `/weather` sets one at once, and the client eases both across over 8 s with `SkyBlend`
 (`client/scenery/weather.h`). It keeps the weather it shows apart from the one it was sent, and the
 going weather's clouds, fog and light fade into the coming one's over the whole ease, while what
@@ -168,7 +168,7 @@ storm at noon.
   Crypt and blue sparks over Campus Martius. They fill a box 26 m wide a little ahead of the camera,
   up to 6 m over the ground, placed by a hash of their number and moved by the wind and the clock, and
   they fade in at the box's sides and where they come round at its top and bottom. Each is a round
-  additive glow, as bright as its own `glow` and the light it catches (`shine`), which twinkles as it
+  additive glow, as bright as its `glow` and the light it catches (`shine`), which twinkles as it
   turns, and rain and storms wash out up to 85% of them.
 - At night the motes of a biome with `night_colors` give way to fireflies one after the other as it gets
   dark. They fly lower, are dark for about a quarter of the time as they blink, and light the ground within 2.6 m of them.

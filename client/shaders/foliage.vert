@@ -102,7 +102,7 @@ void main() {
     vec3 at = turned * (grows.xyz * axes);
     outward = normalize(turned * (grows.xyz / axes));
     raised = Tuft(at / (0.62 * leaf.w) + 17.0 * leaf.y);
-    // Over the corners of the crown's own faces, also in a hollow.
+    // Over the corners of the crown's faces, also in a hollow.
     // The faces of the crown end at 0.85 of the ball's height, where a leaf at
     // the top would hover over them.
     crest = smoothstep(0.7, 1.0, grows.y);
@@ -125,7 +125,7 @@ void main() {
   }
 
   // Leaves lie over each other as shingles do, from the top of a clump down,
-  // each turned its own way.
+  // each turned a different way.
   vec3 level = normalize(cross(outward, vec3(0.03, 1.0, 0.05)));
   vec3 down = cross(outward, level);
   float spin = (tier ? 0.9 : 2.6) * (Dice(dice, 2.0) - 0.5);

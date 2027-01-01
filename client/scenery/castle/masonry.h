@@ -77,7 +77,7 @@ class Masonry {
   /// The share of the sky's light, where 1 is the open air, and torchlight.
   Vector2 LightOf(int corner) const;
   void Move(Vector3 by);
-  /// Puts the triangles of another one behind its own, with their light.
+  /// Puts the triangles of another one behind these, with their light.
   void Append(const Masonry& other);
   /// As LightOf() gives it back.
   void Light(int corner, float sky, float torches);

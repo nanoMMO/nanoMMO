@@ -29,7 +29,7 @@ constexpr std::array<Vector3, 9> kWays = {
     {0.0f, 0.57f, 0.82f},      {0.0f, 0.57f, -0.82f},  {0.66f, 0.36f, 0.66f},
     {-0.66f, 0.36f, 0.66f},    {0.66f, 0.36f, -0.66f}, {-0.66f, 0.36f, -0.66f}};
 
-// In meters. A light's own post and bracket don't count.
+// In meters. A light's post and bracket don't count.
 constexpr float kNear = 0.45f;
 
 // In meters. A bigger face is lit at each of its corners.

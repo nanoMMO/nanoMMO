@@ -33,7 +33,7 @@ none away. Episode 6 let them log in, to a game server that does everything on o
 - Checking passwords on the game server. One login would hold up the world for everyone, for
   longer than a tick, and a game server that never sees a password is a separation of concerns too
   (episode 6).
-- A signed token, such as a JSON web token, which the game server checks on its own, without the
+- A signed token, such as a JSON web token, which the game server checks alone, without the
   trip to Redis. A token in Redis works once, and can be taken back by deleting it (episode 6).
 - A table of tokens in MySQL, with a job to delete the old ones, for data we don't want to keep
   (episode 6).

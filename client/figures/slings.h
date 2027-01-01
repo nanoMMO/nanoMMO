@@ -60,7 +60,7 @@ struct Sling {
   float take = 0.0f;
   /// In radians from upright.
   float slant = 0.0f;
-  /// How much higher than the shoulder's own it's taken.
+  /// How much higher than that of the shoulder it's taken.
   float raised = 0.0f;
 };
 
@@ -84,11 +84,11 @@ struct Rear {
 /// What of a mesh lies on the back, by its corners as the rig stands.
 Rear RearOf(const Mesh& mesh);
 
-/// From the weapon's own space to the rig's as it stands. `side` is -1 for
+/// From the weapon's space to the rig's as it stands. `side` is -1 for
 /// what the right hand takes and 1 for the left.
 Matrix OnBack(const Sling& sling, const Rear& rear, float side);
 
-/// From a shield's own space to that of the forearm between two joints. `out`
+/// From a shield's space to that of the forearm between two joints. `out`
 /// is the way its front faces and `up` the chest's, which it keeps to as the
 /// arm turns.
 Matrix OnArm(Vector3 elbow, Vector3 wrist, Vector3 out, Vector3 up);
@@ -101,11 +101,11 @@ struct Slung {
   float thick;
 };
 
-/// What a hand takes to the back, from its own space to the model's.
+/// What a hand takes to the back, from its space to the model's.
 struct Load {
   Matrix held;
   Matrix hung;
-  /// In its own space, where the hand has it now and where it takes it there.
+  /// In its space, where the hand has it now and where it takes it there.
   Vector3 grip;
   Vector3 take;
 };

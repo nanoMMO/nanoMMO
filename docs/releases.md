@@ -53,7 +53,7 @@ scripts/release-notes.sh 0.115.0
 
 The packed clients are built with `NANOMMO_PACKAGE`, which starts their Server field at
 `nanommo-live.nenuadrian.com`. `client/assets/authorities/` has the certificate of its authority, in a file
-named after the address as in the player's own folder
+named after the address as in the player's folder
 ([decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)). A release for other
 servers sets `-DNANOMMO_SERVER=play.example.com` and adds the authority of that server.
 
@@ -77,7 +77,7 @@ The release holds these files, beside the source archives GitHub adds.
 
 | File | What it holds |
 |---|---|
-| `compose.yaml`, `env.example` | The game from the release's images, on your own machine ([From a release](deployment.md#from-a-release)) |
+| `compose.yaml`, `env.example` | The game from the release's images, on your machine ([From a release](deployment.md#from-a-release)) |
 | `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
 | `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, its content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
 | `nanommo-0.118.79-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
@@ -105,7 +105,7 @@ releases without them.
 
 The private repository gets the same tags as the public one, and tags build in the public one,
 where Actions minutes are free. A manual run builds in either repository and makes a draft release
-on its commit, visible to collaborators. Its images go to the repository's own names,
+on its commit, visible to collaborators. Its images go to the repository's names,
 `ghcr.io/nanommo/nanommo-dev/*` from the private one. GitHub allows manual runs once the workflow
 file is on the default branch.
 

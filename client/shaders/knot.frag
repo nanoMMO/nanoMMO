@@ -1,5 +1,5 @@
 #version 330
-// A gate's magic in three flat tones with an edge of ink. It gives its own light,
+// A gate's magic in three flat tones with an edge of ink. It gives off light,
 // which leaves it the same by day and by night.
 
 in vec3 world;

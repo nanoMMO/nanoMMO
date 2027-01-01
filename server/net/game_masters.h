@@ -33,7 +33,7 @@ class GameMasters {
   void Act(uint32_t id, const protocol::Input& input);
 
   /// Mutes, reports, kicks and bans. Comes after the other actions, since a
-  /// game master can kick or ban their own character.
+  /// game master can kick or ban their character.
   void Moderate(uint32_t id, const protocol::Input& input);
 
   const SkyOverride& SkyOf(int land) { return skies_[land]; }

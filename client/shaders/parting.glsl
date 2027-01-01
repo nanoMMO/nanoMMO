@@ -53,7 +53,7 @@ float LeftBy(vec3 at, vec4 gives) {
   if (along <= 0.0 || gives.z <= 0.0) {
     return near;
   }
-  // Where the player's own distance would show it.
+  // Where the player's distance would show it.
   vec3 seen = (apart / max(along, 0.01) - toPlayer.xyz) * toPlayer.w;
   float up = dot(seen, upward);
   float aside = sqrt(max(dot(seen, seen) - up * up, 0.0));

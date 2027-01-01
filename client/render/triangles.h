@@ -101,7 +101,8 @@ class Triangles {
            const std::array<Vector3, 3>& normals,
            const std::array<Color, 3>& colors);
 
-  /// The colors of the turf over the last triangle, whose own are the rock's.
+  /// The colors of the turf over the last triangle, which has those of the
+  /// rock.
   void Cover(const std::array<Color, 3>& turf);
 
   /// Puts the last triangle's place on its limb into texcoords, which end with

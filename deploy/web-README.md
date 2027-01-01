@@ -8,7 +8,7 @@ certificate the browser trusts, such as Caddy with one from Let's Encrypt. The p
 folder and passes the page's WebSockets, at `/login` and under `/world/`, on to the gateway, which
 keeps the players' passwords private on their way there, as `docs/web.md` in the repository
 describes. From `https://play.example.com/`, `index.html` opens the game with the gateway at
-`wss://play.example.com`, the page's own host and port. With the folder in `/srv/nanommo-web` and
+`wss://play.example.com`, the page's host and port. With the folder in `/srv/nanommo-web` and
 the gateway on the same machine, Caddy does it with this Caddyfile.
 
 ```
@@ -24,7 +24,7 @@ play.example.com {
 With `no-cache` a browser asks for changes before it uses a file it has kept. Without it, a browser can
 start a new version with a file of the version before, for hours after an update.
 
-On a LAN, Python's own web server can serve the folder, since a browser loads a page's files from a
+On a LAN, Python's web server can serve the folder, since a browser loads a page's files from a
 web server and won't load them for a page opened as a file.
 
 ```bash
@@ -37,7 +37,7 @@ runs it, and the login screen's Server row starts with it. That address is `ws:/
 the login, password included, as plain text, and the login screen says so while the gateway is on
 another machine. A gateway elsewhere goes in the row, or in the address, as
 `nanommo_client.html?gateway=ws://192.168.1.20:8090`. `nanommo_client.html` opened without a
-gateway starts with nanoMMO's own server. Play offline on the login screen, or `?offline=1` in the
+gateway starts with nanoMMO's server. Play offline on the login screen, or `?offline=1` in the
 address, plays the Meadows, a world the page holds alone.
 
 | Path | What it holds |

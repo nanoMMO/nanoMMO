@@ -45,11 +45,11 @@ Patterns, and ours holds functions to call in place of events.
 
 | Call | Thread | What it does |
 |---|---|---|
-| `Servers::Create` | Its own | Makes the servers for the address in the Server field, when the address changed or the last attempt failed |
-| `LearnServerAuthority` | Its own | Fetches the authority of a server the player hasn't met, or of one that changed its authority, for the player to compare |
-| `Servers::Ask` | Its own | Sends the login request and waits for the reply |
+| `Servers::Create` | A separate one | Makes the servers for the address in the Server field, when the address changed or the last attempt failed |
+| `LearnServerAuthority` | A separate one | Fetches the authority of a server the player hasn't met, or of one that changed its authority, for the player to compare |
+| `Servers::Ask` | A separate one | Sends the login request and waits for the reply |
 | `Servers::Enter` | The main loop's, behind the loading screen | Connects to the world with the token |
-| `Servers::Move` | Its own | Connects to the next instance a `Move` names (see [Deploying without downtime](deployment.md#deploying-without-downtime)) |
+| `Servers::Move` | A separate one | Connects to the next instance a `Move` names (see [Deploying without downtime](deployment.md#deploying-without-downtime)) |
 
 - `MainLoopQueue::Start` counts a call as out from when it starts until its result has run on the
   main loop, and `Run` joins the threads once none of their calls is out. As the client quits, the
@@ -59,7 +59,7 @@ Patterns, and ours holds functions to call in place of events.
   a character of the account in it that isn't listed is shown as offline.
 - While a call is out, the login screen's buttons are off, which keeps the client to one call at a
   time. The main button reads Connecting… for that time, except while the list of worlds is asked for
-  again on its own.
+  again automatically.
 - An error stands under the field it's about (`LoginScreen::About`), which `AboutOf` works out from
   the English text of the server's refusal, and under the main button where it's about none of them.
   After a refused password the keyboard is in that field again, and an address that can't be reached
@@ -91,12 +91,12 @@ Patterns, and ours holds functions to call in place of events.
 | Characters in one open world | Those characters |
 | Characters in several open worlds, none of them played last on this computer | The list of worlds |
 | An account without characters | A new character, in the open world with the most players |
-| Characters in worlds that are down, or a server without open worlds | The list of worlds, which goes on by itself once the first world is up |
+| Characters in worlds that are down, or a server without open worlds | The list of worlds, which goes on automatically once the first world is up |
 
 ## Characters
 
 An account has up to four characters per world (`kCharactersPerWorld` in `common/protocol/limits.h`),
-each a row in `players` with its own id and a name other players see.
+each a row in `players` with an id and a name other players see.
 
 - A name is unique in its world and follows the account name rules, 3 to 16 letters, digits and
   underscores. `players` has a unique key on world and name, and character creation counts and
@@ -177,7 +177,7 @@ All TCP traffic between clients and servers goes through TLS 1.3 with OpenSSL, t
 the input and, over TCP, the world. Both ends are ours, which lets them require TLS 1.3 and refuse
 older versions.
 
-The certificates come from our own certificate authority, made by `scripts/certificates.sh`.
+The certificates come from our certificate authority, made by `scripts/certificates.sh`.
 
 | File | What |
 |---|---|
@@ -201,7 +201,7 @@ scripts/certificates.sh tls play.example.com 203.0.113.7
 - The script ends by printing the SHA-256 fingerprint of the authority at the end of `server.crt`,
   which players compare with the one their client shows before trusting it.
 - Deleting `tls/*.crt` and `tls/*.key` makes a new authority. Git ignores them, which gives each copy
-  of the repo its own authority.
+  of the repo a separate authority.
 - The first argument is the folder, and the script refuses an address or a domain there, which would
   have made a folder of that name.
 

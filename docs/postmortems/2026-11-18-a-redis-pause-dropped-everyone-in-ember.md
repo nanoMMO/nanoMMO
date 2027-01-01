@@ -25,8 +25,8 @@ frozen.
 The code assumed Redis always answers, and soon. A world's tick saves its players
 and renews their leases in Redis, and its calls had no timeout, so the tick waited as long as Redis
 did, and every player in the world waited with it. A lease lasts ten seconds, so once Redis had been
-gone for longer, the leases had run out, and the world's first save after it came back found none of
-its players its own, and dropped them, as [decision
+gone for longer, the leases had run out, and the world's first save after it came back found that it
+held the lease of none of its players, and dropped them, as [decision
 31](../decisions/0031-a-character-is-leased-to-one-instance-at-a-time.md) has it. And a world that
 had stalled ran the ticks it owed back to back once it could, all 260 of its thirteen seconds, each
 well within its 50 milliseconds, so the ticks' indicator counted them as on time.
@@ -57,7 +57,7 @@ above. We knew because we were watching.
 | After a timeout, don't ask Redis again for a second, so a tick pays for one timeout a second | mitigate | 89, step 2 |
 | A world more than a second behind lets the ticks it missed go, so the indicator sees a stall | detect | 89, step 1 |
 | An alert on players dropped without saving | detect | open |
-| A lease that ran out while Redis itself was gone, and that no other instance has taken, is taken again rather than its player dropped | prevent | open |
+| A lease that ran out while Redis was gone, and that no other instance has taken, is taken again rather than its player dropped | prevent | open |
 | Load and save players off the tick's thread, so a slow Redis or MySQL slows a join, not the world | prevent | open |
 | A second Redis, a replica that takes over, so that one Redis isn't every world's single point of failure | prevent | open |
 
@@ -70,7 +70,7 @@ above. We knew because we were watching.
 - The bots came back by themselves, spread over half a minute rather than all at once, which they
   couldn't before episode 88.
 - Nothing was lost but the time, as each player had been saved in the tick before.
-- The chaos tool took the fault out by itself, and said what the metrics, logs and traces saw.
+- The chaos tool took the fault out automatically, and said what the metrics, logs and traces saw.
 
 ### What went wrong
 

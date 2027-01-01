@@ -203,7 +203,7 @@ The Ash Warden
 </figure>
 
 Sooner or later somebody was going to touch one. On the coast a traveler put a hand flat on the glass, and a bright
-ring ran out from it over the sand and the sea. Behind the ring the trees, the lighthouse and the traveler's own arm
+ring ran out from it over the sand and the sea. Behind the ring the trees, the lighthouse and the traveler's arm
 turned into a net of pale lines. That lasted for about ten breaths. Then the ring came back, and it was a beach again.
 
 <figure markdown>

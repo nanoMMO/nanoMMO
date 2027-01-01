@@ -89,7 +89,7 @@ class Escort {
     const Terrain& terrain;
     Position me;
     bool riding = false;
-    /// Own wings are open.
+    /// The bot's wings are open.
     bool wings = false;
     /// The followed player, or nullopt out of sight.
     std::optional<Position> them;

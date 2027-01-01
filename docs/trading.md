@@ -17,7 +17,7 @@ Both players are in the same copy of a land, which lets each world keep its trad
 (`server/world/trades.h`). The client sends each action in `Input`'s `trade` once, and the world applies it
 on arrival or refuses with a chat line from nobody. An offer names bag slots, and the world copies
 each stack as it is then, which the other side sees. After the tick, players whose trade opened,
-changed or ended get it on its own, over TCP, as `World`'s `trade`, empty once it's over. A trade
+changed or ended get it in a separate message, over TCP, as `World`'s `trade`, empty once it's over. A trade
 moves things between bags, which puts it under the bag limit, and trades are refused while the world
 hands its players to its next instance, where an open trade is lost.
 

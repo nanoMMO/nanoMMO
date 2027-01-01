@@ -14,12 +14,12 @@ void main() {
   float fall = max(1.0 - far, 0.0);
   fall *= fall;
   float wall = texture(sights, vec2(atan(at.y, at.x) / 6.2831853, fract(abs(shine.a)))).r;
-  // In meters, for the wall itself to be lit and the edge to be soft.
+  // In meters, for the wall to be lit and the edge to be soft.
   fall *= 1.0 - smoothstep(0.2, 0.9, (far - wall) * light.w);
   color = vec4(shine.rgb * fall, 0.0);
   // Weighed by how bright each is, which leaves the brightest to say.
   float weight = max(color.r, max(color.g, color.b));
   from = vec4(-at.x * light.w, light.y, -at.y * light.w, 1.0) * weight;
-  // How much of it the land has already, and twice that for the figures' own.
+  // How much of it the land has already, doubled for that of the figures.
   color.a = weight * (shine.a < -1.0 ? 2.0 : shine.a < 0.0 ? 1.0 : 0.0);
 }

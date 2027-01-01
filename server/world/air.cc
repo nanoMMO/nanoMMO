@@ -287,7 +287,7 @@ float Fly(const WorldGround& ground, Position& at, Air& air,
     Velocity across;
     if (slides) {
       // Keeps the way that a top sent it, which leads off a row of them too. A
-      // runner's own way would lead over all of them.
+      // runner's way would lead over all of them.
       const float speed = std::hypot(air.drift_x, air.drift_z);
       if (std::abs(speed - kSlides) > 0.01f) {
         air.drift_x = kSlides * room->off_x;

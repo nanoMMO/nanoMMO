@@ -91,7 +91,7 @@ a joint the rig lacks.
   bones of a skeleton as well. `Curl` closes the fingers from 16 and 24 degrees at ease to 88 and 92 round
   the hilt of a weapon, the grip of a shield or the reins of a mount, and folds the thumb over them. They
   open as the weapon goes to the back.
-- A ring of an open shell can have a `sweep` of its own angle in place of that of the shell, which narrows the
+- A ring of an open shell can have a `sweep` with a separate angle in place of that of the shell, which narrows the
   opening on the way there. The raised hood is one shell of ten upright rings, from a ridge 14 mm wide over the
   crown to the shoulders. Its opening comes to a point over the brow and closes to 20 degrees at the throat.
 - A ring of a shell can share the motion of a second joint, which bends a sleeve at the elbow without
@@ -106,7 +106,7 @@ a joint the rig lacks.
   roots beside it, and follows both of their joints, which slides the feathers over one another as a wing closes.
   Its color fades to a `shade` at the root, and a `line` in the color `edge` is on the edge that shows. A row with
   `cover` has shorter feathers with an upper side alone, and lies on the row below it. The outline of a sheet or a
-  feather takes the ink of the look, and the inside of it keeps to its own lines.
+  feather takes the ink of the look, and the inside of it keeps to its lines.
 - A skull (`client/figures/skull.cc`) has a cranium that narrows at the temples, sockets and a nose cut into the bone,
   cheekbones, two rows of teeth and a jaw. The bone is a distance field that surface nets mesh once
   (`client/figures/contour.cc`, which the bodies use too), and the `size` of the part scales it. All skeletons have
@@ -162,7 +162,7 @@ a joint the rig lacks.
 - Looks are indices that clients wrap to the list lengths, which draws an out-of-range index the same
   on all clients (`FeaturesOf` in `client/figures/animator.h`, `Characters::For` for the build). A character
   from before the choice has its id pick them (`FeaturesOf` in `common/content/figures.h`).
-- An item's look can have parts, worn over the figure in their own colors, or in the color of an NPC's
+- An item's look can have parts, worn over the figure in their colors, or in the color of an NPC's
   kind for a dyed item such as the Linen Shirt (see [Items](items.md)). The world sends what
   each player wears. The client alone draws clothes where a body or legs are bare, which keeps a new
   character, a bot or a viewer in the stream's town out of bare skin. They are the Plain Jacket for a
@@ -235,7 +235,7 @@ crystal with six sides and an oblique tip, and a root is a bar that thins to a p
   all clients build the same mesh. Another seed gives another sword with the same proportions.
 - The core line glows as an edge does (see [Weapons](#weapons)). The other facets take the light of the
   scene, which leaves the blade dark at night around its line.
-- The item picture has a mesh for itself (`GrowSwordForPicture`), 1.8 times as thick, with at most four
+- The item picture has a separate mesh (`GrowSwordForPicture`), 1.8 times as thick, with at most four
   shards and less contrast between the facets, since `print.frag` inks a line wherever the color changes
   by more than about a quarter.
 - A crystal sword has about 1,500 triangles, where a forged one has 600 to 800.
@@ -259,7 +259,7 @@ shafts are bars of rings, as the sword's grip is.
 | `staff` | One to six `strands` twisted `twist` times round each other, one strand wandering a little when it doesn't twist, `knots` bulging along them, a cup, and `prongs` curling up round a `GEM_ORB` or a six-sided `GEM_CRYSTAL` | An 11 cm orb, one strand, two knots, three brass prongs, a glow of 1.5 |
 
 - A staff's gem is a separate model, drawn with the cube shader's emission at the staff's
-  `glow`, which lights it past white in its own colour for the bloom to spread, by day or night. A
+  `glow`, which lights it past white in its colour for the bloom to spread, by day or night. A
   copy that a fast move leaves behind draws it in the copy's colour alone.
 - The look's `grip` places the hand, a third of the way up a spear and near the foot of an axe or a
   hammer's haft, and its `raise` turns the weapon up from pointing ahead, away from the fingers,
@@ -373,7 +373,7 @@ height that the server knows stays the same.
 | Two rows of thin arcs in a V behind a swimmer, along the way they came, and rings around those who tread or wade | `Wake`, `client/scenery/wake.h`, drawn by `sea.frag` |
 | Bubbles that rise from a diver's head to the surface | `Splashes` |
 | Spray behind the claws of a mount that flies at its lowest over deep water, with the V of a swimmer behind it | `Splashes`, `Wake` |
-| What is under the surface in its own colors, in light and shade, which wobbles, takes the tint of the liquid and fades with the depth | `submerged.vert` and `submerged.frag` |
+| What is under the surface in its colors, in light and shade, which wobbles, takes the tint of the liquid and fades with the depth | `submerged.vert` and `submerged.frag` |
 
 - A splash has a foot in the color of the water and pale tongues of uneven heights over it. A swimmer who
   comes up throws three separate tongues, with a gap before the face. The splashes, drops and bubbles are
@@ -618,7 +618,7 @@ like and how it moves the camera, and its `art` is what a skill looks like.
 #### Skill art
 
 Each skill has one idea that a person could draw with a pencil, made of a few kinds of art laid over
-one another in time. Strike is a brush stroke in the own color of the player, Frost Nova is a flake of snow
+one another in time. Strike is a brush stroke in the color of the player, Frost Nova is a flake of snow
 under each monster in reach, and Skyrend tears the sky open on the stars behind it.
 
 Art at `EACH` is drawn once per monster that the next blow would hit, and at the feet of the player while there is
@@ -674,7 +674,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 | `RIPPLES` | The arc of a skipped stone from spot to spot, and rings on the ground with `count` drops under each target | `arts.cc` |
 | `BAMBOO` | A stalk that grows up to each spot in the air, `size` thick, and `count` more around the target. They sway as the player pushes off, and after `for_ms` they are cut, fall outward and crumble | `bamboo.cc` |
 | `GHOSTS` | A translucent copy of the player at each spot they have left, which fades over `stay_ms` | `fx.cc` |
-| `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over itself and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
+| `FIREBALL` | An explosion of `count` lobes, white-hot at first, that swells to `size`, stands still for 0.1 s, rolls over and turns into smoke that the wind takes. Its small lobes thin out from 30 m away, as the pieces of `HURL` do | `blasts.cc` |
 | `INRUSH` | `count` lines of light that spiral in from `size` away, and a glint that grows where they meet | `blasts.cc` |
 | `HURL` | `count` of a `piece` thrown up to `size` away, which bounce and come to rest. `CLOD` has the colors of the land, as a `STONE` has without a color, and a `SCRAP` burns with a tail | `blasts.cc` |
 | `SCORCH` | A star of soot on the ground, with embers along its edge for `for_ms` | `blasts.cc` |
@@ -705,7 +705,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
   `FRACTURE` have lips of earth. Frost of 4.1 m takes about 1,500 triangles before its crystals
   rise, and burns of 2.6 m take about 3,400.
 - Dust and stones without a color or `shades` take that of the ground where they rise, from the land's
-  colors for that height. Bare ground gives its own color, and grass gives that of dry earth.
+  colors for that height. Bare ground gives its color, and grass gives that of dry earth.
 - Ink covers what's behind it with a dark rim and a narrow bright core, since additive light on green
   grass turns green.
 - `client/figures/growth.h` has the patterns that grow, as plain functions of a seed. `GrowSnowflake`
@@ -715,8 +715,8 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 - A shock goes to two places. `Fx::DrawBends` writes it into the heat buffer, where `combine.frag` moves
   the picture along the wave, and `Fx::TakeShocks` hands it over once per art, within 0.15 s of its start, to
   the water's ripples or to the flakes of the biome. `Fx::Press` lays the grass down under a snowflake or broken ground.
-- In a crowd the casts further from the camera draw fewer pieces and burn less brightly, except for the
-  player's own, and at most four casts light the ground.
+- In a crowd the casts further from the camera draw fewer pieces and burn less brightly, except for
+  those of the player, and at most four casts light the ground.
 - Swings and skills also leave a thin ribbon of air behind the tip of the weapon while it moves faster
   than 5 m/s, in full from 12 m/s, in the color of the skill's `element` ([Skills](skills.md)) or a
   pale shade of the player's color.
@@ -726,7 +726,7 @@ none. In a skill that hits all around the player, art at `TARGET` is drawn at ea
 
 #### Rays
 
-A heavy blow throws out light that reaches past its own art (`client/figures/rays.h`), which is what a group sees of
+A heavy blow throws out light that reaches past its art (`client/figures/rays.h`), which is what a group sees of
 each other across a fight. It comes from the `LIGHT` art of the skill, in its color and at its place, as the light
 peaks. How heavy the blow is follows from the `stay_ms` in which the light goes out.
 
@@ -744,7 +744,7 @@ casts of other players throw fewer rays, as their arts have fewer pieces.
 - A blow that lands holds the player and its target still for the skill's `stop_ms`, longer by
   1.25 times that per meter of push and by half of it per meter of lift, up to 2.5 times in all
   (`BeatsOf` in `client/figures/blows.cc`).
-- The client decides a blow lands if, in its own view, the target is alive and within the reach plus
+- The client decides a blow lands if, in its view, the target is alive and within the reach plus
   0.5 m, since it sees others a moment late. Clips then run at 1/20 speed for the hold and catch up
   over 1.5 times its length, which keeps the skill ending on the server's time (`Fx::Hold`). The strokes
   that follow the blade are held with the body, while the rest carries on.
@@ -758,7 +758,7 @@ casts of other players throw fewer rays, as their arts have fewer pieces.
   `client/figures/characters.cc`), at the most from 0.05 to 0.12 s and back at 0.45 s. In the middle of a skill
   it is 60% of that. The body also rocks back about its feet and is shoved 0.2 m away from the attacker, times
   the weight of the blow in `BeatsOf`, and comes back over 0.16 s. The shove is drawn alone and leaves the player
-  where the server has them, and your own figure stays under the camera.
+  where the server has them, and your figure stays under the camera.
 
   ![Six moments of a player in dark clothes who is struck by another player, turns pale, bends back, turns red and stands again](screens/struck-player.webp)
 
@@ -766,7 +766,7 @@ casts of other players throw fewer rays, as their arts have fewer pieces.
   with the damage from the server (`EVENT_HURT`), and comes from the nearest monster that strikes within 9 m
   (`Reactions::Hurt`). Damage without one, such as that of a fire, turns the player red without a flinch.
 - An area skill reaches the players of other factions in a land with a battle (`RivalsStruckBy` in
-  `client/figures/blows.cc`), with its art on those that it hits, up to six for your own skills and three for those
+  `client/figures/blows.cc`), with its art on those that it hits, up to six for your skills and three for those
   of others.
 - A player who is hit in the middle of a skill isn't held still, because the strokes of that skill
   would run ahead of the body.
@@ -803,7 +803,7 @@ smoothing of positions still has it where it fell.
 - A player who logs in, comes through a gate or comes back to life forms the other way round, and so
   does a monster that comes back at its home (`Transits::Arrive`). For 0.35 s flakes fly in from
   1.6 m around in a turning path (`Weather::Gather`), the body then forms over 1.1 s with its edges
-  glowing, and the last flakes glow as they reach it. Your own waits for the loading screen to lift.
+  glowing, and the last flakes glow as they reach it. Yours waits for the loading screen to lift.
   Others form when they are first seen within 40 m of you, since one further off walked into sight.
   The client turns this on with `set_arrivals`, which leaves films and previews as they were.
 - As a body starts to crumble, or a living player to leave, `Weather::Scatter` (`client/scenery/weather.h`)
@@ -813,7 +813,7 @@ smoothing of positions still has it where it fell.
   third lighter by the flake. A monster's skill landing throws off a burst too, in the skill's colour, over the middle
   of its reach. The flakes set off at random through the first second and live 1.4 to 2.4 s, puffing out, rising as
   they slow and sinking again while they drift on the gusts of the wind. They start hot in the `edge` colour, cool to
-  their own over 0.4 s and fade out over their last 0.6 s.
+  their color over 0.4 s and fade out over their last 0.6 s.
 - `LEAF` and `ASH` flakes are torn scraps of three triangles (`Torn` in `client/scenery/weather.cc`). Each has a
   ragged outline and size by its seed, and a fold along its middle whose far side is 24% darker. Leaves spin and
   flutter, ash turns more slowly and lies wider open, and `DUST`
@@ -823,7 +823,7 @@ smoothing of positions still has it where it fell.
 #### A dash
 
 The pose of a [dash](movement.md#dashing) is the `dash` of the rig, a long lunge with the arms and the weapon
-behind. `Rush` in the figure has the time since its start, which is the press for the own player and the first
+behind. `Rush` in the figure has the time since its start, which is the press for the client's player and the first
 fast frame for the others.
 
 ```
@@ -907,7 +907,7 @@ the one file that includes the library.
   which is one at 60 frames a second, and moves the bodies on by 0.05 s at most.
 - A piece within a fifth of its monster's height of the ground presses the grass flat round it
   (`Renderer::Feet`), over 0.3 m per meter of that height, which shows a bone that lies in a meadow.
-- Jolt runs its jobs on the frame's own thread (`JPH::JobSystemSingleThreaded`), which a browser's
+- Jolt runs its jobs on the frame's thread (`JPH::JobSystemSingleThreaded`), which a browser's
   page can do with or without threads.
 
 The table has what `Limbs::Update` takes of a frame among a hundred skeletons on an M4 Pro, over

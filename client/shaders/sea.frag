@@ -8,7 +8,7 @@ in float under;
 flat in float crest;
 in vec3 corner;
 #ifdef JOINED
-// Of the northern water, the land's own and the southern one, and their mix.
+// Of the northern water, that of the land and the southern one, and their mix.
 uniform vec4 deeps[3];
 uniform vec4 shallows[3];
 uniform vec4 edges[3];
@@ -571,7 +571,7 @@ void main() {
       float turn = 3.0 + 5.0 * Unit(Hash(h, 4u));
       float since = fract(seconds / turn + Unit(Hash(h, 5u))) * turn;
       float away = distance(world.xz, middle);
-      // Worked out before the squares part ways, as each takes its own branch.
+      // Worked out before the squares part ways, as each takes a different branch.
       float soft = max(footprint, 0.01);
       // Too thin to bubble by the shore.
       float deepEnough = smoothstep(0.3, 0.8, under);

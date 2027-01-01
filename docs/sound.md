@@ -5,7 +5,7 @@ like its music.
 
 ## Music
 
-In the world the client plays the songs in `client/assets/music`, which are the game's own
+In the world the client plays the songs in `client/assets/music`, which were made for the game
 ([client/assets/music/README.md](../client/assets/music/README.md)). The build copies the folder next to
 the client, and a download has it, while the APK leaves it out for its size. A page downloads the songs
 from `music/` beside it, a song at a time as `Programs` picks it, since together they are larger than
@@ -207,7 +207,7 @@ hits have a `Boom` under them (`client/sound/boom.h`), which is a crack of 8 ms,
 
 #### The recordings of the skills
 
-`client/assets/sounds/skills` has the sounds of 23 skills, made with an open sound model on our own machine
+`client/assets/sounds/skills` has the sounds of 23 skills, made with an open sound model on our machine
 ([client/assets/sounds/README.md](../client/assets/sounds/README.md#the-skills)). `SkillRecordings`
 (`client/sound/recordings.h`) finds them by the name of the skill, and `Soundboard` plays a skill without a
 file from its `fx`.
@@ -282,7 +282,7 @@ rush of air, a hit is several sounds at once, and a combo grows toward its last 
 | Hammer, mace | the lowest, a rush without a shimmer | 1.35 times as long, nearly without a tear |
 | Staff | soft | 0.95 times as long, nearly without a tear |
 
-- Your own hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
+- Your hits add a short sound of what they land on (`Struck`), which is a crack for shell and a soft
   thud for flesh. A spell adds a [clatter](#bones) on bone, a rattle on plate and grit on a tower's stone.
 - A synthesized skill has two takes, a skill designed from parts one, and a duller copy for when others use
   it. Those play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`),
@@ -346,7 +346,7 @@ falls, about 4 s long. `Renderer::toppled` lists the towers that start to fall i
 ### The mix
 
 `Role` is the priority of a sound. A sound that finds no free voice takes over the faintest voice of the
-least important role, which keeps a player's own hits in a crowd.
+least important role, which keeps a player's hits in a crowd.
 
 | Role, in order | Voices at most |
 |---|---|
@@ -381,7 +381,7 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
 | Wind | noise through a band that wanders and swells |
 | Fire falling | crackles in bursts, with a hiss now and then |
 | Lava | slow low bubbles |
-| Crickets | three quick pulses each, on their own pitch |
+| Crickets | three quick pulses each, at a different pitch |
 
 - `HearingOf` sets loop levels from the land, the sky and nearby water, giving rain on water by the
   sea, crickets and owls at night, birds in the morning (none in a downpour), and drips in the Crypt.
@@ -392,7 +392,7 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   the one it makes. These are a minute of rain, with other parts of it for a downpour and for rain
   on the sea, a minute of fire, and a wind gust that plays more often the windier it is. They are
   crossfaded like the loops and as loud as what they replace. Pixabay's licence allows use but not
-  redistribution, which keeps them out of git like the music, and a browser synthesises its own.
+  redistribution, which keeps them out of git like the music, and a browser synthesises them.
 - The level follows the Effects setting, and the ambience is silent outside the world.
 
 ### Water

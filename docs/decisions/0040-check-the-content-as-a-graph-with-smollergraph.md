@@ -13,7 +13,7 @@ checked that a player can ever get to each thing. Taking the Guard out of the Me
 monster's camps out of its land, or the Leather Cap out of the Skeleton's loot, passes
 `CheckContent` and the content tests, and the game starts, with a quest nobody can take, a quest
 nobody can finish, and an item nobody can get. Whether something is reachable from a new player is a
-question about paths, which is what a graph database answers, and smollerGraph, from its own series,
+question about paths, which is what a graph database answers, and smollerGraph, from a separate series,
 became a library another project can fetch in its episode 20.
 
 ## Decision

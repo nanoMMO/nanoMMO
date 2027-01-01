@@ -150,7 +150,7 @@ void DrawBamboo(const Moment& m, Canvas& canvas) {
     }
     const Vector3 feet = Vector3Transform({}, Turned(perch.place));
     const Vector3 ground = OnGround(canvas.terrain, feet, {0.0f, 0.0f}, 0.0f);
-    // Over the target itself there's no place for one to grow.
+    // Over the target there's no place for one to grow.
     const float out =
         std::hypot(feet.x - perch.mark.at.x, feet.z - perch.mark.at.z);
     if (feet.y < ground.y + 0.5f ||

@@ -1,5 +1,5 @@
 #version 330
-// A figure's own colors in light and shade, less what the liquid takes of them.
+// A figure's colors in light and shade, less what the liquid takes of them.
 // Blended over the sea, which shows through more the deeper a part is.
 
 in vec3 world;
@@ -44,7 +44,7 @@ float DepthBefore() {
                  exp(min(surface - away, 0.0) / kFades);
   before = mix(before, -kSunk, smoothstep(sinks.x, sinks.y, under)) /
            (surface * surface);
-  // What is over the height of the sea, in a wave, keeps its own depth.
+  // What is over the height of the sea, in a wave, keeps its depth.
   return gl_FragCoord.z + 0.5 * nearest * (before - min(behind, 0.0) / away);
 }
 

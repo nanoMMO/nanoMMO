@@ -51,7 +51,8 @@ Vector2 Slant(const Atmosphere& atmosphere) {
   return Vector2Scale({toward.x, toward.z}, 1.0f / std::max(toward.y, kLowest));
 }
 
-// The share of the clouds that are out on their own, and not in the ceiling.
+// The share of the clouds that are out as single clouds, and not in the
+// ceiling.
 float Out(const Atmosphere& atmosphere) {
   return atmosphere.cloudiness * (1.0f - atmosphere.overcast);
 }

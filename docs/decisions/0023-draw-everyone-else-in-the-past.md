@@ -10,7 +10,7 @@ The server sends a world 20 times a second, evenly, and they don't arrive evenly
 two can come together, and over UDP one can be lost
 ([0012](0012-tcp-for-inputs-udp-for-worlds.md)). Until episode 69, each figure eased towards the
 newest place the server had sent, so a world that came late, or not at all, showed as a stop and
-then a lurch. Episode 68 had looked after your own player, and nobody else
+then a lurch. Episode 68 had looked after your player, and nobody else
 ([0022](0022-numbered-inputs-and-client-side-prediction.md)).
 
 ## Decision

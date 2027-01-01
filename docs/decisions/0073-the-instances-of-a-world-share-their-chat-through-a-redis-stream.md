@@ -41,7 +41,7 @@ shared chat a muted player could talk to the whole world from Campus Martius.
 - Kafka, or Redpanda with the same protocol. They keep large logs for many readers, and would suit the
   analytics events if those outgrow Redis. For a few lines of chat a second on one machine they are too
   heavy.
-- Sending from instance to instance, which Consul knows. Each pair would need a connection with its own
+- Sending from instance to instance, which Consul knows. Each pair would need a connection with a
   login and retries, to save one hop through Redis.
 - The text of a whisper in the stream. The other instance would then have the text without a trip to
   Redis, and a server that stopped before it delivered the whisper would lose it.

@@ -14,7 +14,7 @@ from the server. Every message the game sends since goes the same way.
 
 - `protocol/nanommo.proto`, in proto3, in the package `nanommo.protocol`, is the contract between
   the client, the servers and the bots. The build runs protoc on it, and all sides compile the C++
-  it generates, so neither writes its own encoding.
+  it generates, so neither writes an encoding by hand.
 - Abseil and protobuf are fetched, pinned and built from source, protoc with them, so the
   generated code matches the runtime it's compiled against on any machine (episode 3).
 - Over TCP, each message has its size in front, as four bytes in network byte order, and a size
@@ -38,7 +38,7 @@ from the server. Every message the game sends since goes the same way.
   name and an NPC's colour are since episode 27, and no new field takes its number.
 - Code that doesn't know a field skips it. That isn't enough to let any client play on any server,
   as a client of another version would log in, then fail to make sense of what the world sends it,
-  so the login server lets in only the servers' own minor version
+  so the login server lets in only the servers' minor version
   ([0020](0020-one-version-for-the-whole-game.md)).
 - Protobuf leaves out a field that's zero or empty. So content ids start at one, and names and
   levels go out once a second, while the client keeps the last ones (episode 20).

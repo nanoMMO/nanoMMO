@@ -17,7 +17,7 @@ namespace {
 // Meters. Larger errors are teleports and snap.
 constexpr float kJump = 2.0f;
 
-// The same around a dash, which the server can start or refuse on its own when
+// The same around a dash, which the server can start or refuse when
 // the client didn't expect it, as after a swing.
 constexpr float kDashed = 8.0f;
 

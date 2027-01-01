@@ -53,8 +53,8 @@ class Transits {
   void Follow(const std::vector<Figure>& before, std::vector<Figure>& now,
               const Frame& frame);
 
-  /// Draws the own player into the closest gate, ahead of the server's answer,
-  /// or lets go of them.
+  /// Draws the client's player into the closest gate, ahead of the server's
+  /// answer, or lets go of them.
   void set_swallowed(const Figure& you, bool swallowed, const Frame& frame);
 
   void Update(float seconds);

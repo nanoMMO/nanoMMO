@@ -387,7 +387,7 @@ Bays BaysByPillars(const castle::Castle& castle, const CastlePlan& plan,
   return bays;
 }
 
-// Bays of one size, as close to the vault's own as the room divides into.
+// Bays of one size, as close to those of the vault as the room divides into.
 Bays BaysOf(const castle::Wing::Vault& vault, const Inner& in, float low) {
   const auto lines = [](float from, float to, float side) {
     const int count =

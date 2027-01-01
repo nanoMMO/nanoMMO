@@ -27,8 +27,8 @@ constexpr float kReach = 160.0f;
 // From above, where the fog ends further away.
 constexpr float kWideReach = 8960.0f;
 
-// One of a material's units that the water's own doesn't use, since the shadow
-// map, the clouds and the lights have those past them.
+// One of a material's units that the water's shader doesn't use, since the
+// shadow map, the clouds and the lights have those past them.
 constexpr int kReflectionSlot = 5;
 // In meters, how far the waves can move a reflection over the water.
 constexpr float kStray = 2.0f;
@@ -154,7 +154,7 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
   if (Unit(h) >= share) {
     return std::nullopt;
   }
-  // The shader looks for a pixel's bubble in its own square alone.
+  // The shader looks for a pixel's bubble in its square alone.
   Bubble bubble = {
       .x = (static_cast<float>(across) + 0.3f + 0.4f * Unit(Hash(h, 1))) *
            kBubbleSpacing,

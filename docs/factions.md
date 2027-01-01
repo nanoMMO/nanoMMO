@@ -36,7 +36,7 @@ Campus Martius is a battlefield where the factions fight, run by another instanc
 |---|---|
 | Hours | 19:00 UTC daily, with lobbies until 19:30 and the fight until 20:00 (`openings`, `lobby_minutes` and `minutes` in `data/campus.txtpb`) |
 | Lobbies | a square room for each faction, with four walls and 16 columns in rows along them (`lobby` in `data/campus.txtpb`) |
-| Level | all fight with the health and the extra damage of level 20, and with their own gear and skills (`level` in `data/campus.txtpb`) |
+| Level | all fight with the health and the extra damage of level 20, and with their gear and skills (`level` in `data/campus.txtpb`) |
 | Server | the world's instance with `NANOMMO_CAMPUS=1` ([Worlds](worlds.md#campus-martius)) |
 | Land | `Campus Martius` in `data/world.txtpb`, the world's seed + 3000, canyons in a plateau of volcanic glass ([Canyons](island.md#canyons)) |
 | Bases | 110 m from the center, Concordia's north, Fortuna's south-east, Victoria's south-west |
@@ -67,7 +67,7 @@ everyone. At a run it takes about 40 s from a base to the Eagle. The field lies 
 day as by night, and its floor is of the same volcanic glass as its walls.
 
 Campus Martius opens with its lobbies, which hold the players of each faction in a separate room,
-away from the field and the other factions, while they gather. A herald sends its own sworn
+away from the field and the other factions, while they gather. A herald sends its sworn
 players to their lobby while more than a minute of the lobbies is left, and its window shows the
 minutes left of them. As the lobbies close, the fight starts, which takes the players of all lobbies
 to their faction's bases on the field (`Copies::Muster`). From then on the heralds send their players
@@ -88,7 +88,7 @@ columns are courses of beveled stones, and flags of the faction hang between the
 
 In a lobby and on the battlefield, players are seen in the uniform of their faction, which goes over the clothes they
 wear and leaves their weapons, shields, pets and mounts as they are. Their heads are bare. Their stats come from what
-they really wear, and their own clothes are back as they leave Campus Martius.
+they really wear, and their usual clothes are back as they leave Campus Martius.
 
 | Faction | Uniform |
 |---|---|
@@ -109,10 +109,10 @@ saves the player by their herald. The offline world has no Campus Martius.
 Players of another faction are hostile there (`Rivals`, which `World::Hostile` checks beside duellists and wars), and
 they can be picked like a monster. Players are anonymous in Campus Martius, where uniforms tell the factions apart.
 Rivals have the red crossed swords of an enemy over their heads, with a meter of their health but without a name
-([The HUD](interface.md#the-hud)), and the heads of your own faction stay free. The flags of a faction have one cut, from `TraceFlag` in
+([The HUD](interface.md#the-hud)), and the heads of your faction stay free. The flags of a faction have one cut, from `TraceFlag` in
 `client/figures/emblems.cc`, on the board, in the frame of a target, between the columns of the lobby, on the walls of
 the bases and behind the heralds in the town. The target's frame has the name of the faction, and so do the lines in
-the chat about kills. A blow kills as in a war, for no experience or loot, while your own faction can't be hurt. Duels
+the chat about kills. A blow kills as in a war, for no experience or loot, while your faction can't be hurt. Duels
 and guild wars go on as elsewhere. The chat of everyone there gets the opening, kills, captures, a minute's warning,
 and at the close the faction ahead on score, or a shared lead.
 
@@ -151,7 +151,7 @@ players have to be up there with it to fight.
 | Boss | Health | Skills | Behaviour |
 |---|---|---|---|
 | Warden of Mars | 2,000 | the Bone Colossus's slam, and its sweep from 50% health | holds the standard at the opening, attacks within 11 m, goes home healed once its attackers are 12 m from the standard |
-| Guardian | 3,000 | slam, sweep, and the Bone Lance from 40% health | rises 5 s (`kLies`) after a capture in the taker's colours, attacks the taker's rivals, can't be picked or hurt by its own faction |
+| Guardian | 3,000 | slam, sweep, and the Bone Lance from 40% health | rises 5 s (`kLies`) after a capture in the taker's colours, attacks the taker's rivals, can't be picked or hurt by its faction |
 
 A standard goes to the faction that dealt the most damage to its boss over the fight, whoever landed
 the last blow, and a tie goes to the tied faction that struck last. Players who leave mid-fight still
@@ -214,7 +214,7 @@ aimed at the boss lands on the barrier (`Field::InFrontOf`).
 | Height, in the picture alone | `height` of its look | 14 m |
 | Healing without a hit | `Field::kMends` | all of it after 60 s |
 
-- The barrier belongs to the holder of the standard, whose own players can't hurt it. The one of a warden is open to
+- The barrier belongs to the holder of the standard, whose players can't hurt it. The one of a warden is open to
   all factions.
 - Breaking it gives no points and doesn't count toward the standard, which goes by the damage to the boss. A faction
   that breaks the barrier still loses the standard to one that hurts the boss more.

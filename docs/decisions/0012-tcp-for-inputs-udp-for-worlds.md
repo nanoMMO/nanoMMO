@@ -22,7 +22,7 @@ server's packets.
   Until then, or if UDP can't get through, the worlds keep coming over TCP.
 - Over UDP, the world goes out in parts of up to 1,200 bytes, so each fits in a packet and IP
   never splits it into fragments, which would all be lost with any one of them
-  (`protocol/parts.h`). Each part carries the player's own fields.
+  (`protocol/parts.h`). Each part carries the player's fields.
 - The client and the bots take their worlds over UDP by default, and over TCP with `tcp` after the
   host.
 
@@ -33,7 +33,7 @@ server's packets.
   Episode 9 measured it. Over TCP, the p99 of a world's age climbs with each step of loss, and at
   ten percent TCP can't keep up with 200 clients at all, while over UDP it stays within a tick or
   two of no loss ([Networking](../networking.md)).
-- UDP for everything, with our own code to make what matters arrive, in order. That's a fair bit
+- UDP for everything, with our code to make what matters arrive, in order. That's a fair bit
   of work, and there are whole libraries for it (episode 3), such as
   [ENet](https://github.com/lsalzman/enet). TCP already does this for the messages that need it, and
   a lost world needs no second try.

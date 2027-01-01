@@ -30,7 +30,7 @@ land mid-frame.
   0.1 s on one core. `MonstersOf` and `NpcsOf` (`common/content/content.h`) list who lives in a land. The screen lifts
   on time even if some are left.
 - The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
-  from two metres to the land's own distance, revealing the nearest things first. The renderer draws
+  from two metres to the land's distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
 - A long frame counts as 1/30 s, which stops the fade and fog jumping.
 - A `Move` to another instance, in a handover or to and from Campus Martius, covers the world from
@@ -100,7 +100,7 @@ needs the room.
 
 Behind the login screens is the Meadows in the evening, seen from the road outside its town
 (`LoginScene` in `client/render/login_scene.h`). The land is the one that the player enters, drawn by
-the world's own `Renderer` with the graphics settings of the game.
+the world's `Renderer` with the graphics settings of the game.
 
 ![Choosing who to play, with the last one already picked](screens/character.webp)
 
@@ -164,7 +164,7 @@ are in `client/assets/fonts` with their licenses, and the build copies them next
 
 - The scale is the window height over 1080 points, with a floor of three quarters, times the
   interface size (75 to 200 percent, on the Interface page), as long as 540 points of the height are
-  left. ImGui's padding, spacing and text follow it, with text rasterised at the drawn size, and our own
+  left. ImGui's padding, spacing and text follow it, with text rasterised at the drawn size, and our
   drawing takes sizes in points through `Ui()`.
 
 ### The menu
@@ -178,7 +178,7 @@ left.
 
 | Tab | Key | What it shows |
 |---|---|---|
-| Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's own sums) |
+| Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's sums) |
 | Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab with its empty slots as hollows in the wood |
 | Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
@@ -196,7 +196,7 @@ left.
   ends. W, A, S and D close it at once, since they walk.
 - Cmd or Ctrl with a number goes to that tab from the top (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
   held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
-  own tabs otherwise.
+  tabs otherwise.
 - It lies on the charred wood of the [other windows](#windows-over-the-world) (`GameMenu::DrawBoard`). The world
   goes on behind the wood, and the client leaves out drawing it (`GameMenu::covers`). The HUD, the chat and the
   announcements wait while it's open, and the keys of the world are held back (`GiveKeysToMenu`).
@@ -246,7 +246,7 @@ events have windows over the world as well.
 
 - `BeginPanel` draws a window on a slab of charred wood. A window is dragged by its title, and one without a
   title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built
-  and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's own widgets. What `AsDrawn`
+  and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's widgets. What `AsDrawn`
   or `OnSheet` drew, such as an item's place or the picture of a quest, keeps its colors.
 - What a merchant sells and a trainer teaches is in rows that scroll under the title, in two columns from six
   on (`Shelf`, `client/ui/shelf.h`). A row says what the item does, or the damage, the reach and the rest of the
@@ -283,7 +283,7 @@ events have windows over the world as well.
 
 ![The HUD in the square of Kindlewick, with the minimap, the quests and the events along the right edge](screens/hud.webp)
 
-- Drops show the names of the items over them (`client/ui/drop_names.cc`), for the player's own within
+- Drops show the names of the items over them (`client/ui/drop_names.cc`), for those of the player within
   6 m and for the one under the mouse, up to eight. Names that would overlap move up, with a thin line
   down to their item.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there

@@ -92,7 +92,7 @@ class Encoder {
   FILE* pipe_ = nullptr;
 };
 
-// A shot in a renderer of its own, frame by frame.
+// A shot in a separate renderer, frame by frame.
 class Scene {
  public:
   Scene(const Shot& shot, const Content& content, const Options& options)

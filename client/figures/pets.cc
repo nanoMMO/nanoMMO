@@ -113,7 +113,7 @@ void Pets::Update(std::vector<Figure>& figures, const Frame& frame) {
     if (animal != nullptr) {
       petted.insert(animal->id);
       pet.turned = TurnToPet(owner, *animal, pet.turned, frame.seconds);
-      // Their own pet isn't called.
+      // Their pet isn't called.
       owner.pets = false;
     }
     Summon(pet, owner, known, frame);

@@ -67,7 +67,7 @@ about twice as long.
   Android, Windows, Linux and the browser fetch and build it the same way, and this record was
   written with macOS alone built.
 - The link is `PRIVATE`, which keeps Jolt's headers out of what includes the client's. Its compiler
-  flags reach the client's own sources on x86 with GCC and Clang, as `-msse4.2 -mpopcnt`.
+  flags reach the client's sources on x86 with GCC and Clang, as `-msse4.2 -mpopcnt`.
 - `.clang-format` names Jolt's headers, since `Jolt/Jolt.h` has to come before the rest of them.
 - The cap is on bodies in a land, for all the monsters in sight together. At 48 loose pieces
   (`Limbs::kMany`) the oldest crumble early, which is how a crowd of dying skeletons stays under

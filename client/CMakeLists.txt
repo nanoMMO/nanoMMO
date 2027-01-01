@@ -447,7 +447,7 @@ else()
   set_source_files_properties(net/servers.cc
     PROPERTIES COMPILE_DEFINITIONS "NANOMMO_SERVER=\"${NANOMMO_SERVER}\"")
 endif()
-# raylib has no call for a cursor of our own or for the events of a button, and
+# raylib has no call for a custom cursor or for the events of a button, and
 # compiles GLFW in.
 if(NOT EMSCRIPTEN AND NOT ANDROID)
   target_include_directories(nanommo_client_core SYSTEM PRIVATE
@@ -507,7 +507,7 @@ option(NANOMMO_PACK_CONTENT "Ship the content sealed in content.pack"
   ${pack_content})
 set(content_pack ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content.pack)
 set(shipped fonts images po sounds/skills)
-# A browser checks the gateway with its own authorities.
+# A browser checks the gateway with its authorities.
 if(NOT EMSCRIPTEN)
   list(APPEND shipped authorities)
 endif()

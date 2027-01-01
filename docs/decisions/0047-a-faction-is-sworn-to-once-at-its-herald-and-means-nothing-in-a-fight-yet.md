@@ -33,7 +33,7 @@ what a faction does before the zone exists, and where a faction is kept.
   tick's save, and the saver takes it to `players.faction`, from V18, as it takes their skills, with
   `COALESCE(players.faction, saved.faction)`, so it writes one only where the row has none.
 - A faction goes to everyone near a player in `Player`'s `faction`, with their name, once a second,
-  and the client draws a diamond of its colour before their name, and its name under their own
+  and the client draws a diamond of its colour before their name, and its name under their
   frame.
 - Guilds have no faction. Guildmates can be in different factions, and a guild war is between two
   guilds, whatever their players' factions.
@@ -61,7 +61,7 @@ what a faction does before the zone exists, and where a faction is kept.
   schedule, with everyone there come to fight.
 - Keeping the faction in MySQL alone, written by the world server as the player swears, `UPDATE
   ... WHERE faction IS NULL`, as a guild's change is. It would be one statement in the tick, once a
-  character, but a player's own state goes through Redis and the saver, so that a handover's next
+  character, but a player's state goes through Redis and the saver, so that a handover's next
   instance loads it from Redis, and the tick never waits on MySQL for one player
   ([0013](0013-save-players-through-redis.md)). The guard is the saver's `COALESCE` instead.
 - A faction by its name on the wire, as a guild is. The content has the names, and the client

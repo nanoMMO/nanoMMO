@@ -15,7 +15,7 @@ to the graphics card. Why Vulkan was picked then isn't recorded.
 - A GLFW window, made without an OpenGL context, as Vulkan draws into it.
 - Vulkan through vk-bootstrap. The client had an instance with the validation layers in debug
   builds, a GPU with Vulkan 1.3, dynamic rendering and synchronization2, a swapchain, and two
-  frames in flight, each with its own command buffer, semaphores and fence. The Vulkan headers and
+  frames in flight, each with its command buffer, semaphores and fence. The Vulkan headers and
   vk-bootstrap were pinned to 1.4.341, and only the loader came from the system, through the Vulkan
   SDK on macOS and Windows, and `libvulkan-dev` on Ubuntu.
 - Dear ImGui through its GLFW and Vulkan backends, and GLM for the matrices.

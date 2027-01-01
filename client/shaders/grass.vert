@@ -219,7 +219,7 @@ void main() {
   }
 #endif
 
-  // The ground's own triangle under the blade.
+  // The ground's triangle under the blade.
   highp vec4 high = texelFetch(ground, cell + ivec2(1), 0);
   high.r += lifts[tile];
   bool upper = part.x >= part.y;

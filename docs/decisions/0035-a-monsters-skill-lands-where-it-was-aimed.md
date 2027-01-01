@@ -32,7 +32,7 @@ and the world that says it's landed reaches them half a round trip after it has.
   it.
 - While it's under way, each world sends the skill's id and how long until it lands, in
   milliseconds (`Monster.skill`, 12, and `lands_in`, 13). The client draws the shape where the
-  monster was as it first saw the skill, and counts down by itself between worlds
+  monster was as it first saw the skill, and keeps counting down between worlds
   (`client/figures/telegraphs.h`).
 
 ## Alternatives considered
@@ -40,7 +40,7 @@ and the world that says it's landed reaches them half a round trip after it has.
 - A shape that follows the monster, turning to face the player, as a swing does. Nobody could step
   out of it, so it would be a slower swing that hits harder.
 - Hitting whoever's in the shape as it starts, and showing who'll be hit. Moving would do nothing.
-- Checking where each player's own screen had them as it lands, as a duel's blows are checked where
+- Checking where each player's screen had them as it lands, as a duel's blows are checked where
   the attacker saw the target ([0034](0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md)).
   A player's screen has them ahead of the server, from the keys it's sent, so it would mean
   believing where a client says it is.

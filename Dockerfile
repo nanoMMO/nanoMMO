@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/ccache \
  && ccache --show-stats
 RUN ctest --preset machine-learning
 
-# The sanitizers need Clang's runtime. Clang 18 crashes on a lambda that passes its own object to
+# The sanitizers need Clang's runtime. Clang 18 crashes on a lambda that passes its object to
 # Asio.
 FROM toolchain AS clang
 RUN apt-get update \

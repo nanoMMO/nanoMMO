@@ -20,7 +20,7 @@ server sent each of them 16.8 KB a second, from `nanommo_bytes_sent_total`.
 - A piece whose hash is the same in the world the client has, and in each world sent since, goes
   by its id alone, in `still_players` or `still_monsters`, and the client keeps it as it has it.
   The rest go whole, as before. This is called delta compression.
-- A world the server no longer remembers, or from another copy of a land, whose ids are its own,
+- A world the server no longer remembers, or from another copy of a land, which has other ids,
   is no help, and everything goes whole. So does a world to a client that says nothing.
 
 ## Alternatives considered
@@ -36,10 +36,10 @@ server sent each of them 16.8 KB a second, from `nanommo_bytes_sent_total`.
 ## Consequences
 
 - With forty bots on one machine, the server sends each 7.6 KB a second, from 16.8. It moves from
-  run to run. The episode's own run went from about 20 to about 11.5.
+  run to run. The episode's run went from about 20 to about 11.5.
 - Those who move still go whole each tick, as a player walking changes where they are, and so
   their piece. What's saved is the ones standing about and the monsters resting.
-- Each client's world is its own now, so the clients in a cell no longer share their datagrams,
+- Each client has a separate world now, so the clients in a cell no longer share their datagrams,
   and the server puts a world together for each of them
   ([0017](0017-send-each-player-what-is-near-them.md)).
 - The bots said which world they had only when they changed their mind, about once a second and up

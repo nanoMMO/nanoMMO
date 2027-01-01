@@ -292,7 +292,7 @@ class Mason {
     }
   }
 
-  // Whether an earlier lane or a square has a place in its own pattern.
+  // Whether an earlier lane or a square has a place in its pattern.
   bool Taken(std::size_t lane, Vector2 at) const {
     for (const Paved::Round& square : paved_.squares()) {
       if (Vector2Distance(at, square.at) < square.radius) {

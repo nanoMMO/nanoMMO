@@ -218,7 +218,7 @@ cooldowns, after the world, by id.
 
 ## Designed skills
 
-Players design their own skills from the file's `parts`. A designed skill is one shape, one
+Players design skills from the file's `parts`. A designed skill is one shape, one
 element and at most one modifier, and it starts from its shape's effect and look. The parts'
 `cooldown_ms`, `damage`, `reach`, `burn`, `burn_ms` and `chill_ms` add up, and the parts' `times`
 multiply the sums, with the damage's factor on the burn as well.
@@ -238,7 +238,7 @@ multiply the sums, with the damage's factor on the burn as well.
 A Fire Bolt with Reach does 30 × 0.8 = 24 damage, burns for 5 × 0.8 = 4 a second over 4 s, and
 reaches 10 × 1.5 = 15 m, ready again after 6 × 1.2 = 7.2 s. Its level is the highest of its parts'.
 The shape's fx and art take the element's color, those at the player's feet grow with the reach, and
-the element adds its own from the moment the shape lands. The element's art is written for one target,
+the element adds its art from the moment the shape lands. The element's art is written for one target,
 as the small snowflake under a Frost Bolt. For a shape that hits all in its reach, `Designed()` places
 that art at `EACH`, which draws it at each monster that the shape hits ([Skill art](figures.md#skill-art)).
 
@@ -253,7 +253,7 @@ reads the file, 36 from nine parts, and the servers and the client find one by i
 
 A player sends a design as `Input.design`, the parts' ids and a name. `World::Design` refuses an
 unknown part or two of a kind, a player below the skill's level, a skill they've designed already, a
-fifth design, and a name that isn't 3 to 20 letters and spaces. It works the numbers out from its own
+fifth design, and a name that isn't 3 to 20 letters and spaces. It works the numbers out from its
 copy of the file, which keeps a client from forging them, and from then on the player knows the skill
 as one learnt from a trainer. The names come to their client once a second, in `World.designs`, in
 one part of the world alone. A designed skill is saved as a learnt one is, with its name in
@@ -270,7 +270,7 @@ skeleton. The two are in a `Rehearsal` like the one of `--view` ([Content](conte
 rules of the game. The figures and the effects are drawn as in the land, into a texture for the page.
 
 Once the server agrees, the skill takes the next free slot on the hotbar under its name, and its
-tooltip says it's the player's own design.
+tooltip says it's the player's design.
 
 ![The creator under Spell with a Fire Bolt of Reach, which has set the skeleton on fire](screens/skill-spell.webp)
 
@@ -378,7 +378,7 @@ arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the i
 | `variants` | Other moves of a monster's swing |
 | `casts` | Moves for the skills of the monsters that swing with this one, by the `name` of the skill ([The blade of a skeleton](monsters.md#the-blade-of-a-skeleton)) |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
-| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, `drawn_ms`, the time in which its outline is drawn first, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes the player's own. The client hash leaves it out |
+| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, `drawn_ms`, the time in which its outline is drawn first, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes that of the player. The client hash leaves it out |
 | `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
 | `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
 
@@ -408,11 +408,11 @@ The servers and the client refuse a file whose skills break these rules (`common
 |---|---|
 | A skill has a `level` | Without one it would be everyone's from the start |
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
-| `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's own time instead |
+| `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's time instead |
 | A variant is as long as the `move`, and a `repeat` plays entries there are | The blow of a variant lands with that of the move |
 | A `blast` goes with neither `all` nor `weapon` | It has a target to be around, and a reach apart from the weapon's |
 | The `spots` go forward in time within `cast_ms`, and the last alone is `home` | The player ends in their place |
-| `hops` goes with a target and damage alone, and has a spot for each blow and one for the way home | Each blow lands from its own spot |
+| `hops` goes with a target and damage alone, and has a spot for each blow and one for the way home | Each blow lands from a separate spot |
 | A skill `replaces` ids that are gone, each named once | A saved player gets one skill for it |
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
@@ -424,5 +424,5 @@ The servers and the client refuse a file whose skills break these rules (`common
 A skill without its `effect`, its `move`, its `variants`, its `casts`, its `spots` and its `art` goes into the content hash, which
 makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of
 the world servers ([Content](content.md#client-hash)). A server takes a client whose moves or art
-differ from its own, since they change the picture alone. The parts go into it the same way. The
+differ from those on the server, since they change the picture alone. The parts go into it the same way. The
 `fishing` poses go in whole, which makes a pose moved to another skill a client rebuild too.

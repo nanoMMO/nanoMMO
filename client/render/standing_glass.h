@@ -39,7 +39,7 @@ class StandingGlass {
   std::optional<int> terminal_;
   Vector2 at_{0.0f, 0.0f};
   float since_ = 0.0f;
-  /// Set once the wave is on its way back, or left to the player's own look.
+  /// Set once the wave is on its way back, or left to the player's look.
   std::optional<float> over_;
 };
 

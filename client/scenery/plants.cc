@@ -248,7 +248,7 @@ void GrowFlower(Grower& grower, const world::Flower& flower) {
       default: {
         const auto petals =
             static_cast<int>(grower.far() ? 3 : std::max(flower.petals(), 3u));
-        // Each looks its own way, mostly up.
+        // Each looks a different way, mostly up.
         const Vector3 up = Vector3Normalize(
             Out(grower.Between(0, kTurn), grower.Between(0.1f, 0.55f), 1.0f));
         const Vector3 right =

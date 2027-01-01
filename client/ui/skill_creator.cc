@@ -44,7 +44,7 @@ bool Throws(const skills::Cut& cut) {
       cut.blows(), [](const skills::Blow& blow) { return blow.lift() > 0.0f; });
 }
 
-// What a move does for the ones after it, or by itself.
+// What a move does for the ones after it, or alone.
 const char* HintOf(const skills::Beat& beat) {
   const skills::Cut& cut = beat.cut();
   if (Throws(cut)) {

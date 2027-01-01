@@ -18,7 +18,8 @@ namespace nanommo {
 /// Bytes per client per tick, two datagrams. 48 KB/s at 20 Hz.
 constexpr std::size_t kBudget = 2400;
 
-/// At up to 5 bytes per id, a full list and the own part fit in a datagram.
+/// At up to 5 bytes per id, a full list and the player's part fit in a
+/// datagram.
 constexpr int kMostIds = 128;
 
 /// Units per list of moves, small enough to fill the end of a datagram.
@@ -60,7 +61,7 @@ struct Chosen {
 ///                                              v         per client
 ///  Remembered --Hashes not acked--> Choose(), kBudget
 ///    ^                                         |
-///    |                       pieces + own part v
+///    |                    pieces + player part v
 ///    |                         Split(), 1200 bytes each --UDP--> client
 ///    |                                                             |
 ///    +--Heard(sent)-- Input.seen, Input.seen_before <-----TCP------+

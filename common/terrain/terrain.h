@@ -486,7 +486,7 @@ struct IslandShape {
   std::vector<uint32_t> wild;
   /// Their heights at a scale of 1. kTreeHeight where missing.
   std::vector<float> wild_heights;
-  /// Empty for a land on its own.
+  /// Empty for a separate land.
   TileJoin join;
 };
 
@@ -581,7 +581,7 @@ class Terrain {
   }
 
   /// Meters to the edge of the nearest floating island at a grid corner,
-  /// negative inside. Negative infinity on a land's own ground.
+  /// negative inside. Negative infinity on a land's ground.
   float OutAt(int i, int j) const {
     return out_.empty()
                ? -std::numeric_limits<float>::infinity()
@@ -734,7 +734,7 @@ class Terrain {
     return town() > 0.0f && FromMiddle(x, z) < TownEdge(x, z);
   }
   /// Meters to the edge of the closest road over a neck, negative on it.
-  /// Infinity for a land on its own.
+  /// Infinity for a separate land.
   float FromNeckRoads(float x, float z) const {
     return FromJoinRoads(shape_.join, {.x = x, .z = z});
   }

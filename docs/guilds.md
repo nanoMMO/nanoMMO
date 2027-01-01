@@ -105,7 +105,7 @@ The world rules are independent of MySQL. The server tells the worlds the guild 
 changes, and the wars of the world as they change, and `World::Hostile` decides who may hurt whom, a
 duel opponent or a player of the guild at war with theirs. A war is a row in `guild_wars`, from V14,
 and an ask is a Redis key, `war_ask:<world>:<guild>:<enemy>`, for a minute, as an invitation is. The
-acceptance is a transaction that locks both guild rows, the lower id first, before the leader's own.
+acceptance is a transaction that locks both guild rows, the lower id first, before that of the leader.
 The server reads the wars of the world again in the tick at five-second intervals, which picks up a war
 accepted on the other instance during a handover, or one whose time is up, and lets a war run up to
 five seconds past its half hour. Each scoring kill goes to the saver with the tick save, as a

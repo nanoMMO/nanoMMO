@@ -10,7 +10,7 @@
 namespace nanommo {
 
 /// A choice of the graphics options, for the settings tab and the login screen
-/// to build in their own looks.
+/// to build in their looks.
 struct GraphicsRow {
   /// Untranslated.
   const char* name;

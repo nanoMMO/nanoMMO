@@ -294,7 +294,7 @@ class Moon {
           (part.side == 0.0f && Vector3DotProduct(normal, eyeward_) < -0.3f)) {
         continue;
       }
-      // The ball's own shade, and that of the craters' walls on top of it.
+      // The ball's shade, and that of the craters' walls on top of it.
       const float wall = Vector3DotProduct(
           Vector3Subtract(normal, Vector3Normalize(face[0].at)), sun_);
       const auto day = [&](const Spot& spot) {

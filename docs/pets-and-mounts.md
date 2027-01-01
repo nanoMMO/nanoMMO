@@ -60,7 +60,7 @@ aurei at the Merchant and in the website shop. It walks at 2.2 m/s, as a player 
 8.4 m/s, 1.8 times as fast as a player runs.
 
 - The client sends `Input`'s `ride`, and `World::Ride` answers it. The speeds come from the item, and
-  the client's prediction reads them from its own copy of the item, which keeps the two in step.
+  the client's prediction reads them from its copy of the item, which keeps the two in step.
 - Riding is refused in towns, in Campus Martius and while swimming, and entering one of them ends the
   ride. A blow, a swing or a skill ends it too.
 - Getting on is refused in a duel, and for 10 seconds after a blow to or from another player

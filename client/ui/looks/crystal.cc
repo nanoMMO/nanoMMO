@@ -95,7 +95,7 @@ void DrawWhole(ImDrawList* draw, ImVec2 foot, float size, float turned,
   }
 }
 
-// Each facet flies off on its own, turns and falls.
+// Each facet flies off separately, turns and falls.
 void DrawBroken(ImDrawList* draw, ImVec2 foot, float size, float turned,
                 uint64_t who, float age) {
   constexpr float kFall = 620.0f;

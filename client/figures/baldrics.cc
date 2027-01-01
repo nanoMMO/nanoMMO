@@ -82,7 +82,7 @@ float ReachOf(std::span<const Vector2> outline, Vector2 way) {
   return 0.0f;
 }
 
-// A plane through what a strap goes round, with its own two axes.
+// A plane through what a strap goes round, with its two axes.
 class StrapPlane {
  public:
   explicit StrapPlane(const TautLoop& loop)

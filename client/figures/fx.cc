@@ -31,7 +31,7 @@ constexpr float kHard = 0.4f;
 // at kSeen. In meters.
 constexpr float kSeen = 60.0f;
 
-// Above the ground's own arts, in meters.
+// Above the ground's arts, in meters.
 constexpr float kOverGround = 0.15f;
 
 float Seconds(uint32_t ms) { return static_cast<float>(ms) / 1000.0f; }

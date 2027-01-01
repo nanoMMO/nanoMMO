@@ -56,7 +56,7 @@ does, and relays game messages unchanged both ways, which leaves the servers as 
 
 - Other paths, and worlds Consul doesn't list, are refused, which confines the gateway to our
   servers.
-- It polls Consul for worlds once a second on its own thread, and after ten seconds without an
+- It polls Consul for worlds once a second on a separate thread, and after ten seconds without an
   answer it refuses all worlds.
 - World messages share the WebSocket, since a page has no UDP.
 - Behind a reverse proxy the address of a page is the last one in `X-Forwarded-For`, which the
@@ -89,7 +89,7 @@ gateway.
 
 The login screen's Server field starts with the page gateway and accepts another starting `ws://` or
 `wss://`, used from the next login. The browser checks a `wss://` gateway certificate against its
-own authorities, and the gateway checks the servers' against ours, which keeps the desktop trust
+authorities, and the gateway checks the servers' against ours, which keeps the desktop trust
 panel ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md))
 out of the page.
 
@@ -135,7 +135,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 | The settings | `settings.txtpb` in the folder of the user | The same file, kept in `localStorage` between visits by `client/platform/page_storage.h` |
 | The graphics picked at first | From the name of the GPU | Medium, or lower by the name of the GPU, the memory and the cores that the browser tells ([Quality](art-styles.md#quality)) |
 | Files | Beside the program | Fonts, translations, models and the sounds of the skills preloaded into the page file system at the same paths, with the content sealed in `/content.pack` ([The content pack](content.md#the-content-pack)) |
-| A texture read back | In its own format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
+| A texture read back | In its format | As RGBA bytes, the sole WebGL 2 pixel read (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Bone matrices | Transposed by OpenGL, with its flag | Transposed on the CPU by our raylib patch, as raylib 6.2 does for one matrix there but not for an array |
 | The music | Read from `music/` beside the program | The same songs, downloaded from `music/` beside the page as each is picked ([Music](sound.md#music)) |
 | The start of the sound | With the window | At the first key or click, since browsers keep a page silent until then |

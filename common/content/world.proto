@@ -663,7 +663,7 @@ message Town {
 }
 
 message Trees {
-  // Fractions of the trees, [0, 1]. An old wood has its own.
+  // Fractions of the trees, [0, 1]. An old wood has other shares.
   float tall = 1;
   float giants = 2;
   // Scales, where 1 is the usual size.
@@ -1770,7 +1770,7 @@ message Biome {
 }
 
 // Lands that one walks between, as tiles of 512 m that touch in a row from
-// north to south. The generator still makes them on their own, and the joined
+// north to south. The generator still makes them separately, and the joined
 // ones have to be asked for. See JoinedShapeOf(). All places are in the world.
 message Continent {
   message Tile {
@@ -1804,7 +1804,7 @@ message Continent {
     uint32 soil = 4;
     uint32 patches = 5;
     // Unset fields are those of the northern land, and colors replace all of
-    // its own.
+    // that land's.
     Turf turf = 6;
   }
   // Raised ground from one tile to the next one south of it.

@@ -65,7 +65,7 @@ sections:
       - page: client-world
         title: The client's world
         guide: networking.md
-        intro: Where the client's world comes from, a server or its own, and how it draws you ahead of the server and everyone else a moment behind.
+        intro: Where the client's world comes from, a server or the client, and how it draws you ahead of the server and everyone else a moment behind.
         headers: [client/net/*]
       - page: rendering
         title: Rendering
@@ -95,7 +95,7 @@ sections:
       - page: interface
         title: The interface
         guide: interface.md
-        intro: The screens before the world and the HUD and windows in it, drawn with ImGui in the game's own theme.
+        intro: The screens before the world and the HUD and windows in it, drawn with ImGui in the game's theme.
         headers: [client/ui/*]
       - page: translations
         title: Translations

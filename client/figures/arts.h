@@ -62,7 +62,7 @@ struct Moment {
   float stay = 0.0f;
   uint32_t seed = 0;
   uint32_t index = 0;
-  /// The caster's own, for an art without a color.
+  /// That of the caster, for an art without a color.
   Color own = WHITE;
   /// In degrees, how wide the skill reaches, or 0 for all round.
   float arc = 0.0f;

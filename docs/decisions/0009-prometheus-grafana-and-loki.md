@@ -24,11 +24,11 @@ alerts, and episode 35 the logs.
   through Mailpit while developing. The rules have tests, which CI runs (episode 30).
 - The servers write their errors to stderr, and the rest to stdout. Alloy collects every
   container's lines into Loki, which indexes their labels and not their text, Grafana shows them
-  next to the metrics, and Loki's own rules alert on them (episode 35).
+  next to the metrics, and Loki's rules alert on them (episode 35).
 
 ## Alternatives considered
 
-- A cloud provider's own stack, such as CloudWatch on AWS, or Azure Monitor. Each integrates with
+- A cloud provider's stack, such as CloudWatch on AWS, or Azure Monitor. Each integrates with
   Prometheus anyway, and an open format leaves the game free to move (episode 1).
 - Pushing metrics to a gateway, which suits a short job that ends before a scrape. Our servers run
   for hours, so Prometheus pulls, and a server needn't know where Prometheus is (episode 4).

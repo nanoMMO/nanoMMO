@@ -163,7 +163,7 @@ class Vibrato {
   double drift_ = 0.0;
 };
 
-/// Dynamics within a note, from its own level to that of the `next`, with a
+/// Dynamics within a note, from its level to that of the `next`, with a
 /// swell on long notes.
 double Dynamics(const Event& event, double next, double in) {
   const double share = in / event.lasts();

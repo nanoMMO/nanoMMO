@@ -14,7 +14,7 @@ in vec4 massed;
 #ifdef BARK
 in highp vec2 grain;
 #endif
-// The lamplight and the shade that a town's own walls leave.
+// The lamplight and the shade that a town's walls leave.
 in vec2 still;
 #ifdef INSTANCED
 // From instanced.vert, for each mesh.
@@ -240,7 +240,7 @@ float Overgrown(vec3 at, float over) {
 float Stone(vec3 facing) {
   vec3 at = local * extent;
   vec3 axis = abs(facing);
-  // The pixel's own face is the nearest, which makes its edges the next.
+  // The pixel's face is the nearest, which makes its edges the next.
   vec3 from = 0.5 * extent - abs(at);
   float edge = from.x + from.y + from.z - min(from.x, min(from.y, from.z)) -
                max(from.x, max(from.y, from.z));
@@ -370,7 +370,7 @@ vec3 Shine(vec3 lit, bool lamp, bool bulb, float burns) {
 }
 
 #ifndef MASONRY
-// Volcanic glass, which breaks in large planes that each lean their own way.
+// Volcanic glass, which breaks in large planes that each lean a different way.
 //
 //      _________
 //     |   /     |     a face of a column, with the edges lit on one side
@@ -489,7 +489,7 @@ void main() {
   barkPixel = vec3(fwidth(grain), sqrt(min(dot(across, across),
                                            dot(along, along))));
 #endif
-  // The triangle's own normal, as the shadow map holds it.
+  // The triangle's normal, as the shadow map holds it.
   vec3 crossed = cross(across, along);
   vec3 face = dot(crossed, crossed) > 1e-20 ? normalize(crossed) : facing;
 #ifdef MASONRY

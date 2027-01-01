@@ -35,7 +35,7 @@ struct Loose {
   Placing where;
   /// From 0 to 1, as a figure's.
   float dissolve = 0.0f;
-  /// The body has its own again, while this one crumbles.
+  /// The body is whole again, while this one crumbles.
   bool regrown = false;
 };
 
@@ -330,7 +330,7 @@ struct Petting {
   int hearts = 0;
 };
 
-/// The animal that `owner` pets in place of their own pet, or null.
+/// The animal that `owner` pets in place of their pet, or null.
 const Figure* PettedBy(const Figure& owner, const std::vector<Figure>& figures);
 
 /// Raises an animal to the hand of a player while it is `petted`.
@@ -364,8 +364,8 @@ void Soar(Figure& figure, const Terrain& terrain, float seconds,
           bool winged = false, bool seated = false);
 
 /// Updates the figure's rush from the dashes in the snapshot and from its place
-/// in the last frame. The own player sets off at once. Turns the figure faster
-/// than Animator::kTurnRate.
+/// in the last frame. The client's player sets off at once. Turns the figure
+/// faster than Animator::kTurnRate.
 void SetOff(Figure& figure, uint32_t dashes, float yaw, Vector3 was,
             float seconds);
 

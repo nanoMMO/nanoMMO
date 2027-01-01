@@ -9,7 +9,7 @@ Accepted
 The client in a browser ([0029](0029-the-client-in-a-browser-with-emscripten.md)) plays offline
 ([0030](0030-offline-the-client-runs-the-worlds-rules.md)), as a page can't open a TCP or UDP
 socket and the servers speak nothing else. A page can open a WebSocket, to the host it names. The
-servers speak TLS over TCP to clients on computers (decision 14, with our own authority), and send
+servers speak TLS over TCP to clients on computers (decision 14, with our authority), and send
 the worlds over UDP where they can (decision 12).
 
 ## Decision
@@ -18,7 +18,7 @@ the worlds over UDP where they can (decision 12).
   a client on a computer does, and carries the game's messages both ways as they are, with the
   same framing and the same messages, so neither the servers nor the protocol change.
 - Its two routes are `/login` to the login server, and `/world/<host>/<port>` to a world only where
-  Consul lists one there, connected at its own address and checked by its public name. It isn't an
+  Consul lists one there, connected at its address and checked by its public name. It isn't an
   open proxy.
 - In a browser, a world comes over the same WebSocket, a reliable stream, as there's no UDP.
 - The client's message handling (`Inbox`) is shared by `Connection` and `WebSocketLink`; a page

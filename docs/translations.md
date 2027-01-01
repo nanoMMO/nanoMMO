@@ -10,7 +10,7 @@ the settings' Interface page (O), which applies at once. The choice is stored in
 | Română | `ro` |
 | Pseudo | `pseudo` |
 
-Translated text covers the client's own words, the content's names (items, skills, monsters and
+Translated text covers the client's words, the content's names (items, skills, monsters and
 their skills, NPCs, quests and their givers' lines, recipes, factions, Campus Martius's standards,
 hairstyles, builds and lands), login server errors and world chat lines, which arrive as messages
 (see [The servers' sentences](#the-servers-sentences)). The exceptions are under
@@ -20,7 +20,7 @@ hairstyles, builds and lands), login server errors and world chat lines, which a
 
 Translations are gettext PO files in `client/assets/po/`, the English template `nanommo.pot` and a file per
 language such as `ro.po`. The build copies the folder next to the client, and the web build preloads
-it (see [The client in a browser](web.md)). The client parses them with its own reader, `Catalog`
+it (see [The client in a browser](web.md)). The client parses them with its reader, `Catalog`
 (`client/i18n/translations.h`), which handles contexts, plurals, multi-line strings, escapes and comments,
 and skips fuzzy and untranslated entries, which show in English.
 
@@ -91,7 +91,7 @@ and the login screen on the reply.
 |---|---|---|
 | `number` | A number | As it is |
 | `name` | A name a player gave, a character's, a guild's or a world's, or a version | As it is, in all languages |
-| `phrase` | A phrase inside the sentence, such as a number of aurei, or the rest of a list | Translated on its own |
+| `phrase` | A phrase inside the sentence, such as a number of aurei, or the rest of a list | Translated separately |
 | `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction`, `point` | The content's, by its id, or a slot of the bag | `NameOf`, in its context, such as `item 8` |
 | `count`, with an `item` or a `monster` | So many of it | A plural written for the item, "a Bone" and `$0 Bones`, or for the monster, `$0 Spiders` |
 
@@ -106,7 +106,7 @@ and the login screen on the reply.
 - A plural carries its English for one and for more, and a count that picks the form as `TrN` does
   (`$0 aurei`, "a minute" and `$0 minutes`).
 - Lists ("2 Bones, a Sword and 5 aurei") are built from `$0 and $1`, with `$0, $1` before the rest,
-  which each language joins its own way.
+  which each language joins differently.
 - Item counts use a plural per item in its context ("a Bone", `$0 Bones`), which `scripts/po.py`
   generates from the items file as `Counted` does on the servers, letting a language inflect counts
   with the item's gender.
@@ -159,7 +159,7 @@ scripts/po.py check
    header, `Language:` the code, and `Plural-Forms:` the language's rule, from
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
-3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in its own language.
+3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in that language.
 4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, Noto Sans
    Thai covers Thai, and the other fonts take their missing letters from them. Another script
    needs a font that covers it, merged in `LoadFonts`. The test `HasAGlyphForEachLetterOfTheTranslations`

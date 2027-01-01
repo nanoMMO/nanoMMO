@@ -38,7 +38,7 @@ struct ShownField {
 /// ReadTextFields() connects the editor once per frame. It's TextBar with the
 /// soft keyboard on Android, and an <input> element in a browser, see
 /// ports/web/library_nanommo.js. Browsers open the keyboard only for a focus()
-/// inside a touch handler, which rules out ImGui's own fields.
+/// inside a touch handler, which rules out ImGui's fields.
 class TextFields {
  public:
   void Clear() { shown_.clear(); }

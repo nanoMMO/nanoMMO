@@ -29,7 +29,7 @@ and compare a fingerprint that the docs and the website don't show. The browser 
 ## Alternatives considered
 
 - An authority that browsers trust, read from the store of the system. The website and the page use Let's Encrypt,
-  while the login and world servers sign with our own authority, and OpenSSL reads the stores of Windows and macOS
+  while the login and world servers sign with our authority, and OpenSSL reads the stores of Windows and macOS
   through code that differs per system.
 - The fingerprint on the website, for the player to compare. It keeps the question at the first login, which most
   players would answer without comparing.
@@ -43,4 +43,4 @@ and compare a fingerprint that the docs and the website don't show. The browser 
   adds. A client refuses a certificate without the name.
 - An authority made anew on the live server shows its players the panel for a changed one until a release ships the
   new certificate. The present one ends on 21 December 2036.
-- A fork that releases its own clients sets `NANOMMO_SERVER`, or its players start at our server.
+- A fork that releases clients sets `NANOMMO_SERVER`, or its players start at our server.

@@ -75,7 +75,7 @@ body {
   font: 400 1rem/1.5 var(--text);
 }
 
-/* Fixed in an element of its own, since phones ignore a fixed background. */
+/* Fixed in a separate element, since phones ignore a fixed background. */
 body::before {
   content: "";
   position: fixed;

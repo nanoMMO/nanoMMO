@@ -149,7 +149,7 @@ class Bot {
   bool TakeNews(const protocol::World& world);
   /// Looks for another target once the last one is dead.
   void ForgetTheDead(const protocol::World& world);
-  /// The own place, health and name.
+  /// The bot's place, health and name.
   void TakeMe(const protocol::World& world);
   /// Leaves the area of a skill that is about to land, or corrupted ground.
   void StepOutOfHarm();
@@ -195,7 +195,7 @@ class Bot {
   /// Returns whether to send a request to get on or off.
   bool Accompany(std::chrono::steady_clock::time_point now);
   void TakeWhatLies();
-  /// The own player, or nullptr before the first snapshot.
+  /// The bot's player, or nullptr before the first snapshot.
   const protocol::Player* me() const;
   /// Attacks the target of the input, with a skill or a step around it at
   /// times, until the next decision after `wait`.
@@ -214,7 +214,7 @@ class Bot {
   /// Holds the key until the next press.
   void Jump();
   void Dash(float yaw);
-  /// Of a bot on the run on its own feet. nullopt otherwise.
+  /// Of a bot that runs on foot. nullopt otherwise.
   std::optional<Dashing::Run> Running() const;
   void WanderIn(std::chrono::milliseconds wait);
   void Stop();

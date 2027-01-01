@@ -40,12 +40,12 @@ phone clients draw the world from the same files.
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](sky.md#the-sky), [The weather](sky.md#the-weather) |
 | Fireworks | `client/scenery/fireworks.cc` | A kind in `data/fireworks.txtpb` ([Fireworks](sky.md#fireworks)) |
 | The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](interface.md#the-interface)) |
-| Pictures of items | `client/ui/item_previews.cc` | The item's own model ([Its picture](items.md#its-picture)) |
+| Pictures of items | `client/ui/item_previews.cc` | The item's model ([Its picture](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](interface.md#the-logo)) |
 | Hits, swings, designed skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `bones.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](sound.md#sound-effects) |
 
 The files that remain from outside the code are the interface's fonts (Grenze Gotisch, Commissioner,
 Alegreya, Alegreya Sans and Noto Sans Thai, all under the SIL Open Font License), Font Awesome's icons,
-which rlImGui carries, the game's own [music](sound.md#music) and
+which rlImGui carries, the game's [music](sound.md#music) and
 [sounds of the skills](sound.md#the-recordings-of-the-skills), and Pixabay's recordings of
 [the weather's sounds](sound.md#the-weathers-sounds).

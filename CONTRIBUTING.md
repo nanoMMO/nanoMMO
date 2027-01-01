@@ -109,7 +109,7 @@ git commit -am "Add the Old Boar"
 ## Change the code
 
 `scripts/doctor.sh` lists what your machine is missing, and
-[Getting started](docs/getting-started.md#build-from-source) goes from a clone to your own servers.
+[Getting started](docs/getting-started.md#build-from-source) goes from a clone to your servers.
 With Docker alone, these two build the game, run its tests and check its style as CI does.
 
 ```bash

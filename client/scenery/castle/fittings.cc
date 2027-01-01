@@ -481,7 +481,7 @@ class FittingBuilder {
   }
 
   void Banner() {
-    // A crescent over a flame, which is Candlemere's own.
+    // A crescent over a flame, which is the sign of Candlemere.
     AddBeam(main_, frame_.At(-w_ - 0.12f, h_, 0.12f),
             frame_.At(w_ + 0.12f, h_, 0.12f), 0.03f, 0.03f, quarry_.wood);
     constexpr int kFolds = 6;

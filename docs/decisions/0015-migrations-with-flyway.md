@@ -32,7 +32,7 @@ and not something we can do to players.
   a laptop, CI and a server would slowly drift apart (episode 18).
 - A custom tool, a loop over files and a table, with a lock. The edge cases, such as a file
   that fails halfway, are where the work is, and that's code we'd look after (episode 18).
-- Laravel's migrations, from the website. The website would then own the tables our C++ servers
+- Laravel's migrations, from the website. The website would then manage the tables our C++ servers
   depend on, which is the wrong way round (episode 18).
 - Liquibase, with each change in XML, YAML or SQL. Flyway takes plain SQL, so what we write is
   what MySQL runs (episode 18).

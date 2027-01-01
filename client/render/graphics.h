@@ -55,7 +55,7 @@ struct GraphicsSettings {
   /// Machine::density that the resolution was chosen at.
   float density = 1.0f;
 
-  /// Who chose the three above. The client's own pick may go lower while it
+  /// Who chose the three above. The client's pick may go lower while it
   /// plays, see SlowFrames.
   enum class By { kNobody, kClient, kPlayer };
   By by = By::kNobody;

@@ -96,7 +96,7 @@ Cube DiscOf(const Course& course, float foot, Color color) {
           .shape = Shape::kDisc};
 }
 
-// A stone of a course, in a shade of its own. The joints of a course are over
+// A stone of a course, in a different shade. The joints of a course are over
 // the middles of the stones below.
 Cube StoneOf(const Course& course, int nth, int k, float foot, Color color) {
   constexpr float kEighth = 360.0f / kRingStones;

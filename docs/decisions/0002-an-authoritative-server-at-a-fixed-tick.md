@@ -8,7 +8,7 @@ Accepted
 
 Episode 1's architecture leans towards a thin client, where the server does the simulation, and the
 client takes the input and draws, as we can't trust a client running on someone else's machine. In
-episode 2 the client still moved its own cube. Episode 3 gave the game its server, and had to
+episode 2 the client still moved its cube. Episode 3 gave the game its server, and had to
 decide which side says where a player is.
 
 ## Decision
@@ -36,7 +36,7 @@ decide which side says where a player is.
 
 - A key moves you once your input has reached the server and the world has come back. That's a few
   milliseconds on one machine, a beat behind your fingers over the internet. Episode 68 hides it
-  for your own player ([0022](0022-numbered-inputs-and-client-side-prediction.md)), and episode 69
+  for your player ([0022](0022-numbered-inputs-and-client-side-prediction.md)), and episode 69
   smooths everyone else ([0023](0023-draw-everyone-else-in-the-past.md)).
 - A tick has 50 milliseconds for the whole world, which decided where slow work goes, with logins
   ([0011](0011-a-login-server-of-its-own.md)), saving ([0013](0013-save-players-through-redis.md))
@@ -46,5 +46,5 @@ decide which side says where a player is.
   no new client ([0019](0019-content-as-data.md)).
 - `world_fuzzer` plays the game with whatever a client might send, and checks that each player
   stays somewhere real (episode 28).
-- To show a move at once, the client runs some of the server's rules itself, the bag's and
+- To show a move at once, the client runs some of the server's rules, the bag's and
   walking's, and the server's answer still wins (0.64.0, 0.68.0).

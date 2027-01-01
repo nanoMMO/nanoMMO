@@ -4,7 +4,7 @@
     python3 -m venv /tmp/logo && /tmp/logo/bin/pip install skia-python
     /tmp/logo/bin/python scripts/icon.py
 
-macOS rounds no corners by itself, so the tile has the margin and the radius of Apple's icon grid.
+macOS rounds no corners, so the tile has the margin and the radius of Apple's icon grid.
 """
 
 import pathlib

@@ -34,7 +34,7 @@ class Strokes {
     kWind,
     /// A black hole in a disk of light, by u and v as kSoft.
     kVoid,
-    /// Lit by the land's light and not by its own.
+    /// Lit by the land's light and gives off none.
     kDust,
     /// Bends what's behind it, the way its red and green say.
     kBend,

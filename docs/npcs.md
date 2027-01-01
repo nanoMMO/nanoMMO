@@ -12,7 +12,7 @@ ground isn't walkable, which another world seed can cause.
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows, by the bookshop, and Ashlands | tells stories ([The storyteller](ai/storyteller.md)), and in the Meadows gives the quest that characters start with |
 | 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](skills.md#learning-skills)) |
-| 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its own to Campus Martius while it's open ([Factions](factions.md#factions)) |
+| 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its members to Campus Martius while it's open ([Factions](factions.md#factions)) |
 | 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
 | 11 | Librarian | Candlemere, in the library | gives a quest of the main story |
 | 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat, and takes [petting](#petting-an-animal) |
@@ -146,7 +146,7 @@ talking reach. The first of several players keeps it.
 | Librarian, Candlemere | the library, along the reading desks |
 | Bread Carrier, Meadows | from the north gate past the crossroads, with 40 stops of 2.6 s or longer on both sides of two lanes |
 
-The Bread Carrier has the body `bread carrier` in `data/monsters.txtpb`, which is on the players' rig and has its own
+The Bread Carrier has the body `bread carrier` in `data/monsters.txtpb`, which is on the players' rig and has separate
 `idles`. The one that is `first` plays at each stop and holds out the loaf in the right hand.
 
 ![The bread carrier, a clockwork figure in a smock with a basket of bread on its back, holds out a loaf in a meadow by a wooden bridge](screens/story/bread-carrier.webp)
@@ -164,7 +164,7 @@ An NPC with a `body` on another rig than the players' is an animal, which player
   turns the player to the animal, and players nearby read "alice pets Marmalade."
 - Clients find the animal with the same reach (`PettedBy`, `client/figures/animator.cc`). It plays the
   `PETTED` idle of its rig under the hand, with the hearts that [a pet](pets-and-mounts.md#pets) sends up, and
-  the player's own pet keeps its place.
+  the player's pet keeps its place.
 
 ![A player kneels beside Marmalade, a round orange cat, with hearts rising over it](screens/town-cat-petted.webp)
 
@@ -207,7 +207,7 @@ starts.
   `common/protocol/parts.h`), which covers one or two lost UDP datagrams. It drops NPCs gone for
   longer, such as when you walk away, and a new land starts empty.
 - The client draws NPCs as people, on the players' characters, in what their kind wears and with
-  their own skin and hair ([Characters](figures.md#characters)), and picks one by a box around
+  a separate skin and hair ([Characters](figures.md#characters)), and picks one by a box around
   where a person stands. An NPC with a `body` gets it from the monsters file, with the walk and the
   idles of its rig (`Renderer::LooksFor`).
 

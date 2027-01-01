@@ -48,7 +48,7 @@ bool Mirrors(const Liquid& liquid);
 /// their border.
 ///
 /// ```
-///   north        own        south
+///   north       this        south
 ///   -----.  .----------.  .------
 ///         ><            ><           shares of BlendAt()
 ///   -----'  '----------'  '------
@@ -76,7 +76,7 @@ struct SeaMix {
   std::optional<Cooling> cooling;
 
   bool mixed() const { return north || south; }
-  /// Of the northern water, its own and the southern one. They add up to 1.
+  /// Of the northern water, this land's and the southern one. They add up to 1.
   std::array<float, 3> Shares(float z) const;
   /// Its colors and waves at `z`, for what needs a single liquid.
   Liquid At(float z) const;

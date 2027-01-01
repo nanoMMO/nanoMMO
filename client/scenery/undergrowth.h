@@ -60,7 +60,7 @@ struct Planted {
   float scale = 1.0f;
   float yaw = 0.0f;
   float dice = 0.0f;
-  /// In the biome's plants, and in its own colors.
+  /// In the biome's plants, and in its colors.
   int plant = 0;
   int color = 0;
   /// ResourceNode id, or 0 for scenery.
@@ -74,7 +74,7 @@ Plants PlantsOf(const world::Biome& biome, const Borderland& borderland);
 
 /// Over all of a land, the same for a seed on each machine. `plants` are those
 /// of the land. The neighbors' grow by Borderland::Plants(), at the places that
-/// they have in the neighbor's own pattern, with the numbers that PlantsOf()
+/// they have in the neighbor's pattern, with the numbers that PlantsOf()
 /// gives them. Those that `nodes` has come from there, for the server to know
 /// them by their ids, and stay on their side of a seam.
 std::vector<Planted> PlacePlants(const Terrain& terrain, const Survey& survey,

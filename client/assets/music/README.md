@@ -1,6 +1,6 @@
 # Music
 
-The songs the client plays in the world, orchestral and chamber pieces made for the game on our own
+The songs the client plays in the world, orchestral and chamber pieces made for the game on our
 machine with [ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash), an open model for music. They're ours,
 under the game's [licence](../../../LICENSE), and need no credit.
 

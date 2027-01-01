@@ -135,8 +135,8 @@ void DrawPillar(const Moment& m, Canvas& canvas, float age, float heft) {
   }
 }
 
-// Two strokes of the brush that swing out past the place, each on a slope of
-// its own, which keeps them from closing into a ring.
+// Two strokes of the brush that swing out past the place, each on a
+// different slope, which keeps them from closing into a ring.
 void DrawRibbons(const Moment& m, Canvas& canvas, float age, float heft) {
   constexpr int kSteps = 22;
   constexpr int kRibbons = 2;

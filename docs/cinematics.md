@@ -1,6 +1,6 @@
 # Cinematics
 
-A cinematic is a scene that takes the whole screen in place of the game, with its own camera, figures, music and
+A cinematic is a scene that takes the whole screen in place of the game, with its camera, figures, music and
 lines of text. A quest or a new character starts it, and the player can skip it. The scenes are entries in
 `data/cinematics.txtpb`, made of the same shots as [the films](cinema.md#shots), and a new one needs no code.
 

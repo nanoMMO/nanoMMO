@@ -104,11 +104,11 @@ void AddMoved(Packed& moved, uint32_t before, uint32_t id, Origin at,
               int32_t gait, Origin origin);
 
 /// Packs the pieces into datagrams of up to max_size bytes with `own` bytes to
-/// spare for the player's own fields, which the server appends to each. A
+/// spare for the player's fields, which the server appends to each. A
 /// datagram has no length prefix and parses as one World.
 ///
 /// ```
-///   sent  part  parts | pieces                                | own fields
+///   sent  part  parts | pieces                                | player part
 ///   +-----+-----+-----+--------------------+------------------+------------+
 ///   |     |     |     | id lists, moved_*  | units, NPCs, ... | you, acked |
 ///   +-----+-----+-----+--------------------+------------------+------------+
@@ -145,7 +145,7 @@ class Parts {
   /// Milliseconds by skill, as in World.cooldowns.
   const std::map<uint32_t, uint32_t>& cooldowns() const { return cooldowns_; }
 
-  /// The player's own, or nullopt on foot.
+  /// That of the player, or nullopt on foot.
   const std::optional<protocol::Air>& air() const { return air_; }
 
   /// World.sent of the newest snapshot received in full, or 0.

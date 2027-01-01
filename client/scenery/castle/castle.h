@@ -43,7 +43,7 @@ class Castle {
   Castle(const Castle&) = delete;
   Castle& operator=(const Castle&) = delete;
 
-  /// The world's own with masonry.glsl, for the light and the fog.
+  /// That of the world with masonry.glsl, for the light and the fog.
   const Program& program() const { return program_; }
   /// The color of its flagstones.
   Color floor() const { return floor_; }

@@ -34,7 +34,7 @@ float Rainbow(float wetness, float raining, float height);
 inline constexpr int kMoonNights = 8;
 float MoonPhase(int64_t unix_ms);
 
-/// going is the weather that's leaving, under the sky's own.
+/// going is the weather that's leaving, under that of the sky.
 Atmosphere AtmosphereUnder(int land, const protocol::Sky& sky,
                            const Showing& showing,
                            const protocol::Sky& going = protocol::Sky());

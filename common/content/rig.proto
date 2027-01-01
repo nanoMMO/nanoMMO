@@ -229,7 +229,7 @@ message Rig {
   string name = 11;
   skills.Move ride = 12;
   repeated Idle idles = 13;
-  // Loops, upright in the figure's own frame. The last key equals the first.
+  // Loops, upright in the figure's frame. The last key equals the first.
   skills.Move tread = 14;
   // The slow stroke, the fast one at the surface, and the fast one under it.
   skills.Move swim = 15;

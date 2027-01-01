@@ -80,7 +80,7 @@ class CobbleBed {
   /// Whether something hides the cobbles of a place.
   virtual bool Covered(Vector2 at) const = 0;
   virtual CobbleCut Cut() const { return {}; }
-  /// The color of a stone, which is the paving's own by default.
+  /// The color of a stone, which is that of the paving by default.
   virtual Color StoneAt(Vector2 /*at*/, Color usual) const { return usual; }
   /// The share of stones with moss on them, on top of the ones at the edges.
   virtual float Moss(Vector2 /*at*/) const { return 0.0f; }

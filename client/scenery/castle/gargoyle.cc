@@ -15,7 +15,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
   const auto dice = [seed](int die) { return Dice(seed, 7, die); };
   const Vector3 ahead{std::sin(yaw), 0.0f, std::cos(yaw)};
   const Vector3 right{ahead.z, 0.0f, -ahead.x};
-  // In its own way: right, up and ahead, from between its feet.
+  // In its frame, right, up and ahead, from between its feet.
   const auto spot = [&](float x, float y, float z) {
     return Vector3{at.x + size * (x * right.x + z * ahead.x), at.y + size * y,
                    at.z + size * (x * right.z + z * ahead.z)};

@@ -401,7 +401,7 @@ bool Ambience::Recorded(Bed bed, Samples& left, Samples& right) {
   const std::size_t seam = static_cast<std::size_t>(SamplesIn(kSeam));
   Fold(left, seam);
   Fold(right, seam);
-  // As loud as the loop it replaces, whatever the recording's own loudness.
+  // As loud as the loop it replaces, whatever the recording's loudness.
   const Loop& loop = Made(bed);
   const float made = 0.5f * (Rms(loop.left) + Rms(loop.right));
   const float recorded = 0.5f * (Rms(left) + Rms(right));

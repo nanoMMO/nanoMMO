@@ -7,7 +7,7 @@ namespace nanommo {
 
 /// What the client can tell about the hardware it runs on.
 struct Machine {
-  /// GL_RENDERER. A browser may hide it, or put its own name for it.
+  /// GL_RENDERER. A browser may hide it, or put its name for it.
   std::string gpu;
   /// Threads of the CPU, or 0 if unknown.
   int cores = 0;

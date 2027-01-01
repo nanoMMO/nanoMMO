@@ -68,7 +68,7 @@ each land they lead to, the monsters and NPCs that stand in it, and its name tra
 |---|---|
 | world servers and bots, from a checkout | `data` in the repository they were built from |
 | world servers, from the servers' download | `content` beside them |
-| world servers and bots, with `NANOMMO_CONTENT` set | that folder, which their images set to their own copy in `/usr/local/share/nanommo/content` |
+| world servers and bots, with `NANOMMO_CONTENT` set | that folder, which their images set to their copy in `/usr/local/share/nanommo/content` |
 | client | the copy the build puts next to it |
 | client built with `NANOMMO_PACK_CONTENT` | `content.pack` next to it, sealed ([The content pack](#the-content-pack)) |
 | client with `--pack <file>` | that pack |
@@ -121,13 +121,13 @@ herald's NPC kind. A resource names its items and its pose by id, and its plants
   database. The main-hand item is still saved in the `weapon` column of `players`, from V5, for
   servers from before bags.
 - Player weapons, monsters and NPCs go to clients by id, once a second with names and levels, and
-  the client looks up name and look in its own content. The old fields for a monster's name and an
+  the client looks up name and look in its content. The old fields for a monster's name and an
   NPC's name, colour, radius and talking are reserved in `nanommo.proto`. A monster of an unknown
   kind is drawn as a cube.
 
 ## Client hash
 
-Each side reads its own copy, which a client and a world have to agree on. A world computes
+Each side reads its copy, which a client and a world have to agree on. A world computes
 `ClientHash`, a 64-bit FNV-1a [hash](https://algs4.cs.princeton.edu/34hash/) over the deterministic
 serialization of what the client reads, which covers the following.
 
@@ -152,7 +152,7 @@ serialization of what the client reads, which covers the following.
   the lands' `pastures`, `roads` and `landmarks`.
 
 The world registers the hash with Consul, and the login server lists it with the world. A client
-marks a world whose hash differs from its own and doesn't log in to it. Servers and client print
+marks a world whose hash differs from that of the client and doesn't log in to it. Servers and client print
 their hash at start. Fights and skill effects stay out, which lets a sword's damage or a skeleton's
 leash change without a new client.
 
@@ -279,7 +279,7 @@ The Android build can't run the `nanommo_pack` it cross-compiles, and seals with
 (`-sENVIRONMENT=node -sNODERAWFS=1`), which seals with Node's Web Crypto. A pack sealed with another
 build's key, or with a byte changed, fails the tag, and the client stops at start with the pack's
 path and the reason. The key sits in the client, where a determined reader can find it, so the
-servers' own content and checks stay what decides the game.
+servers' content and checks stay what decides the game.
 
 ## Checked as a graph
 
@@ -287,7 +287,7 @@ servers' own content and checks stay what decides the game.
 in no land, a monster without spawns or camps, an item that no drop, gift, sale or recipe
 produces, or a recipe that takes one, nor whether recipes loop. The content tests (`common/content/graph_test.cc`)
 check this as a graph in [smollerGraph](https://github.com/smollerGraph/smollerGraph), the graph
-database from its own series, which the build fetches at a pinned version
+database from its series, which the build fetches at a pinned version
 ([decision 40](decisions/0040-check-the-content-as-a-graph-with-smollergraph.md)).
 
 `AddContentGraph` (`common/content/graph.h`) adds nodes for a new player and for each land, monster

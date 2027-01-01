@@ -33,7 +33,8 @@ const automatons::Move* FindMove(const automatons::Automaton& automaton,
 /// The players' rig with the joints of the figure at the end.
 rig::Rig RigOf(const automatons::Automaton& automaton, const rig::Rig& rig);
 
-/// Pieces of the figure's sets and then its own, with the right-hand copies.
+/// Pieces of the figure's sets and then the separate ones, with the right-hand
+/// copies.
 std::vector<automatons::Piece> PiecesOf(const automatons::Automatons& file,
                                         const automatons::Automaton& automaton);
 

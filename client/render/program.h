@@ -35,7 +35,7 @@ class ProgramPool {
 /// its end, or leaves it to its pool.
 class Program : public Uniforms {
  public:
-  /// nullptr stands for raylib's own.
+  /// nullptr stands for the one from raylib.
   Program(const char* vertex, const char* fragment);
   /// The pool has to outlive it. Needs both files.
   Program(ProgramPool& pool, const char* vertex, const char* fragment);

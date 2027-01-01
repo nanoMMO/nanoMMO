@@ -16,7 +16,7 @@ off cost a client as much as one beside them.
 Episode 102 left the server at 20 ticks a second up to 900 bots, on an Apple M4 Pro with the bots on
 the same machine. At 1,200, Tracy had sending the datagrams at 39 milliseconds of a 72 ms tick, and
 the server sent 186 MB a second. With 500, each client got 195 KB a second, over twice the 94 KB a
-second decision 17 measured at 500 in episode 20, before each client's world was its own.
+second decision 17 measured at 500 in episode 20, before clients had separate worlds.
 
 Ryzom Core's frontend works to a budget instead. Each cycle, the priority of each thing a player can
 see grows by ten thousand over its distance in millimetres, and the client's datagram is filled in
@@ -27,7 +27,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
 ## Decision
 
 - Each client's world takes at most 2,400 bytes a tick of players and monsters whole (`kBudget`, in
-  `server/net/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's own part in each
+  `server/net/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's part in each
   datagram and the NPCs, once a second, don't count.
 - Each tick a piece waits, one the client doesn't have as it is or whose name is due, its priority
   grows by ten thousand over its distance from the player in millimetres, from a tenth of a metre
@@ -35,7 +35,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
   The most owed go first, until the budget's spent, and the last can take it over, so that no piece
   is too big to ever go. With room for all, they all go, in no order.
 - What's in the player's fight goes whatever the budget, and counts against it first. That's their
-  own unit, the monster and the player they've picked, a monster whose prey they are and a player
+  unit, the monster and the player they've picked, a monster whose prey they are and a player
   who's picked them, and a monster using a skill whose shape, its size from it, reaches them.
 - What the budget holds back goes by its id, in `World.held_players` and `World.held_monsters`, which
   the client keeps as it has them, as it does `still_players` and `still_monsters`, so nobody's
@@ -58,7 +58,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
   so far things are drawn further in the past, smoothly and without going past where they turned.
   That changes [decision 23](0023-draw-everyone-else-in-the-past.md) for some units, a unit's delay
   shrinks as it comes nearer, so it would speed up to catch up, and each unit needs a history.
-  Carrying one on is decision 23's own rule for a world that's lost, with a longer limit.
+  Carrying one on is decision 23's rule for a world that's lost, with a longer limit.
 - Putting what's held back in the still lists. The client keeps both alike, but it has to tell one
   that stands where it is from one that's moved and not been sent, to draw it.
 - Names with every twentieth world, as before. Most pieces in that world would be held back, and a

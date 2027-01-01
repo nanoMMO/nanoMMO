@@ -25,7 +25,7 @@ namespace nanommo::cinema {
 
 namespace {
 
-// Meters, for a player and for an NPC without a height of its own.
+// Meters, for a player and for an NPC without a height.
 constexpr float kGrown = 1.85f;
 
 // Share of a figure's height that its eyes are at.

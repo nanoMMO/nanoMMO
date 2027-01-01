@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-[0014](0014-tls-with-an-authority-of-our-own.md) has the clients trust our own authority and no
+[0014](0014-tls-with-an-authority-of-our-own.md) has the clients trust our authority and no
 other, from `tls/ca.crt` in the repository they were built from, or from the file
 `NANOMMO_TLS_CA` names, and the client took its server's host from the command line. Episode 116
 makes the client a download, built on Ubuntu 24.04, and there it fails both ways. Unpacked, it
@@ -21,7 +21,7 @@ makes a new authority the first time it starts, which no download can carry.
   it gives no port. It starts with the host the command line gave, or Android's intent before a
   login has succeeded, since another app can start the game with one, then the last address a login
   succeeded at, which the settings keep, then `localhost`, or 10.0.2.2 on Android's emulator. The client makes the servers when a login first asks for them, and again for another
-  address. Play offline under the login plays the client's own world, as `--offline` does.
+  address. Play offline under the login plays the client's world, as `--offline` does.
 - **The servers send their authority.** `scripts/certificates.sh` writes `server.crt` as the
   servers' certificate followed by the authority's, which the servers send as their chain, and adds
   the authority to a certificate made before once `openssl verify` says it signed it. It ends with
@@ -30,7 +30,7 @@ makes a new authority the first time it starts, which no download can carry.
 - **The client learns it, and the player compares it.** For an address without an authority,
   `LearnAuthority` (`protocol/tls.h`) makes a handshake that checks the server holds its
   certificate's key and closes before a login. The chain has to be two certificates, the servers',
-  which names the address typed, and an authority's that signed its own and the servers', with the
+  which names the address typed, and an authority's that signed its and the servers', with the
   authority as the one issuer the check can find, which refuses one between them. The login screen
   shows the address and the fingerprint in the same four lines, with Cancel and Trust, and the login
   waits for the answer. The authority's name stays off the panel, as the server picks it.
@@ -62,7 +62,7 @@ makes a new authority the first time it starts, which no download can carry.
   developer and the bots more than a player.
 - An authority that browsers trust, such as Let's Encrypt, read from the system's store. It suits a
   server with a domain, and a server at an address on a home network can't have one.
-- Trusting the server's own certificate in place of its authority. The servers' certificate is
+- Trusting the server's certificate in place of its authority. The servers' certificate is
   signed again when a name is added or it expires, which would ask the player again, where the
   authority lasts ten years.
 

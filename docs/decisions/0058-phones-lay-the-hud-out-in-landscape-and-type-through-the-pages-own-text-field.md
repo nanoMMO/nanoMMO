@@ -1,4 +1,4 @@
-# 58. Phones lay the HUD out in landscape, and type through the page's own text field
+# 58. Phones lay the HUD out in landscape, and type through the page's text field
 
 ## Status
 
@@ -21,12 +21,12 @@ Episode 111 laid the HUD out for a phone held on its side, and gave it a way to 
 - **Landscape alone.** The HUD and the windows are laid out for a wide screen, and a phone held
   upright gets a card asking for it on its side.
 - **A layout and safe areas.** `LayOut` (`client/ui/layout.h`) places each piece of the HUD, where it
-  was on a computer and in a phone's own places on a touch screen, inside the safe area the page
+  was on a computer and in a phone's places on a touch screen, inside the safe area the page
   reads from `env(safe-area-inset-*)`, with its canvas under the notch. On a phone the chat's, the
   bag's and the menu's buttons are in a row under you, the chat opens under them, the compass fits
   between you and a smaller minimap, and the bottom corners are the thumbs'.
-- **The page's own text field.** On a touch screen the seven text fields tell the page their
-  places, and the page's `touchend` listener focuses its own `<input>`, across the top, inside the
+- **The page's text field.** On a touch screen the seven text fields tell the page their
+  places, and the page's `touchend` listener focuses its `<input>`, across the top, inside the
   tap, which is when a phone opens its keyboard. What's typed goes back to the field, and Enter or
   Done ends it.
 

@@ -8,8 +8,8 @@ Accepted
 
 The server decides where everyone is ([0002](0002-an-authoritative-server-at-a-fixed-tick.md)),
 so until episode 68, a key moved you a round trip later. At 150 milliseconds, you started and
-stopped walking a beat after your fingers. Your own keys are what you feel most, and most games
-hide that delay for your own player.
+stopped walking a beat after your fingers. Your keys are what you feel most, and most games
+hide that delay for your player.
 
 ## Decision
 
@@ -20,13 +20,13 @@ hide that delay for your own player.
   fallen behind the client, and skips one a tick until it's caught up, and if two or more waited
   at the start of every tick for a second, it drops one, as inputs come in as fast as they go out.
 - Each world says the last of your inputs the server applied (`acked`), and whether it moved you
-  itself that tick (`steered`), with where you are, in every datagram.
+   that tick (`steered`), with where you are, in every datagram.
 - The client walks you with each tick's keys as it sends them, with `WalkAlong`, from the library
   the server walks players with, `nanommo_walking`. Each world puts you where the server has you,
   and walks you again through the inputs it hasn't applied (`client/net/prediction.h`). When the two
   disagree, the server wins, and the correction fades over a tenth of a second, unless it's a jump
   of two metres or more, as through a gate.
-- While the server moves you itself, along a walk you asked for, up to a monster, with a skill, or
+- While the server moves you, along a walk you asked for, up to a monster, with a skill, or
   as you die, the client draws you as the server says, and your keys don't walk you.
 
 ## Alternatives considered

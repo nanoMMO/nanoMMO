@@ -57,7 +57,7 @@ all.
   is what the trades do.
 - The stream entry's id as the kill's. It's unique within one stream in one Redis, made from
   Redis's clock, which does as long as there's one Redis whose clock never goes back. The world
-  server's id is the kill's own, as a trade's is, whichever Redis takes it.
+  server's id belongs to the kill, as a trade's does, whichever Redis takes it.
 - Checking the five minutes in the saver, in SQL against `war_kills`, as it inserts each kill. That
   holds across instances and handovers, but it's a statement and a lookup for each kill in each
   batch, in place of one insert for all of them, and rows for kills that don't score, or a column to
@@ -68,7 +68,7 @@ all.
   Each is more rule, and the five minutes take the farming's score from 2.6 a minute to one kill in
   five minutes, which isn't worth running up.
 - Letting a guild surrender, or leave a war at a cost (not weighed in an episode). A war of half an
-  hour ends by itself, so waiting it out is short, and one more command is one more thing to refuse
+  hour ends anyway, so waiting it out is short, and one more command is one more thing to refuse
   and test.
 - Letting members leave, and counting the war as lost by a guild that's gone. The rows would still
   go with the guild, and a guild that's gone can't be shown its loss.
@@ -86,7 +86,7 @@ all.
 - The memory of who scored is the instance's. The next instance, after a handover or a restart,
   starts with none, so a victim killed just before a deploy can score again just after. A deploy
   hands each world over once, so that's one more kill for each victim a deploy at most. Two
-  instances during a handover each remember their own.
+  instances during a handover each remember the kills they saw.
 - A member who wants out of a guild at war, or a player who wants to delete their character, waits
   until the war's over, up to half an hour. The refusal says why.
 - A guild of one that loses a war keeps its score on record, as its leader can't leave, so can't end

@@ -54,8 +54,8 @@ Everyone else was drawn 100 ms in the past
   under 1%.
 - A lost datagram is now often a whole world, where it was a third of one. The next world has the
   places again, and the loss shows as little as before in the benchmark.
-- A client that says it has a world it doesn't have draws units wrong on its own screen alone.
+- A client that says it has a world it doesn't have draws units wrong on its screen alone.
 - A new field of a unit has to go in one of the three parts (`server/net/serialized.cc`). It's in the
   rest unless it's taken out.
-- A bot or a tool that reads datagrams on its own no longer finds all units in each of them, and
+- A bot or a tool that reads datagrams with separate code no longer finds all units in each of them, and
   reads them from `Parts`.

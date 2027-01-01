@@ -472,6 +472,6 @@ open it.
 The code is under the [MIT licence](LICENSE), and the fonts are under the SIL Open Font License,
 which sits beside them in `client/assets/fonts` and `docs/theme/fonts`. The
 [music](client/assets/music/README.md) and the [sounds of the
-skills](client/assets/sounds/README.md#the-skills) are the game's own. The weather's sound effects
+skills](client/assets/sounds/README.md#the-skills) were made for the game. The weather's sound effects
 are Pixabay's, whose licence keeps them out of git, and
 [client/assets/sounds](client/assets/sounds/README.md) says where to download them.

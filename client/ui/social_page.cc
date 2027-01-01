@@ -54,7 +54,7 @@ std::optional<protocol::PartyAction> PartyWindow::BuildPage(
                 Ui(page.small ? 10.0f : 26.0f);
   list.max.y -= TextBoxHeight() + Ui(kButtonHeight + 34.0f);
   const bool leads = party.members().empty() || party.members(0).id() == you;
-  // A large party needs the second column for itself.
+  // A large party needs the whole second column.
   if (leads && party.members_size() <= RowsIn(list)) {
     MenuPage half = {.min = list.min, .max = page.max, .small = page.small};
     if (!party.members().empty()) {

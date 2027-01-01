@@ -32,7 +32,7 @@ struct PendingLogin {
 ///    +-------- connect failed -------+                                   |
 ///    +-------- LogOut(), Lost() -----------------------------------------+
 ///
-///  in world --Move--> moving --next_ has sent the own player--> in world
+///  in world --Move--> moving --next_ has sent the player -----> in world
 ///                       |
 ///                       +--Lost()--> login
 ///

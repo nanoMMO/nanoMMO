@@ -37,7 +37,7 @@ an Arm processor.
   which run the game, the gateway and their databases from the images. `.env` names the version, the
   images, `NANOMMO_PUBLIC_HOST` and MySQL's password, and the certificates are signed for
   `NANOMMO_PUBLIC_HOST`. The storyteller, the website, ClickHouse and the monitoring stay in the
-  repository's own `compose.yaml`.
+  repository's `compose.yaml`.
 - **The servers' programs, checksums and provenance.** The `server-package` stage writes the
   programs out of the same build, and the release has them as
   `nanommo-server-<version>-linux-<arch>.tar.gz`, with the content and the migrations, beside
@@ -56,12 +56,12 @@ an Arm processor.
   release has no `db/`, and on the first try in episode 115 Flyway migrated an empty folder, and
   the login server refused logins on a missing table. Letting `db/` into the game's build context,
   for a stage of the Dockerfile, would build the C++ again for a new migration.
-- Docker Hub in place of GHCR, which wasn't weighed. GHCR takes the job's own token, and links a
+- Docker Hub in place of GHCR, which wasn't weighed. GHCR takes the job's token, and links a
   package to its repository.
 
 ## Consequences
 
-- A release is a push of the tag and a wait for the runners, and the deploy to our own server stays
+- A release is a push of the tag and a wait for the runners, and the deploy to our server stays
   as it was.
 - GitHub starts no workflow for a push of more than three tags, so a version's tag goes in another
   push, after the episode's steps.

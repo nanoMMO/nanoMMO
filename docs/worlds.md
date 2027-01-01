@@ -1,6 +1,6 @@
 # Worlds and lands
 
-A world is a game server, `nanommo_server`, with its own players, monsters and lands. Worlds register
+A world is a game server, `nanommo_server`, with its players, monsters and lands. Worlds register
 with [Consul](https://developer.hashicorp.com/consul), HashiCorp's service registry, and the login
 server asks Consul for the worlds that are up, which lets a new world start without changes to the
 client, the login server or Prometheus. Compose runs Ember on port 7777 and Frost on 7787, on an
@@ -16,7 +16,7 @@ A world takes its port as its first argument (7777 by default), and the rest fro
 | `NANOMMO_PUBLIC_HOST` | `localhost` | Where players reach it, on its port; Compose takes it from your shell |
 | `NANOMMO_METRICS_PORT` | `9464` | Where Prometheus reaches its metrics, which a second world on the machine needs another of |
 | `NANOMMO_CONSUL_HOST` | `127.0.0.1` | Where Consul is, on port 8500 |
-| `NANOMMO_CONTENT` | `data` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has its own |
+| `NANOMMO_CONTENT` | `data` | The content folder, in the repository it was built from, or `content` beside the programs in a download (see [Content](content.md)); the image has a copy |
 | `NANOMMO_CAMPUS` | none | `1` makes it its world's Campus Martius, which runs the battle land alone |
 | `NANOMMO_JOINED` | none | `1` joins Candlemere, the Meadows and the Ashlands, which players can then walk between (see [Joined lands](#joined-lands)). Compose takes it from your shell |
 | `NANOMMO_GAME_MASTERS` | none | The characters whose game masters' commands the server takes, such as `/tp`, `/invisible` and `/battle`, by name, with commas between them (see [Game masters](game-masters.md)) |
@@ -77,7 +77,7 @@ with that of the players. The world gets from them what its rules ask for, such 
 | In `server/net/shown.h` | |
 |---|---|
 | `ToProtocol` | A player, a monster or an NPC as the protocol has it |
-| `YouIn` | What a player's own client is told about them each tick, with the last input applied |
+| `YouIn` | What a player's client is told about them each tick, with the last input applied |
 | `BagOf`, `QuestsOf` | Their bag and their quests, as each goes when it's changed |
 | `ForPlayers` | What the players near an event see of it |
 
@@ -89,7 +89,7 @@ with that of the players. The world gets from them what its rules ask for, such 
 
 ## Lands
 
-Each world has the lands of the [world file](world.md), five for now, each its own island, with the
+Each world has the lands of the [world file](world.md), five for now, each a separate island, with the
 gates between them and the biome each looks like. The server, the client and the bots read them in
 the order of the file, since the server tells a client its land by its place in it.
 [The island](island.md) covers how an island grows from its seed and how the client draws it.
@@ -108,7 +108,7 @@ Programming Patterns at a fixed time step. A timer calls `Server::Tick` 20 times
 run ticks back to back until it has caught up. A world more than a second behind drops the ticks it
 missed.
 
-The world server runs its lands as copies in its one tick loop, each a `World` with its own players
+The world server runs its lands as copies in its one tick loop, each a `World` with separate players
 and monsters (`server/world/copies.h`). An open land has one copy shared by the world. A dungeon has one
 per party, or per player without a party, made at its gate with separate monsters, which keeps others out.
 
@@ -165,7 +165,7 @@ per party, or per player without a party, made at its gate with separate monster
   `tools/bot/follow.h`) and it's one of the nine that do (`kMostDelvers`).
 
 With the copies in one process, a trip through a gate is a move from one `World` to another within a
-tick. A server per land would let each land have its own machine, and a trip would hand the player
+tick. A server per land would let each land have a separate machine, and a trip would hand the player
 over between servers with a save and a token, like a login. Campus Martius is the one land run that
 way, as it is open for half an hour a day and shouldn't slow the rest of the world (see below).
 
@@ -224,7 +224,7 @@ docker compose run -d --name gale -p 7797:7797 -p 7797:7797/udp \
 
 Each world's Campus Martius is another instance of it, the same `nanommo_server` with the world's name
 and seed, on a port two above the world's and with `NANOMMO_CAMPUS=1`, which makes it run the battle
-land alone (`Copies`' `battle`) while the world's own instances run the other lands. Its players are
+land alone (`Copies`' `battle`) while the world's instances run the other lands. Its players are
 the world's characters, with their rows, Redis hashes and leases, as a deploy's next instance has
 them. A player goes there and back as a handover moves them (`HeldPlayers::Move`), and the instance they
 leave saves them, issues a token, passes the lease on and sends a `Move`, which the client follows
@@ -248,7 +248,7 @@ behind the loading screen.
   `closes` holding the closing time in seconds since the epoch, or 0 while closed, and `fights`
   holding the second the fight starts, or 0 without lobbies, and registers again as either
   changes. `Consul::Worlds` leaves it out, which keeps the login server listing the world
-  at its own newest instance and keeps a stopping world handing its players over to that. The world's
+  at its newest instance and keeps a stopping world handing its players over to that. The world's
   instances find it by world name with `Consul::Campus`, each two seconds on the heartbeat thread. The
   gateway lets a page reach it, as it does other instances.
 - A world sends a sworn player there when they ask their faction's herald, while Consul has it open
@@ -265,7 +265,7 @@ behind the loading screen.
   its world's newest instance as Consul has it, and without one closes their sessions, which saves
   them by their herald.
 - Stopping it, as a deploy does, hands its players to the world's newest instance and ends their
-  battle. A deploy of the world itself leaves Campus Martius alone, and its players return to whichever
+  battle. A deploy of the world leaves Campus Martius alone, and its players return to whichever
   instance is newest when it closes.
 - A crash loses what an instance crash loses elsewhere. Leases run out in ten seconds, Redis has the
   players by their herald from the last tick, and the kills, kept in memory, are lost.
@@ -281,7 +281,7 @@ further. An entity is an id, its components are plain data, and the code that ru
 
 | Component | On | Holds |
 |---|---|---|
-| `Monster` | Bosses | The `Monster` its kind makes, the world's own boss |
+| `Monster` | Bosses | The `Monster` its kind makes, the world's boss |
 | `Holds` | Bosses | The standard it holds |
 | `Side` | Bosses, towers | The faction it fights for, none for a warden, a faction for a guardian or tower |
 | `Contest` | Bosses, towers | What each faction's blows have taken from it |
@@ -303,7 +303,7 @@ further. An entity is an id, its components are plain data, and the code that ru
 
 #### Decisions
 
-Why Campus Martius is its world's instance, on its own server, open on a schedule, is
+Why Campus Martius is its world's instance, on a separate server, open on a schedule, is
 [decision 48](decisions/0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md).
 Why players go by their herald with a `Move`, are saved by them, and are sent home at the close is
 [decision 49](decisions/0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md).

@@ -1,4 +1,4 @@
-// Flat color, as a film drawn by hand has it. A surface is its own color in the
+// Flat color, as a film drawn by hand has it. A surface is its color in the
 // light or in the shade, with a crisp edge between the two that follows the
 // shape's rounded normal, and the shade is a separate color. The light takes
 // most of a figure from where the camera stands.
@@ -29,13 +29,13 @@ float FlatCast(vec3 at) {
 float flatLeft = 1.0;
 
 // The light of a fire, a lamp or a glow on a white surface, which thins out
-// evenly over its reach. Close by, past `hot`, it grows as the lamp's own does.
+// evenly over its reach. Close by, past `hot`, it grows like that of the lamp.
 vec3 FlatGlow(vec3 lamps) {
   float much = StyleLuma(lamps);
   // By night a pool is most of the light there is, and stands out further.
   float dark = 1.0 - smoothstep(0.35, 0.8, flatLeft * StyleLuma(styleLight));
   float most = mix(0.15, 1.15, dark);
-  // A print lets a lamp's own glass burn.
+  // A print lets a lamp's glass burn.
   float hot = Printed() ? 0.45 : 1.0;
   float kept = most * much / (much + 0.4) +
                max(much - hot, 0.0) * smoothstep(hot, 1.3 * hot, much);
@@ -60,7 +60,7 @@ float FlatNoise(vec2 p) {
 
 // The share of the light in the open that a place gets, from what the shadows
 // leave of the sun there. Under a ceiling of cloud a sixth of a shadow is left,
-// while a room stays in its own.
+// while a room keeps all of it.
 float FlatOpen(float sunny) {
   return mix(smoothstep(0.42, 0.58, sunny), 1.0,
              0.84 * styleSoft * (1.0 - styleIndoors));
@@ -104,7 +104,7 @@ vec3 FlatPools(vec3 light, vec2 at) {
 }
 
 // How much hue a color of the ground has, from 0 for stone and planks, which
-// have tones of their own, to 1 for turf, earth and sand.
+// have separate tones, to 1 for turf, earth and sand.
 float FlatHued(vec3 own) {
   float most = max(own.r, max(own.g, own.b));
   float least = min(own.r, min(own.g, own.b));
@@ -257,7 +257,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   vec3 sun = normalize(styleFrom);
   vec3 view = normalize(styleEye - at);
   // The light a shape is drawn by, which leans to the camera on a figure and
-  // to the sky on a tree, while the land keeps the sun's own.
+  // to the sky on a tree, while the land keeps that of the sun.
   vec3 key = sun;
   vec3 turned = facing;
   float past = 0.02;
@@ -274,7 +274,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
                     vec3(0.0, 0.25, 0.0));
     turned = normalize(vec3(facing.x, 0.45 * facing.y, facing.z));
     past = 0.24;
-    // Whether it stands in the sun, from past its own limbs and hair.
+    // Whether it stands in the sun, from past its limbs and hair.
     sunny = FlatCast(at + sun * 0.7);
   } else if (kind == kBark && Printed()) {
     // From the side, for the shade to run down a trunk.
@@ -442,7 +442,7 @@ float FlatFog(float fog, float high, float away) {
 }
 
 // `mass` is the color of the turf that the blade is a part of with how far up
-// the blade the pixel is, a plant's own color with 2, or under 0 on what keeps the color it
+// the blade the pixel is, a plant's color with 2, or under 0 on what keeps the color it
 // was lit with, as a flower's head does. `lightly` is what the clouds and the
 // shadows leave of the sun, and `lamps` the light of the fires on it.
 vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
@@ -451,12 +451,12 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     return shown;
   }
   float tone = FlatOpen(lightly);
-  // A plant among the grass, in its own color.
+  // A plant among the grass, in its color.
   if (mass.a > 1.5) {
     vec3 light = mass.rgb * styleLight;
     vec3 shade = mass.rgb * styleShade;
     if (Printed()) {
-      // Its leaves are the foliage's ink, and its flowers stay their own.
+      // Its leaves are the foliage's ink, and its flowers keep their color.
       float leafy = smoothstep(0.0, 0.12, mass.g - max(mass.r, mass.b));
       PrintInk(mass.rgb, kFoliage, stylePrint.x * leafy, light, shade);
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
@@ -466,7 +466,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
            mass.rgb * FlatGlow(lamps);
   }
   vec3 turf = mass.rgb * FlatPatch(where);
-  // The blade's own, which is the same all the way up it.
+  // That of the blade, which is the same all the way up it.
   float dice =
       abs(fract(dot(blade, vec3(71.3, 113.7, 57.1)) * 3.0) * 2.0 - 1.0);
   // The tips of one blade in three catch the light, and one in fourteen is
@@ -665,7 +665,7 @@ void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
   shade = bright * mix(vec3(0.81, 0.84, 0.99),
                        styleShade / max(styleLight, vec3(1e-3)), 0.3);
   if (Printed()) {
-    // Bare paper by day, the sky's own light turned to rose at dusk and at
+    // Bare paper by day, the sky's light turned to rose at dusk and at
     // night, and the shadow's ink thinned.
     bright = mix(horizon * vec3(1.2, 1.02, 1.0) + 0.02,
                  styleInks[kPaper] * 1.04,
@@ -686,7 +686,7 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   // Soft enough that a step doesn't show as a ring round the zenith.
   float stepped = 0.4 * smoothstep(0.04, 0.3, up) +
                   0.6 * smoothstep(0.26, 0.8, up);
-  // A little paler below and deeper above than the sky's own, for the steps
+  // A little paler below and deeper above than the sky, for the steps
   // to show.
   vec3 own = mix(horizon, zenith, up);
   vec3 color = sky + (mix(horizon * 1.03 + 0.02, zenith * 0.9, stepped) - own);
@@ -703,7 +703,7 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   float pixel = 0.75 * max(fwidth(at.y), 1e-4);
   float sun_turn = atan(styleSun.z, styleSun.x) + turn;
   // The way to the sun across the sky, by which a cloud's lit side is found
-  // as what its own shape, moved from the sun, leaves bare.
+  // as what its shape, moved from the sun, leaves bare.
   float across = sin(sun_turn - at.x);
   vec2 light = normalize(vec2(across, 0.9));
   vec3 bright;

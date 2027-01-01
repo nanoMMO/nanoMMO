@@ -85,7 +85,7 @@ and the world refuses it with a line naming both, such as "You can make a Streng
 The client sends `Input`'s `craft` once, to start a recipe or stop, and the world starts it or
 refuses with a chat line from nobody, such as for level, missing inputs or a full bag. A player can
 start or stop three times at once, then once a second, and crafting can't start while the world hands
-its players to its next instance. The current recipe and its progress come in the player's own part
+its players to its next instance. The current recipe and its progress come in the player's part
 of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)), and
 the experience in the professions comes and is saved with the player's quests (see
 [Saving](saving.md)). Each item made is a `craft` analytics event, with the item and count. A new
@@ -203,7 +203,7 @@ bigger splash.
 | Bite | At random from 3 s (`kSoonestBite`) to 15 s (`kLatestBite`) × 10 / (9 + the level in Fishing) after the cast, which is 15 s at level 1 and 7.5 s at level 11, with 3 s as the floor |
 | Reeling | Within 3 s (`kReelTime`) of the bite, after which the fish gets away |
 | Catch | One item, drawn by weight from the catches of the land's biome at or below the player's level in Fishing |
-| Experience | The catch's own, in Fishing |
+| Experience | That of the catch, in Fishing |
 | Stops it | What stops crafting, from a walk or a swing to a blow, a trade or leaving the land |
 
 The catches are entries of a biome in `data/world.txtpb` (see [World](world.md#biomes)).

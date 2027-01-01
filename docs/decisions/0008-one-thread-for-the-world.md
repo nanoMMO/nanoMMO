@@ -46,5 +46,5 @@ them touch the world, and something had to decide which runs when.
   heartbeat that finds the last one still waiting skips (episode 21).
 - The bots are a thousand players on one thread, so a bot never blocks either. Everything it does
   is a chain of handlers.
-- The server's test runs the server and its players on the test's own thread, one handler at a
+- The server's test runs the server and its players on the test's thread, one handler at a
   time, until what it waits for happens (episode 29).

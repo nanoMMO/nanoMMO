@@ -10,7 +10,7 @@ uniform sampler2D noise;
 uniform vec2 screen;
 // Top left and size.
 uniform vec4 box;
-// Offset into the noise, which gives a window its own grain.
+// Offset into the noise, which gives a window a different grain.
 uniform vec2 plank;
 // Strength of the light on the title, from 0 to 1.
 uniform float lit;

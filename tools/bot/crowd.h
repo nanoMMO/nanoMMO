@@ -49,7 +49,7 @@ struct CrowdSpot {
 /// the same layout, so the members of a group agree without messages.
 CrowdSpot CrowdSpotOf(uint32_t number, uint32_t shift = 0);
 
-/// Whether the bot's group follows now or goes about on its own. Groups take
+/// Whether the bot's group follows now or goes about separately. Groups take
 /// turns, which keeps close to `share` of the bots with the followed player.
 bool Follows(uint32_t number, float share,
              std::chrono::steady_clock::time_point now);

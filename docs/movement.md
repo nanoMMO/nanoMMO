@@ -21,7 +21,7 @@ The movement keys lead relative to the camera, and the server applies them at on
   limit from turning the player round and back.
 - The client sends the choice as `Input.back`. The server derives the speed and the facing from it (`Backs` in
   `server/world/air.h` and `World::Go`), and the client's prediction runs the same functions.
-- A walk backwards ignores Shift, wades as much slower as a walk does, and jumps at its own speed.
+- A walk backwards ignores Shift, wades as much slower as a walk does, and keeps its speed in a jump.
 - Swimmers and players on a mount turn round, and a dash faces the way it goes.
 
 ## Soft collision
@@ -145,7 +145,7 @@ A land ends 255.5 m from its middle along each axis. In the last 40 m (`current.
 swimmers back, at a speed that grows with the distance to 1.25 times the fastest swim
 (`current.strongest`) at the edge. A player swimming out with Shift comes to a stop about 8 m before the
 edge, and a player without input drifts back to where the current starts. The speed of the current is a
-multiple of the swimmer's own, which keeps a faster player inside too.
+multiple of that of the swimmer, which keeps a faster player inside too.
 
 ### Lava
 
