@@ -8,7 +8,7 @@
 
 #include "client/figures/animator.h"
 #include "client/figures/glint.h"
-#include "client/render/mesh_pass.h"
+#include "client/figures/held_pass.h"
 #include "client/render/triangles.h"
 #include "client/scenery/flames.h"
 
@@ -51,14 +51,14 @@ class QuestScrolls {
   QuestScrolls(const QuestScrolls&) = delete;
   QuestScrolls& operator=(const QuestScrolls&) = delete;
 
-  MeshPass::Work Draw(const std::vector<QuestScroll>& scrolls,
+  HeldPass::Work Draw(const std::vector<QuestScroll>& scrolls,
                       const Filter& shown) const;
 
-  MeshPass::Work DrawGlints(const std::vector<QuestScroll>& scrolls,
+  HeldPass::Work DrawGlints(const std::vector<QuestScroll>& scrolls,
                             const Camera3D& camera, const Filter& shown) const;
 
  private:
-  MeshPass::Program program_;
+  HeldPass::Program program_;
   Mesh closed_;
   Mesh open_;
   Glint glint_;

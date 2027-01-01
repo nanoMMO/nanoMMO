@@ -36,6 +36,10 @@ void RenderFrame::Count(int draws, int triangles) const {
   work->triangles += triangles;
 }
 
+void RenderFrame::Count(const MeshPass::Work& drawn) const {
+  Count(drawn.draws, drawn.triangles);
+}
+
 void SetFog(Shader shader, const Atmosphere& atmosphere) {
   SetShaderValue(shader, GetShaderLocation(shader, "fogColor"),
                  atmosphere.sky.data(), SHADER_UNIFORM_VEC3);

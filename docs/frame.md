@@ -132,6 +132,10 @@ fills these two before the passes, which then draw the groups that they have in 
   and at most 28 of them draw. The empty ones took a buffer as well, and a ring of 32 came round several
   times in a frame. In the Meadows at 1920×996, on an M4 Pro that streamed another game with OBS, the main
   thread waited for the GPU for 15% of its time. Without those waits it went from 18 to 33 frames a second.
+- `MeshPass` (`client/render/mesh_pass.h`) draws the meshes of the land one after the other. raylib's `DrawMesh` binds
+  the shader, the textures and the vertices of a mesh, sends its matrices and unbinds all of it again, and a browser
+  checks each of those calls. The pass sends what differs from the mesh before. In a frame of the town with three
+  players, this takes the matrices from 605 to 160 and the bound textures from 629 to 218.
 - `FrameClock` (`client/platform/frame_clock.h`) keeps the average at 60 frames a second on computers.
   A frame that is done early sleeps, and macOS ends a sleep late to wake several threads at once, by
   2.5 to 3.3 ms in the middle case and up to 4.5 ms. raylib gives each frame a fixed length, which adds

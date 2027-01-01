@@ -7,6 +7,7 @@
 
 #include <raylib.h>
 
+#include "client/render/mesh_pass.h"
 #include "client/render/triangles.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
@@ -52,9 +53,10 @@ class Panes {
   /// Lights a share of the pane's cells, faintly. 0 turns them off.
   void Light(int terminal, float share);
 
-  /// For cells.vert. Returns the number of draws.
-  int Draw(Shader shader, double clock,
-           const std::function<bool(const BoundingBox&)>& shown) const;
+  /// For cells.vert.
+  MeshPass::Work Draw(
+      Shader shader, double clock,
+      const std::function<bool(const BoundingBox&)>& shown) const;
 
  private:
   std::vector<world::Terminal> terminals_;

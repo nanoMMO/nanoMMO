@@ -50,6 +50,7 @@ add_library(nanommo_client_core
   figures/growth.cc
   figures/hair.cc
   figures/head.cc
+  figures/held_pass.cc
   figures/held_poses.cc
   figures/idles.cc
   figures/lazy_characters.cc
@@ -783,8 +784,9 @@ add_executable(nanommo_client_tests
   render/instances_test.cc
   render/land_scene_test.cc
   render/login_scene_test.cc
-  render/parting_test.cc
+  render/mesh_pass_test.cc
   render/next_target_test.cc
+  render/parting_test.cc
   render/picking_test.cc
   render/postprocess_test.cc
   render/reflections_test.cc

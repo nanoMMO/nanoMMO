@@ -422,7 +422,7 @@ Matrix DropModels::At(const LyingDrop& drop, const Shape& shape) {
   return drop.soft ? MatrixMultiply(shape.planted, placed) : placed;
 }
 
-MeshPass::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
+HeldPass::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
                                 const Filter& shown) const {
   // Kept, since it is filled several times a frame.
   static thread_local absl::NoDestructor<
@@ -439,7 +439,7 @@ MeshPass::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
     return {};
   }
   std::ranges::sort(seen);
-  MeshPass pass(program_);
+  HeldPass pass(program_);
   for (const auto& [shape, drop] : seen) {
     pass.Place(At(*drop, *shape));
     pass.Draw(shape->mesh);
@@ -452,10 +452,10 @@ MeshPass::Work DropModels::Draw(const std::vector<LyingDrop>& drops,
   return pass.work();
 }
 
-MeshPass::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
+HeldPass::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
                                       const Camera3D& camera,
                                       const Filter& shown) const {
-  std::optional<MeshPass> pass;
+  std::optional<HeldPass> pass;
   for (const LyingDrop& drop : drops) {
     if (drop.glint < 0.0f || !shown(drop.at)) {
       continue;
@@ -472,7 +472,7 @@ MeshPass::Work DropModels::DrawGlints(const std::vector<LyingDrop>& drops,
                          At(drop, shape));
     glint_.Draw(*pass, over, camera, drop.glint, kStarSize);
   }
-  return pass ? pass->work() : MeshPass::Work{};
+  return pass ? pass->work() : HeldPass::Work{};
 }
 
 }  // namespace nanommo

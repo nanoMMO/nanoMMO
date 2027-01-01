@@ -321,14 +321,12 @@ bool Blight::Covers(float x, float z) const {
   });
 }
 
-int Blight::Draw(Shader shader,
-                 const std::function<bool(const BoundingBox&)>& shown) const {
-  int triangles = 0;
+MeshPass::Work Blight::Draw(
+    Shader shader, const std::function<bool(const BoundingBox&)>& shown) const {
   if (patches_.empty()) {
-    return triangles;
+    return {};
   }
-  Material material = LoadMaterialDefault();
-  material.shader = shader;
+  MeshPass pass;
   const int grown = GetShaderLocation(shader, "grown");
   const int phase = GetShaderLocation(shader, "phase");
   for (const auto& [id, patch] : patches_) {
@@ -336,12 +334,10 @@ int Blight::Draw(Shader shader,
       SetShaderValue(shader, grown, &patch.grown, SHADER_UNIFORM_FLOAT);
       const float own = Roll(id, 1, 2, 3);
       SetShaderValue(shader, phase, &own, SHADER_UNIFORM_FLOAT);
-      DrawMesh(patch.mesh, material, MatrixIdentity());
-      triangles += patch.mesh.triangleCount;
+      pass.Draw(patch.mesh, shader);
     }
   }
-  MemFree(material.maps);
-  return triangles;
+  return pass.work();
 }
 
 void Blight::Shade(Shader shader) const {

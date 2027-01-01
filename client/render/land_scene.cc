@@ -79,21 +79,6 @@ PointLight FireLight(Vector3 fire, bool in_town) {
           .reach = in_town ? kTownFireReach : kFireReach};
 }
 
-// Draws parts of a mesh again, with the state left by DrawMesh().
-void DrawRanges(const Mesh& mesh, const Shader& shader,
-                std::span<const std::pair<int, int>> ranges) {
-  rlEnableShader(shader.id);
-  rlActiveTextureSlot(0);
-  rlEnableTexture(rlGetTextureIdDefault());
-  rlEnableVertexArray(mesh.vaoId);
-  for (const auto& [first, count] : ranges) {
-    rlDrawVertexArray(3 * first, 3 * count);
-  }
-  rlDisableVertexArray();
-  rlDisableTexture();
-  rlDisableShader();
-}
-
 // Whether bark.vert reads the mesh's places on limbs or (0, 0). Their buffer
 // ends with the bark, and WebGL draws nothing if a shader reads past an end.
 void ReadPlaces(const Mesh& mesh, bool reads) {
@@ -110,12 +95,11 @@ void ReadPlaces(const Mesh& mesh, bool reads) {
   rlDisableVertexArray();
 }
 
-// Runs from `from` up to `to` without those that are gone, as the first
-// triangle and the count.
-std::vector<std::pair<int, int>> Without(
-    int from, int to, std::vector<std::pair<int, int>> gone) {
+// Runs from `from` up to `to` without those that are gone.
+std::vector<MeshPass::Run> Without(int from, int to,
+                                   std::vector<MeshPass::Run> gone) {
   std::ranges::sort(gone);
-  std::vector<std::pair<int, int>> kept;
+  std::vector<MeshPass::Run> kept;
   for (const auto& [first, count] : gone) {
     if (first >= to) {
       break;
@@ -132,8 +116,8 @@ std::vector<std::pair<int, int>> Without(
 }
 
 // `eye` as BehindWall() has it.
-std::vector<std::pair<int, int>> HiddenFaces(const Chunk& chunk, Vector4 eye) {
-  std::vector<std::pair<int, int>> hidden;
+std::vector<MeshPass::Run> HiddenFaces(const Chunk& chunk, Vector4 eye) {
+  std::vector<MeshPass::Run> hidden;
   for (const Chunk::WallFace& face : chunk.wall) {
     if (BehindWall(face.at, face.out, eye)) {
       hidden.push_back({face.first, face.count});
@@ -146,31 +130,6 @@ std::vector<std::pair<int, int>> HiddenFaces(const Chunk& chunk, Vector4 eye) {
 float AwayFrom(const Camera3D& camera, const BoundingBox& box) {
   return Vector3Distance(camera.position,
                          Vector3Clamp(camera.position, box.min, box.max));
-}
-
-void DrawStill(const Model& model) {
-  DrawMesh(model.meshes[0], model.materials[0], MatrixIdentity());
-  ResetExtras();
-}
-
-void DrawCounted(const RenderFrame& frame, const Mesh& mesh,
-                 const Material& material) {
-  DrawMesh(mesh, material, MatrixIdentity());
-  frame.Count(1, mesh.triangleCount);
-}
-
-// Skips the runs that are left out.
-void DrawRuns(const Model& model, std::span<const std::pair<int, int>> runs) {
-  if (runs.size() == 1 && runs.front().first == 0 &&
-      runs.front().second == model.meshes[0].triangleCount) {
-    DrawStill(model);
-    return;
-  }
-  Mesh none = model.meshes[0];
-  none.vertexCount = 0;
-  DrawMesh(none, model.materials[0], MatrixIdentity());
-  DrawRanges(none, model.materials[0].shader, runs);
-  ResetExtras();
 }
 
 }  // namespace
@@ -906,11 +865,12 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
     const std::array<float, 3> toward =
         ShadowSun(frame.atmosphere.light_from.value_or(frame.atmosphere.sun));
     const Vector4 sun = {toward[0], toward[1], toward[2], 0.0f};
+    MeshPass pass;
     for (const Chunk& chunk : chunks_) {
       if (!buried_ && casts(chunk.box)) {
-        DrawRuns(chunk.model, Without(0, chunk.model.meshes[0].triangleCount,
-                                      HiddenFaces(chunk, sun)));
-        ++draws;
+        const Mesh& mesh = chunk.model.meshes[0];
+        pass.Draw(mesh, chunk.model.materials[0],
+                  Without(0, mesh.triangleCount, HiddenFaces(chunk, sun)));
       }
     }
     if (sky_land_) {
@@ -918,12 +878,11 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
       for (int k = 0; k < std::ssize(sky_land_->islands()); ++k) {
         const SkyLand::Island& island = sky_land_->islands()[k];
         if (target.y > island.box.min.y && casts(island.box)) {
-          DrawMesh(island.model.meshes[0], island.model.materials[0],
-                   MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
-          ++draws;
+          pass.Place(MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
+          pass.Draw(island.model.meshes[0], island.model.materials[0]);
         }
       }
-      ResetExtras();
+      pass.Place(MatrixIdentity());
     }
     for (const Castle* stones : Stonework()) {
       // Skips glass and flames.
@@ -932,15 +891,15 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
       constexpr float kOff = 0.0f;
       SetShaderValue(stones->shader(), casting, &kOn, SHADER_UNIFORM_FLOAT);
       stones->Draw(target, kCastleShadesFine, true, casts,
-                   [&draws](const Mesh& mesh, const Material& material) {
-                     DrawMesh(mesh, material, MatrixIdentity());
-                     ++draws;
+                   [&pass](const Mesh& mesh, const Material& material) {
+                     pass.Draw(mesh, material);
                    });
       SetShaderValue(stones->shader(), casting, &kOff, SHADER_UNIFORM_FLOAT);
     }
-    if (!blight_.empty()) {
-      draws += blight_.Draw(frame.shading.cells, casts) > 0;
-    }
+    draws += pass.work().draws;
+  }
+  if (frame.parts.land) {
+    draws += blight_.Draw(frame.shading.cells, casts).draws;
   }
   const auto draw = [&draws](bool part, const auto& mesh) {
     if (part && mesh->triangles() > 0) {
@@ -961,27 +920,25 @@ void LandScene::DrawMirrored(const RenderFrame& frame, const Mirror& mirror) {
   if (!frame.parts.land) {
     return;
   }
-  int& draws = frame.work->reflected_draws;
   const auto shows = [&mirror](const BoundingBox& box) {
     return mirror.shows(box, mirror.atmosphere.fog_far);
   };
+  MeshPass pass;
   for (const Chunk& chunk : chunks_) {
     if (shows(chunk.box)) {
-      DrawStill(chunk.model);
-      ++draws;
+      pass.Draw(chunk.model.meshes[0], chunk.model.materials[0]);
       if (chunk.trim) {
-        DrawStill(*chunk.trim);
-        ++draws;
+        pass.Draw(chunk.trim->meshes[0], chunk.trim->materials[0]);
       }
     }
   }
   for (const Castle* stones : Stonework()) {
     stones->Draw(mirror.camera.position, 0.0f, false, shows,
-                 [&draws](const Mesh& mesh, const Material& material) {
-                   DrawMesh(mesh, material, MatrixIdentity());
-                   ++draws;
+                 [&pass](const Mesh& mesh, const Material& material) {
+                   pass.Draw(mesh, material);
                  });
   }
+  frame.work->reflected_draws += pass.work().draws;
 }
 
 void LandScene::DrawMirroredDetails(const RenderFrame& frame,
@@ -1100,25 +1057,21 @@ void LandScene::DrawIslands(const RenderFrame& frame) const {
     }
   }
   std::ranges::sort(nearest);
+  MeshPass pass;
   for (const auto& [away, k] : nearest) {
     const SkyLand::Island& island = sky_land_->islands()[k];
-    const Mesh& mesh = island.model.meshes[0];
     const std::array<Run, 2> parts = {
         {{0, island.bark}, {island.bark, island.triangles - island.bark}}};
+    pass.Place(MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
     for (std::size_t part = 0; part < parts.size(); ++part) {
-      if (parts[part].second == 0) {
-        continue;
+      if (parts[part].second > 0) {
+        Material material = island.model.materials[0];
+        material.shader = shaders[part];
+        pass.Draw(island.model.meshes[0], material, {&parts[part], 1});
       }
-      Material material = island.model.materials[0];
-      material.shader = shaders[part];
-      Mesh none = mesh;
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
-      DrawRanges(mesh, material.shader, {&parts[part], 1});
-      frame.Count(1, parts[part].second);
     }
   }
-  ResetExtras();
+  frame.Count(pass.work());
   for (const Shader& shader : shaders) {
     SetFog(shader, frame.seen);
   }
@@ -1130,6 +1083,7 @@ std::vector<std::pair<float, const Chunk*>> LandScene::DrawFarLand(
   constexpr float kDetailFar = 125.0f;
   std::vector<bool> coarse(chunks_.size());
   if (far_land_) {
+    MeshPass pass;
     for (const FarLand::Sector& sector : far_land_->sectors()) {
       if (AwayFrom(frame.steady, sector.box) < kDetailFar) {
         continue;
@@ -1139,11 +1093,11 @@ std::vector<std::pair<float, const Chunk*>> LandScene::DrawFarLand(
       }
       if (frame.InView(sector.box)) {
         for (const Model& model : sector.models) {
-          DrawCounted(frame, model.meshes[0], model.materials[0]);
+          pass.Draw(model.meshes[0], model.materials[0]);
         }
       }
     }
-    ResetExtras();
+    frame.Count(pass.work());
   }
   std::vector<std::pair<float, const Chunk*>> standing;
   for (std::size_t i = 0; i < chunks_.size(); ++i) {
@@ -1170,29 +1124,34 @@ void LandScene::DrawLand(const RenderFrame& frame) {
     const auto shown = [&frame](const BoundingBox& box) {
       return frame.InView(box);
     };
-    for (const Castle* stones : Stonework()) {
-      stones->Draw(frame.steady.position, kCastleFine, false, shown,
-                   [&frame](const Mesh& mesh, const Material& material) {
-                     DrawCounted(frame, mesh, material);
-                   });
-    }
-    if (mechanisms_) {
-      mechanisms_->Draw(castle_->material(), shown,
-                        [&frame](const Mesh& mesh, const Material& material,
-                                 const Matrix& place) {
-                          DrawMesh(mesh, material, place);
-                          frame.Count(1, mesh.triangleCount);
-                        });
-    }
-    if (!blight_.empty()) {
-      const int triangles = blight_.Draw(frame.shading.cells, shown);
-      frame.Count(triangles > 0 ? 1 : 0, triangles);
-    }
-    frame.Count(panes_->Draw(frame.shading.cells, frame.clock, shown), 0);
+    DrawStones(frame, shown);
+    frame.Count(blight_.Draw(frame.shading.cells, shown));
+    frame.Count(panes_->Draw(frame.shading.cells, frame.clock, shown));
   }
   if (low_clouds_ && frame.parts.sky) {
     low_clouds_->Draw(frame.camera, frame.seen, frame.clock, frame.aloft);
   }
+}
+
+void LandScene::DrawStones(
+    const RenderFrame& frame,
+    const std::function<bool(const BoundingBox&)>& shown) const {
+  MeshPass pass;
+  for (const Castle* stones : Stonework()) {
+    stones->Draw(frame.steady.position, kCastleFine, false, shown,
+                 [&pass](const Mesh& mesh, const Material& material) {
+                   pass.Draw(mesh, material);
+                 });
+  }
+  if (mechanisms_) {
+    mechanisms_->Draw(castle_->material(), shown,
+                      [&pass](const Mesh& mesh, const Material& material,
+                              const Matrix& place) {
+                        pass.Place(place);
+                        pass.Draw(mesh, material);
+                      });
+  }
+  frame.Count(pass.work());
 }
 
 void LandScene::DrawParted(const RenderFrame& frame) {
@@ -1203,43 +1162,40 @@ void LandScene::DrawParted(const RenderFrame& frame) {
 void LandScene::DrawBark(
     const RenderFrame& frame,
     std::span<const std::pair<float, const Chunk*>> standing) const {
-  const Shader& bark = frame.shading.bark;
-  bool ready = false;
+  MeshPass pass;
   for (const auto& [away, chunk] : standing) {
-    const std::vector<Run> kept = Kept(chunk->model, 0, chunk->bark);
-    if (kept.empty()) {
-      continue;
-    }
-    if (!ready) {
-      // Sets the uniforms, which the chunks share.
-      Material material = chunk->model.materials[0];
-      material.shader = bark;
-      Mesh none = chunk->model.meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      ready = true;
-    }
-    DrawRanges(chunk->model.meshes[0], bark, kept);
-    frame.Count(static_cast<int>(kept.size()), 0);
+    Material material = chunk->model.materials[0];
+    material.shader = frame.shading.bark;
+    pass.Draw(chunk->model.meshes[0], material,
+              Kept(chunk->model, 0, chunk->bark));
   }
-  ResetExtras();
+  frame.Count(pass.work());
 }
 
 void LandScene::DrawChunks(const RenderFrame& frame) {
-  const Vector3 eye = frame.steady.position;
   const std::vector<std::pair<float, const Chunk*>> standing =
       DrawFarLand(frame);
   DrawBark(frame, standing);
+  DrawStanding(frame, standing);
+  DrawRooms(frame);
+  if (doors_->triangles() > 0) {
+    doors_->Draw();
+    frame.Count(1, doors_->triangles());
+  }
+}
+
+void LandScene::DrawStanding(
+    const RenderFrame& frame,
+    std::span<const std::pair<float, const Chunk*>> standing) {
+  const Vector3 eye = frame.steady.position;
+  MeshPass pass;
   const auto still = [&](const Model& model, int from = 0,
                          const std::vector<Run>& hidden = {}) {
-    const int triangles = model.meshes[0].triangleCount;
-    DrawRuns(model, Kept(model, from, triangles, hidden));
+    const Mesh& mesh = model.meshes[0];
+    pass.Draw(mesh, model.materials[0],
+              Kept(model, from, mesh.triangleCount, hidden));
     if (parting_.contains(&model)) {
       giving_.push_back(&model);
-    }
-    frame.Count(1, triangles);
-    for (const auto& [first, count] : hidden) {
-      frame.Count(0, -count);
     }
   };
   for (const auto& [away, chunk] : standing) {
@@ -1270,23 +1226,21 @@ void LandScene::DrawChunks(const RenderFrame& frame) {
     still(chunk->model, chunk->bark,
           HiddenFaces(*chunk, {eye.x, eye.y, eye.z, 1.0f}));
   }
-  DrawRooms(frame);
-  if (doors_->triangles() > 0) {
-    doors_->Draw();
-    frame.Count(1, doors_->triangles());
-  }
+  frame.Count(pass.work());
 }
 
 void LandScene::DrawRooms(const RenderFrame& frame) {
   // After the walls, which hide most of them.
+  MeshPass pass;
   for (const Chunk::Patch::Rooms* rooms : windowed_) {
     const Model& model = rooms->model;
-    DrawRuns(model, Kept(model, 0, rooms->glass));
+    pass.Draw(model.meshes[0], model.materials[0],
+              Kept(model, 0, rooms->glass));
     if (parting_.contains(&model)) {
       giving_.push_back(&model);
     }
-    frame.Count(1, rooms->glass);
   }
+  frame.Count(pass.work());
 }
 
 void LandScene::DrawParting(const RenderFrame& frame) const {
@@ -1298,6 +1252,7 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
                    SHADER_UNIFORM_FLOAT);
   }
   const auto draw = [&](bool built, bool bark) {
+    MeshPass pass;
     for (const Model* model : giving_) {
       std::vector<Run> ranges;
       for (const Chunk::Stand& stand : parting_.at(model)) {
@@ -1317,14 +1272,12 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
       }
       Material material = model->materials[0];
       material.shader = shader;
-      Mesh none = model->meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      ReadPlaces(none, bark);
-      DrawRanges(none, shader, ranges);
-      ReadPlaces(none, true);
-      frame.Count(static_cast<int>(ranges.size()), 0);
+      const Mesh& mesh = model->meshes[0];
+      ReadPlaces(mesh, bark);
+      pass.Draw(mesh, material, ranges);
+      ReadPlaces(mesh, true);
     }
+    frame.Count(pass.work());
   };
   if (giving_.empty() || !gives_) {
     return;
@@ -1334,7 +1287,6 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
     draw(built, false);
     draw(built, true);
   }
-  ResetExtras();
 }
 
 void LandScene::DrawCut(const RenderFrame& frame) const {
@@ -1350,15 +1302,13 @@ void LandScene::DrawCut(const RenderFrame& frame) const {
                         const std::map<const Model*, std::vector<Run>>& runs) {
     SetShaderValue(shader, GetShaderLocation(shader, "cutLeft"), &left,
                    SHADER_UNIFORM_FLOAT);
+    MeshPass pass;
     for (const auto& [model, ranges] : runs) {
       Material material = model->materials[0];
       material.shader = shader;
-      Mesh none = model->meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      DrawRanges(none, shader, ranges);
-      frame.Count(static_cast<int>(ranges.size()), 0);
+      pass.Draw(model->meshes[0], material, ranges);
     }
+    frame.Count(pass.work());
   };
   for (int k = 0; k < kHouseParts; ++k) {
     const auto part = static_cast<HousePart>(k);
@@ -1377,7 +1327,6 @@ void LandScene::DrawCut(const RenderFrame& frame) const {
   for (const auto& [left, runs] : thin_) {
     draw(static_cast<float>(left) / kShares, runs);
   }
-  ResetExtras();
 }
 
 void LandScene::DrawMarks(const RenderFrame& frame) {
@@ -1388,13 +1337,14 @@ void LandScene::DrawMarks(const RenderFrame& frame) {
   };
   rlDisableDepthMask();
   fray(1.0f);
+  MeshPass pass;
   for (const Chunk& chunk : chunks_) {
     if (frame.parts.land && chunk.marks && frame.InView(chunk.box)) {
-      DrawCounted(frame, chunk.marks->meshes[0], chunk.marks->materials[0]);
+      pass.Draw(chunk.marks->meshes[0], chunk.marks->materials[0]);
     }
   }
+  frame.Count(pass.work());
   fray(0.0f);
-  rlDrawRenderBatchActive();
   rlEnableDepthMask();
 }
 
@@ -1467,25 +1417,21 @@ void LandScene::DrawGlass(const RenderFrame& frame) {
   }
   rlDisableDepthMask();
   BeginBlendMode(BLEND_ALPHA);
+  MeshPass pass;
   for (const Chunk::Patch::Rooms* rooms : std::views::reverse(windowed_)) {
     const Model& model = rooms->model;
-    const std::vector<Run> kept =
-        Kept(model, rooms->glass, model.meshes[0].triangleCount);
-    if (kept.empty()) {
-      continue;
-    }
     const float dim = Clamp((AwayFrom(frame.steady, rooms->box) - kClearTo) /
                                 (kRoomsFar - kClearTo),
                             0.0f, 1.0f);
     Color& tint = model.materials[0].maps[MATERIAL_MAP_DIFFUSE].color;
     tint.a = static_cast<unsigned char>(std::lround(
         255.0f * std::lerp(kPane, 1.0f, dim * dim * (3.0f - 2.0f * dim))));
-    DrawRuns(model, kept);
+    const Mesh& mesh = model.meshes[0];
+    pass.Draw(mesh, model.materials[0],
+              Kept(model, rooms->glass, mesh.triangleCount));
     tint.a = 255;
-    for (const auto& [first, count] : kept) {
-      frame.Count(1, count);
-    }
   }
+  frame.Count(pass.work());
   EndBlendMode();
   rlEnableDepthMask();
 }
@@ -1497,6 +1443,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
   }
   const Shader& parting = frame.shading.parting;
   const auto draw = [&](const Shader& shader, int trunk) {
+    MeshPass pass;
     for (const auto& [model, stands] : parting_) {
       std::vector<Run> ranges;
       for (const Chunk::Stand& stand : stands) {
@@ -1509,12 +1456,9 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
       }
       Material material = model->materials[0];
       material.shader = shader;
-      Mesh none = model->meshes[0];
-      none.vertexCount = 0;
-      DrawMesh(none, material, MatrixIdentity());
-      DrawRanges(none, shader, ranges);
-      frame.Count(static_cast<int>(ranges.size()), 0);
+      pass.Draw(model->meshes[0], material, ranges);
     }
+    frame.Count(pass.work());
   };
   const AlphaMask mask(true);
   const bool layered = layer.Begin();
@@ -1539,7 +1483,6 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
   }
   rlSetBlendMode(RL_BLEND_ALPHA);
   rlEnableDepthMask();
-  ResetExtras();
 }
 
 void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,

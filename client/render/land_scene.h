@@ -22,6 +22,7 @@
 #include "client/render/depth_layer.h"
 #include "client/render/house_cut.h"
 #include "client/render/instances.h"
+#include "client/render/mesh_pass.h"
 #include "client/render/parting.h"
 #include "client/render/render_frame.h"
 #include "client/scenery/atmosphere.h"
@@ -280,8 +281,7 @@ class LandScene {
                  Fires& fires) const;
 
  private:
-  /// First triangle and count.
-  using Run = std::pair<int, int>;
+  using Run = MeshPass::Run;
 
   /// Leaves out the canyon rock between the camera and the player.
   void CutRock(const Camera3D& camera);
@@ -299,12 +299,17 @@ class LandScene {
   /// further than kDetailFar are drawn from far_land_ and left out.
   std::vector<std::pair<float, const Chunk*>> DrawFarLand(
       const RenderFrame& frame) const;
-  /// Front to back for early depth rejection, details before their surfaces.
-  /// Fills giving_ and windowed_.
   void DrawChunks(const RenderFrame& frame);
   /// The bark at the front of the chunks' meshes.
   void DrawBark(const RenderFrame& frame,
                 std::span<const std::pair<float, const Chunk*>> standing) const;
+  /// Front to back for early depth rejection, details before their surfaces.
+  /// Fills giving_ and windowed_.
+  void DrawStanding(const RenderFrame& frame,
+                    std::span<const std::pair<float, const Chunk*>> standing);
+  /// The castle and the forts, with what moves in them.
+  void DrawStones(const RenderFrame& frame,
+                  const std::function<bool(const BoundingBox&)>& shown) const;
   /// The rooms of windowed_.
   void DrawRooms(const RenderFrame& frame);
   void DrawParting(const RenderFrame& frame) const;

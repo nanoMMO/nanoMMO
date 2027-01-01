@@ -73,9 +73,9 @@ QuestScrolls::~QuestScrolls() {
   UnloadMesh(open_);
 }
 
-MeshPass::Work QuestScrolls::Draw(const std::vector<QuestScroll>& scrolls,
+HeldPass::Work QuestScrolls::Draw(const std::vector<QuestScroll>& scrolls,
                                   const Filter& shown) const {
-  std::optional<MeshPass> pass;
+  std::optional<HeldPass> pass;
   for (const QuestScroll& scroll : scrolls) {
     if (!shown(scroll.at)) {
       continue;
@@ -96,10 +96,10 @@ MeshPass::Work QuestScrolls::Draw(const std::vector<QuestScroll>& scrolls,
   return pass->work();
 }
 
-MeshPass::Work QuestScrolls::DrawGlints(const std::vector<QuestScroll>& scrolls,
+HeldPass::Work QuestScrolls::DrawGlints(const std::vector<QuestScroll>& scrolls,
                                         const Camera3D& camera,
                                         const Filter& shown) const {
-  std::optional<MeshPass> pass;
+  std::optional<HeldPass> pass;
   for (const QuestScroll& scroll : scrolls) {
     if (scroll.glint < 0.0f || !shown(scroll.at)) {
       continue;
@@ -115,7 +115,7 @@ MeshPass::Work QuestScrolls::DrawGlints(const std::vector<QuestScroll>& scrolls,
                        scroll.at.z - across * std::sin(scroll.yaw)};
     glint_.Draw(*pass, over, camera, scroll.glint, kGlintSize);
   }
-  return pass ? pass->work() : MeshPass::Work{};
+  return pass ? pass->work() : HeldPass::Work{};
 }
 
 }  // namespace nanommo
