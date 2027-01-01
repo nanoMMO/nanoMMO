@@ -43,6 +43,9 @@ class Shadow {
 
  private:
   static constexpr int kWays = 64;
+  /// The one of ways_ for what lies that way from the light, seen from above.
+  static int WayOf(Vector2 way);
+
   struct Near {
     Blocker blocker;
     // From the light to its closest and in meters from above.

@@ -39,6 +39,23 @@ TEST(Shades, AShadowSoftensAwayFromItsPillar) {
   EXPECT_GT(edge(-3.0f), 2 * edge(-0.6f));
 }
 
+TEST(Shades, AShadowFallsAlikeAllRoundItsLight) {
+  const Vector3 light{0.0f, 2.5f, 0.0f};
+  for (int k = 0; k < 360; ++k) {
+    const float turn = static_cast<float>(k) * DEG2RAD;
+    const auto out = [turn](float far, float aside) {
+      const Vector2 at = Vector2Rotate({far, aside}, turn);
+      return Vector3{at.x, 0.05f, at.y};
+    };
+    Blocker pillar = kPillar.front();
+    pillar.middle = Vector3Add(out(3.0f, 0.0f), {0.0f, 2.0f, 0.0f});
+    const nanommo::Shadow shadow(light, kWide, kReach, {pillar});
+    EXPECT_LT(shadow.Reaches(out(4.0f, 0.0f)), 0.05f) << k;
+    EXPECT_GT(shadow.Reaches(out(4.0f, 1.5f)), 0.95f) << k;
+    EXPECT_GT(shadow.Reaches(out(-4.0f, 0.0f)), 0.95f) << k;
+  }
+}
+
 TEST(Shades, TheFloorUnderATableIsDarkAndItsTopIsLit) {
   nanommo::CastlePlan plan;
   plan.fittings.push_back({.kind = nanommo::castle::Fitting::TABLE,
