@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_RENDER_PROGRAM_H_
 
 #include <map>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -13,29 +14,37 @@ namespace nanommo {
 /// takes longer than most of its other parts in a browser.
 class ProgramPool {
  public:
+  /// The names of a vertex and a fragment shader of client/shaders/.
+  using Files = std::pair<std::string, std::string>;
+
   ProgramPool() = default;
   ~ProgramPool();
 
   ProgramPool(const ProgramPool&) = delete;
   ProgramPool& operator=(const ProgramPool&) = delete;
 
+  /// Hands those that don't wait here to the compiler, ahead of Take(). A pair
+  /// that is taken twice is in it twice.
+  void Prepare(std::span<const Files> programs);
   /// One that waits here, or a new one. Its uniforms are 0 either way.
-  Uniforms Take(const std::string& vertex, const std::string& fragment);
-  void Give(const std::string& vertex, const std::string& fragment,
-            Uniforms program);
+  Uniforms Take(const Files& files);
+  void Give(const Files& files, Uniforms program);
   /// Unloads those that wait, for --watch.
   void Clear();
 
+  /// How many Take() had to compile, as Prepare() wasn't told of them.
+  int late() const { return late_; }
+
  private:
-  /// By their two files.
-  std::multimap<std::pair<std::string, std::string>, Uniforms> waiting_;
+  std::multimap<Files, Uniforms> waiting_;
+  int late_ = 0;
 };
 
 /// A shader from two files of client/shaders/, with its uniforms. Unloads it at
 /// its end, or leaves it to its pool.
 class Program : public Uniforms {
  public:
-  /// nullptr stands for the one from raylib.
+  /// batch.vert stands in for a vertex shader of nullptr.
   Program(const char* vertex, const char* fragment);
   /// The pool has to outlive it. Needs both files.
   Program(ProgramPool& pool, const char* vertex, const char* fragment);

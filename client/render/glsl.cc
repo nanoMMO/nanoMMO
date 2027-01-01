@@ -3,7 +3,6 @@
 #include <fstream>
 #include <iostream>
 #include <map>
-#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -16,11 +15,10 @@
 namespace nanommo {
 namespace {
 
-std::optional<std::string> ForThisGpu(const char* source) {
-  if (source == nullptr) {
-    return std::nullopt;
-  }
-  std::string glsl(source);
+// For what raylib's batch draws, such as the picture of a render texture.
+constexpr const char* kBatch = "batch.vert";
+
+std::string ForThisGpu(std::string glsl) {
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
   constexpr std::string_view kDesktop = "#version 330";
   if (glsl.starts_with(kDesktop)) {
@@ -43,31 +41,24 @@ std::map<std::string, std::string>& Compiled() {
   return *compiled;
 }
 
-const char* LastCompiled(const char* name) {
-  if (name == nullptr) {
-    return nullptr;
-  }
+// Empty for a file that the client doesn't have.
+std::string LastCompiled(const std::string& name) {
   const auto found = Compiled().find(name);
-  return found != Compiled().end() ? found->second.c_str() : EmbeddedGlsl(name);
+  if (found != Compiled().end()) {
+    return found->second;
+  }
+  const char* embedded = EmbeddedGlsl(name);
+  return embedded != nullptr ? embedded : "";
 }
 
-std::optional<std::string> Saved(const char* name) {
-  if (name == nullptr) {
-    return std::nullopt;
-  }
+std::string Saved(const std::string& name) {
   std::ifstream file(Folder() + "/" + name, std::ios::binary);
   if (!file) {
-    const char* before = LastCompiled(name);
-    return before != nullptr ? std::optional<std::string>(before)
-                             : std::nullopt;
+    return LastCompiled(name);
   }
   std::stringstream text;
   text << file.rdbuf();
   return text.str();
-}
-
-std::optional<std::string> Whole(const std::optional<std::string>& glsl) {
-  return glsl ? std::optional<std::string>(WithIncludes(*glsl)) : std::nullopt;
 }
 
 }  // namespace
@@ -82,8 +73,7 @@ std::string WithIncludes(std::string glsl) {
       break;
     }
     const std::size_t end = glsl.find('\n', quote);
-    std::string part =
-        Saved(glsl.substr(name, quote - name).c_str()).value_or("");
+    std::string part = Saved(glsl.substr(name, quote - name));
     // Strip the #version line of an included complete shader.
     if (part.starts_with("#version")) {
       part.erase(0, part.find('\n'));
@@ -93,41 +83,39 @@ std::string WithIncludes(std::string glsl) {
   return glsl;
 }
 
+PendingShader HandOverGlsl(const char* vertex, const char* fragment) {
+  return {ForThisGpu(
+              WithIncludes(vertex != nullptr ? vertex : LastCompiled(kBatch))),
+          ForThisGpu(WithIncludes(fragment))};
+}
+
 Shader LoadGlsl(const char* vertex, const char* fragment) {
-  const std::optional<std::string> vs =
-      ForThisGpu(vertex != nullptr ? WithIncludes(vertex).c_str() : nullptr);
-  const std::optional<std::string> fs = ForThisGpu(
-      fragment != nullptr ? WithIncludes(fragment).c_str() : nullptr);
-  return LoadShaderFromMemory(vs ? vs->c_str() : nullptr,
-                              fs ? fs->c_str() : nullptr);
+  return HandOverGlsl(vertex, fragment).Wait();
+}
+
+PendingShader HandOverGlslFiles(const char* vertex, const char* fragment) {
+  const std::string corners = vertex != nullptr ? vertex : kBatch;
+  if (Folder().empty()) {
+    return HandOverGlsl(LastCompiled(corners).c_str(),
+                        LastCompiled(fragment).c_str());
+  }
+  // Expanded source, the fallback if a reloaded shader fails to compile.
+  const std::string vs = WithIncludes(Saved(corners));
+  const std::string fs = WithIncludes(Saved(fragment));
+  PendingShader shader = HandOverGlsl(vs.c_str(), fs.c_str());
+  if (shader.Wait().id != rlGetShaderIdDefault()) {
+    Compiled()[corners] = vs;
+    Compiled()[fragment] = fs;
+    return shader;
+  }
+  std::cerr << "nanommo client: " << corners << " with " << fragment
+            << " didn't compile, and the last that did stays\n";
+  return HandOverGlsl(LastCompiled(corners).c_str(),
+                      LastCompiled(fragment).c_str());
 }
 
 Shader LoadGlslFiles(const char* vertex, const char* fragment) {
-  if (Folder().empty()) {
-    return LoadGlsl(vertex != nullptr ? EmbeddedGlsl(vertex) : nullptr,
-                    fragment != nullptr ? EmbeddedGlsl(fragment) : nullptr);
-  }
-  // Expanded source, the fallback if a reloaded shader fails to compile.
-  const std::optional<std::string> vs = Whole(Saved(vertex));
-  const std::optional<std::string> fs = Whole(Saved(fragment));
-  const Shader shader =
-      LoadGlsl(vs ? vs->c_str() : nullptr, fs ? fs->c_str() : nullptr);
-  if (shader.id != 0 && shader.id != rlGetShaderIdDefault()) {
-    if (vs) {
-      Compiled()[vertex] = *vs;
-    }
-    if (fs) {
-      Compiled()[fragment] = *fs;
-    }
-    return shader;
-  }
-  UnloadShader(shader);
-  std::cerr << "nanommo client: "
-            << (vertex != nullptr ? vertex : "raylib's vertex shader")
-            << " with "
-            << (fragment != nullptr ? fragment : "raylib's fragment shader")
-            << " didn't compile, and the last that did stays\n";
-  return LoadGlsl(LastCompiled(vertex), LastCompiled(fragment));
+  return HandOverGlslFiles(vertex, fragment).Wait();
 }
 
 void ReadGlslFrom(std::string folder) { Folder() = std::move(folder); }

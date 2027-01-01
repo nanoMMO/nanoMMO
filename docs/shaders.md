@@ -10,10 +10,10 @@ post-processing.
   `client/render/glsl.cc` into the library `nanommo_glsl`. A browser or a phone carries its shaders
   in the client this way, as a computer does. `EmbeddedGlsl("world.frag")` gives a file's text by
   its name, and a saved or added file builds `shaders.cc` again at the next build.
-- `LoadGlslFiles(vertex, fragment)` loads a pair by their names through `LoadGlsl`, which heads
-  them for a browser or Android, and takes raylib's shader for a null name, as the
-  post-processing does for its vertex shader. The client calls it from `Program`, and the viewer
-  for reinforcement learning from `machine-learning/drawing.cc`.
+- `HandOverGlslFiles(vertex, fragment)` loads a pair by their names through `HandOverGlsl`, which heads
+  them for a browser or Android, and takes `batch.vert` for a null name, as the post-processing does for
+  its vertex shader. The client calls it from `Program`. `LoadGlslFiles` also waits for the compiler, for
+  the viewer of reinforcement learning in `machine-learning/drawing.cc`.
 - A class that draws with a shader owns it as a `Program` (`client/render/program.h`), which loads the pair, compiles
   it again for `--watch` and unloads it. `Set(name, value)` sets a uniform. It takes the GLSL type from the type of
   the value, looks up the place of a name once, and leaves out a value that the shader has already. Each shader has
@@ -21,6 +21,12 @@ post-processing.
 - The scenery of a land takes its programs from the `ProgramPool` of the renderer and gives them back as the land goes,
   with their uniforms set to 0. The next land then draws with shaders that are compiled already, which matters most in
   a browser. `--watch` empties the pool.
+- Shaders compile side by side. Browsers and some desktop drivers compile on threads of the GPU process or the driver,
+  and the main thread waits when it asks for a result. A `Program` hands its text over when it is made and asks at
+  its first use (`PendingShader`). A land names its programs to `ProgramPool::Prepare` before its meshes are built
+  (`ProgramsOf` in `client/render/land_scene.cc`), and the compilers work through them in the meantime. A new
+  program of a land goes into that list, which the test `HandsItsProgramsToTheCompilerAhead` checks. With `--watch`
+  each shader is asked about at once, which finds the broken ones.
 - `RendererPrograms` (`client/render/renderer_programs.h`) has the shaders that the lands share. Functions that give
   several shaders the same light, such as `SetAtmosphere` and `ShadeStyle`, take a `const Uniforms&`, which a
   `Program` is.
@@ -58,6 +64,7 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `submerged.vert`, `submerged.frag` | Figures under water, seen from above it | `client/render/renderer_programs.h` |
 | `cells.vert`, `cells_instanced.vert`, `cells.frag` | The cells of corruption on ground and bodies | `client/render/renderer_programs.h` |
 | `glow.vert`, `glow.frag` | The light of lamps and fires, added up into a picture of the land from above | `client/render/glow.cc` |
+| `batch.vert` | The rectangles and pictures of raylib's batch, for each fragment shader without a vertex shader | `client/render/glsl.cc` |
 | `bright.frag`, `spread.frag`, `shafts.frag`, `combine.frag`, `fxaa.frag` | The passes over the whole frame ([Post-processing](#post-processing)) | `client/render/postprocess.cc` |
 | `sky.vert`, `sky.frag`, `clouds.vert`, `clouds.frag` | The sky with its sun, moon and stars, and the clouds | `client/scenery/sky.cc`, `low_clouds.cc` |
 | `whole.vert`, `shade.frag` | The shadows that clouds and floating islands cast on the land | `client/scenery/sky.cc` |

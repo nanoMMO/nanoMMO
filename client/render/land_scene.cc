@@ -132,6 +132,42 @@ float AwayFrom(const Camera3D& camera, const BoundingBox& box) {
                          Vector3Clamp(camera.position, box.min, box.max));
 }
 
+// What the scenery of a land takes from the pool.
+std::vector<ProgramPool::Files> ProgramsOf(const Terrain& terrain,
+                                           const world::Land& local,
+                                           const world::Land& own,
+                                           const world::Biome& biome,
+                                           bool joined) {
+  std::vector<ProgramPool::Files> programs = {{"foliage.vert", "foliage.frag"},
+                                              {"fall.vert", "fall.frag"}};
+  const auto add = [&programs](bool has, const char* vertex,
+                               const char* fragment) {
+    if (has) {
+      programs.emplace_back(vertex, fragment);
+    }
+  };
+  const bool turf = biome.turf().cover() > 0.0f;
+  add(joined || !biome.plants().empty(), "plants.vert", "plants.frag");
+  add(joined, "sea_joined.vert", "sea_joined.frag");
+  add(!joined, "sea.vert", "sea.frag");
+  add(joined, "grass_joined.vert", "grass_joined.frag");
+  add(!joined && turf, "grass.vert", "grass.frag");
+  add(local.has_castle(), "castle.vert", "castle.frag");
+  add(std::ranges::any_of(own.canyons().courts(),
+                          &world::Canyons::Court::has_fort),
+      "castle.vert", "castle.frag");
+  add(std::ranges::any_of(own.town().buildings(),
+                          &world::Building::has_fountain),
+      "spill.vert", "spill.frag");
+  if (terrain.sky() != nullptr) {
+    add(true, "foliage.vert", "foliage.frag");
+    add(true, "clouds.vert", "clouds.frag");
+    add(!biome.plants().empty(), "plants.vert", "plants.frag");
+    add(turf, "grass.vert", "grass.frag");
+  }
+  return programs;
+}
+
 }  // namespace
 
 LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
@@ -170,6 +206,9 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                                 ? LandOf(sources.world, land)
                                 : JoinedLandOf(sources.world, land);
   const world::Land own = LandAt(local, terrain.middle());
+  // Compiled while the land takes shape.
+  programs.Prepare(
+      ProgramsOf(terrain, local, own, biome, !borderland_.empty()));
   paved_ = Paved(own);
   cobbles_ = ColorOf(own.town().paving().stone());
   Survey survey(terrain, own, land, borderland_);
