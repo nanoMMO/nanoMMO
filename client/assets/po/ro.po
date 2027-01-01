@@ -44,6 +44,11 @@ msgstr "$0 vs $1"
 msgid "Guild war"
 msgstr "Război între bresle"
 
+#. The kills of both sides in a guild war that is over.
+#: client/app/hud.cc
+msgid "$0 to $1 against $2"
+msgstr "$0 la $1 împotriva breslei $2"
+
 #: client/app/hud.cc
 msgid "New skill"
 msgstr "Abilitate nouă"
@@ -942,6 +947,20 @@ msgstr "Ofițer"
 #: client/ui/guild_window.cc
 msgid "Member"
 msgstr "Membru"
+
+#. Neither side won.
+#: client/ui/guild_window.cc
+msgctxt "guild war"
+msgid "Draw"
+msgstr "Egalitate"
+
+#: client/ui/guild_window.cc
+msgid "Victory"
+msgstr "Victorie"
+
+#: client/ui/guild_window.cc
+msgid "Defeat"
+msgstr "Înfrângere"
 
 #: client/ui/guild_window.cc
 msgid "Disband?"
@@ -2757,6 +2776,10 @@ msgstr "Uciși: $0 la $1"
 #: client/ui/social_page.cc
 msgid "$0 left"
 msgstr "Mai sunt $0"
+
+#: client/ui/social_page.cc
+msgid "Last war, against $0"
+msgstr "Ultimul război, cu $0"
 
 #: client/ui/social_page.cc
 msgid "Leave the guild"

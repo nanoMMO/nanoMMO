@@ -18,6 +18,8 @@ struct War {
   uint32_t challenger_kills = 0;
   uint32_t challenged_kills = 0;
   std::chrono::seconds left{0};
+  /// Seconds since the epoch, also of a war that lasts.
+  int64_t ends_at = 0;
 
   uint32_t Against(uint32_t guild) const {
     return guild == challenger ? challenged : challenger;

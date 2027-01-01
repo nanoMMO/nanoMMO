@@ -821,6 +821,8 @@ message Guild {
   repeated GuildMember members = 3;
   GuildWar war = 4;
   GuildBank bank = 5;
+  // The latest that is over, once all of its kills are counted.
+  GuildWar last_war = 6;
 }
 
 message GuildBank {
@@ -846,6 +848,8 @@ message GuildWar {
   uint32 enemy_kills = 3;
   // Seconds.
   uint32 left = 4;
+  // Seconds since the epoch. 0 while the war lasts.
+  int64 ended = 5;
 }
 
 message GuildMember {

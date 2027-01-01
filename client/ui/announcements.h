@@ -85,13 +85,19 @@ class Milestones {
   std::optional<std::set<uint32_t>> done_;
 };
 
-/// Reports a guild war as it starts, or as the player comes to one.
+/// Reports a guild war as it starts, or as the player comes to one, and the
+/// result of one that ends while they play.
 class WarNews {
  public:
   bool Started(const protocol::GuildWar& war);
 
+  /// Once `guild` has a newer last_war than before.
+  bool Decided(const protocol::Guild& guild);
+
  private:
   std::string enemy_;
+  std::string guild_;
+  int64_t ended_ = 0;
 };
 
 /// Reports entering a town or a crossing, debounced against crossing the border

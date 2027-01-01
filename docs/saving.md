@@ -295,6 +295,11 @@ once MySQL has them. A war's score is the count of its rows per killer's guild, 
 and guild. Scores trail the game by a few seconds, the saver's five-second flush plus the world's next
 read. A kill whose save Redis rejects, as when it is unreachable, isn't counted.
 
+The blows of a war stop with the first read after its end, up to five seconds late, and the saver writes the
+last kills up to five seconds after that. `Guilds::LastWar` therefore leaves out a war that ended less than
+ten seconds ago (`Guilds::kWarSettles`), and the world reads the final score of a guild when that time has
+passed.
+
 Kills reach MySQL at least once. A batch committed unbeknown to the saver, or whose kills it couldn't
 remove from the stream, as when Redis hangs in between, is read again. Before episode 92 the saver
 added kills to counts in `guild_wars`, `challenger_kills` and `challenged_kills`, which counted a

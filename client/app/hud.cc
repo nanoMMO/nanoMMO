@@ -28,6 +28,7 @@
 #include "client/ui/compass.h"
 #include "client/ui/craft_window.h"
 #include "client/ui/drop_names.h"
+#include "client/ui/guild_window.h"
 #include "client/ui/key_prompt.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
@@ -132,6 +133,15 @@ void App::Announce(const protocol::Quests& quests, const protocol::Guild& guild,
     announcements_.Announce(
         absl::Substitute(Tr("$0 vs $1"), guild.name(), guild.war().enemy()),
         Tr("Guild war"), Tone::kReached);
+  }
+  if (war_news_.Decided(guild)) {
+    const protocol::GuildWar& war = guild.last_war();
+    // Translators: The kills of both sides in a guild war that is over.
+    announcements_.Announce(
+        ResultOf(war),
+        absl::Substitute(Tr("$0 to $1 against $2"), war.kills(),
+                         war.enemy_kills(), war.enemy()),
+        war.kills() > war.enemy_kills() ? Tone::kReached : Tone::kPlace);
   }
   announcements_.Update(now);
   announcements_.Draw(place);

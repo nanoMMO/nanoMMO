@@ -81,6 +81,15 @@ TEST(GuildWindow, CountsAWarDownBetweenTheServersMessages) {
   EXPECT_EQ(clock.Left(war, 9000.0), 0);
 }
 
+TEST(ResultOf, GoesToTheSideWithMoreKills) {
+  nanommo::protocol::GuildWar war;
+  EXPECT_STREQ(nanommo::ResultOf(war), "Draw");
+  war.set_kills(3);
+  EXPECT_STREQ(nanommo::ResultOf(war), "Victory");
+  war.set_enemy_kills(4);
+  EXPECT_STREQ(nanommo::ResultOf(war), "Defeat");
+}
+
 TEST(GuildWindow, ReadsAnAmountOfGold) {
   EXPECT_EQ(nanommo::TypedGold("120"), 120u);
   EXPECT_EQ(nanommo::TypedGold("999999999"), 999'999'999u);

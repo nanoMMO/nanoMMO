@@ -2793,6 +2793,15 @@ TEST_F(ServerTest, AWarStartedElsewhereTakesEffectUntilItsTimeIsUp) {
            bob.guild()->war().enemy().empty();
   };
   EXPECT_TRUE(RunUntil(ended) || RunUntil(ended));
+
+  EXPECT_FALSE(alice.guild()->has_last_war());
+  const auto decided = [&] {
+    return alice.guild()->last_war().enemy() == "Stone Bears" &&
+           bob.guild()->last_war().enemy() == "Iron Wolves";
+  };
+  EXPECT_TRUE(RunUntil(decided,
+                       nanommo::Guilds::kWarSettles + std::chrono::seconds(2)));
+  EXPECT_GT(alice.guild()->last_war().ended(), 0);
 }
 
 TEST_F(ServerTest, AGuildAtWarSharesAPartyWithWhoeverLogsInLater) {
