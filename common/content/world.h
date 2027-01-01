@@ -39,6 +39,12 @@ world::Land LandAt(world::Land land, Place middle);
 
 IslandShape ShapeOf(const world::World& world, int land);
 
+/// Of what LandOf() gave.
+IslandShape ShapeOf(const world::Land& land);
+
+/// Meters, and radians clockwise from north.
+Fall FallOf(const world::Fall& fall);
+
 /// The platform of a court, empty without one.
 Dais DaisOf(const world::Canyons::Court& court);
 
