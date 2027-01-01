@@ -597,6 +597,14 @@ class Terrain {
   /// cell of the grid.
   bool HasGroundIn(Place least, Place most) const;
 
+  struct Heights {
+    float lowest = 0.0f;
+    float highest = 0.0f;
+  };
+  /// Of the ground between two corners of a rectangle. Exact to a cell of the
+  /// grid, where there can be lower and higher ground outside.
+  Heights HeightsIn(Place least, Place most) const;
+
   /// Meters to the edge of the nearest floating island at a grid corner,
   /// negative inside. Negative infinity on a land's ground.
   float OutAt(int i, int j) const {
@@ -850,6 +858,15 @@ class Terrain {
  private:
   /// Interpolates a value per corner on the triangles of the rendered mesh.
   float Between(const std::vector<float>& corners, float x, float z) const;
+  /// Columns and rows of the grid's corners, the last ones included.
+  struct Patch {
+    int left = 0;
+    int top = 0;
+    int right = 0;
+    int bottom = 0;
+  };
+  /// The cells that a rectangle touches.
+  Patch PatchOf(Place least, Place most) const;
   /// Top of the island at x, z under set_drift(), if it's `from` or lower.
   std::optional<float> DriftingTop(float x, float z, float from) const;
   /// Before all that stands on the ground.

@@ -228,17 +228,17 @@ The times are those of the fastest of five runs.
 | Milliseconds | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
 | `Terrain` | 22 | 13 | 7 | 21 | 15 |
-| `set_terrain` | 915 | 155 | 333 | 134 | 901 |
+| `set_terrain` | 808 | 143 | 322 | 133 | 863 |
 | Its ground colors | 20 | 9 | 9 | 11 | 13 |
-| Its undergrowth | 119 | 30 | 22 | 0 | 73 |
-| Its buildings | 113 | 0 | 0 | 1 | 1 |
-| Its chunks, with the ground, trees, rocks and houses | 477 | 84 | 166 | 53 | 363 |
-| Its map of the ground | 37 | 19 | 29 | 31 | 55 |
+| Its undergrowth | 56 | 22 | 18 | 0 | 47 |
+| Its buildings | 109 | 0 | 0 | 1 | 1 |
+| Its chunks, with the ground, trees, rocks and houses | 441 | 79 | 160 | 52 | 352 |
+| Its map of the ground | 37 | 19 | 29 | 31 | 54 |
 | Its castle | 0 | 0 | 101 | 0 | 372 |
 | Its forts | 0 | 0 | 0 | 33 | 0 |
 | Its water | 8 | 2 | 2 | 2 | 2 |
 | Its floating islands | 99 | 0 | 0 | 0 | 0 |
-| Its grass | 30 | 9 | 0 | 0 | 11 |
+| Its grass | 27 | 9 | 0 | 0 | 11 |
 | Its lamps, animals and machines | 7 | 1 | 0 | 2 | 6 |
 
 | MB | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |

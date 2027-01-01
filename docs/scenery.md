@@ -136,6 +136,9 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 
 - Drifts come from noise. `Scatter` samples the noise once for the height that leaves the share of the
   land that the world file asks for, and fades the plants out over the edge of a drift.
+- `PlacePlants` goes through the squares in stretches of 16 and skips one when its ground is lower than the
+  kind's `lowest` or higher than its `highest` (`Scatter::Grows`). That leaves out two thirds of the squares
+  in the Meadows, most of them in the sea.
 - The plants stand in tiles of 8 m. A frame goes through the tiles in sight and fills one buffer with an
   instance of 44 bytes a plant, up to 16,384 of them. Three buffers take turns, since the graphics
   card may still read the last frame's.

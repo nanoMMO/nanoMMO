@@ -159,11 +159,11 @@ desktop, the fastest of five runs.
 | | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
 | The terrain from its seed | 22 ms | 13 ms | 7 ms | 21 ms | 15 ms |
-| The scene, up to the buffers on the GPU | 915 ms | 155 ms | 333 ms | 134 ms | 901 ms |
+| The scene, up to the buffers on the GPU | 808 ms | 143 ms | 322 ms | 133 ms | 863 ms |
 | Vertices on the GPU | 326 MB | 51 MB | 175 MB | 72 MB | 422 MB |
 | The most in RAM while it's built | 334 MB | 70 MB | 157 MB | 54 MB | 329 MB |
 
-- The ground, the trees, the rocks and the houses take half of the time in the Meadows, and the castle 41% of the
+- The ground, the trees, the rocks and the houses take half of the time in the Meadows, and the castle 43% of the
   time in Candlemere. [What a land costs the client](benchmarking.md#what-a-land-costs-the-client) has all parts.
 - The normals of large meshes and the light of lamps and of the rooms in a castle are worked out on up to eight
   threads. A browser does this work on one.
@@ -175,8 +175,8 @@ serves the page from the same machine, which leaves out the download.
 
 | Median of five visits | The loading screen | The town |
 |---|---|---|
-| With shaders that the GPU driver doesn't know, as on a first visit | 0.92 s | 5.53 s |
-| With shaders it knows, as on later visits | 0.48 s | 3.71 s |
+| With shaders that the GPU driver doesn't know, as on a first visit | 0.92 s | 5.17 s |
+| With shaders it knows, as on later visits | 0.47 s | 3.32 s |
 
 The town counts from the frame in which the loading screen begins to clear, when its creatures are built too.
 
