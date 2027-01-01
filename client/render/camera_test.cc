@@ -142,6 +142,21 @@ TEST(ClearFor, MeetsAHouseTurnedAsItStands) {
   EXPECT_FLOAT_EQ(clear(), 20.0f) << "it passes beside";
 }
 
+TEST(ClearFor, KeepsFurtherFromAWallBesideItFurtherOut) {
+  const nanommo::Bulk house = {.at = {2.15f, 0.0f, -10.0f},
+                               .half_x = 2.0f,
+                               .half_z = 9.0f,
+                               .low = 0.0f,
+                               .high = 6.0f};
+  const auto clear = [&house](float spread) {
+    return nanommo::ClearFor({0.0f, 1.2f, 0.0f}, {0.0f, 0.0f, -1.0f}, 15.0f,
+                             {&house, 1}, -1, spread);
+  };
+  EXPECT_FLOAT_EQ(clear(0.0f), 15.0f);
+  EXPECT_NEAR(clear(0.02f), 7.5f, 0.01f);
+  EXPECT_FLOAT_EQ(clear(0.005f), 15.0f);
+}
+
 TEST(ClearFor, MeetsTheSlopeOfARoof) {
   nanommo::Bulk roof = {.at = {0.0f, 0.0f, 10.0f},
                         .half_x = 4.0f,
@@ -420,6 +435,9 @@ TEST(FollowCamera, StaysOutOfTheWallAtThePlayersBack) {
       const float clear =
           nanommo::ClearFor(target, Vector3Normalize(back), away, bulks);
       EXPECT_GE(clear, away - 0.01f) << x << ", " << z;
+      const Vector3 sight = Vector3Subtract(camera.camera().target, eye);
+      EXPECT_LT(Vector3Angle(sight, Vector3Negate(back)), 14.5f * DEG2RAD)
+          << x << ", " << z;
       pressed += nanommo::ClearFor(target, way, 1.0f, bulks) < 1.0f ? 1 : 0;
       shown += away > 1.1f ? 1 : 0;
     }
