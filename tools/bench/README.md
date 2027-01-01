@@ -16,7 +16,7 @@ need `curl` and `jq`. `sample.py` needs Python 3 and Docker, and `web.mjs` needs
 | `netem.sh` | `[delay in ms] [loss in %]`, 50 and 0 by default | Delays and drops the server's packets, from the `netem` service |
 | `profile.sh` | `[name] [seconds]`, `server` and 10 by default | Samples the server with perf and draws a flame graph, inside the `profile` image |
 | `sample.py` | `[seconds] [compose project]`, 60 and `nanommo` by default | Reads the CPU, memory, network and ticks of a running stack twice and prints the difference, without Prometheus |
-| `web.mjs` | `<folder of the web build>` | Opens the browser client offline, and times the page until its first frame and ten seconds of frames on each quality |
+| `web.mjs` | `<folder of the web build>` | Opens the browser client offline, and times the way to the loading screen and to the town, and ten seconds of frames on each quality |
 
 ```bash
 docker compose up -d --build

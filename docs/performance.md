@@ -173,10 +173,10 @@ desktop, the fastest of five runs.
 `tools/bench/web.mjs` plays the [web build](web.md) offline in the Chrome of the desktop, which was version 159. It
 serves the page from the same machine, which leaves out the download.
 
-| The page until its first frame | Median of five visits |
-|---|---|
-| With shaders that the GPU driver doesn't know, as on a first visit | 944 ms |
-| With shaders it knows, as on later visits | 498 ms |
+| Median of five visits | The loading screen | The town |
+|---|---|---|
+| With shaders that the GPU driver doesn't know, as on a first visit | 0.93 s | 6.62 s |
+| With shaders it knows, as on later visits | 0.49 s | 4.30 s |
 
 These are the frames of ten seconds in the town at 1920×1080, with the camera turning.
 

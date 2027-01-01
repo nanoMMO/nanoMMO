@@ -241,8 +241,8 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
 | The same on later visits | 161 ms | 41 ms | The same |
 | Clothes before the first picture | 459 ms | 0 ms | A garment is built when a character of its build first wears it |
 
-- The first picture comes 0.9 s after the page opens on a first visit, where it took 2.7 s that morning. On later
-  visits it comes after 0.5 s, and took 1.5 s before.
+- The first picture, which is the loading screen, comes 0.9 s after the page opens on a first visit, where it took
+  2.7 s that morning. On later visits it comes after 0.5 s, and took 1.5 s before.
 - The WebAssembly heap has 430 MB after the Meadows are built, and had 718. Clothes that nobody wore took 102 MB of
   the difference. Most of the rest was the town, whose houses were in RAM twice while the land was put together
   ([Memory](web.md#memory)).

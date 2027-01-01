@@ -4,7 +4,7 @@
 //   npm ci --prefix tools/accessibility
 //   node tools/bench/web.mjs build-web/bin
 //
-// It takes the Chrome of this computer, or the program in CHROME, and two minutes.
+// It takes the Chrome of this computer, or the program in CHROME, and three minutes.
 import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -15,7 +15,6 @@ const { chromium } = createRequire(new URL('../accessibility/package.json', impo
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
 const SETTINGS = 'nanommo:/home/web_user/.config/nanommo/settings.txtpb';
 const VISITS = 5;
-const ARRIVED_MS = 6000;
 const FRAMES_MS = 10000;
 
 const folder = process.argv[2];
@@ -63,11 +62,20 @@ function prepare({ key, quality, salt }) {
   }, 2);
 
   // GPU drivers keep the compiled form of shaders between runs of a browser, and know a text by its bytes.
+  // Asking a shader for its kind would wait for the ones before it.
   if (salt > 0) {
-    const give = WebGL2RenderingContext.prototype.shaderSource;
-    WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
-      const vertex = this.getShaderParameter(shader, this.SHADER_TYPE) === this.VERTEX_SHADER;
-      const end = vertex ? 'gl_Position = vec4(salted); return;' : 'discard;';
+    const gl = WebGL2RenderingContext.prototype;
+    const { createShader, shaderSource: give } = gl;
+    const vertex = new WeakSet();
+    gl.createShader = function (kind) {
+      const shader = createShader.call(this, kind);
+      if (kind === gl.VERTEX_SHADER) {
+        vertex.add(shader);
+      }
+      return shader;
+    };
+    gl.shaderSource = function (shader, text) {
+      const end = vertex.has(shader) ? 'gl_Position = vec4(salted); return;' : 'discard;';
       const main = `uniform float salted;\nvoid main() {\n  if (salted > ${salt.toFixed(9)}) { ${end} }\n`;
       give.call(this, shader, text.replace(/void main\(\s*(void)?\)\s*\{/, main));
     };
@@ -92,19 +100,28 @@ async function visit({ quality = 'MEDIUM', salt = 0, width = 960, height = 540 }
 }
 
 const at = (values, share) => values.toSorted((a, b) => a - b)[Math.floor(share * (values.length - 1))];
-const shownAt = (tab) => tab.evaluate(() => window.shownAt);
 
-async function firstFrames(salted) {
-  const times = [];
+// When the loading screen shows, and when the land is there. The page stands still while a land is built, and two
+// seconds of short frames follow.
+async function arrival(tab) {
+  const times = await tab.waitForFunction(() => {
+    const last = window.frames.findLastIndex(([, took]) => took > 50);
+    return window.frames.length - last > 120 && [window.shownAt, window.frames[last][0] + window.frames[last][1]];
+  });
+  return times.jsonValue();
+}
+
+async function arrivals(salted) {
+  const visits = [];
   for (let k = 0; k < VISITS; ++k) {
-    times.push(await visit({ salt: salted ? Math.random() : 0 }, shownAt));
+    visits.push(await visit({ salt: salted ? Math.random() : 0 }, arrival));
   }
-  return at(times, 0.5);
+  return [0, 1].map((k) => `${(at(visits.map((times) => times[k]), 0.5) / 1000).toFixed(2)} s`).join(' | ');
 }
 
 async function framesOn(quality) {
   return visit({ quality, width: 1920, height: 1080 }, async (tab) => {
-    await tab.waitForTimeout(ARRIVED_MS);
+    await arrival(tab);
     for (let k = 0; k < 3; ++k) {
       await tab.keyboard.press('Escape', { delay: 100 });
       await tab.waitForTimeout(700);
@@ -131,9 +148,9 @@ async function framesOn(quality) {
 
 const version = await visit({}, (_, browser) => browser.version());
 console.log(`Chrome ${version}\n`);
-console.log('| The page until its first frame | Median |\n|---|---|');
-console.log(`| With shaders the GPU driver doesn't know | ${(await firstFrames(true)).toFixed(0)} ms |`);
-console.log(`| With shaders it knows | ${(await firstFrames(false)).toFixed(0)} ms |\n`);
+console.log('| After opening the page | The loading screen | The town |\n|---|---|---|');
+console.log(`| With shaders the GPU driver doesn't know | ${await arrivals(true)} |`);
+console.log(`| With shaders it knows | ${await arrivals(false)} |\n`);
 
 console.log('| Quality | Frames a second | Between frames, p99 | Main thread, p50 | p99 | WebAssembly heap |');
 console.log('|---|---|---|---|---|---|');
