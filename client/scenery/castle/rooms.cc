@@ -2,11 +2,11 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <numeric>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -15,6 +15,7 @@
 #include <raymath.h>
 
 #include "client/render/shade.h"
+#include "client/render/spread.h"
 #include "client/render/steps.h"
 #include "client/scenery/castle/cave.h"
 #include "client/scenery/castle/graves.h"
@@ -346,48 +347,6 @@ class RoomLight {
   std::vector<std::vector<const CastleWall*>> walls_;
   std::vector<Shadow> shadows_;
   float tallest_;
-};
-
-// Keeps what it worked out last, since faces that join have the same corners.
-class KeptLight {
- public:
-  explicit KeptLight(RoomLight light) : light_(std::move(light)) {}
-
-  Vector2 At(Vector3 at, Vector3 normal) {
-    const auto bits = [](float value) {
-      return std::bit_cast<uint32_t>(value);
-    };
-    uint32_t hash = 0;
-    for (const float value : {at.x, at.y, at.z, normal.x, normal.y, normal.z}) {
-      hash = (std::rotl(hash, 5) ^ bits(value)) * 0x9e3779b1u;
-    }
-    Entry& entry = entries_[hash >> (32 - kBits)];
-    if (!entry.used || !Same(entry.at, at) || !Same(entry.normal, normal)) {
-      entry = {at, normal, light_.At(at, normal), true};
-    }
-    return entry.light;
-  }
-
-  void Bake(Masonry& masonry, int corner) {
-    const Vector2 light = At(masonry.At(corner), masonry.NormalAt(corner));
-    masonry.Light(corner, light.x, light.y);
-  }
-
- private:
-  static constexpr int kBits = 14;
-  struct Entry {
-    Vector3 at;
-    Vector3 normal;
-    Vector2 light;
-    bool used = false;
-  };
-
-  static bool Same(Vector3 a, Vector3 b) {
-    return a.x == b.x && a.y == b.y && a.z == b.z;
-  }
-
-  RoomLight light_;
-  std::vector<Entry> entries_ = std::vector<Entry>(1 << kBits);
 };
 
 // The lines between the bays of a vault, and the height its ribs start at.
@@ -984,19 +943,27 @@ void AddRooms(Works& works, const Quarry& quarry, const castle::Castle& castle,
 }
 
 void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps) {
-  for (const Lamp& lamp : lamps) {
-    for (int k = 0; k < masonry.corners(); ++k) {
-      const Vector3 way = Vector3Subtract(lamp.at, masonry.At(k));
+  constexpr int kEach = 4096;
+  const auto warm = [&](int corner) {
+    const Vector3 at = masonry.At(corner);
+    for (const Lamp& lamp : lamps) {
+      const Vector3 way = Vector3Subtract(lamp.at, at);
       const float far = Vector3Length(way);
       if (far < lamp.reach) {
         const float fall = 1.0f - far / lamp.reach;
-        const float turned =
-            Vector3DotProduct(masonry.NormalAt(k), way) / std::max(far, 0.01f);
-        masonry.Warm(k, lamp.power * fall * fall *
-                            (0.4f + 0.6f * std::max(turned, 0.0f)));
+        const float turned = Vector3DotProduct(masonry.NormalAt(corner), way) /
+                             std::max(far, 0.01f);
+        masonry.Warm(corner, lamp.power * fall * fall *
+                                 (0.4f + 0.6f * std::max(turned, 0.0f)));
       }
     }
-  }
+  };
+  Spread((masonry.corners() + kEach - 1) / kEach, [&](int part) {
+    const int end = std::min(masonry.corners(), (part + 1) * kEach);
+    for (int k = part * kEach; k < end; ++k) {
+      warm(k);
+    }
+  });
 }
 
 std::vector<Daylight> DaylightOf(const CastleRing& ring) {
@@ -1035,23 +1002,20 @@ void Bake(Works& works, const std::vector<Lamp>& lamps,
                at.y > low.y - kMargin && at.y < high.y + kMargin &&
                at.z > low.z - kMargin && at.z < high.z + kMargin;
       });
-  KeptLight light(RoomLight(lamps, daylight, plan, std::move(here), tallest));
-  works.main = Refined(works.main, [&](Vector3 at, Vector3 normal) {
-    return light.At(at, normal);
-  });
-  for (Masonry* masonry : {&works.main, &works.fine}) {
-    for (int k = 0; k < masonry->corners(); ++k) {
-      light.Bake(*masonry, k);
-    }
-  }
+  const RoomLight room(lamps, daylight, plan, std::move(here), tallest);
+  const LightAt light = [&room](Vector3 at, Vector3 normal) {
+    return room.At(at, normal);
+  };
+  works.main = Refined(works.main, light);
+  std::vector<int> corners(works.fine.corners());
+  std::iota(corners.begin(), corners.end(), 0);
+  LightCorners(works.fine, corners, light);
 }
 
 void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
                 const std::vector<Daylight>& daylight,
                 const castle::Castle& castle, const CastlePlan& plan,
                 const std::vector<Blocker>& blockers) {
-  // Made for the first corner in a room, which most parts have none of.
-  std::optional<KeptLight> light;
   const auto within = [&](Vector3 at) {
     return std::ranges::any_of(castle.wings(), [&](const castle::Wing& wing) {
       const float x = at.x - castle.x();
@@ -1063,16 +1027,21 @@ void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
              at.y < EavesOf(castle, wing);
     });
   };
+  std::vector<int> inside;
   for (int k = 0; k < masonry.corners(); ++k) {
     if (within(Vector3Add(masonry.At(k),
                           Vector3Scale(masonry.NormalAt(k), 0.1f)))) {
-      if (!light) {
-        light.emplace(
-            RoomLight(lamps, daylight, plan, blockers, castle.storey()));
-      }
-      light->Bake(masonry, k);
+      inside.push_back(k);
     }
   }
+  // Most parts have none, and the shadows of a castle take a moment.
+  if (inside.empty()) {
+    return;
+  }
+  const RoomLight room(lamps, daylight, plan, blockers, castle.storey());
+  LightCorners(masonry, inside, [&room](Vector3 at, Vector3 normal) {
+    return room.At(at, normal);
+  });
 }
 
 void AddWalks(Works& works, const Quarry& quarry,

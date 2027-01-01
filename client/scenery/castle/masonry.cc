@@ -127,6 +127,21 @@ Stuff Masonry::StuffAt(int corner) const {
                             8);
 }
 
+void Masonry::Append(const Masonry& other) {
+  const auto append = [](auto& own, const auto& more) {
+    own.insert(own.end(), more.begin(), more.end());
+  };
+  append(positions_, other.positions_);
+  append(normals_, other.normals_);
+  append(uvs_, other.uvs_);
+  append(light_, other.light_);
+  append(colors_, other.colors_);
+}
+
+Vector2 Masonry::LightOf(int corner) const {
+  return {light_[2 * corner], light_[2 * corner + 1]};
+}
+
 void Masonry::Light(int corner, float sky, float torches) {
   light_[2 * corner] = sky;
   light_[2 * corner + 1] = torches;

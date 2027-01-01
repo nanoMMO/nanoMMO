@@ -3,6 +3,7 @@
 
 #include <array>
 #include <functional>
+#include <span>
 #include <vector>
 
 #include <raylib.h>
@@ -62,11 +63,16 @@ std::vector<Blocker> BlockersOf(const CastlePlan& plan);
 /// The share of all light that is left on a face close to a blocker.
 float Beside(const std::vector<Blocker>& blockers, Vector3 at, Vector3 normal);
 
-/// The share of the sky and the torchlight at a place with a normal.
+/// The share of the sky and the torchlight at a place with a normal. Several
+/// threads ask at once.
 using LightAt = std::function<Vector2(Vector3 at, Vector3 normal)>;
 
-/// Splits the edges of floors, boards and cloth along which the light bends,
-/// down to about a quarter meter.
+/// Gives these corners their light.
+void LightCorners(Masonry& masonry, std::span<const int> corners,
+                  const LightAt& light);
+
+/// A lit copy. Splits the edges of floors, boards and cloth along which the
+/// light bends, down to about a quarter meter.
 /// The choice depends on the edge alone, and two faces that share one split it
 /// alike.
 Masonry Refined(const Masonry& masonry, const LightAt& light);

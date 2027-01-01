@@ -175,8 +175,9 @@ off, a dark pane stands in each doorway in their place.
   | Beside a pillar or a plinth | Up to 62% darker, fading over 0.35 m |
 
 - A tile of the floor is 2 m wide, too large for a shadow. `Refined` splits floors, boards and carpets along the
-  edges on which the light bends, down to edges of 0.45 m. It adds 8% to the triangles of the rooms, and
-  loading the castle takes 1.7 s in place of 0.7 s on the M4 Pro.
+  edges on which the light bends, down to edges of 0.45 m, which adds 8% to the triangles of the rooms. `Spread`
+  (`client/render/spread.h`) shares this work out in parts of 256 triangles and the light of the corners in parts of
+  1,024. The castle of Candlemere loads in 0.48 s on the M4 Pro with eight threads.
 - `InRoom` in `masonry.glsl` gives the stones of a room their tone by that light, from 47% in the dark to 113%
   close to a torch, since the flat shade of the [art style](art-styles.md#castles-and-crowns) is one for a whole
   room.

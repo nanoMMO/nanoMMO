@@ -74,8 +74,12 @@ class Masonry {
   Vector3 NormalAt(int corner) const;
   Corner CornerAt(int corner) const;
   Stuff StuffAt(int corner) const;
-  void Move(Vector3 by);
   /// The share of the sky's light, where 1 is the open air, and torchlight.
+  Vector2 LightOf(int corner) const;
+  void Move(Vector3 by);
+  /// Puts the triangles of another one behind its own, with their light.
+  void Append(const Masonry& other);
+  /// As LightOf() gives it back.
   void Light(int corner, float sky, float torches);
   /// More torchlight than it has, but for panes and flames.
   void Warm(int corner, float torches);
