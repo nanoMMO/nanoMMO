@@ -46,9 +46,10 @@ def server():
     expect("print/r monster", r".* health = 10, max_health = 10, .*",
            gdb.execute("print/r monster", to_string=True))
     monster = int(gdb.parse_and_eval("monster_id"))
+    player = int(gdb.parse_and_eval("id"))
     gdb.execute("finish")
     expect(f"$monster(*this, {monster})", r"kind 1, 0 of 10 health, .*")
-    expect("player", r"nameless, 120 health, .*")
+    expect(f"$player(*this, {player})", r"nameless, 120 health, .*")
 
 
 def client():
