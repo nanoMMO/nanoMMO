@@ -258,6 +258,22 @@ absl::Status CheckGlyphs(const skills::Skill& skill) {
   return absl::OkStatus();
 }
 
+absl::Status CheckPushChance(std::string_view whose, float chance) {
+  if (chance >= 0.0f && chance <= 1.0f) {
+    return absl::OkStatus();
+  }
+  return absl::InvalidArgumentError(absl::StrCat(
+      whose, " a chance to push of ", chance, ", which has to be from 0 to 1"));
+}
+
+absl::Status CheckPushChance(std::string_view name,
+                             const skills::Effect& effect) {
+  return effect.has_push_chance()
+             ? CheckPushChance(absl::StrCat("the ", name, " has"),
+                               effect.push_chance())
+             : absl::OkStatus();
+}
+
 absl::Status CheckSkill(const skills::Skill& skill) {
   const skills::Effect& effect = skill.effect();
   if (skill.level() == 0) {
@@ -272,6 +288,9 @@ absl::Status CheckSkill(const skills::Skill& skill) {
     return absl::InvalidArgumentError(absl::StrCat(
         "the ", skill.name(), " has a blast, which goes with a target alone"));
   }
+  if (absl::Status sound = CheckPushChance(skill.name(), effect); !sound.ok()) {
+    return sound;
+  }
   for (const auto& check :
        {CheckBlows, CheckStrides, CheckMoves, CheckGlyphs, CheckSpots}) {
     if (absl::Status sound = check(skill); !sound.ok()) {
@@ -285,6 +304,10 @@ absl::Status CheckPart(const skills::Part& part) {
   if (part.id() > 0xFF) {
     return absl::InvalidArgumentError(
         absl::StrCat("the ", part.name(), "'s id is past 255"));
+  }
+  if (absl::Status sound = CheckPushChance(part.name(), part.effect());
+      !sound.ok()) {
+    return sound;
   }
   return CheckArt(part.name(), part.look().art());
 }
@@ -421,8 +444,10 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
       return sound;
     }
   }
+  const float push_chance = file.has_push_chance() ? file.push_chance() : 1.0f;
   for (const absl::Status& sound :
        {CheckReferences(file, *by_id, *parts),
+        CheckPushChance("the skills have", push_chance),
         CheckCelebration("new level", file.new_level()),
         CheckCelebration("finished quest", file.quest_done())}) {
     if (!sound.ok()) {
@@ -440,6 +465,7 @@ absl::StatusOr<SkillTable> ParseSkills(std::string_view text) {
                     .starting = std::move(starting),
                     .replaced = *std::move(replaced),
                     .attack = file.attack(),
+                    .push_chance = push_chance,
                     .parts = *std::move(parts),
                     .designs = std::move(designs),
                     .fishing = file.fishing(),

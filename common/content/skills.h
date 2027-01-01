@@ -48,6 +48,8 @@ struct SkillTable {
   /// Ids by those they replace, from Skill.replaces.
   std::map<uint32_t, uint32_t> replaced;
   uint32_t attack = 0;
+  /// Of a skill without its own.
+  float push_chance = 1.0f;
   std::map<uint32_t, skills::Part> parts;
   std::map<uint32_t, skills::Skill> designs;
   /// Animations of fishing. They don't go in the hotbar.

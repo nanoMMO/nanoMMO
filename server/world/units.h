@@ -196,6 +196,9 @@ inline constexpr std::chrono::seconds kFireBurning{3};
 
 inline constexpr std::chrono::milliseconds kPushTime{200};
 
+/// Meters. A shorter push is a nudge, which takes no luck.
+inline constexpr float kKnockback = 0.5f;
+
 /// Meters that pushes move a monster by in all, whoever they come from. It
 /// stands firm after them until kSteady has gone by without one.
 inline constexpr float kMostPushed = 1.5f;

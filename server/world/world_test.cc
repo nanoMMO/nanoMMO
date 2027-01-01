@@ -436,6 +436,73 @@ TEST(World, ACrowdPushesAMonsterNoFurtherThanItsMost) {
   }
 }
 
+namespace {
+
+// The monsters beside the player that a Shove moved, of two.
+int Shoved(uint32_t seed, nanommo::SkillTable skills) {
+  nanommo::World world(
+      seed, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Sword(), std::move(skills)));
+  world.Join(1, {.skills = {1}});
+  for (const float x : {1.0f, -1.0f}) {
+    world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), x, 0.0f));
+  }
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 3; ++tick) {
+    world.Step(kTick);
+  }
+  int moved = 0;
+  for (const auto& [id, monster] : world.monsters()) {
+    EXPECT_EQ(monster.health, 49);
+    moved += monster.push_x != 0.0f ? 1 : 0;
+  }
+  return moved;
+}
+
+}  // namespace
+
+TEST(World, AKnockbackIsAMatterOfChance) {
+  nanommo::SkillTable skills = *nanommo::ParseSkills(kShove);
+  nanommo::skills::Effect& effect = *skills.by_id.at(1).mutable_effect();
+  EXPECT_EQ(Shoved(1, skills), 2);
+  skills.push_chance = 0.0f;
+  EXPECT_EQ(Shoved(1, skills), 0);
+  effect.set_push_chance(1.0f);
+  EXPECT_EQ(Shoved(1, skills), 2);
+  effect.set_push_chance(0.0f);
+  skills.push_chance = 1.0f;
+  EXPECT_EQ(Shoved(1, skills), 0);
+  effect.mutable_blows(0)->set_push(0.45f);
+  EXPECT_EQ(Shoved(1, skills), 2);
+}
+
+TEST(World, AnAreaSkillRollsTheKnockbackOfEachMonster) {
+  nanommo::SkillTable skills = *nanommo::ParseSkills(kShove);
+  skills.push_chance = 0.5f;
+  std::set<int> moved;
+  for (uint32_t seed = 1; seed <= 64; ++seed) {
+    moved.insert(Shoved(seed, skills));
+  }
+  EXPECT_EQ(moved, (std::set{0, 1, 2}));
+}
+
+TEST(World, AThrowTakesNoLuck) {
+  nanommo::SkillTable skills = *nanommo::ParseSkills(kShove);
+  skills.push_chance = 0.0f;
+  skills.by_id.at(1).mutable_effect()->mutable_blows(0)->set_lift(1.0f);
+  nanommo::World world(
+      1, nanommo::Terrain(),
+      nanommo::testing::With(nanommo::testing::Sword(), std::move(skills)));
+  world.Join(1, {.skills = {1}});
+  const uint32_t skeleton =
+      world.Spawn(nanommo::MonsterOf(nanommo::testing::Skeleton(), 1.0f, 0.0f));
+  world.UseSkill(1, 1);
+  for (int tick = 0; tick < 5; ++tick) {
+    world.Step(kTick);
+  }
+  EXPECT_GT(world.monsters().at(skeleton).height, 0.0f);
+}
+
 TEST(World, AMonsterThatWasPushedFarActsThroughPushesForTwoSeconds) {
   nanommo::SkillTable skills = *nanommo::ParseSkills(kShove);
   skills.by_id.at(1).mutable_effect()->mutable_blows(0)->set_push(3.0f);

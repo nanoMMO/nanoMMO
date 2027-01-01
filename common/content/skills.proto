@@ -58,6 +58,8 @@ message Effect {
   bool hops = 17;
   // Strides stop a step short of the target.
   bool closes = 18;
+  // [0, 1]. Replaces Skills.push_chance for this skill.
+  optional float push_chance = 19;
 }
 
 enum Joint {
@@ -522,6 +524,9 @@ message Skills {
   Celebration new_level = 7;
   // Around the NPC who takes a finished quest.
   Celebration quest_done = 8;
+  // [0, 1]. Chance that a knockback of 0.5 m or more moves a monster, rolled for
+  // each hit. 1 when unset.
+  optional float push_chance = 9;
 }
 
 message Emote {
