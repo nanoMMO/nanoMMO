@@ -27,6 +27,13 @@ constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
 // Of Leap::impact, for dust.
 constexpr float kHard = 0.4f;
 
+// The others' casts show fewer pieces the farther they are, down to a quarter
+// at kSeen. In meters.
+constexpr float kSeen = 60.0f;
+
+// Above the ground's own arts, in meters.
+constexpr float kOverGround = 0.15f;
+
 float Seconds(uint32_t ms) { return static_cast<float>(ms) / 1000.0f; }
 
 // `fx` is only drawn where a look has no art, as the splash of fishing.
@@ -868,7 +875,6 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 right =
       Vector3Normalize(Vector3CrossProduct(forward, camera.up));
-  // For what stands at a place.
   const auto canvas_at = [&](Vector3 at) {
     return Canvas{.strokes = strokes_,
                   .pieces = pieces_,
@@ -882,13 +888,34 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
                   .daylight = daylight,
                   .look = scene.look(at)};
   };
+  constexpr float kFew = 4.0f;
+  constexpr float kMany = 24.0f;
+  const Frame frame{
+      .characters = scene.characters,
+      .target = camera.target,
+      .sight = {.eye = camera.position, .forward = forward},
+      .canvas_at = canvas_at,
+      .busy = std::clamp(
+          (static_cast<float>(casts_.size()) - kFew) / (kMany - kFew), 0.0f,
+          1.0f)};
+  DrawFishing(frame);
+  DrawLoose(frame);
+  streaks_.Draw(canvas_at);
+  for (auto& [id, cast] : casts_) {
+    DrawCast(cast, frame);
+  }
+  pieces_.Send(camera.position);
+  billows_.Send(camera.position);
+}
+
+void Fx::DrawFishing(const Frame& frame) {
   for (const Figure& angler : anglers_) {
     if (Using(angler, casting_)) {
       continue;
     }
     const Vector3 bob = FloatOf(angler, biting_);
-    Canvas canvas = canvas_at(bob);
-    AddFishingLine(angler, bob, scene.characters, canvas);
+    Canvas canvas = frame.canvas_at(bob);
+    AddFishingLine(angler, bob, frame.characters, canvas);
     const auto ball = [&](Vector3 at, Vector3 size, Color color) {
       pieces_.Add(Pieces::Shape::kGem, Laid(at, {0.0f, 0.0f, 1.0f}, kUp, size),
                   color, color);
@@ -897,13 +924,16 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
     ball(Vector3Add(bob, {0.0f, 0.085f, 0.0f}), {0.07f, 0.09f, 0.07f},
          RAYWHITE);
   }
+}
+
+void Fx::DrawLoose(const Frame& frame) const {
   for (const Loose& loose : loose_) {
     // Meters.
     constexpr float kFar = 90.0f;
-    if (loose.age < 0.0f || Vector3Distance(loose.at, camera.target) > kFar) {
+    if (loose.age < 0.0f || Vector3Distance(loose.at, frame.target) > kFar) {
       continue;
     }
-    Canvas canvas = canvas_at(loose.at);
+    Canvas canvas = frame.canvas_at(loose.at);
     DrawArt({.fx = loose.art,
              .at = PlaceOf(loose),
              .feet = loose.at,
@@ -914,99 +944,99 @@ void Fx::Gather(const Scene& scene, const Camera3D& camera) {
              .seed = loose.seed},
             canvas);
   }
-  streaks_.Draw(canvas_at);
-  // In a crowd our own stands out, while everyone else's is told more briefly.
-  constexpr float kFew = 4.0f;
-  constexpr float kMany = 24.0f;
-  const float busy = std::clamp(
-      (static_cast<float>(casts_.size()) - kFew) / (kMany - kFew), 0.0f, 1.0f);
-  for (auto& [id, cast] : casts_) {
-    // In meters.
-    constexpr float kNear = 18.0f;
-    constexpr float kFar = 60.0f;
-    const float away = Vector3Distance(cast.figure.position, camera.target);
-    if (away > 1.5f * kFar) {
+}
+
+Fx::Share Fx::ShareOf(const Cast& cast, float away, float busy) {
+  // In meters.
+  constexpr float kNear = 18.0f;
+  if (cast.figure.you) {
+    return {};
+  }
+  const float off = std::clamp((away - kNear) / (kSeen - kNear), 0.0f, 1.0f);
+  return {.many = std::lerp(1.0f, 0.4f, busy) * std::lerp(1.0f, 0.25f, off),
+          .calm = std::lerp(1.0f, 0.75f, busy)};
+}
+
+void Fx::DrawCast(Cast& cast, const Frame& frame) {
+  const float away = Vector3Distance(cast.figure.position, frame.target);
+  if (away > 1.5f * kSeen) {
+    return;
+  }
+  const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
+  Follow(cast, skill.look(), frame.characters);
+  Canvas canvas = frame.canvas_at(cast.figure.position);
+  const std::optional<Flit> stands = cast.At(cast.time);
+  const std::optional<HiddenDepths> cover = CoverOf(
+      frame.sight, stands ? stands->at : cast.figure.position, cast.bodies);
+  const Share share = ShareOf(cast, away, frame.busy);
+  if (DrawArts(cast, skill, share, cover, frame.sight, canvas)) {
+    return;
+  }
+  const Strokes::Mark since = strokes_.mark();
+  AddRibbon(cast, canvas);
+  if (cover) {
+    strokes_.BringForward(since, frame.sight, *cover,
+                          cast.figure.position.y + kOverGround);
+  }
+}
+
+bool Fx::DrawArts(const Cast& cast, const skills::Skill& skill, Share share,
+                  const std::optional<HiddenDepths>& cover,
+                  const Viewpoint& sight, Canvas& canvas) {
+  std::vector<float> blows;
+  for (const Beat& beat : BeatsOf(skill, WeaponOf(cast.figure))) {
+    blows.push_back(beat.at);
+  }
+  bool brushed = false;
+  const auto& arts = Drawn(skill.look());
+  for (int index = 0; index < arts.size(); ++index) {
+    const skills::Fx& fx = arts[index];
+    const bool held =
+        fx.kind() == skills::Fx::BRUSH || fx.at() == skills::Fx::BLADE;
+    const float now = held ? cast.time : cast.clock;
+    const float age = now - Seconds(fx.from_ms());
+    if (age < 0.0f || age > Seconds(fx.for_ms() + fx.stay_ms())) {
       continue;
     }
-    const float off = std::clamp((away - kNear) / (kFar - kNear), 0.0f, 1.0f);
-    const bool you = cast.figure.you;
-    const float many =
-        you ? 1.0f : std::lerp(1.0f, 0.4f, busy) * std::lerp(1.0f, 0.25f, off);
-    const float calm = you ? 1.0f : std::lerp(1.0f, 0.75f, busy);
-    const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
-    Follow(cast, skill.look(), scene.characters);
-    std::vector<float> blows;
-    for (const Beat& beat : BeatsOf(skill, WeaponOf(cast.figure))) {
-      blows.push_back(beat.at);
-    }
-    Canvas canvas = canvas_at(cast.figure.position);
-    const Viewpoint sight{.eye = camera.position, .forward = forward};
-    const std::optional<Flit> stands = cast.At(cast.time);
-    const std::optional<HiddenDepths> cover =
-        CoverOf(sight, stands ? stands->at : cast.figure.position, cast.bodies);
-    // Above the ground's own arts, in meters.
-    constexpr float kGround = 0.15f;
-    bool brushed = false;
-    const auto& arts = Drawn(skill.look());
-    for (int index = 0; index < arts.size(); ++index) {
-      const skills::Fx& fx = arts[index];
-      const bool held =
-          fx.kind() == skills::Fx::BRUSH || fx.at() == skills::Fx::BLADE;
-      const float now = held ? cast.time : cast.clock;
-      const float age = now - Seconds(fx.from_ms());
-      if (age < 0.0f || age > Seconds(fx.for_ms() + fx.stay_ms())) {
-        continue;
-      }
-      const std::vector<ArtPlace> places =
-          PlacesOf(cast, index, canvas.terrain);
-      brushed = brushed || (fx.kind() == skills::Fx::BRUSH && !places.empty());
-      // Fewer pieces at each of several.
-      const float share =
-          1.0f / (1.0f + 0.12f * (static_cast<float>(places.size()) - 1.0f));
-      skills::Fx sized = fx;
-      uint32_t which = 0;
-      for (const ArtPlace& place : places) {
-        const Vector3& at = place.at;
-        sized.set_size(place.size);
-        const Strokes::Mark since = strokes_.mark();
-        DrawArt({.fx = sized,
-                 .at = at,
-                 .feet = OnGround(canvas.terrain, cast.figure.position,
-                                  {0.0f, 0.0f}, 0.0f),
-                 .marked = place.marked,
-                 .yaw = cast.figure.yaw,
-                 .now = now,
-                 .age = age,
-                 .span = Seconds(fx.for_ms()),
-                 .stay = Seconds(fx.stay_ms()),
-                 .seed = cast.seed + 7919u * which++,
-                 .index = static_cast<uint32_t>(index),
-                 .own = OwnColor(cast, fx),
-                 .arc = skill.effect().arc(),
-                 .blows = blows,
-                 .blade = cast.blade,
-                 .perches = cast.perches,
-                 .many = share * many,
-                 .calm = calm},
-                canvas);
-        if (cover && StandsBefore(fx.kind())) {
-          strokes_.BringForward(
-              since, sight, *cover,
-              canvas.terrain.HeightUnder(at.x, at.y, at.z) + kGround);
-        }
-      }
-    }
-    if (!brushed) {
+    const std::vector<ArtPlace> places = PlacesOf(cast, index, canvas.terrain);
+    brushed = brushed || (fx.kind() == skills::Fx::BRUSH && !places.empty());
+    // Fewer pieces at each of several.
+    const float each =
+        1.0f / (1.0f + 0.12f * (static_cast<float>(places.size()) - 1.0f));
+    skills::Fx sized = fx;
+    uint32_t which = 0;
+    for (const ArtPlace& place : places) {
+      const Vector3& at = place.at;
+      sized.set_size(place.size);
       const Strokes::Mark since = strokes_.mark();
-      AddRibbon(cast, canvas);
-      if (cover) {
-        strokes_.BringForward(since, sight, *cover,
-                              cast.figure.position.y + kGround);
+      DrawArt({.fx = sized,
+               .at = at,
+               .feet = OnGround(canvas.terrain, cast.figure.position,
+                                {0.0f, 0.0f}, 0.0f),
+               .marked = place.marked,
+               .yaw = cast.figure.yaw,
+               .now = now,
+               .age = age,
+               .span = Seconds(fx.for_ms()),
+               .stay = Seconds(fx.stay_ms()),
+               .seed = cast.seed + 7919u * which++,
+               .index = static_cast<uint32_t>(index),
+               .own = OwnColor(cast, fx),
+               .arc = skill.effect().arc(),
+               .blows = blows,
+               .blade = cast.blade,
+               .perches = cast.perches,
+               .many = each * share.many,
+               .calm = share.calm},
+              canvas);
+      if (cover && StandsBefore(fx.kind())) {
+        strokes_.BringForward(
+            since, sight, *cover,
+            canvas.terrain.HeightUnder(at.x, at.y, at.z) + kOverGround);
       }
     }
   }
-  pieces_.Send(camera.position);
-  billows_.Send(camera.position);
+  return brushed;
 }
 
 void Fx::set_light(const Atmosphere& atmosphere) {
