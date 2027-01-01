@@ -89,6 +89,9 @@ constexpr float kDivePitch = 155.0f * DEG2RAD;
 constexpr float kRides = 0.12f;
 constexpr float kCrawlRides = 0.17f;
 constexpr float kSunken = 0.4f;
+// Meters that a swimmer in place hangs lower, with the shoulders at the
+// surface.
+constexpr float kHangs = 0.25f;
 
 template <typename Shown>
 bool Afflicted(const Shown& shown, protocol::Affliction affliction) {
@@ -707,8 +710,12 @@ void Immerse(Figure& figure, const Terrain& terrain, float elevation,
           : 0.0f;
   if (figure.swim == Swim::kNone) {
     figure.climb = 0.0f;
+    figure.hangs = 0.0f;
     return;
   }
+  // No deeper than the bed.
+  figure.hangs =
+      std::clamp(terrain.Rest(at) - terrain.Height(at), 0.0f, kHangs);
   if (seconds > 0.0f) {
     figure.climb = Lerp(figure.climb, (figure.elevation - was) / seconds,
                         1.0f - std::exp(-kClimbRate * seconds));
@@ -886,7 +893,8 @@ Stroke StrokeOf(const Figure& figure) {
           .pitch =
               Lerp(kTreadPitch,
                    std::clamp(std::atan2(ahead, up), kTreadPitch, most), share),
-          .lift = Lerp(kRides, kCrawlRides, crawl) * share * (1.0f - sunken)};
+          .lift = Lerp(-figure.hangs, Lerp(kRides, kCrawlRides, crawl), share) *
+                  (1.0f - sunken)};
 }
 
 std::vector<uint32_t> Animator::Dressed(const protocol::Player& player) const {

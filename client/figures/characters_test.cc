@@ -23,6 +23,9 @@
 #include "client/render/offscreen.h"
 #include "client/render/renderer.h"
 #include "common/content/content.h"
+#include "common/content/world.h"
+#include "common/terrain/lands.h"
+#include "common/terrain/terrain.h"
 
 namespace {
 nanommo::Content GamesContent() {
@@ -957,6 +960,37 @@ TEST(Characters, SwingsWithTheVariantOfAFigure) {
   for (int count = 1; count < 6; ++count) {
     EXPECT_LT(Vector3Distance(tip(count, 0), first), 0.25f * apart);
     EXPECT_LT(Vector3Distance(tip(count, 1), second), 0.25f * apart);
+  }
+}
+
+TEST(Characters, TreadsWaterWithTheShouldersAndTheHandsAtTheSurface) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  const Shader shader = LoadShaderFromMemory(nullptr, nullptr);
+  const nanommo::Content content = GamesContent();
+  const nanommo::Characters people(content.rig, shader, content.figures);
+  const nanommo::Terrain terrain(1 + nanommo::Lands()[0].seed,
+                                 nanommo::ShapeOf(content.world, 0));
+  nanommo::Figure figure{.id = 1};
+  while (terrain.Height(figure.position.x, 0.0f) > -4.0f) {
+    figure.position.x -= 1.0f;
+  }
+  figure.position.y = terrain.Rest({.x = figure.position.x, .z = 0.0f});
+
+  for (int step = 0; step < 20; ++step) {
+    nanommo::Immerse(figure, terrain, 0.0f, 0.1f);
+    const auto height = [&](const char* joint) {
+      return people.BoneAt(figure, people.BoneOf(joint)).at.y;
+    };
+    for (const char* shoulder : {"LeftArm", "RightArm"}) {
+      EXPECT_NEAR(height(shoulder), 0.0f, 0.1f) << step;
+    }
+    for (const char* hand : {"LeftHand", "RightHand"}) {
+      EXPECT_LT(height(hand), 0.05f) << step;
+      EXPECT_GT(height(hand), -0.4f) << step;
+    }
   }
 }
 

@@ -348,13 +348,16 @@ the simulation. The rig (`data/rig.txtpb`) has a loop for each way to swim.
 
 | Loop | When | What it shows | Cycles a second |
 |---|---|---|---|
-| `tread` | Standing still | Upright, with hands that scull and legs that circle | 0.45 |
+| `tread` | Standing still | Upright with the shoulders at the surface, hands that scull under it and legs that circle | 0.45 |
 | `swim` | The walking speed | A breaststroke, with a glide in which the body sinks a little and the legs drift | 0.5 |
 | `crawl` | The running speed at the surface | Arms over the water in turn, a body that rolls, and a face that turns to breathe | 0.8 |
 | `dive` | The running speed under water, or a steep way up or down | Hands together ahead of the head, and a wave that starts in the chest and ends in the kick of both feet | 0.75 |
 
 - The keys of a loop stand upright, and `StrokeOf` tips the body forward by the way it moves in its vertical
   plane, up to 76 degrees in the slow stroke, 83 in the crawl and 155 on the way down.
+- The simulation has the soles of a swimmer at the surface 1.3 m under it, which puts the water at the ribs of somebody
+  upright. Who stays in place hangs up to 0.25 m lower, with the shoulders at the surface, and less over a bed that is
+  nearer than that (`Figure::hangs`).
 - `StrokeOf` weighs the loops by the speed, the motion and the depth, and `Mix` in `client/figures/moves.cc`
   turns the joints between them. All loops share one count of cycles, which has a change of stroke go on
   from the same part of the cycle.

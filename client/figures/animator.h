@@ -221,6 +221,8 @@ struct Figure {
   bool lava = false;
   /// Weight of the swimming pose, 0 to 1. Reaches 1 at the swimming depth.
   float afloat = 0.0f;
+  /// Meters that a swimmer in place hangs under the simulation's height.
+  float hangs = 0.0f;
   /// Cycles of the swimming moves, continuous when the motion changes.
   float strokes = 0.0f;
   /// The surface around a swimmer as a plane, by its slope along x, its height
@@ -390,7 +392,7 @@ struct Stroke {
   /// Radians that the body tips forward from upright. The head stays out at the
   /// surface.
   float pitch = 0.0f;
-  /// Meters that the body rides higher.
+  /// Meters that the body rides higher, or hangs lower below 0.
   float lift = 0.0f;
 };
 Stroke StrokeOf(const Figure& figure);
