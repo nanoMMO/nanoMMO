@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 #include <raymath.h>
 
@@ -169,11 +170,20 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
                const Paved& paved, int left, int top, int cells,
                const Courts* courts) {
   const Place from = terrain.corner();
-  const int last = terrain.cells();
+  const int right = std::min(left + cells, terrain.cells());
+  const int bottom = std::min(top + cells, terrain.cells());
+  // Row by row. Up to six triangles share one.
+  std::vector<Vector3> corners;
+  corners.reserve(static_cast<std::size_t>(cells + 1) * (cells + 1));
+  for (int j = top; j <= bottom; ++j) {
+    for (int i = left; i <= right; ++i) {
+      const auto [x, z] = terrain.CornerAt(i, j);
+      const float y = UnderColumns(terrain, x, z, terrain.Corner(i, j));
+      corners.push_back({x, y - SunkFor(paved, x, z), z});
+    }
+  }
   const auto corner = [&](int i, int j) {
-    const auto [x, z] = terrain.CornerAt(i, j);
-    const float y = UnderColumns(terrain, x, z, terrain.Corner(i, j));
-    return Vector3{x, y - SunkFor(paved, x, z), z};
+    return corners[(j - top) * (right - left + 1) + (i - left)];
   };
   const auto face = [&](std::array<std::pair<int, int>, 3> ij, uint32_t hash) {
     const float own_shade =
@@ -195,8 +205,8 @@ void AddGround(Triangles& triangles, const Terrain& terrain, const Soil& soil,
     }
     AddLayers(triangles, at, normals, colors, slopes);
   };
-  for (int j = top; j < std::min(top + cells, last); ++j) {
-    for (int i = left; i < std::min(left + cells, last); ++i) {
+  for (int j = top; j < bottom; ++j) {
+    for (int i = left; i < right; ++i) {
       if (courts != nullptr &&
           courts->Cover(from.x + (i + 0.5f) * Terrain::kCell,
                         from.z + (j + 0.5f) * Terrain::kCell)) {
