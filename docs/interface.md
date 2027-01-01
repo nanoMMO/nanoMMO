@@ -22,17 +22,18 @@ land mid-frame.
   everything. `Loading::covered()` turns true once a frame with the full cover is on screen, and the
   land is built in the next one.
 - At the first start of the client the cover is up from the first frame (`CoverAtOnce`) and lifts on
-  [the prologue](cinematics.md#the-prologue).
+  [the prologue](cinematics.md#the-prologue). An offline start has it from the first frame as well.
 - The cover stays up at least 2.1 s from when it went up (`Loading::kShortest`), however soon the land
-  is built, which keeps it from flashing by. A land built later lifts it at once.
-- The rest of that time goes to what the player is about to see. `Renderer::BuildNext` grows one hairstyle or builds
-  one creature of the land in each frame, which would each stall a frame of the game at their first sight, by up to
-  0.1 s on one core. `MonstersOf` and `NpcsOf` (`common/content/content.h`) list who lives in a land. The screen lifts
-  on time even if some are left.
+  is built, which keeps it from flashing by. The frame that builds the land counts in full, and a land that takes
+  longer lifts the cover as soon as it's there.
+- `Renderer::BuildLooks` builds the hairstyles and the creatures of the land behind the cover, which would each stall a
+  frame of the game at their first sight, by up to 0.1 s on one core. `MonstersOf` and `NpcsOf`
+  (`common/content/content.h`) list who lives in a land. This comes before the land, because the GPU process of a
+  browser is busy with the shaders for the first second and the large meshes of a land would wait for it.
 - The cover then fades out over 0.4 s as well while the fog lifts over 1.5 s (`kLift`), easing out,
   from two metres to the land's distance, revealing the nearest things first. The renderer draws
   the atmosphere with the lifted fog (`Renderer::set_clear`) and leaves the land's setting alone.
-- A long frame counts as 1/30 s, which stops the fade and fog jumping.
+- A long frame moves the fade and the fog on by 1/30 s, which stops them jumping.
 - A `Move` to another instance, in a handover or to and from Campus Martius, covers the world from
   when it arrives until the next instance has sent the player's world. The client connects on
   another thread (see [Logging in from the client](accounts.md#logging-in-from-the-client)),

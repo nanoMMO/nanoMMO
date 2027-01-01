@@ -512,7 +512,7 @@ which `Flesh` makes in four steps.
 4. A corner follows up to four bones by how near they are, which bends a knee without a crease. Its color fades over a
    shorter distance, which keeps the edges of the patches.
 
-A skin is made behind the loading screen of the creature's land (`Renderer::BuildNext`), or when one is first seen,
+A skin is made behind the loading screen of the creature's land (`Renderer::BuildLooks`), or when one is first seen,
 on up to eight threads, or on one in the browser. On one core of an M-series Mac, a horse is ready to draw after
 22 ms, a griffin after 39 ms and a Brontosaurus of 10 m from head to tail after 118 ms. The first two took 215 and 425 ms while the
 grid was sampled in full and the slopes came from six more samples a point.

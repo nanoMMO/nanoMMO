@@ -14,7 +14,7 @@ namespace nanommo {
 
 namespace {
 
-// Clamps the frame time, since loading a land causes one long frame.
+// Seconds. Keeps a fade from jumping, since building a land is one long frame.
 constexpr float kLongestFrame = 1.0f / 30.0f;
 
 // Fractions of the screen's width and height.
@@ -65,8 +65,10 @@ void Loading::Lift() {
 }
 
 void Loading::Update(float seconds) {
+  const float step = std::min(seconds, kLongestFrame);
   if (stage_ != Stage::kNone) {
-    shown_ += std::min(seconds, kLongestFrame);
+    // The tip stays on screen for the whole of a long frame.
+    shown_ += covered() ? seconds : step;
   }
   switch (stage_) {
     case Stage::kCovering:
@@ -74,7 +76,7 @@ void Loading::Update(float seconds) {
       if (cover() >= 1.0f) {
         stage_ = Stage::kCovered;
       }
-      time_ += std::min(seconds, kLongestFrame);
+      time_ += step;
       break;
     case Stage::kCovered:
       if (lift_asked_ && shown_ >= kShortest) {
@@ -82,7 +84,7 @@ void Loading::Update(float seconds) {
       }
       break;
     case Stage::kLifting:
-      time_ += std::min(seconds, kLongestFrame);
+      time_ += step;
       if (time_ >= kLift) {
         stage_ = Stage::kNone;
       }

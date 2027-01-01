@@ -515,15 +515,12 @@ const Characters::Hair* Characters::HairOf(const Character& character,
   return &hair;
 }
 
-bool Characters::GrowNext() const {
-  const Character& first = characters_.front();
+void Characters::GrowHairs() const {
   for (int style = 0; style < figures_.hairs_size(); ++style) {
-    if (figures_.hairs(style).has_locks() &&
-        !first.hairs.contains({style, 0})) {
-      return HairOf(first, style, 0) != nullptr;
+    if (figures_.hairs(style).has_locks()) {
+      HairOf(characters_.front(), style, 0);
     }
   }
-  return false;
 }
 
 const Mesh* Characters::FaceOn(const Character& character,

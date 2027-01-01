@@ -14,15 +14,12 @@
 
 #ifdef __EMSCRIPTEN__
 // Resolves with the time of the refresh in milliseconds. The timer keeps the
-// connection alive in a hidden tab, which gets no refreshes. The first call
-// clears the page's loading line, as there is a frame to see from then on.
+// connection alive in a hidden tab, which gets no refreshes. A browser shows
+// the first frame after the first refresh, whose callback runs before that. The
+// first call waits for another one, and clears the page's loading line.
 // clang-format off
 EM_ASYNC_JS(double, NextRefresh, (), {
-  if (Module["setStatus"] && !Module["nanommoShown"]) {
-    Module["nanommoShown"] = true;
-    Module["setStatus"]("");
-  }
-  return await new Promise((resolve) => {
+  const refresh = () => new Promise((resolve) => {
     let timer = 0;
     const frame = requestAnimationFrame((at) => {
       clearTimeout(timer);
@@ -33,6 +30,12 @@ EM_ASYNC_JS(double, NextRefresh, (), {
       resolve(performance.now());
     }, 1000);
   });
+  if (!Module["nanommoShown"]) {
+    await refresh();
+    Module["nanommoShown"] = true;
+    Module["setStatus"]?.("");
+  }
+  return await refresh();
 });
 // Emscripten's GLFW doesn't pass on which GPU of two the page wants.
 EM_JS(void, AskForTheFasterGpu, (), {

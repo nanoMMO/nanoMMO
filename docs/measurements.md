@@ -244,6 +244,10 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
 
 - The first picture, which is the loading screen, comes 0.9 s after the page opens on a first visit, where it took
   2.7 s that morning. On later visits it comes after 0.5 s, and took 1.5 s before.
+- A player saw the town later than it was built, since the loading screen took the frame that builds a land for 1/30 s
+  of the 2.1 s that it stays up at least. It counts such a frame in full, which shows the town after 5.5 s in place of
+  6.9 s on a first visit, and after 3.7 s in place of 5.5 s later. That includes the hairstyles and the creatures of the
+  Meadows, 0.5 s of work that took a refresh of the display for each one before.
 - The WebAssembly heap has 430 MB after the Meadows are built, and had 718. Clothes that nobody wore took 102 MB of
   the difference. Most of the rest was the town, whose houses were in RAM twice while the land was put together
   ([Memory](web.md#memory)).

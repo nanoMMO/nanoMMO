@@ -2034,11 +2034,11 @@ void Renderer::DrawUnlit(uint32_t item, const Camera3D& camera) const {
   EndMode3D();
 }
 
-bool Renderer::BuildNext(int land) const {
+void Renderer::BuildLooks(int land) const {
   const std::string& name = content_.world.lands(land).name();
-  return characters_->GrowNext() ||
-         monsters_.BuildNext(MonstersOf(content_, name)) ||
-         npc_looks_.BuildNext(NpcsOf(content_, name));
+  characters_->GrowHairs();
+  monsters_.BuildAll(MonstersOf(content_, name));
+  npc_looks_.BuildAll(NpcsOf(content_, name));
 }
 
 const Characters* Renderer::LooksFor(const Figure& figure) const {
