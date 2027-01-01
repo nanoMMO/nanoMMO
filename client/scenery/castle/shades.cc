@@ -193,14 +193,14 @@ class Refiner {
 }  // namespace
 
 float Blocker::Around() const {
-  return round ? half.x : std::hypot(half.x, half.z);
+  return round ? half.x : Vector2Length({half.x, half.z});
 }
 
 Vector3 Blocker::Closest(Vector3 at) const {
   const Vector3 off = Vector3Subtract(at, middle);
   const float y = std::clamp(off.y, -half.y, half.y);
   if (round) {
-    const float out = std::hypot(off.x, off.z);
+    const float out = Vector2Length({off.x, off.z});
     const float share = out > half.x ? half.x / out : 1.0f;
     return Vector3Add(middle, {off.x * share, y, off.z * share});
   }
@@ -212,14 +212,13 @@ float Blocker::Off(Vector3 at) const {
   const Vector3 off = Vector3Subtract(at, middle);
   const float up = std::abs(off.y) - half.y;
   if (round) {
-    const float out = std::hypot(off.x, off.z) - half.x;
+    const float out = Vector2Length({off.x, off.z}) - half.x;
     return std::min(std::max(out, up), 0.0f) +
-           std::hypot(std::max(out, 0.0f), std::max(up, 0.0f));
+           Vector2Length({std::max(out, 0.0f), std::max(up, 0.0f)});
   }
   const Vector3 out{std::abs(off.x) - half.x, up, std::abs(off.z) - half.z};
   return std::min(std::max({out.x, out.y, out.z}), 0.0f) +
-         std::hypot(std::max(out.x, 0.0f), std::max(out.y, 0.0f),
-                    std::max(out.z, 0.0f));
+         Vector3Length(Vector3Max(out, {}));
 }
 
 float Blocker::Deepest(Vector3 from, Vector3 way) const {
@@ -236,7 +235,7 @@ float Blocker::Deepest(Vector3 from, Vector3 way) const {
   const Vector3 off = Vector3Subtract(middle, from);
   between(off.y, way.y, half.y);
   if (round) {
-    const float flat = std::hypot(way.x, way.z);
+    const float flat = Vector2Length({way.x, way.z});
     if (flat > 1e-4f) {
       const float past = (off.x * way.z - off.z * way.x) / flat;
       between((off.x * way.x + off.z * way.z) / flat, flat,
@@ -255,44 +254,62 @@ Shadow::Shadow(Vector3 light, float wide, float reach,
                const std::vector<Blocker>& blockers)
     : light_(light), wide_(wide) {
   for (const Blocker& blocker : blockers) {
-    const float x = blocker.middle.x - light.x;
-    const float z = blocker.middle.z - light.z;
-    const float far = std::hypot(x, z);
+    const Vector2 way{blocker.middle.x - light.x, blocker.middle.z - light.z};
+    const float far = Vector2Length(way);
     const float around = blocker.Around() + 0.5f * wide;
     if (far - around > reach || blocker.Off(light) < 0.0f) {
       continue;
     }
-    const float half = far > around ? std::asin(around / far) : PI;
-    const float way = std::atan2(z, x);
-    const int first = static_cast<int>(
-        std::floor((way - half) / (2.0f * PI) * static_cast<float>(kWays)));
-    const int last = static_cast<int>(
-        std::floor((way + half) / (2.0f * PI) * static_cast<float>(kWays)));
-    for (int k = first; k <= std::min(last, first + kWays - 1); ++k) {
-      ways_[(k + 2 * kWays) % kWays].push_back(
-          {blocker, far - around, blocker.Around()});
+    const Near near{blocker, far - around, blocker.Around()};
+    if (far <= around) {
+      for (std::vector<Near>& all : ways_) {
+        all.push_back(near);
+      }
+      continue;
+    }
+    // At most half of the way round.
+    const float half = std::asin(around / far);
+    const int last = WayOf(Vector2Rotate(way, half));
+    int k = WayOf(Vector2Rotate(way, -half));
+    ways_[k].push_back(near);
+    while (k != last) {
+      k = (k + 1) % kWays;
+      ways_[k].push_back(near);
     }
   }
 }
 
+int Shadow::WayOf(Vector2 way) {
+  // Grows with the angle as its tangent does in each quarter, from 0 to 4.
+  const float across = std::abs(way.x) + std::abs(way.y);
+  const float share = across > 0.0f ? way.y / across : 0.0f;
+  const float quarters = way.x < 0.0f   ? 2.0f - share
+                         : share < 0.0f ? 4.0f + share
+                                        : share;
+  return static_cast<int>(quarters / 4.0f * static_cast<float>(kWays)) % kWays;
+}
+
 float Shadow::Reaches(Vector3 at) const {
   const Vector3 way = Vector3Subtract(light_, at);
-  const float flat = std::hypot(way.x, way.z);
-  const int turn = static_cast<int>(std::floor(
-      std::atan2(-way.z, -way.x) / (2.0f * PI) * static_cast<float>(kWays)));
+  const float flat = Vector2Length({way.x, way.z});
+  const float half = 0.5f * wide_;
+  const float low = std::min(at.y, light_.y);
+  const float high = std::max(at.y, light_.y);
   float share = 1.0f;
-  for (const auto& [blocker, from, around] : ways_[(turn + kWays) % kWays]) {
+  for (const auto& [blocker, from, around] : ways_[WayOf({-way.x, -way.z})]) {
     const float x = blocker.middle.x - at.x;
+    const float y = blocker.middle.y;
     const float z = blocker.middle.z - at.z;
-    if (flat < from ||
-        std::abs(x * way.z - z * way.x) > (around + 0.5f * wide_) * flat) {
+    const float tall = blocker.half.y + half;
+    if (flat < from || low > y + tall || high < y - tall ||
+        std::abs(x * way.z - z * way.x) > (around + half) * flat) {
       continue;
     }
     // Where the way to the light is deepest in the shape, or closest to it, and
     // how much of the light's cone it covers there.
     const float t = std::clamp(blocker.Deepest(at, way), 0.02f, 1.0f);
     const float gap = blocker.Off(Vector3Add(at, Vector3Scale(way, t)));
-    const float cone = std::max(0.5f * wide_ * t, 0.03f);
+    const float cone = std::max(half * t, 0.03f);
     if (gap >= cone || blocker.Off(at) < 0.0f) {
       continue;
     }
@@ -370,15 +387,11 @@ float Beside(const std::vector<Blocker>& blockers, Vector3 at, Vector3 normal) {
   constexpr float kMost = 0.62f;
   float left = 1.0f;
   for (const Blocker& blocker : blockers) {
-    if (std::abs(at.x - blocker.middle.x) > kReach + blocker.Around() ||
-        std::abs(at.z - blocker.middle.z) > kReach + blocker.Around()) {
-      continue;
-    }
     const Vector3 way = Vector3Subtract(blocker.Closest(at), at);
-    const float off = Vector3Length(way);
-    if (off > kReach) {
+    if (Vector3LengthSqr(way) > kReach * kReach) {
       continue;
     }
+    const float off = Vector3Length(way);
     // None on its faces, which turn away from it.
     const bool under =
         normal.y > 0.9f && at.y < blocker.middle.y - blocker.half.y + 0.1f;
