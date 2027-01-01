@@ -153,6 +153,8 @@ class Players {
                       const std::string& name, const std::string& reason);
 
  private:
+  /// From MySQL, as the field `skills` has them in Redis.
+  absl::StatusOr<std::string> SkillsOf(uint32_t id);
   absl::Status PutBack();
 
   Database& database_;
