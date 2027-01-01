@@ -9,9 +9,9 @@
 <rect x="266" y="54" width="88" height="44" rx="3" fill="#87904C" stroke="#4E4036"/>
 <text x="266" y="112" font-size="11">Grass</text>
 <text x="266" y="125" font-size="10" fill="#96806A" font-family="monospace">#87904C</text>
-<rect x="362" y="54" width="88" height="44" rx="3" fill="#38322D" stroke="#4E4036"/>
+<rect x="362" y="54" width="88" height="44" rx="3" fill="#4A4240" stroke="#4E4036"/>
 <text x="362" y="112" font-size="11">Rock</text>
-<text x="362" y="125" font-size="10" fill="#96806A" font-family="monospace">#38322D</text>
+<text x="362" y="125" font-size="10" fill="#96806A" font-family="monospace">#4A4240</text>
 <rect x="458" y="54" width="88" height="44" rx="3" fill="#ECE4D2" stroke="#4E4036"/>
 <text x="458" y="112" font-size="11">Peaks</text>
 <text x="458" y="125" font-size="10" fill="#96806A" font-family="monospace">#ECE4D2</text>
