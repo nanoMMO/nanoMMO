@@ -1155,7 +1155,10 @@ uint64_t ClientHash(const Content& content) {
     Add(hash, faction);
   }
   Add(hash, content.campus);
-  Add(hash, content.combat);
+  // Clear the recovery, which only the world reads.
+  combat::Combat combat = content.combat;
+  combat.clear_recovery();
+  Add(hash, combat);
   Add(hash, content.guilds);
   for (const auto& [id, skill] : content.skills.by_id) {
     skills::Skill seen = skill;

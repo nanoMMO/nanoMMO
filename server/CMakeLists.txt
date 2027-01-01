@@ -203,6 +203,7 @@ add_executable(nanommo_server_tests
   world/parties_test.cc
   world/petting_test.cc
   world/quests_test.cc
+  world/recovery_test.cc
   world/rolls_test.cc
   world/seams_test.cc
   world/stories_test.cc

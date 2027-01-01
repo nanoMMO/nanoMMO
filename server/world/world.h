@@ -456,6 +456,8 @@ class World {
   void Scorch(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Takes a share of the health of a player on corrupted ground.
   void Sicken(uint32_t id, Player& player, std::chrono::nanoseconds time);
+  /// Heals outside of a fight, without an event.
+  void Recover(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Hits players at their current position.
   void LandSkill(const Monster& monster, uint32_t side = 0);
 

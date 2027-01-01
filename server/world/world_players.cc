@@ -17,6 +17,7 @@ void World::Act(uint32_t id, Player& player, std::chrono::nanoseconds time) {
   if (player.motion != Motion::kDead) {
     Scorch(id, player, time);
     Sicken(id, player, time);
+    Recover(id, player, time);
   }
   if (seating_.Hold(id, player, time)) {
     return;

@@ -69,6 +69,32 @@ $$
 - A miss doesn't interrupt the player it was aimed at, or take them off their mount.
 - A world without combat rules, as in most tests, has chances of 0 and draws no random number.
 
+## Recovery
+
+Health comes back slowly outside of a fight (`World::Recover` in `server/world/world_combat.cc`), in all lands and in
+offline play. `Player::calm` is the time since the last moment of a fight, and the healing starts once it passes
+`after_s`, which is 10 seconds.
+
+| Sets `calm` back to 0 | |
+|---|---|
+| A blow that the player lands or misses with | On a monster, a boss, a tower, a barrier or another player |
+| A blow at the player | From a monster or a player, also when it misses |
+| Damage without a blow | Fire, lava and corrupted ground |
+| A monster that hunts the player | For as long as the player is its prey, however far away it is |
+| A duel | From the end of its countdown until it is over |
+
+From there, `Recovered` (`common/content/combat.h`) gives the same share of the full health each second, $M$ divided by
+`full_s`, which is 90 seconds. After $t$ seconds without a fight, a player with a full health of $M$ has got this much
+back.
+
+$$
+\text{healed}(t) = \left\lfloor \frac{\max(\lfloor t \rfloor - 10,\; 0) \cdot M}{90} \right\rfloor
+$$
+
+- The health changes once a second in place of at each of the 20 ticks, which keeps it out of most snapshots.
+- It comes back without an event, a number over the head or a sound. A potion and a skill have all three.
+- A player who changes servers or logs in starts at a `calm` of 0.
+
 ## In the client
 
 The event of a blow carries the outcome (`Event.result`), with an amount of 0 for a miss. The numbers and the word are
@@ -88,7 +114,7 @@ without a target left sounds like a swing through the air.
 
 `data/combat.txtpb` holds the numbers, with its schema in `common/content/combat.proto`. The world servers and the
 client read it. It is part of [the content pack](content.md#the-content-pack) and goes into the
-[client hash](content.md#client-hash) in full.
+[client hash](content.md#client-hash) without its `recovery`, which can therefore change on the servers alone.
 
 ??? note "common/content/combat.proto"
 

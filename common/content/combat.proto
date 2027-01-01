@@ -6,6 +6,8 @@ package nanommo.combat;
 message Combat {
   Critical critical = 1;
   Miss miss = 2;
+  // Read by the world alone, and not in the client hash.
+  Recovery recovery = 3;
 }
 
 // Of the blows of players.
@@ -24,4 +26,12 @@ message Miss {
   // Limits with the accuracy of the attacker and the dodge of the target.
   uint32 least = 2;
   uint32 most = 3;
+}
+
+// Healing of players outside of a fight.
+message Recovery {
+  // Seconds from the last blow, or from the end of a hunt, to the start.
+  uint32 after_s = 1;
+  // Seconds from no health to full health. 0 for no healing.
+  uint32 full_s = 2;
 }

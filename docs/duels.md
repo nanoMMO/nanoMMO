@@ -18,8 +18,8 @@ after thirty seconds.
 - The blow that would take a duellist to zero leaves them at one and loses them the duel, which means
   nobody dies in a duel. Going more than 25 m from the flag, dying to a monster or typing
   `/duel yield` also loses. Both players get a chat line naming the winner.
-- Health comes back after a duel as after other fights, from a potion, a skill or a new level, which
-  means the next duel starts from what the last left.
+- Health comes back after a duel as after other fights, from a potion, a skill, a new level or slowly with time
+  ([Recovery](combat.md#recovery)). A duel right after another starts from what the last left.
 - A player is in one duel at a time, from ask to end. `/duel yield` before the fight cancels it, as
   does either player leaving the land or the game, or the world handing its players to its next
   instance.

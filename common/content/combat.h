@@ -1,6 +1,7 @@
 #ifndef NANOMMO_COMMON_CONTENT_COMBAT_H_
 #define NANOMMO_COMMON_CONTENT_COMBAT_H_
 
+#include <chrono>
 #include <string_view>
 
 #include "absl/status/statusor.h"
@@ -21,6 +22,11 @@ float MissChance(const combat::Miss& rules, int accuracy, int dodge);
 
 /// Rounded, at least `damage`.
 int CriticalDamage(const combat::Critical& rules, int damage);
+
+/// Health that comes back between two times without a fight, of `most` in all.
+/// Changes once a second.
+int Recovered(const combat::Recovery& rules, int most,
+              std::chrono::nanoseconds before, std::chrono::nanoseconds now);
 
 }  // namespace nanommo
 
