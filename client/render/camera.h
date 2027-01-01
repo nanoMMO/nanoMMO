@@ -72,6 +72,17 @@ float Damped(float value, float goal, float& speed, float time, float seconds);
 ///            |      |        |
 ///     -------+------+--------+-------- ground
 /// ```
+///
+/// With a wall right behind the player it climbs the wall, and looks at a place
+/// ahead of them in the same direction. Under a roof it comes in close.
+///
+/// ```
+///                  * |####
+///                 /  |####
+///                /   |####
+///               +   o|####   + what it looks at, o the chest
+///     --------------++------- ground
+/// ```
 class FollowCamera {
  public:
   static constexpr float kNearest = 4.0f;
@@ -152,6 +163,8 @@ class FollowCamera {
   /// Share of the distance clear of houses, and the added pitch in radians.
   Yielding open_{.at = 1.0f, .goal = 1.0f};
   Yielding raised_;
+  /// 1 with a wall right behind the player.
+  Yielding climbs_;
   std::optional<float> aloft_;
   /// Height that the player took off from, or the ground under them if lower.
   float foothold_ = 0.0f;

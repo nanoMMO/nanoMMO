@@ -38,12 +38,18 @@ constexpr float kLeap = 2.5f;
 // Radians to either side, to come in before a corner gets in the way.
 constexpr float kWhisker = 8.0f * DEG2RAD;
 
-// Meters. Distance kept from a wall, clear distance that counts as free, and
-// the rate per second to move back out of a castle's walls.
+// Meters. Distance kept from a wall along the way to it.
 constexpr float kShortOf = 0.45f;
-constexpr float kRoomy = 3.0f;
-// Meters. Minimum distance with a wall right behind the player.
+// Meters. Minimum distance to the chest under a roof with a wall right behind
+// the player, and the same where the wall is nearer.
 constexpr float kPressed = 1.0f;
+constexpr float kSqueezed = 0.05f;
+// Without a roof the camera climbs the wall. Its pitch, its distance from the
+// place it looks at in meters, and what stays between it and the wall.
+constexpr float kClimbs = 68.0f * DEG2RAD;
+constexpr float kClimbed = 2.8f;
+constexpr float kOffTheWall = 0.25f;
+// Per second, to move back out of a castle's walls.
 constexpr float kLetOut = 4.0f;
 
 // Meters. Clearance to a castle's walls, and minimum distance to the chest.
@@ -210,25 +216,26 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     return Vector3{std::cos(pitch) * std::sin(yaw), std::sin(pitch),
                    std::cos(pitch) * std::cos(yaw)};
   };
-  const auto clear = [&](float pitch, float aside = 0.0f) {
-    const Vector3 way = back(pitch, aside);
-    return ClearFor(target, way,
-                    ClearFor(target, way, kFarthest + kShortOf, terrain), bulks,
-                    inside) -
-           kShortOf;
+  const auto free = [&](Vector3 from, Vector3 way, float far) {
+    return ClearFor(from, way, ClearFor(from, way, far, terrain), bulks,
+                    inside);
   };
+  const auto clear = [&](float pitch, float aside = 0.0f) {
+    return free(target, back(pitch, aside), kFarthest + kShortOf) - kShortOf;
+  };
+  const Vector3 up = {0.0f, 1.0f, 0.0f};
+  const float steepest = std::max(pitch_, kClimbs);
   float pitch = pitch_;
-  float roomiest = clear(pitch);
-  const float steepest = std::max(pitch_, kSteepest);
-  for (float at = pitch_; at < kHighest && roomiest < kRoomy;) {
-    at = std::min(at + 4.0f * DEG2RAD, kHighest);
-    pitch = clear(pitch) < kCornered ? std::min(at, steepest) : pitch;
-    roomiest = std::max(roomiest, clear(at));
+  while (pitch < steepest && clear(pitch) < kCornered) {
+    pitch = std::min(pitch + 4.0f * DEG2RAD, steepest);
   }
-  // Enclosed, as in an archway. Keep the pitch and come in close.
-  if (roomiest < kRoomy) {
+  bool against = clear(pitch) < kCornered;
+  // Under a roof, as in an archway. Keep the pitch and come in close.
+  if (against && free(target, up, kClimbed + kShortOf) < kClimbed) {
     pitch = pitch_;
+    against = false;
   }
+  climbs_.Update(against ? 1.0f : 0.0f, against, kRise, kRecover, seconds);
   if (terrain.storeys() != nullptr) {
     pitch = std::max(pitch, Indoors(target, *terrain.storeys()));
   }
@@ -239,9 +246,11 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   const float ahead = clear(pitch);
   const float beside =
       std::min(clear(pitch, -kWhisker), clear(pitch, kWhisker));
+  const float least =
+      std::clamp(ahead + kShortOf - kOffTheWall, kSqueezed, kPressed);
   const float open =
       std::clamp(std::min(ahead, 0.5f * (ahead + beside)) / distance_,
-                 std::min(kPressed / distance_, 1.0f), 1.0f);
+                 std::min(least / distance_, 1.0f), 1.0f);
   open_.Update(open, open < open_.goal, kDuck, kRecover, seconds);
   const auto behind = [&](float distance) {
     return Vector3Add(target, Vector3Scale(way, distance));
@@ -265,6 +274,17 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     room_ = std::min(room_, kFarthest);
   }
   Vector3 position = behind(distance());
+  Vector3 looks_at = target;
+  if (const float reach = kClimbed * climbs_.at; reach > distance()) {
+    // Up first and then back to the wall, which moves what it looks at ahead of
+    // the player by as much as the wall takes away.
+    const Vector3 over = Vector3Add(target, Vector3Scale(up, reach * way.y));
+    const float across = reach * std::cos(pitch);
+    const float room = free(over, back(0.0f), across + kOffTheWall);
+    position = Vector3Add(
+        over, Vector3Scale(back(0.0f), std::max(room - kOffTheWall, 0.0f)));
+    looks_at = Vector3Subtract(position, Vector3Scale(way, reach));
+  }
   // Keep the camera above the terrain behind the player.
   position.y =
       std::max(position.y, Below(position, ground.At(position.x, position.z)) +
@@ -278,7 +298,7 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                         {position.x, position.y, position.z}, 0.0f, true));
   }
   camera_.position = Submerge(position, target, ground, seconds);
-  camera_.target = target;
+  camera_.target = looks_at;
 }
 
 float FollowCamera::Indoors(Vector3 target, const Storeys& storeys) const {

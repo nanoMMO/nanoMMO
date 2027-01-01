@@ -458,12 +458,19 @@ The windows glow in colors a little apart, since panes differ from each other, a
 `BulksOf` gives the camera a box for each floor of a house, which juts out and leans as the floor does
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
-open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once,
-backs out again at leisure, and looks from higher up where the player stands with their back to a wall, 1.6 m
-away at its nearest (`kCornered`). In an archway it comes in as close as 1 m. Chimneys and dormers have no box,
-since the camera would jump in and out as the player walks past them, and they can hide the player for a moment.
-A sign that hangs between the two isn't drawn
-(`Hides`).
+open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player at once and
+backs out again at leisure. The table has what it does where the player has a wall behind them. Chimneys and
+dormers have no box, since the camera would jump in and out as the player walks past them, and they can hide the
+player for a moment.
+
+| Room behind the player | The camera |
+|---|---|
+| 1.6 m or more (`kCornered`) | Comes in front of the wall and keeps its height |
+| Less than that | Looks from higher up, at the first pitch with 1.6 m of room, up to 68° (`kClimbs`) |
+| Less than that at 68° too | Climbs the wall to 2.6 m over the chest and stays 25 cm in front of it (`kOffTheWall`). It keeps its direction, which moves the player toward the lower edge of the picture |
+| The same under a roof, as in an archway | Keeps its height and comes in as close as 1 m (`kPressed`), and up to the chest where the wall is nearer than that. The player is left out of the picture from 1.1 m |
+
+A sign that hangs between the camera and the player isn't drawn (`Hides`).
 
 A player in a house is looked at from the same distance as one outside, since a camera within a room of 4 m
 would show the back of their head. `ClearFor` leaves the boxes of the house out, and `HouseCut`

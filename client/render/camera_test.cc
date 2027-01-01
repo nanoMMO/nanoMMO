@@ -366,6 +366,49 @@ TEST(FollowCamera, StaysInFrontOfTheTownsWall) {
   EXPECT_GT(places, 40);
 }
 
+TEST(FollowCamera, StaysOutOfTheWallAtThePlayersBack) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::Terrain terrain(1, nanommo::ShapeOf(world, 0));
+  std::vector<nanommo::Bulk> bulks = nanommo::BulksOf(
+      terrain,
+      nanommo::PlaceBuildings(terrain, nanommo::LandOf(world, 0).town()));
+  std::ranges::copy(nanommo::WallBulks(terrain), std::back_inserter(bulks));
+  constexpr float kPace = 0.05f;
+  int pressed = 0;
+  int shown = 0;
+  for (float yaw = 0.05f; yaw < 6.25f; yaw += 0.1f) {
+    const Vector3 way = {std::sin(yaw), 0.0f, std::cos(yaw)};
+    for (const float from : {6.0f, 14.0f, 22.0f}) {
+      float out = from;
+      while (terrain.Walkable((out + kPace) * way.x, (out + kPace) * way.z)) {
+        out += kPace;
+      }
+      const float x = out * way.x;
+      const float z = out * way.z;
+      const Vector3 player = {x, terrain.Height(x, z), z};
+      if (out > 60.0f || !terrain.Walkable(x, z)) {
+        continue;
+      }
+      nanommo::FollowCamera camera;
+      camera.Update(player, yaw, 0.0f, 0.0f, terrain, bulks, 1.0f / 60.0f);
+      for (int step = 0; step < 240; ++step) {
+        camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, bulks, 1.0f / 60.0f);
+      }
+      const Vector3 eye = camera.camera().position;
+      const Vector3 target = Vector3Add(player, {0.0f, 1.2f, 0.0f});
+      const Vector3 back = Vector3Subtract(eye, target);
+      const float away = Vector3Length(back);
+      const float clear =
+          nanommo::ClearFor(target, Vector3Normalize(back), away, bulks);
+      EXPECT_GE(clear, away - 0.01f) << x << ", " << z;
+      pressed += nanommo::ClearFor(target, way, 1.0f, bulks) < 1.0f ? 1 : 0;
+      shown += away > 1.1f ? 1 : 0;
+    }
+  }
+  EXPECT_GT(pressed, 40);
+  EXPECT_GT(shown, 100);
+}
+
 namespace nanommo {
 namespace {
 
