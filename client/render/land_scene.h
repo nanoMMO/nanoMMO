@@ -315,6 +315,7 @@ class LandScene {
                   const std::function<bool(const BoundingBox&)>& shown) const;
   /// The rooms of windowed_.
   void DrawRooms(const RenderFrame& frame);
+  void DrawMovers(const RenderFrame& frame) const;
   void DrawParting(const RenderFrame& frame) const;
   /// The parts of a house that are on their way out or back, in dots.
   void DrawCut(const RenderFrame& frame) const;

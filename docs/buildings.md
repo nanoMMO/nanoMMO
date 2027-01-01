@@ -508,10 +508,15 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 
 - Near the lens a surface thins out and is gone before the camera reaches it, which keeps the camera from
   showing the inside of a crown. At 15 m from the player, leaves start to thin 4 m from the lens and are gone
-  at 1.4 m, trunks from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
+  at 1.4 m, trunks and street furniture from 1 m to 0.3 m, and walls from 0.6 m to 0.25 m.
 - Between the lens and the chest of the player the leaves lose up to 55% of their dots, in a round part with a
   soft edge that narrows toward the lens and grows with the distance of the camera. Walls stay solid there, since
   the camera moves in front of them. What stands beside the player or behind them stays whole.
+- The single leaves in front of a crown shrink to the share that is left there. Those of a fir shrink to its square,
+  since they lie in more layers.
+- Street furniture loses up to 70% of its dots in the same part. That covers stalls, wells, lamp posts, flags,
+  props, fountains with their water, the lanterns along the roads, and the tapers, the ruin and the signposts of a
+  crossing. The camera doesn't move in front of these, since it would jump with each post that a player runs past.
 - A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
   (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
 - The water of a fall, from a hill or a floating island, thins out by the rule of the leaves. A stream on the ground
@@ -519,12 +524,17 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
-| Left | Leaves | Trunks and boughs | Buildings and the town's wall |
-|---|---|---|---|
-| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 0.6 m |
-| Gone | 0.35 of that | 0.3 m | 0.25 m |
-| Half the width of the thinned part at the player | 1 + 0.13 d | | |
-| Half its height | 1.4 + 0.13 d | | |
+| Left | Leaves | Trunks and boughs | Street furniture | Buildings and the town's wall |
+|---|---|---|---|---|
+| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 1 m | 0.6 m |
+| Gone | 0.35 of that | 0.3 m | 0.3 m | 0.25 m |
+| Half the width of the thinned part at the player | 1 + 0.13 d | | 1 + 0.13 d | |
+| Half its height | 1.4 + 0.13 d | | 1.4 + 0.13 d | |
+| Dots gone in its middle | 55% | | 70% | |
+
+`GivesAs` (`client/scenery/buildings.cc`) sorts the buildings of a town into these columns, and a test compares it with
+the boxes of `BulksOf`. The moving cloth of the flags is a separate mesh (`Movers`), which `LandScene::DrawMovers`
+draws by the rule of the street furniture.
 
 `TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
 counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.

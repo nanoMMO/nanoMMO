@@ -13,6 +13,7 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/render/parting.h"
 #include "client/scenery/arch.h"
 #include "client/scenery/basalt.h"
 #include "client/scenery/paving.h"
@@ -197,8 +198,9 @@ class Builder {
     return raised.parts;
   }
 
-  BuiltParts& Standing(Vector3 at) {
-    scene_.pieces.push_back({.at = at, .stands = true});
+  // kBuilt for what has a box in `bulks`, which the camera stays in front of.
+  BuiltParts& Standing(Vector3 at, Parting::Of gives) {
+    scene_.pieces.push_back({.at = at, .gives = gives});
     return scene_.pieces.back().parts;
   }
 
@@ -469,7 +471,7 @@ class Builder {
     constexpr int kCourses = 6;
     const uint32_t seed = taper.seed;
     const Vector3 foot{taper.x, crossing_.height(), taper.z};
-    BuiltParts& parts = Standing(foot);
+    BuiltParts& parts = Standing(foot, Parting::Of::kFurniture);
     const Color stone = ColorOf(crossing_.tapers().stone());
     const float turned = 2.0f * kPi * Roll(seed, 0, 0);
     const Vector2 lean{0.05f * taper.height * (Roll(seed, 0, 1) - 0.5f),
@@ -555,7 +557,7 @@ class Builder {
 
   void Raise(const world::Basalt& basalt, const auto& frame, uint32_t seed) {
     const Frame at = frame(0.0f, kMarkOut);
-    BuiltParts& parts = Standing(at.origin);
+    BuiltParts& parts = Standing(at.origin, Parting::Of::kBuilt);
     const float tall = basalt.height();
     const std::vector<Stack> stacks = {
         {.x = 0.2f,
@@ -623,7 +625,7 @@ class Builder {
 
   void Raise(const world::Ruin& ruin, const auto& frame, uint32_t seed) {
     const Frame at = frame(0.0f, kMarkOut - 0.4f);
-    BuiltParts& parts = Standing(at.origin);
+    BuiltParts& parts = Standing(at.origin, Parting::Of::kFurniture);
     const Color stone = ColorOf(ruin.stone());
     const Color moss = ColorOf(ruin.moss());
     const Arch arch{.half = 1.25f,
@@ -717,7 +719,7 @@ class Builder {
   void Raise(const world::Banners& banners, const auto& frame,
              const GateAxes& axes, uint32_t seed) {
     const Frame at = frame(0.0f, kMarkOut);
-    BuiltParts& parts = Standing(at.origin);
+    BuiltParts& parts = Standing(at.origin, Parting::Of::kBuilt);
     const Color stone = ColorOf(banners.stone());
     const Stones stones{.color = stone,
                         .top = ColorLerp(stone, moss_, 0.7f),
@@ -859,7 +861,7 @@ class Builder {
   void Raise(const world::Signpost& post) {
     const float yaw = post.facing() * DEG2RAD;
     const Vector3 foot{post.x(), terrain_.Height(post.x(), post.z()), post.z()};
-    BuiltParts& parts = Standing(foot);
+    BuiltParts& parts = Standing(foot, Parting::Of::kFurniture);
     // The arm runs along x.
     const Frame frame = FrameAt(foot, yaw - 0.5f * kPi);
     const Color wood = ColorOf(post.wood(), 254);

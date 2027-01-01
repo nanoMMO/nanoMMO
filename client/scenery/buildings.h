@@ -90,6 +90,7 @@ class Movers {
   void Update(float seconds, Vector2 wind, float day);
 
   void Draw() const;
+  void Draw(const Shader& shader) const;
 
   int triangles() const { return shown_ / 3; }
 

@@ -9,6 +9,7 @@
 
 #include <raylib.h>
 
+#include "client/render/parting.h"
 #include "client/render/triangles.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/leafage.h"
@@ -130,8 +131,8 @@ struct BuiltParts {
 struct Raised {
   Vector3 at{};
   BuiltParts parts;
-  /// Gives way before the player, as what lies on the ground doesn't.
-  bool stands = false;
+  /// How it gives way before the player. What lies on the ground doesn't.
+  std::optional<Parting::Of> gives;
   /// Index into Terrain::rooms(), or -1.
   int room = -1;
 };

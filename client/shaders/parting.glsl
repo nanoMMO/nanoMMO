@@ -10,6 +10,8 @@ uniform vec3 upward;
 // none.
 uniform vec4 leavesGive;
 uniform vec4 woodGives;
+// Share of the dots that are gone in the middle of that part.
+uniform float thins;
 
 // Opacity of the trunk that covers the player, 1 for what doesn't fade.
 uniform float trunkLeft;
@@ -58,7 +60,7 @@ float LeftBy(vec3 at, vec4 gives) {
   float up = dot(seen, upward);
   float aside = sqrt(max(dot(seen, seen) - up * up, 0.0));
   float off = length(vec2(aside, up) / gives.zw);
-  float covers = 0.55 * (1.0 - smoothstep(0.7, 1.6, off)) *
+  float covers = thins * (1.0 - smoothstep(0.7, 1.6, off)) *
                  smoothstep(0.25, 0.9, toPlayer.w - along);
   return min(near, 1.0 - covers);
 }

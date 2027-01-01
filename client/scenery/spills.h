@@ -3,6 +3,7 @@
 
 #include <raylib.h>
 
+#include "client/render/parting.h"
 #include "client/render/program.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/pools.h"
@@ -20,10 +21,11 @@ class Spills {
   Spills(const Spills&) = delete;
   Spills& operator=(const Spills&) = delete;
 
-  /// For after the sea. Writes depth, and lowers the alpha of the frame, which
+  /// For after the sea. `gives` thins it out as street furniture, and null
+  /// leaves it whole. Writes depth, and lowers the alpha of the frame, which
   /// masks the outlines, by how much the water hides.
-  void Draw(const Camera3D& camera, const Atmosphere& atmosphere,
-            float seconds) const;
+  void Draw(const Camera3D& camera, const Atmosphere& atmosphere, float seconds,
+            const Parting* gives) const;
 
   int triangles() const { return model_.meshes[0].triangleCount; }
 

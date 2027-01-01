@@ -49,7 +49,7 @@ std::vector<Trunk> TrunkAt(float aside, float before) {
 
 }  // namespace
 
-TEST(Parting, ThinsLeavesBeforeThePlayerAndKeepsTrunksAndWallsSolid) {
+TEST(Parting, ThinsLeavesAndFurnitureAndKeepsTrunksAndWallsSolid) {
   for (const float distance : {8.0f, 15.0f, 24.0f}) {
     const Camera3D camera = Following(distance);
     const Parting parting(camera);
@@ -57,7 +57,8 @@ TEST(Parting, ThinsLeavesBeforeThePlayerAndKeepsTrunksAndWallsSolid) {
     EXPECT_FLOAT_EQ(parting.Left(middle, Of::kLeaves), 0.45f);
     EXPECT_FLOAT_EQ(parting.Left(middle, Of::kWood), 1.0f);
     EXPECT_FLOAT_EQ(parting.Left(middle, Of::kBuilt), 1.0f);
-    for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt}) {
+    EXPECT_FLOAT_EQ(parting.Left(middle, Of::kFurniture), 0.3f);
+    for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture}) {
       EXPECT_FLOAT_EQ(
           parting.Left(Vector3Add(middle, {9.0f, 0.0f, 0.0f}), what), 1.0f);
       EXPECT_FLOAT_EQ(parting.Left(Toward(camera, 1.0f), what), 1.0f);
@@ -88,7 +89,7 @@ TEST(Parting, ClearsTheLensOfLeavesFurtherOffThanOfTrunksAndWalls) {
     return parting.Left(Vector3Add(camera.position, {meters, 0.0f, 0.0f}),
                         what);
   };
-  for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt}) {
+  for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture}) {
     EXPECT_FLOAT_EQ(beside(0.25f, what), 0.0f);
     EXPECT_FLOAT_EQ(beside(8.0f, what), 1.0f);
   }
@@ -108,16 +109,17 @@ TEST(Parting, ReachesAllThatGivesWay) {
         const Vector3 at = {x, y, z};
         const BoundingBox box = {Vector3SubtractValue(at, 0.05f),
                                  Vector3AddValue(at, 0.05f)};
-        for (const bool built : {false, true}) {
-          const float left = built ? parting.Left(at, Of::kBuilt)
-                                   : std::min(parting.Left(at, Of::kLeaves),
-                                              parting.Left(at, Of::kWood));
+        for (const Of what : {Of::kLeaves, Of::kBuilt, Of::kFurniture}) {
+          const float left = what == Of::kLeaves
+                                 ? std::min(parting.Left(at, Of::kLeaves),
+                                            parting.Left(at, Of::kWood))
+                                 : parting.Left(at, what);
           if (left < 1.0f) {
             ++giving;
-            EXPECT_TRUE(parting.Reaches(box, built))
+            EXPECT_TRUE(parting.Reaches(box, what))
                 << x << " " << y << " " << z;
           } else {
-            spared += parting.Reaches(box, built) ? 0 : 1;
+            spared += parting.Reaches(box, what) ? 0 : 1;
           }
         }
       }
@@ -150,8 +152,8 @@ void main() {
   const Camera3D camera = Following(15.0f);
   const Parting parting(camera);
   int soft = 0;
-  for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt}) {
-    parting.Shade(uniforms, what == Of::kBuilt);
+  for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture}) {
+    parting.Shade(uniforms, what);
     uniforms.Set("bark",
                  Vector4{0.0f, 0.0f, 0.0f,
                          (what == Of::kWood ? 253.0f : 252.0f) / 255.0f});

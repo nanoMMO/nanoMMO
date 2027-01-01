@@ -34,7 +34,8 @@ struct Chunk {
     int first = 0;
     int count = 0;
     BoundingBox box;
-    bool built = false;
+    /// The bark of a tree is kLeaves too.
+    Parting::Of what = Parting::Of::kLeaves;
     /// Index into Scenery::trunks of the tree that it's the bark of, or -1.
     int trunk = -1;
     /// Index into Terrain::rooms() of its house, or -1, and the part of it.

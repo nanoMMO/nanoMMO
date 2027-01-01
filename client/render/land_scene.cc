@@ -656,7 +656,7 @@ void LandScene::Part(const RenderFrame& frame) {
                              return false;
                            }
                            return std::ranges::contains(fading, stand.trunk) ||
-                                  gives_->Reaches(stand.box, stand.built);
+                                  gives_->Reaches(stand.box, stand.what);
                          });
     if (!giving.empty()) {
       parting_[&model] = std::move(giving);
@@ -668,7 +668,7 @@ void LandScene::Part(const RenderFrame& frame) {
       return foot.x >= chunk.box.min.x && foot.x <= chunk.box.max.x &&
              foot.z >= chunk.box.min.z && foot.z <= chunk.box.max.z;
     });
-    if (!fades && !gives_->Reaches(chunk.box, false)) {
+    if (!fades && !gives_->Reaches(chunk.box, Parting::Of::kLeaves)) {
       continue;
     }
     part(chunk.model, chunk.stands);
@@ -1290,12 +1290,12 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
   const std::vector<int> fading = fades_.fading();
   parting.Set("trunkLeft", 1.0f);
   parting.Set("cutLeft", 1.0f);
-  const auto draw = [&](bool built, bool bark) {
+  const auto draw = [&](Parting::Of what, bool bark) {
     MeshPass pass;
     for (const Model* model : giving_) {
       std::vector<Run> ranges;
       for (const Chunk::Stand& stand : parting_.at(model)) {
-        if (stand.built != built || (stand.trunk >= 0) != bark ||
+        if (stand.what != what || (stand.trunk >= 0) != bark ||
             std::ranges::contains(fading, stand.trunk)) {
           continue;
         }
@@ -1321,10 +1321,11 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
   if (giving_.empty() || !gives_) {
     return;
   }
-  for (const bool built : {false, true}) {
-    gives_->Shade(parting, built);
-    draw(built, false);
-    draw(built, true);
+  for (const Parting::Of what :
+       {Parting::Of::kLeaves, Parting::Of::kBuilt, Parting::Of::kFurniture}) {
+    gives_->Shade(parting, what);
+    draw(what, false);
+    draw(what, true);
   }
 }
 
@@ -1333,7 +1334,7 @@ void LandScene::DrawCut(const RenderFrame& frame) const {
     return;
   }
   const Program& parting = frame.shading.programs->parting;
-  gives_->Shade(parting, true);
+  gives_->Shade(parting, Parting::Of::kBuilt);
   parting.Set("trunkLeft", 1.0f);
   const auto draw = [&](float left,
                         const std::map<const Model*, std::vector<Run>>& runs) {
@@ -1392,7 +1393,26 @@ void LandScene::DrawLiveMeshes(const RenderFrame& frame) {
   draw(frame.parts.water, thrown_);
   draw(frame.parts.props, flocks_);
   draw(frame.parts.water, lilies_);
-  draw(frame.parts.props, movers_);
+  if (frame.parts.props) {
+    DrawMovers(frame);
+  }
+}
+
+// The flags of a town hang low enough to hide a player.
+void LandScene::DrawMovers(const RenderFrame& frame) const {
+  if (movers_->triangles() == 0) {
+    return;
+  }
+  if (gives_) {
+    const Program& parting = frame.shading.programs->parting;
+    gives_->Shade(parting, Parting::Of::kFurniture);
+    parting.Set("trunkLeft", 1.0f);
+    parting.Set("cutLeft", 1.0f);
+    movers_->Draw(parting.shader());
+  } else {
+    movers_->Draw();
+  }
+  frame.Count(1, movers_->triangles());
 }
 
 void LandScene::DrawSea(const RenderFrame& frame,
@@ -1439,7 +1459,8 @@ void LandScene::DrawFallingWater(const RenderFrame& frame,
   frame.Count(draws, falls_->triangles());
   if (spills_) {
     frame.shading.glow->Shade(spills_->program());
-    spills_->Draw(frame.steady, frame.seen, frame.clock);
+    spills_->Draw(frame.steady, frame.seen, frame.clock,
+                  gives_ ? &*gives_ : nullptr);
     frame.Count(1, spills_->triangles());
   }
 }
@@ -1507,7 +1528,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
                               RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
     rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
   }
-  gives_->Shade(parting, false);
+  gives_->Shade(parting, Parting::Of::kLeaves);
   parting.Set("cutLeft", 1.0f);
   for (const int trunk : fading) {
     const float left = layered ? fades_.Left(trunk) : 1.0f;

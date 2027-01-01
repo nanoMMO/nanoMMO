@@ -13,6 +13,7 @@
 
 #include <raymath.h>
 
+#include "client/render/parting.h"
 #include "client/render/triangles.h"
 #include "client/scenery/bark.h"
 #include "client/scenery/buildings.h"
@@ -98,8 +99,9 @@ void Stand(const Triangles& triangles, int first,
 }
 
 void Stand(const Triangles& triangles, int first,
-           std::vector<Chunk::Stand>& stands, bool built, int trunk = -1) {
-  Stand(triangles, first, stands, {.built = built, .trunk = trunk});
+           std::vector<Chunk::Stand>& stands, Parting::Of what,
+           int trunk = -1) {
+  Stand(triangles, first, stands, {.what = what, .trunk = trunk});
 }
 
 // One kind of a building's faces, each run in one of the parts that it can be
@@ -114,9 +116,9 @@ void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
                 faces.begin() + static_cast<std::ptrdiff_t>(end));
     const int before = triangles.size();
     AddFaces(triangles, part, MatrixIdentity(), WHITE);
-    if (piece.stands) {
+    if (piece.gives) {
       Stand(triangles, before, stands,
-            {.built = true, .room = piece.room, .part = own});
+            {.what = *piece.gives, .room = piece.room, .part = own});
     }
   };
   if (cuts.empty()) {
@@ -154,10 +156,10 @@ Chunk::Sketch SketchOf(const std::vector<Face>& tree, Vector3 foot, float girth,
 
 void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
            const std::vector<Face>& faces, const Matrix& transform, Color tint,
-           bool built = false, int trunk = -1) {
+           Parting::Of what, int trunk = -1) {
   const int first = triangles.size();
   AddFaces(triangles, faces, transform, tint);
-  Stand(triangles, first, stands, built, trunk);
+  Stand(triangles, first, stands, what, trunk);
 }
 
 Trunk TrunkOf(const std::vector<Face>& bark, Vector3 foot, float girth) {
@@ -192,7 +194,7 @@ void AddLeaves(Triangles& triangles, std::vector<Chunk::Stand>& stands,
       triangles.Sway(corner++, Vector2Scale(along, most));
     }
   }
-  Stand(triangles, first, stands, true);
+  Stand(triangles, first, stands, Parting::Of::kBuilt);
 }
 
 // What stands on a square before it's a Chunk.
@@ -251,7 +253,7 @@ class ChunkBuilder {
       }
       Square& square = At(piece.at);
       Stand(square.land, square.stands, bark, MatrixIdentity(), WHITE,
-            piece.stands, static_cast<int>(trunks_.size()));
+            Parting::Of::kLeaves, static_cast<int>(trunks_.size()));
       trunks_.push_back(TrunkOf(bark, piece.at, piece.parts.girth));
       leafage_.push_back(piece.parts.leafage);
     }
@@ -278,7 +280,7 @@ class ChunkBuilder {
     for (Crown& crown : crowns_) {
       Square& square = squares_[crown.square];
       Stand(square.land, square.stands, crown.leaves, MatrixIdentity(),
-            crown.tint);
+            crown.tint, Parting::Of::kLeaves);
       crown.leaves = {};
     }
   }
@@ -404,7 +406,7 @@ class ChunkBuilder {
       Tread(piece.at);
       Square& square = At(piece.at);
       Stand(square.land, square.stands, piece.faces, MatrixIdentity(), WHITE,
-            true);
+            Parting::Of::kBuilt);
       square.built = true;
     }
     std::vector<WallPiece> wall = StoneWall(terrain_, own_.town());
@@ -449,7 +451,7 @@ class ChunkBuilder {
       for (const HungLine& line : parts.lines) {
         HangLine(square.trim, line);
       }
-      HangLamps(parts, piece.stands ? &piece : nullptr);
+      HangLamps(parts, piece.gives, piece.room);
       square.built = true;
     }
     // Behind the rooms of the whole patch.
@@ -552,8 +554,10 @@ class ChunkBuilder {
   void AddLanterns() {
     for (const Lantern& lantern : RoadLanterns(terrain_, own_)) {
       const BuiltParts parts = BuildLantern(lantern);
-      AddFaces(At(lantern.foot).land, parts.solid, MatrixIdentity(), WHITE);
-      HangLamps(parts);
+      Square& square = At(lantern.foot);
+      Stand(square.land, square.stands, parts.solid, MatrixIdentity(), WHITE,
+            Parting::Of::kFurniture);
+      HangLamps(parts, Parting::Of::kFurniture);
       Mark({lantern.foot.x, lantern.foot.z}, {1.0f, 0.0f}, 1.1f, 1.1f, 0.6f);
     }
   }
@@ -634,16 +638,17 @@ class ChunkBuilder {
   };
 
   // The lamps of a house go with its front where it's cut open.
-  void HangLamps(const BuiltParts& parts, const Raised* house = nullptr) {
-    const auto hang = [house](Triangles& triangles,
-                              std::vector<Chunk::Stand>& stands,
-                              const Hung& lamp,
-                              const std::vector<Face>& faces) {
+  void HangLamps(const BuiltParts& parts,
+                 std::optional<Parting::Of> gives = std::nullopt,
+                 int room = -1) {
+    const auto hang = [&](Triangles& triangles,
+                          std::vector<Chunk::Stand>& stands, const Hung& lamp,
+                          const std::vector<Face>& faces) {
       const int first = triangles.size();
       Hang(triangles, lamp, faces, kLampSwing);
-      if (house != nullptr) {
+      if (gives) {
         Stand(triangles, first, stands,
-              {.built = true, .room = house->room, .part = HousePart::kFront});
+              {.what = *gives, .room = room, .part = HousePart::kFront});
       }
     };
     for (const Hung& lamp : parts.lamps) {
@@ -728,8 +733,8 @@ class ChunkBuilder {
     }
     const int first = square.land.size();
     const std::vector<Face> bark = TakeBark(grown);
-    Stand(square.land, square.stands, bark, MatrixIdentity(), tint, false,
-          static_cast<int>(trunks_.size()));
+    Stand(square.land, square.stands, bark, MatrixIdentity(), tint,
+          Parting::Of::kLeaves, static_cast<int>(trunks_.size()));
     trunks_.push_back(
         TrunkOf(bark, {at.x, terrain_.Height(at.x, at.z), at.z}, butt.girth));
     Blend(square.land, first, at, butt, bed, soil_);
@@ -771,7 +776,7 @@ class ChunkBuilder {
     Square& square = At(piece.at);
     const int first = square.land.size();
     Stand(square.land, square.stands, piece.stones, MatrixIdentity(), WHITE,
-          true);
+          Parting::Of::kBuilt);
     BlendWall(square.land, first, own_.town().stone_wall(), soil_);
     AddLeaves(square.land, square.stands, piece.leaves);
     square.built = true;

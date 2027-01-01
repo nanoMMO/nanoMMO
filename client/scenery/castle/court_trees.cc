@@ -8,6 +8,7 @@
 #include <raylib.h>
 #include <raymath.h>
 
+#include "client/render/parting.h"
 #include "client/scenery/trees.h"
 #include "common/content/castle.h"
 #include "common/content/trees.h"
@@ -73,7 +74,7 @@ std::vector<Raised> CourtTrees(const world::Land& own, Place middle,
                      .parts = {.solid = std::move(grown.faces),
                                .girth = grown.butt.girth,
                                .leafage = std::move(leafage)},
-                     .stands = true});
+                     .gives = Parting::Of::kLeaves});
   }
   return trees;
 }
