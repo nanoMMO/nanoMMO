@@ -535,6 +535,9 @@ disc under it (`Roundel` in `client/ui/looks/chart.cc`).
   [joined land](worlds.md#joined-lands) too (see [Walking by yourself](worlds.md#walking-by-yourself)). On a bridge
   the walk ends on the deck, for as wide as the map draws it, and on a house or a statue beside it, up to 8 m
   away (`StandingOnMap`).
+- An NPC is a dot on both maps, with a coin in its place for one who sells and a book for one who teaches skills
+  (`SignOf`, `client/ui/looks/chart.cc`). A mark of a quest takes the place of both. The Map has the names of NPCs with a
+  quest, and from 5 points a meter those of the others where they have room.
 - The mouse over the mark or the dot of an NPC shows their name (`NpcOnChart`, `client/ui/looks/chart.h`). A click
   walks there, and the map makes room for the talk once the player is beside them. The name under a mark takes the
   click too. A click counts up to 18 points from the middle of a mark and 10 from a dot, a tap on a touch screen up
