@@ -171,6 +171,7 @@ add_library(nanommo_client_core
   render/spread.cc
   render/standing_glass.cc
   render/style.cc
+  render/talk_view.cc
   render/tally.cc
   render/targets.cc
   render/triangles.cc
@@ -810,6 +811,7 @@ add_executable(nanommo_client_tests
   render/skill_preview_test.cc
   render/standing_glass_test.cc
   render/style_test.cc
+  render/talk_view_test.cc
   render/triangles_test.cc
   render/uniforms_test.cc
   render/wires_test.cc

@@ -296,6 +296,11 @@ events have windows over the world as well.
   opens 3 m before them (`App::Greet`). A click on their mark on the map does the same from anywhere in the land.
   The walk turns after an NPC on a [round](npcs.md#rounds) each time they get 1 m ahead (`App::ReachForNpc`).
   Movement keys end the walk, and in a fight a click beside the target lets go of it instead.
+- As a talk starts, the camera turns round the player until it shows both, if a wall, the back of the player or the
+  edge of the picture hides the NPC (`TurnToShowBoth`, `client/render/talk_view.h`). It tries a turn in steps of 10°
+  and takes the shortest, or one up to 8° longer for each meter more between the camera and the player, up to 5 m.
+  Of 2,112 views beside the people of Kindlewick 30% hide the NPC, and 16° are enough on average. The turn takes 0.7 s
+  and ends as soon as the player turns the camera. The window opens beside the places that both have after it.
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
   (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
   of an NPC is open, and as long as drops are in reach.

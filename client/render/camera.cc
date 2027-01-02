@@ -32,6 +32,7 @@ constexpr float kRise = 0.3f;
 constexpr float kDuck = 0.14f;
 constexpr float kRecover = 0.9f;
 constexpr float kStep = 0.12f;
+constexpr float kTurns = 0.24f;
 // Seconds that it looks ahead for a wall, and over which it takes the speed.
 constexpr float kForesees = 0.35f;
 constexpr float kNotices = 0.08f;
@@ -221,6 +222,13 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
                           std::span<const Bulk> bulks, float seconds,
                           int inside) {
   const Terrain& terrain = ground.At(player.x, player.z);
+  if (turn != 0.0f) {
+    TurnBy(0.0f);
+  } else if (left_ != 0.0f) {
+    const float left = Damped(left_, 0.0f, leaving_, kTurns, seconds);
+    turn = left_ - left;
+    left_ = std::abs(left) < 0.1f * DEG2RAD ? 0.0f : left;
+  }
   yaw_ += turn;
   pitch_ = std::clamp(pitch_ + tilt, kLowest, kHighest);
   wanted_ = std::clamp(wanted_ * (1.0f - zoom), kNearest, kFarthest);

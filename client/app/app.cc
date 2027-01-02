@@ -427,7 +427,9 @@ void App::Draw() {
     const Menu::Choice choice =
         windows_.Build(connection, sent_,
                        {.figures = renderer_.figures(),
-                        .camera = renderer_.camera(),
+                        .camera = camera_.left_to_turn() != 0.0f && talk_turn_
+                                      ? talk_turn_->settled.camera()
+                                      : renderer_.camera(),
                         .answers = now_.answers,
                         .touch = now_.layout.touch},
                        content_, now_.layout, now_.item_action, settings_,

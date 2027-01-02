@@ -1,0 +1,50 @@
+#ifndef NANOMMO_CLIENT_RENDER_TALK_VIEW_H_
+#define NANOMMO_CLIENT_RENDER_TALK_VIEW_H_
+
+#include <optional>
+#include <span>
+
+#include <raylib.h>
+
+#include "client/render/camera.h"
+#include "common/terrain/ground.h"
+
+namespace nanommo {
+
+/// What stands round two people who talk. `inside` is the house of the player
+/// from HouseCut, or -1, and `aspect` the width of the picture over its height.
+struct TalkPlace {
+  const WorldGround& ground;
+  std::span<const Bulk> bulks;
+  int inside = -1;
+  float aspect = 16.0f / 9.0f;
+};
+
+/// Whether both are in the picture, with no wall before `them` and neither in
+/// front of the other. Places of their feet.
+bool ShowsBoth(const Camera3D& camera, Vector3 you, Vector3 them,
+               const TalkPlace& place);
+
+struct TalkTurn {
+  float radians = 0.0f;
+  /// The camera once it has turned.
+  FollowCamera settled;
+};
+
+/// How the camera has to turn round the player to show both, or nullopt if it
+/// does already or can't. Takes the shortest turn, or one up to 8 degrees
+/// longer for each meter more between the camera and the player. Settles the
+/// camera in up to 36 directions, which takes up to 2 ms in a town.
+///
+/// ```
+///      ####|  * now          them o
+///      ####|  you o                \     * turned
+///      ####|      \                 \  /
+///      ####|       them              o you
+/// ```
+std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,
+                                       Vector3 them, const TalkPlace& place);
+
+}  // namespace nanommo
+
+#endif  // NANOMMO_CLIENT_RENDER_TALK_VIEW_H_

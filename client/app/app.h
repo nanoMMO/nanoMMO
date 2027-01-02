@@ -41,6 +41,7 @@
 #include "client/render/postprocess.h"
 #include "client/render/renderer.h"
 #include "client/render/standing_glass.h"
+#include "client/render/talk_view.h"
 #include "client/scenery/lobby.h"
 #include "client/scenery/standards.h"
 #include "client/ui/announcements.h"
@@ -207,6 +208,8 @@ class App {
   // Zooms to the size of a figure that --view hasn't shown before.
   void Fit(const Figure& shown);
   void FollowWithCamera(const Figure& you);
+  // Turns the camera to show the player and an NPC they start to talk to.
+  void ShowBoth(const Figure& npc);
   /// Ends the walk to destination_ on arrival, and goes through a gate at its
   /// end. `you` is nullptr before the first snapshot with the player.
   void KeepWalking(Link& connection, const Figure* you);
@@ -455,6 +458,8 @@ class App {
   // the zoom still due for it.
   std::optional<uint64_t> framed_;
   float framing_ = 0.0f;
+  // Of the last talk that the camera turned for.
+  std::optional<TalkTurn> talk_turn_;
   StandingGlass glass_;
   // Draws on renderer_ and glass_.
   Cinema cinema_{renderer_, glass_};
