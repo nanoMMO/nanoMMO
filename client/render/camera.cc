@@ -5,6 +5,7 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <utility>
 
 #include <raymath.h>
 
@@ -31,6 +32,14 @@ constexpr float kRise = 0.3f;
 constexpr float kDuck = 0.14f;
 constexpr float kRecover = 0.9f;
 constexpr float kStep = 0.12f;
+// Seconds that it looks ahead for a wall, and over which it takes the speed.
+constexpr float kForesees = 0.35f;
+constexpr float kNotices = 0.08f;
+// Radians that it looks ahead for a turn of the view, at most.
+constexpr float kMostSwing = 60.0f * DEG2RAD;
+// Meters from the player that it comes in to for a wall it has foreseen. The
+// rest waits until the wall is there.
+constexpr float kForeseenRoom = 2.5f;
 
 // Meters. A larger change of height is a jump to another place.
 constexpr float kLeap = 2.5f;
@@ -85,6 +94,11 @@ float Below(Vector3 at, const Terrain& terrain) {
   return at.y < canyons.top && terrain.FromCanyons(at.x, at.z) > 0.0f
              ? canyons.floor
              : terrain.HeightUnder(at.x, at.y, at.z);
+}
+
+// Part of the way from a value to the one that it follows.
+float Towards(float value, float to, float seconds) {
+  return value + (to - value) * (1.0f - std::exp(-seconds / kNotices));
 }
 
 }  // namespace
@@ -235,10 +249,24 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
     const float far = ClearFor(target, way, kFarthest + kShortOf, terrain);
     return ClearFor(target, way, far, bulks, inside, kSpread) - kShortOf;
   };
+  const Vector3 next = Foresee(target, ground, seconds);
+  spin_ = Towards(spin_, seconds > 0.0f ? turn / seconds : 0.0f, seconds);
+  const float swing = std::clamp(spin_ * kForesees, -kMostSwing, kMostSwing);
+  // Meters clear in the next moments of the run and the turn.
+  const auto soon = [&](float pitch) {
+    float ahead = kFarthest;
+    for (const float share : {0.5f, 1.0f}) {
+      const float free =
+          ClearFor(Vector3Lerp(target, next, share), back(pitch, share * swing),
+                   kFarthest + kShortOf, bulks, inside, kSpread);
+      ahead = std::min(ahead, free - kShortOf);
+    }
+    return ahead;
+  };
   const Vector3 up = {0.0f, 1.0f, 0.0f};
   const float steepest = std::max(pitch_, kClimbs);
   float pitch = pitch_;
-  while (pitch < steepest && clear(pitch) < kCornered) {
+  while (pitch < steepest && std::min(clear(pitch), soon(pitch)) < kCornered) {
     pitch = std::min(pitch + 4.0f * DEG2RAD, steepest);
   }
   bool against = clear(pitch) < kCornered;
@@ -261,9 +289,11 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   const float ahead = std::min(clear(pitch), hills.distance);
   const float beside =
       std::min(clear(pitch, -kWhisker), clear(pitch, kWhisker));
+  const float open = std::min(
+      {ahead, 0.5f * (ahead + beside), std::max(soon(pitch), kForeseenRoom)});
   const float shut =
-      1.0f - std::clamp(std::min(ahead, 0.5f * (ahead + beside)) / distance_,
-                        std::min(kPressed / distance_, 1.0f), 1.0f);
+      1.0f -
+      std::clamp(open / distance_, std::min(kPressed / distance_, 1.0f), 1.0f);
   const float away = distance_ * (1.0f - shut_.at);
   shut_.Update(shut, shut > shut_.goal,
                {.gives_way = kDuck,
@@ -327,6 +357,35 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   }
   camera_.position = Submerge(position, target, ground, seconds);
   camera_.target = looks_at;
+}
+
+Vector3 FollowCamera::Foresee(Vector3 target, const WorldGround& ground,
+                              float seconds) {
+  constexpr int kStrides = 4;
+  // Meters from a wall on the way, which stops the player.
+  constexpr float kOffAWall = 0.4f;
+  const Vector3 step =
+      Vector3Subtract(target, std::exchange(last_, target).value_or(target));
+  const Vector3 level{step.x, 0.0f, step.z};
+  if (seconds <= 0.0f || Vector3Length(level) > kLeap) {
+    speed_ = {};
+    return target;
+  }
+  speed_ = {Towards(speed_.x, level.x / seconds, seconds), 0.0f,
+            Towards(speed_.z, level.z / seconds, seconds)};
+  const Vector3 way = Vector3Normalize(speed_);
+  const float reach = Vector3Length(speed_) * kForesees;
+  Vector3 next = target;
+  for (int part = 1; part <= kStrides; ++part) {
+    const float along = reach * static_cast<float>(part) / kStrides;
+    const Vector3 at = Vector3Add(target, Vector3Scale(way, along + kOffAWall));
+    const Terrain& land = ground.At(at.x, at.z);
+    if (!land.Walkable(land.Under(at.x, at.y - kChest, at.z))) {
+      break;
+    }
+    next = Vector3Add(target, Vector3Scale(way, along));
+  }
+  return next;
 }
 
 FollowCamera::Perch FollowCamera::OverHills(Vector3 target,
