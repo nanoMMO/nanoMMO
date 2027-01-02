@@ -58,7 +58,9 @@ TEST(Parting, ThinsLeavesAndFurnitureAndKeepsTrunksAndWallsSolid) {
     EXPECT_FLOAT_EQ(parting.Left(middle, Of::kWood), 1.0f);
     EXPECT_FLOAT_EQ(parting.Left(middle, Of::kBuilt), 1.0f);
     EXPECT_FLOAT_EQ(parting.Left(middle, Of::kFurniture), 0.3f);
-    for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture}) {
+    EXPECT_FLOAT_EQ(parting.Left(middle, Of::kSigns), 0.0f);
+    for (const Of what :
+         {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture, Of::kSigns}) {
       EXPECT_FLOAT_EQ(
           parting.Left(Vector3Add(middle, {9.0f, 0.0f, 0.0f}), what), 1.0f);
       EXPECT_FLOAT_EQ(parting.Left(Toward(camera, 1.0f), what), 1.0f);
@@ -89,13 +91,16 @@ TEST(Parting, ClearsTheLensOfLeavesFurtherOffThanOfTrunksAndWalls) {
     return parting.Left(Vector3Add(camera.position, {meters, 0.0f, 0.0f}),
                         what);
   };
-  for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture}) {
+  for (const Of what :
+       {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture, Of::kSigns}) {
     EXPECT_FLOAT_EQ(beside(0.25f, what), 0.0f);
     EXPECT_FLOAT_EQ(beside(8.0f, what), 1.0f);
   }
   EXPECT_FLOAT_EQ(beside(0.7f, Of::kLeaves), 0.0f);
   EXPECT_GT(beside(0.7f, Of::kWood), 0.2f);
   EXPECT_FLOAT_EQ(beside(0.7f, Of::kBuilt), 1.0f);
+  EXPECT_FLOAT_EQ(beside(1.1f, Of::kSigns), 0.0f);
+  EXPECT_LT(beside(2.0f, Of::kSigns), 0.5f);
 }
 
 TEST(Parting, ReachesAllThatGivesWay) {
@@ -109,7 +114,8 @@ TEST(Parting, ReachesAllThatGivesWay) {
         const Vector3 at = {x, y, z};
         const BoundingBox box = {Vector3SubtractValue(at, 0.05f),
                                  Vector3AddValue(at, 0.05f)};
-        for (const Of what : {Of::kLeaves, Of::kBuilt, Of::kFurniture}) {
+        for (const Of what :
+             {Of::kLeaves, Of::kBuilt, Of::kFurniture, Of::kSigns}) {
           const float left = what == Of::kLeaves
                                  ? std::min(parting.Left(at, Of::kLeaves),
                                             parting.Left(at, Of::kWood))
@@ -152,7 +158,8 @@ void main() {
   const Camera3D camera = Following(15.0f);
   const Parting parting(camera);
   int soft = 0;
-  for (const Of what : {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture}) {
+  for (const Of what :
+       {Of::kLeaves, Of::kWood, Of::kBuilt, Of::kFurniture, Of::kSigns}) {
     parting.Shade(uniforms, what);
     uniforms.Set("bark",
                  Vector4{0.0f, 0.0f, 0.0f,

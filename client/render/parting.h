@@ -12,14 +12,15 @@
 
 namespace nanommo {
 
-/// Dissolves trees and buildings close to the lens, and thins leaves and street
-/// furniture in a cone from the camera to the player. Same math as
-/// parting.glsl.
+/// Dissolves trees and buildings close to the lens, and thins leaves, street
+/// furniture and shop signs in a cone from the camera to the player. Same math
+/// as parting.glsl.
 class Parting {
  public:
   /// Street furniture is what the camera doesn't move in front of, such as a
-  /// stall, a well or a lamp post.
-  enum class Of { kLeaves, kWood, kBuilt, kFurniture };
+  /// stall, a well or a lamp post. Signs hang at the height of the camera and
+  /// give way altogether.
+  enum class Of { kLeaves, kWood, kBuilt, kFurniture, kSigns };
 
   explicit Parting(const Camera3D& camera);
 
@@ -60,6 +61,7 @@ class Parting {
   Give wood_;
   Give built_;
   Give furniture_;
+  Give signs_;
 };
 
 /// A cylinder around the trunk of a tree. Meters.

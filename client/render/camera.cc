@@ -184,19 +184,6 @@ float ClearFor(Vector3 from, Vector3 way, float far, const Terrain& terrain) {
   return clear ? std::max(*clear, std::min(far, kThroughRock)) : far;
 }
 
-bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target) {
-  constexpr float kRoom = 0.35f;
-  const Vector3 middle = Vector3Lerp(box.min, box.max, 0.5f);
-  const Bulk bulk = {.at = middle,
-                     .half_x = 0.5f * (box.max.x - box.min.x) + kRoom,
-                     .half_z = 0.5f * (box.max.z - box.min.z) + kRoom,
-                     .low = box.min.y - kRoom,
-                     .high = box.max.y + kRoom};
-  const float far = Vector3Distance(eye, target);
-  const Vector3 way = Vector3Normalize(Vector3Subtract(target, eye));
-  return ClearFor(eye, way, far, {&bulk, 1}) < far;
-}
-
 float Damped(float value, float goal, float& speed, float time, float seconds) {
   const float rate = 2.0f / time;
   const float decay = std::exp(-rate * seconds);

@@ -1705,15 +1705,14 @@ void Renderer::DrawDrops(const RenderFrame& frame) const {
 }
 
 void Renderer::DrawScrolls(const RenderFrame& frame) const {
-  const std::vector<QuestScroll> scrolls = ScrollsOver(figures_, clock_);
+  const std::vector<QuestScroll> scrolls =
+      ScrollsInView(figures_, clock_, camera_.position);
   if (scrolls.empty()) {
     return;
   }
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame&) {
     const auto shown = [&](Vector3 at) {
-      return Stands(land, at) &&
-             Vector3Distance(at, camera_.position) < kScrollsFar &&
-             frame.InView(at, 2.0f * QuestScrolls::kReach);
+      return Stands(land, at) && frame.InView(at, 2.0f * QuestScrolls::kReach);
     };
     for (const MeshPass::Work& work :
          {scrolls_->Draw(scrolls, shown),

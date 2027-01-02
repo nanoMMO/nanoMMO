@@ -45,6 +45,25 @@ TEST(QuestScrolls, AreRolledUpUntilTheirQuestCanBeTurnedIn) {
   EXPECT_GT(scrolls[0].at.y, 2.2f);
 }
 
+TEST(QuestScrolls, ShrinkInFrontOfTheLens) {
+  Figure healer;
+  healer.npc = true;
+  healer.height = 1.8f;
+  healer.mark = '!';
+  const Vector3 at = ScrollsOver({healer}, 0.0f).front().at;
+  const auto size = [&](float away) {
+    const std::vector<QuestScroll> scrolls =
+        ScrollsInView({healer}, 0.0f, Vector3Add(at, {away, 0.0f, 0.0f}));
+    return scrolls.empty() ? 0.0f : scrolls.front().size;
+  };
+  EXPECT_FLOAT_EQ(size(0.5f), 0.0f);
+  EXPECT_GT(size(1.5f), 0.1f);
+  EXPECT_GT(size(2.2f), size(1.5f));
+  EXPECT_FLOAT_EQ(size(3.0f), 1.0f);
+  EXPECT_FLOAT_EQ(size(79.0f), 1.0f);
+  EXPECT_FLOAT_EQ(size(81.0f), 0.0f);
+}
+
 TEST(QuestScrolls, FitTheirHeightAndTheirReach) {
   for (const std::vector<Face>& faces : {ClosedScroll(), OpenScroll()}) {
     const BoundingBox box = BoxOf(faces);

@@ -22,6 +22,11 @@ namespace {
 constexpr float kLeavesThin = 0.55f;
 constexpr float kFurnitureThins = 0.7f;
 
+// Meters from the lens. A sign is 1 m tall, which is 30% of the height of the
+// picture at the first and 70% at the second.
+constexpr float kSignsWhole = 3.6f;
+constexpr float kSignsGone = 1.5f;
+
 // Inner and outer radius of the soft edge, as fractions of the thinned part.
 constexpr float kInside = 0.7f;
 constexpr float kOutside = 1.6f;
@@ -106,10 +111,16 @@ Parting::Parting(const Camera3D& camera) : lens_(camera.position) {
                 .wide = leaves_.wide,
                 .tall = leaves_.tall,
                 .thins = kFurnitureThins};
+  signs_ = {.gone = kSignsGone,
+            .whole = kSignsWhole,
+            .wide = leaves_.wide,
+            .tall = leaves_.tall,
+            .thins = 1.0f};
   const float ends = kOutside * std::max(leaves_.wide, leaves_.tall);
-  zone_ = {Vector3Min(Vector3SubtractValue(lens_, leaves_.whole),
+  const float around = std::max(leaves_.whole, signs_.whole);
+  zone_ = {Vector3Min(Vector3SubtractValue(lens_, around),
                       Vector3SubtractValue(camera.target, ends)),
-           Vector3Max(Vector3AddValue(lens_, leaves_.whole),
+           Vector3Max(Vector3AddValue(lens_, around),
                       Vector3AddValue(camera.target, ends))};
 }
 
@@ -119,6 +130,8 @@ const Parting::Give& Parting::GiveOf(Of what) const {
       return built_;
     case Of::kFurniture:
       return furniture_;
+    case Of::kSigns:
+      return signs_;
     case Of::kLeaves:
     case Of::kWood:
       break;

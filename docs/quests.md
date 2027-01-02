@@ -64,7 +64,8 @@ An NPC with a quest for the player has a scroll over its head, of parchment on g
 
 - The scrolls are two meshes in the world (`QuestScrolls`, `client/figures/quest_scrolls.h`), which houses hide and
   which cast a shadow. They are drawn up to 80 m away (`kScrollsFar`), with light of 0.27 (`kOwnLight`) that keeps
-  them readable at night.
+  them readable at night. One that is less than 2.6 m from the camera shrinks with its glow, and is gone at 1.1 m
+  (`ScrollsInView`), which keeps it from filling the picture.
 - Their shapes come from code (`client/figures/scroll_models.cc`). A rolled up scroll is a sheet that winds 2.6 times
   around its rod, drawn in by 30% under the ribbon. The gold, the parchment and the wax have their light in their
   colors, by how far a surface faces up.

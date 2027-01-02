@@ -25,14 +25,18 @@ struct QuestScroll {
   bool open = false;
   /// Progress of the glint over it, [0, 1], or below 0 without one.
   float glint = -1.0f;
+  /// Of its full size, [0, 1].
+  float size = 1.0f;
 };
 
 /// One for each NPC marked with '!' or '?'. `seconds` moves them up and down.
 std::vector<QuestScroll> ScrollsOver(const std::vector<Figure>& figures,
                                      float seconds);
 
-/// Meters from the camera that they are drawn to, with their glow.
-inline constexpr float kScrollsFar = 80.0f;
+/// Leaves out those far from the lens and shrinks those that are about to reach
+/// it, which would fill the picture.
+std::vector<QuestScroll> ScrollsInView(const std::vector<Figure>& figures,
+                                       float seconds, Vector3 lens);
 
 /// The light that it gives off.
 Halo GlowOf(const QuestScroll& scroll);
