@@ -146,6 +146,29 @@ TEST(CombatText, LeavesTheNumbersOfAFarFightOut) {
   EXPECT_EQ(nanommo::FromAfar(30.0f).shown, 0.0f);
 }
 
+TEST(CombatText, WritesTheWoundsOfSeveralAttackersBesideEachOther) {
+  nanommo::CombatText text;
+  for (int attacker = 0; attacker < 3; ++attacker) {
+    text.Add(Happened(nanommo::protocol::EVENT_HURT, 1, 4), 1);
+    text.Update(0.1f);
+  }
+  ASSERT_EQ(text.popups().size(), 3u);
+  EXPECT_EQ(text.popups()[0].turn, 0u);
+  EXPECT_EQ(text.popups()[1].turn, 1u);
+  EXPECT_EQ(text.popups()[2].turn, 2u);
+  text.Add(Happened(nanommo::protocol::EVENT_HEAL, 1, 40), 1);
+  EXPECT_EQ(text.popups()[3].turn, 0u);
+}
+
+TEST(CombatText, KeepsTheWoundsOfOneAttackerInTheMiddle) {
+  nanommo::CombatText text;
+  text.Add(Happened(nanommo::protocol::EVENT_HURT, 1, 4), 1);
+  text.Update(0.9f);
+  text.Add(Happened(nanommo::protocol::EVENT_HURT, 1, 4), 1);
+  ASSERT_EQ(text.popups().size(), 2u);
+  EXPECT_EQ(text.popups()[1].turn, 0u);
+}
+
 TEST(CombatText, WritesTwoHitsOnAnotherPlayerBesideEachOther) {
   nanommo::CombatText text;
   text.Add(Happened(nanommo::protocol::EVENT_HURT, 2, 40), 1);

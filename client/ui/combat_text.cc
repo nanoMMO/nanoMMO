@@ -48,6 +48,8 @@ constexpr std::array<ImVec2, 3> kYourPlaces = {
     {{84.0f, 12.0f}, {182.0f, 0.0f}, {132.0f, -72.0f}}};
 constexpr std::array<float, 3> kTheirPlaces = {-48.0f, -128.0f, -88.0f};
 constexpr std::array<float, 3> kTheirHurts = {0.0f, 46.0f, -46.0f};
+constexpr std::array<float, CombatText::kOverYou> kOverYouPlaces = {
+    0.0f, 104.0f, -104.0f};
 
 // Points. Few sizes, since the font is rasterized for each of them.
 constexpr std::array<float, 4> kYourSizes = {50.0f, 58.0f, 68.0f, 80.0f};
@@ -264,11 +266,12 @@ void CombatText::Add(const protocol::Event& event, uint32_t you) {
       }
       popup.text = Written(event, "-");
       popup.color = kHurt;
-      popup.turn = event.player() == you ? 0 : TurnAt(popup);
+      popup.turn = event.player() == you ? FreePlace(popup) : TurnAt(popup);
       break;
     case protocol::EVENT_HEAL:
       popup.text = "+" + std::to_string(event.amount());
       popup.color = kHeal;
+      popup.turn = event.player() == you ? FreePlace(popup) : 0;
       break;
     case protocol::EVENT_LEVEL:
       popup.text = absl::Substitute(Tr("Level $0"), event.amount());
@@ -301,6 +304,24 @@ uint32_t CombatText::TurnAt(const Popup& next) const {
                popup.monster == next.monster;
       });
   return last == popups_.rend() ? 0 : last->turn + 1;
+}
+
+uint32_t CombatText::FreePlace(const Popup& next) const {
+  // Seconds since the last number at each place.
+  std::array<float, kOverYou> ages;
+  ages.fill(kLife);
+  for (const Popup& popup : popups_) {
+    if (!popup.hit && popup.unit == next.unit &&
+        popup.monster == next.monster) {
+      float& age = ages[popup.turn % kOverYou];
+      age = std::min(age, popup.age);
+    }
+  }
+  const auto free =
+      std::ranges::find_if(ages, [](float age) { return age >= kClears; });
+  return static_cast<uint32_t>(
+      (free != ages.end() ? free : std::ranges::max_element(ages)) -
+      ages.begin());
 }
 
 float CombatText::Weigh(float damage) {
@@ -374,7 +395,9 @@ void DrawPopup(ImDrawList* draw, const Popup& popup,
     const ImVec2& place = kYourPlaces[popup.turn % kYourPlaces.size()];
     middle = {on.x + Ui(place.x), on.y + Ui(place.y - kYoursRise * pose.rise)};
   } else {
-    const auto& places = figure->monster ? kTheirPlaces : kTheirHurts;
+    const auto& places = figure->monster      ? kTheirPlaces
+                         : popup.scale < 1.0f ? kTheirHurts
+                                              : kOverYouPlaces;
     middle.x += Ui(far.scale * places[popup.turn % places.size()]);
   }
   DrawNumber(draw, popup, pose, middle);
