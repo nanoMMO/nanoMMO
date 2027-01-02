@@ -99,6 +99,11 @@ std::vector<Planted> PlaceVerges(
     const Terrain& terrain, const world::Town& town,
     const google::protobuf::RepeatedPtrField<world::Plant>& plants);
 
+/// Behind the line of a plowed field, all of one size and turned alike.
+std::vector<Planted> PlaceRows(const Terrain& terrain,
+                               const world::PlowedField& field,
+                               const Plants& plants);
+
 /// Of a plant that lights what's round it.
 struct PlantLight {
   Vector3 at{};
@@ -119,7 +124,7 @@ class Undergrowth {
   /// Without nodes, a plant that can be harvested elsewhere is scenery here.
   Undergrowth(ProgramPool& programs, const Terrain& terrain,
               const Survey& survey, const world::Biome& biome,
-              const world::Town& town, const Borderland& borderland = {},
+              const world::Land& own, const Borderland& borderland = {},
               const ResourceNodes* nodes = nullptr);
   ~Undergrowth();
 

@@ -352,7 +352,7 @@ struct Pad {
   float open = 0.0f;
 };
 
-/// Ground under a landmark, without trees and boulders.
+/// Ground under a landmark or a field, without trees and boulders.
 struct LandmarkGround {
   float x = 0.0f;
   float z = 0.0f;

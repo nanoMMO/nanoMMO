@@ -1894,6 +1894,18 @@ lands {
     foot: 0x625848FF
     foot_share: 0.35
   }
+  # Where Osric Penn stopped, which The Field beyond the Lake asks to see.
+  plowed_fields {
+    x: 103 z: -4
+    across: 18
+    furrows: 8.6
+    rows: 9
+    furrow: 0.9
+    soil: 0x8E6A48FF
+    wood: 0xC09A68FF
+    plant: "tussock"
+    spacing: 0.85
+  }
   # Roads from the four gates past the landmarks.
   roads {
     width: 2.6

@@ -27,6 +27,7 @@
 #include "common/content/dungeon.h"
 #include "common/content/land_checks.h"
 #include "common/content/plants.h"
+#include "common/content/plowed_fields.h"
 #include "common/content/roads.h"
 #include "common/content/sky_islands.h"
 #include "common/content/text.h"
@@ -98,6 +99,8 @@ std::vector<Footprint> StandingOn(const world::Land& land) {
   if (land.has_crossing()) {
     std::ranges::move(FootprintsOf(land), std::back_inserter(buildings));
   }
+  std::ranges::transform(land.plowed_fields(), std::back_inserter(buildings),
+                         PlowOf);
   return buildings;
 }
 
@@ -489,6 +492,7 @@ world::Land LandAt(world::Land land, Place middle) {
     move_all(*road.mutable_through());
   }
   move_all(*land.mutable_landmarks());
+  move_all(*land.mutable_plowed_fields());
   if (land.has_crossing()) {
     move(*land.mutable_crossing());
     move_all(*land.mutable_crossing()->mutable_signposts());
@@ -541,6 +545,8 @@ IslandShape ShapeOf(const world::Land& land) {
                          .z = landmark.z(),
                          .reach = kLandmarkReach * landmark.size()});
   }
+  std::ranges::transform(land.plowed_fields(), std::back_inserter(landmarks),
+                         GroundOf);
   std::vector<Pad> pads =
       land.has_castle() ? PadsOf(land.castle()) : std::vector<Pad>();
   if (land.has_crossing()) {

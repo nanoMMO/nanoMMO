@@ -907,6 +907,34 @@ message Road {
   Bridge bridge = 5;
 }
 
+// Ground that somebody plows, up to a straight line across it, with grass in
+// rows behind the line. A plow stands in the furrow beside the middle, and is
+// solid. Trees and boulders keep off.
+//
+//      rows      . . . . . . . .
+//                . . . . . . . .
+//      (x, z) -> -------*------- line
+//      furrows   | | | | | | | |   the plow came up from here
+//                | | | | | | | |
+message PlowedField {
+  // Middle of the line.
+  float x = 1;
+  float z = 2;
+  // The way that the plow went, in degrees clockwise from north.
+  float facing = 3;
+  float across = 4;
+  // Lengths of the furrows and of the rows.
+  float furrows = 5;
+  float rows = 6;
+  // Distance from one furrow to the next.
+  float furrow = 7;
+  uint32 soil = 8;
+  uint32 wood = 9;
+  // One of the biome's plants, in squares of `spacing`.
+  string plant = 10;
+  float spacing = 11;
+}
+
 // The light rotates at night.
 message Lighthouse {
   uint32 walls = 1;
@@ -1219,6 +1247,7 @@ message Land {
   repeated Pasture pastures = 29;
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
+  repeated PlowedField plowed_fields = 67;
   Crossing crossing = 42;
   repeated Terminal terminals = 43;
   repeated SkyIsland sky_islands = 44;

@@ -126,6 +126,7 @@ a land.
 | `channels` | | none | terrain | channels of sea cut through the island, below |
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
 | `roads` | | none | terrain, client | trodden ground between places, below, and bridges where it crosses a river |
+| `plowed_fields` | | none | terrain, client | ground with furrows, a line across it and grass in rows, below |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
 | `terminals` | | none | terrain, client | broken apparatus that stands in the wild, below |
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
@@ -617,6 +618,30 @@ describes what the terrain makes of it.
 | `wood` | color | the color of its wood, or 0 for a plain brown |
 | `lanterns` | | whether a lantern hangs from a post at each end |
 
+A land's `plowed_fields` have furrows that end at a straight line, with plants in rows past it and a plow beside
+the middle ([Plowed fields](scenery.md#plowed-fields)). Quests and films place things by the middle of the line,
+which stays free. The plow is solid, and trees and boulders keep off a circle around the whole field
+(`GroundOf` in `common/content/plowed_fields.h`). The ground keeps its height, which lets a field lie across a
+gentle slope.
+
+```
+  rows      . . . . . . . .
+            . . . . . . . .
+  x, z  ->  -------*-------   line
+  furrows   | | | | | | | |   the plow came up from here
+            | | | | | | | |
+```
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | the middle of the line |
+| `facing` | degrees | the way that the plow went, clockwise from north |
+| `across` | m | the width of the field |
+| `furrows`, `rows` | m | the lengths of the plowed part and of the rows |
+| `furrow` | m | from one furrow to the next, 0.3 at least |
+| `soil`, `wood` | color | the colors of the turned earth and of the plow |
+| `plant`, `spacing` | name, m | one of the biome's plants, which stands in squares of `spacing`, 0.2 at least |
+
 A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
 servers leave them out of their walking. A test walks each island from its middle and checks that
 nobody reaches them. Trees and boulders keep half of a landmark's `size` from its middle
@@ -801,6 +826,8 @@ in `common/content/land_checks.cc`, where `CheckLand` lists them, and those of t
   0.6 m a meter, that ends less than 0.4 m over the sea or has its middle less than 1.5 m over it, that
   reaches the wall of the town or that runs into another. The heights are those of the usual seed, 1.
 - A terminal in its land's town or at its crossing, leaning over 25 degrees or more than 0.8 m in the ground.
+- A plowed field without a width, furrows or rows, with a `furrow` under 0.3 m or wider than the field, a `spacing`
+  under 0.2 m, or a `plant` that the land's biome doesn't have.
 - A landmark without a kind or a size, columns of no width, or a carcass with fewer than 3 pairs of
   ribs or more than 12.
 - A number below zero, apart from places, the bed of a lake or a channel and the sea floor, a

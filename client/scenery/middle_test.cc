@@ -26,6 +26,7 @@
 #include "client/scenery/crossing.h"
 #include "client/scenery/flocks.h"
 #include "client/scenery/footbridge.h"
+#include "client/scenery/furrows.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/ground_map.h"
 #include "client/scenery/ground_paint.h"
@@ -459,6 +460,11 @@ TEST_P(MiddleTest, HasTheSameLandmarks) {
   for (int k = 0; k < home_.own.terminals_size(); ++k) {
     SameFaces(BuildTerminal(home_.terrain, home_.own.terminals(k)),
               BuildTerminal(moved_.terrain, moved_.own.terminals(k)));
+  }
+  for (int k = 0; k < home_.own.plowed_fields_size(); ++k) {
+    SameFaces(
+        BuildPlowedField(home_.terrain, home_.own.plowed_fields(k)).solid,
+        BuildPlowedField(moved_.terrain, moved_.own.plowed_fields(k)).solid);
   }
   const CrossingScene home = RaiseCrossing(home_.terrain, home_.own);
   const CrossingScene moved = RaiseCrossing(moved_.terrain, moved_.own);

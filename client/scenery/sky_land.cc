@@ -489,7 +489,7 @@ SkyLand::SkyLand(ProgramPool& programs, const SkyIslands& sky, const Look& look,
   foliage_ = std::make_unique<Foliage>(programs, leafage);
   if (!biome.plants().empty()) {
     undergrowth_ = std::make_unique<Undergrowth>(programs, ground, survey,
-                                                 biome, world::Town());
+                                                 biome, world::Land());
   }
   if (biome.turf().cover() > 0.0f) {
     grass_ = std::make_unique<Grass>(programs, ground, paint, biome.turf(),
