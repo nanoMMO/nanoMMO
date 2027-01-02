@@ -499,6 +499,31 @@ TEST(GroundPaint, HasTheTurfAndTheRockOfAHillApart) {
 
 }  // namespace
 
+TEST(Plants, LogsShowRingsWhereTheyEnd) {
+  for (const nanommo::world::Biome& biome : World().biomes()) {
+    for (const nanommo::world::Plant& plant : biome.plants()) {
+      if (!plant.has_log()) {
+        continue;
+      }
+      int sawn = 0;
+      for (const nanommo::PlantCorner& corner :
+           nanommo::GrowPlant(plant, 2, false)) {
+        if (corner.grain.x < 256.0f) {
+          EXPECT_EQ(corner.marks, 0.0f) << plant.name();
+          continue;
+        }
+        ++sawn;
+        EXPECT_GT(corner.grain.x, 320.0f) << plant.name();
+        EXPECT_LT(corner.grain.x, 384.0f) << plant.name();
+        EXPECT_LT(std::abs(corner.grain.y), 0.6f) << plant.name();
+        EXPECT_EQ(corner.marks, plant.glow() > 0.0f ? nanommo::kGlowing : 0.0f)
+            << plant.name();
+      }
+      EXPECT_EQ(sawn, plant.log().standing() ? 30 : 60) << plant.name();
+    }
+  }
+}
+
 TEST(Plants, LogsKeepTheirShapeFromAfar) {
   int logs = 0;
   for (const nanommo::world::Biome& biome : World().biomes()) {

@@ -390,6 +390,18 @@ the texture coordinates.
 Logs and stumps are plants, which `plants.vert` lights at their corners, and `StyledLog` lays the same cuts
 over the color that it gives.
 
+A log ends in a cut that leans up to 9° each way, with an edge of bark round the wood. `SawnGrain` gives its
+corners their place on the cut, and `Sawn` in `bark.glsl` draws the rings from that.
+
+| Coordinate | What it holds on a cut |
+|---|---|
+| `x` | 5 times 64, plus 32, plus steps of 2 cm to the right of the heart |
+| `y` | Meters up from the heart |
+
+- Rings lie about 3.4 cm apart round a heart beside the middle. They differ in width, run out on part of their way
+  and leave room for three cracks that open toward the bark. They fade where a pixel covers 1 to 2.4 cm.
+- A plant with a `glow`, such as the charred trunk of the Ashlands, ends in jags. Its wood glows between dark rings.
+
 The bark has separate shaders, `bark.vert` and `bark.frag`, which are those of the world with `BARK` defined.
 In the common shader it cost 0.5 ms a frame at 1920 by 1028 on an M4 Pro, half of it for passing two more
 numbers from the corners of 1.1 million triangles, few of which are wood. `LoadChunks` puts the bark at the

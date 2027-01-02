@@ -594,7 +594,40 @@ void GrowMushrooms(Grower& grower, const world::Mushrooms& mushrooms) {
   }
 }
 
-void GrowLog(Grower& grower, const world::Log& log) {
+// The end of a log. Its bark shows as an edge round the wood, whose rings lie
+// round a heart beside the middle. A burnt one glows.
+void AddEnd(Grower& grower, std::span<const Vector3> rim, Vector3 middle,
+            Vector3 right, Vector3 up, const world::Log& log, bool burnt) {
+  constexpr float kBark = 0.11f;
+  const auto toward = static_cast<std::size_t>(
+      grower.Between(0.0f, static_cast<float>(rim.size()) - 0.01f));
+  const Vector3 heart =
+      Vector3Lerp(middle, rim[toward], grower.Between(0.05f, 0.25f));
+  const float turn = grower.Between(0.0f, kTurn);
+  const auto at = [&](std::size_t k) { return rim[k % rim.size()]; };
+  const auto inner = [&](std::size_t k) {
+    return Vector3Lerp(at(k), heart, kBark);
+  };
+  const auto grain = [&](Vector3 corner) {
+    const Vector3 off = Vector3Subtract(corner, heart);
+    return SawnGrain(Vector2Rotate(
+        {Vector3DotProduct(off, right), Vector3DotProduct(off, up)}, turn));
+  };
+  for (std::size_t k = 0; k < rim.size(); ++k) {
+    grower.Add(at(k), at(k + 1), inner(k + 1), inner(k),
+               Mixed(log.bark(), 0.72f));
+  }
+  const Color wood = Mixed(log.wood(), grower.Between(0.82f, 0.96f));
+  for (std::size_t k = 0; k < rim.size(); k += 2) {
+    grower.Add(heart, inner(k), inner(k + 1), inner(k + 2), wood,
+               burnt ? kGlowing : 0.0f);
+    grower.Grain(grain(heart), grain(inner(k)), grain(inner(k + 1)),
+                 grain(inner(k + 2)));
+  }
+}
+
+void GrowLog(Grower& grower, const world::Log& log, bool burnt) {
+  // Even, for AddEnd().
   constexpr int kSides = 10;
   const float size = grower.size();
   const bool standing = log.standing();
@@ -623,8 +656,9 @@ void GrowLog(Grower& grower, const world::Log& log) {
   std::array<std::array<float, kSides>, 8> bumps;
   std::array<std::array<float, kSides>, 8> shifts;
   std::array<std::array<float, kSides>, 8> patches;
-  // Of the length, at the broken end.
-  std::array<float, kSides> jags;
+  // Of the length, by end and side. A burnt log ends in jags, and a sawn one in
+  // a plane that leans a little.
+  std::array<std::array<float, kSides>, 2> ends;
   for (int ring = 0; ring <= rings; ++ring) {
     for (int side = 0; side < kSides; ++side) {
       bumps[ring][side] = grower.Between(0.9f, 1.08f);
@@ -632,15 +666,27 @@ void GrowLog(Grower& grower, const world::Log& log) {
       patches[ring][side] = grower.Between(-0.45f, 0.35f);
     }
   }
-  for (float& jag : jags) {
-    jag = grower.Between(standing ? -0.22f : -0.05f, standing ? 0.12f : 0.03f);
+  // The foot of a stump is flat on the ground.
+  ends[0].fill(0.0f);
+  for (std::size_t end = standing ? 1 : 0; end < ends.size(); ++end) {
+    const Vector2 lean{grower.Between(-0.16f, 0.16f),
+                       grower.Between(-0.16f, 0.16f)};
+    const float out = wide(static_cast<float>(end)) / size;
+    for (int side = 0; side < kSides; ++side) {
+      const float around = kTurn * static_cast<float>(side) / kSides;
+      ends[end][side] =
+          burnt ? grower.Between(standing ? -0.22f : -0.05f,
+                                 standing ? 0.12f : 0.03f)
+                : out * bumps[end == 0 ? 0 : rings][side] *
+                      (lean.x * std::cos(around) + lean.y * std::sin(around));
+    }
   }
   const auto along = [&](int ring, int side) {
     const bool within = ring > 0 && ring < rings;
     return (static_cast<float>(ring) +
             (within ? shifts[ring][side % kSides] : 0.0f)) /
                static_cast<float>(rings) +
-           (ring == rings ? jags[side % kSides] : 0.0f);
+           (within ? 0.0f : ends[ring == 0 ? 0 : 1][side % kSides]);
   };
   const auto corner = [&](int ring, int side) {
     const float up = static_cast<float>(ring) / static_cast<float>(rings);
@@ -673,20 +719,19 @@ void GrowLog(Grower& grower, const world::Log& log) {
                    grain(side + 1, along(ring + 1, side + 1)),
                    grain(side, along(ring + 1, side)));
     }
-    const auto cut = [&](Vector3 edge, Vector3 next_edge, Vector3 heart) {
-      constexpr float kIn = 0.4f;
-      const Vector3 inner = Vector3Lerp(edge, heart, kIn);
-      const Vector3 next_inner = Vector3Lerp(next_edge, heart, kIn);
-      grower.Add(edge, next_edge, next_inner, inner,
-                 Mixed(log.wood(), grower.Between(0.42f, 0.68f)), kGlowing);
-      grower.Add(inner, next_inner, heart,
-                 Mixed(log.wood(), grower.Between(0.75f, 1.0f)), kGlowing);
-    };
-    cut(corner(rings, side), corner(rings, side + 1),
-        place(standing ? 0.8f : 1.0f, 0.0f, 0.0f));
-    if (!standing) {
-      cut(corner(0, side), corner(0, side + 1), place(0.0f, 0.0f, 0.0f));
+  }
+  const auto add_end = [&](int ring, Vector3 middle) {
+    std::array<Vector3, kSides> rim;
+    for (int side = 0; side < kSides; ++side) {
+      rim[side] = corner(ring, side);
     }
+    const Vector3 up{0.0f, standing ? 0.0f : 1.0f, standing ? 1.0f : 0.0f};
+    const Vector3 right{standing ? 1.0f : 0.0f, 0.0f, standing ? 0.0f : 1.0f};
+    AddEnd(grower, rim, middle, right, up, log, burnt);
+  };
+  add_end(rings, place(standing && burnt ? 0.8f : 1.0f, 0.0f, 0.0f));
+  if (!standing) {
+    add_end(0, place(0.0f, 0.0f, 0.0f));
   }
   if (standing) {
     const int roots = 4;
@@ -927,7 +972,7 @@ std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
       GrowMushrooms(grower, plant.mushrooms());
       break;
     case world::Plant::kLog:
-      GrowLog(grower, plant.log());
+      GrowLog(grower, plant.log(), plant.glow() > 0.0f);
       break;
     case world::Plant::kCrystals:
       GrowCrystals(grower, plant.crystals());

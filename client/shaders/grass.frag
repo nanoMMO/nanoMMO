@@ -26,7 +26,7 @@ void main() {
   barkGrain = grain;
   barkPixel = vec3(fwidth(grain), 0.0);
   if (grain.x > 0.5) {
-    barkPixel.z = barkPixel.x * 0.6 * kGroove;
+    barkPixel.z = BarkMeters(barkPixel.x);
     blade = StyledLog(blade, BarkAt(1.0 - lightly, 0.0));
   }
 #endif

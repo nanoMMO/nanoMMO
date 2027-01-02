@@ -28,6 +28,10 @@ int GroovesOf(float radius);
 /// ```
 Vector2 BarkGrain(Rind rind, float grooves, float along);
 
+/// The same for a corner of a sawn end, which shows rings. In meters from the
+/// heart of the wood, up to 0.6 to each side.
+Vector2 SawnGrain(Vector2 from_heart);
+
 /// Moves the faces that have a place on a limb out of `faces`.
 std::vector<Face> TakeBark(std::vector<Face>& faces);
 

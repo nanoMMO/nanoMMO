@@ -4,7 +4,10 @@
 //   grain.x   64 * kind + grooves around the limb, 1 to 62
 //   grain.y   meters along the limb from the ground
 //
-// Kinds:  0 none, 1 long grooves, 2 scales, 3 bands, 4 burnt scales
+// Kinds:  0 none, 1 long grooves, 2 scales, 3 bands, 4 burnt scales, 5 sawn
+//
+// SawnGrain packs the sawn end of a log, in place of the grooves as steps of
+// 2 cm to the right of the heart, from 32 on, and as meters up from it.
 highp vec2 barkGrain = vec2(0.0);
 // Units of barkGrain per pixel, and the size of a pixel on the surface in
 // meters.
@@ -12,6 +15,19 @@ vec3 barkPixel = vec3(0.0);
 
 // Meters from one groove to the next on a limb of a usual size.
 const float kGroove = 0.16;
+
+const float kSawnFrom = 320.0;
+const float kSawnStep = 0.02;
+// Meters from one ring to the next on a sawn end, on average.
+const float kRing = 0.034;
+
+// For barkPixel.z, from the units of barkGrain.x per pixel.
+float BarkMeters(float across) {
+  if (barkGrain.x >= kSawnFrom) {
+    return across * kSawnStep;
+  }
+  return across * 0.6 * kGroove;
+}
 
 struct Bark {
   // Coverage by the cuts between the ridges, and by the ridges' lit edges.
@@ -164,6 +180,33 @@ Bark BarkOf(float kind, vec2 at, float wide, float deep, float bold) {
   return Grooved(at, wide, deep, bold);
 }
 
+// The end of a log, in meters from its heart. Its rings are uneven and run out
+// in places, and the cracks of dry wood open toward the bark.
+Bark Sawn(vec2 at) {
+  float pixel = max(barkPixel.z, 1e-4);
+  float turn = atan(at.y, at.x + 1e-5);
+  float out_of = length(at);
+  float round = out_of * (1.0 + 0.06 * sin(2.0 * turn + 0.7) +
+                          0.035 * sin(3.0 * turn + 2.1));
+  float place = round / kRing + 0.4 * BarkWave(11.0 * round, 91.0);
+  float nth = floor(place);
+  float dice = BarkDice(vec2(nth, 93.0));
+  float strong = clamp(0.7 + 0.6 * sin(turn + 40.0 * dice) +
+                           0.3 * sin(2.0 * turn + 90.0 * dice), 0.0, 1.0);
+  float half_wide = kRing * mix(0.07, 0.17, fract(dice * 7.0)) * strong;
+  float cut = BarkLine(abs(place - nth - 0.5) * kRing, half_wide, pixel) *
+              (1.0 - smoothstep(0.3, 0.7, pixel / kRing));
+  for (int k = 0; k < 3; ++k) {
+    float ray = 2.2 * float(k) + 0.6 + 0.12 * BarkWave(14.0 * out_of, float(k));
+    vec2 way = vec2(cos(ray), sin(ray));
+    float open = dot(at, way) - 0.03 - 0.035 * float(k);
+    cut = max(cut, BarkLine(abs(at.x * way.y - at.y * way.x),
+                            0.04 * max(open, 0.0), pixel));
+  }
+  cut = max(cut, BarkLine(out_of, 0.011, pixel));
+  return Bark(cut, 0.0, BarkWave(16.0 * round, 95.0));
+}
+
 // `deep` is from 0 on the lit side to 1 in the shade, which has more cuts, and
 // `bold` is 1 for fewer and wider ones. From afar the cuts merge into wider
 // ones, twice as far apart each time, before they'd be narrower than about two
@@ -172,6 +215,11 @@ Bark BarkAt(float deep, float bold) {
   Bark bark = Bark(0.0, 0.0, 0.0);
   float left = 1.0 - smoothstep(0.1, 0.25, barkPixel.z);
   if (left <= 0.0) {
+    return bark;
+  }
+  if (barkGrain.x >= kSawnFrom) {
+    bark = Sawn(vec2((barkGrain.x - kSawnFrom - 32.0) * kSawnStep, barkGrain.y));
+    bark.cut *= left;
     return bark;
   }
   float kind = floor(barkGrain.x / 64.0);
