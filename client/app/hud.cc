@@ -306,19 +306,23 @@ void App::OfferKey(Link& connection) {
                         2.0f,
                     layout.player_frame.min.y - Ui(12.0f)}
           : Vector2{layout.hotbar.x, HealthTop(hotbar_.box()) - Ui(10.0f)};
-  const std::optional<int> to = threshold_.Offered();
-  const std::optional<int> near = !to && !now_.dead && glass_.idle()
+  const bool used = !input_.Typing() && KeyPressed(Action::kUse);
+  const bool talks = windows_.Answers();
+  now_.answers = talks && used;
+  const bool pressed = used && !talks;
+  const bool free = !now_.dead && !talks;
+  const std::optional<int> to = talks ? std::nullopt : threshold_.Offered();
+  const std::optional<int> near = !to && free && glass_.idle()
                                       ? TerminalNear(own_land_, now_.here)
                                       : std::nullopt;
   const uint32_t device =
-      !to && !near && !now_.dead ? DeviceNear(connection.world()) : 0;
-  const bool pressed = !input_.Typing() && KeyPressed(Action::kUse);
+      !to && !near && free ? DeviceNear(connection.world()) : 0;
   PickUp(pressed && !to && !near && device == 0);
   ReachForNode(connection);
   ReachForNpc(connection);
   ReachForAnimal(connection);
   const Figure* npc = !to && !near && device == 0 ? NpcBeside() : nullptr;
-  const Seat* seat = !to && !near && device == 0 && now_.reached.empty()
+  const Seat* seat = !to && !near && free && device == 0 && now_.reached.empty()
                          ? SeatBeside(connection.world())
                          : nullptr;
   if (seat != nullptr && npc != nullptr) {
@@ -384,7 +388,7 @@ void App::OfferKey(Link& connection) {
       connection.Send(sit);
       destination_.reset();
     }
-  } else if (now_.reached.empty() && !now_.dead) {
+  } else if (now_.reached.empty() && free) {
     offered = OfferHarvest(connection, pressed);
   }
   if (now_.pointing == Pointing::kTerminal) {

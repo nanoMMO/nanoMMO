@@ -90,8 +90,8 @@ of the menu (`QuestLog`, `client/ui/quest_window.h`).
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
   that the quest can be taken or turned in, or says why not in a chat line from nobody.
 - A click on an NPC left to meet opens `TalkWindow` (`client/ui/talk_window.h`) on what it says, a
-  page at a time. The client sends `Input`'s `hear` once, with the NPC id and the quest id, as the
-  last page shows. `Quests::Hear` checks reach, that the player is on the quest and that the person is
+  page at a time, turned with its button or F. The client sends `Input`'s `hear` once, with the NPC id
+  and the quest id, as the last page shows. `Quests::Hear` checks reach, that the player is on the quest and that the person is
   in the current stage, counts each person once, and sends a chat line of progress. The last page
   also leads to the quests, wares or stories of the NPC.
 - A character has the quests with `starts` from its first login, or from the next one if it is older

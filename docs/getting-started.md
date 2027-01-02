@@ -185,6 +185,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | A double click on the ground | Walks there |
 | F | Picks up what your kills left on the ground near you |
 | A click on something on the ground | Picks it up, after a walk to it when it's far |
+| F beside someone | Talks to them, turns the pages and takes the quest |
 | A click on someone | Talks, teaches or gives a quest, after a walk to them when they're far |
 | F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
 | F or a click at a crystal, with a pickaxe, or at a foxglove, a fire lily or a glowcap | Harvests it, after a walk to it when it's far |

@@ -125,6 +125,8 @@ class App {
     std::optional<Harvestable> pointed_node;
     std::vector<LyingDrop> reached;
     std::optional<protocol::ItemAction> pick_up;
+    // Action::kUse went down for an open talk.
+    bool answers = false;
     // Faction in a battle land, 0 elsewhere.
     uint32_t rival_of = 0;
     std::vector<Banner> standards;

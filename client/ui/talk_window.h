@@ -48,8 +48,8 @@ class TalkWindow {
     bool reported = false;
   };
 
-  std::optional<protocol::Input> BuildTold(uint32_t npc, Told& told,
-                                           bool* open);
+  std::optional<protocol::Input> BuildTold(const Company& company, uint32_t npc,
+                                           Told& told, bool* open);
   std::optional<protocol::Input> BuildStory(uint32_t npc, bool* open);
 
   const Content& content_;

@@ -22,8 +22,6 @@
 
 namespace nanommo {
 
-namespace {}  // namespace
-
 void TalkWindow::Open(uint32_t npc, std::string name) {
   npc_ = npc;
   name_ = std::move(name);
@@ -62,7 +60,7 @@ std::optional<protocol::Input> TalkWindow::Build(const Company& company) {
   bool open = true;
   BeginMeeting(company, npc, name_, Ui(told_ ? 460.0f : 380.0f), &open);
   std::optional<protocol::Input> ask =
-      told_ ? BuildTold(npc, *told_, &open) : BuildStory(npc, &open);
+      told_ ? BuildTold(company, npc, *told_, &open) : BuildStory(npc, &open);
   EndPanel();
   if (!open) {
     npc_.reset();
@@ -70,7 +68,8 @@ std::optional<protocol::Input> TalkWindow::Build(const Company& company) {
   return ask;
 }
 
-std::optional<protocol::Input> TalkWindow::BuildTold(uint32_t npc, Told& told,
+std::optional<protocol::Input> TalkWindow::BuildTold(const Company& company,
+                                                     uint32_t npc, Told& told,
                                                      bool* open) {
   const quests::Quest& quest = content_.quests.at(told.quest);
   const quests::Meet& meet = quest.meet(told.meet);
@@ -90,11 +89,11 @@ std::optional<protocol::Input> TalkWindow::BuildTold(uint32_t npc, Told& told,
   const bool last = told.page + 1 == meet.text_size();
   const float right = ImGui::GetCursorScreenPos().x + width;
   if (!last) {
-    if (GameButton("Go on", 0.0f, true)) {
+    if (AnswerButton(company, N_("Go on"))) {
       ++told.page;
     }
   } else {
-    if (GameButton("Thank you", 0.0f, true)) {
+    if (AnswerButton(company, N_("Thank you"))) {
       *open = false;
     }
     ImGui::SameLine();
