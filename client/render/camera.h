@@ -183,6 +183,19 @@ class FollowCamera {
   /// ```
   Perch OverHills(Vector3 target, const WorldGround& ground) const;
 
+  /// The chest of the player in kForesees, at the speed of the last moments,
+  /// or as far as they can walk that way.
+  ///
+  /// ```
+  ///     |####|
+  ///     |####|        * camera now
+  ///     |####|  <--- /
+  ///      .          /
+  ///       .        /
+  ///        + <--- o      the house is in the way of the next one
+  /// ```
+  Vector3 Foresee(Vector3 target, const WorldGround& ground, float seconds);
+
   /// Keeps the camera on its side of the water.
   Vector3 Submerge(Vector3 position, Vector3 target, const WorldGround& ground,
                    float seconds);
@@ -201,6 +214,11 @@ class FollowCamera {
   Yielding raised_;
   /// 1 with a wall right behind the player.
   Yielding climbs_;
+  /// Target of the last call, and the level speed of it in m/s.
+  std::optional<Vector3> last_;
+  Vector3 speed_{};
+  /// Radians per second that the view turns at.
+  float spin_ = 0.0f;
   std::optional<float> aloft_;
   /// Height that the player took off from, or the ground under them if lower.
   float foothold_ = 0.0f;

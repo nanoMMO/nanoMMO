@@ -518,6 +518,53 @@ TEST(FollowCamera, ComesBackOutAsSoonAsAWallIsGone) {
   EXPECT_GT(camera.distance(), 10.0f);
 }
 
+TEST(FollowCamera, ComesInBeforeTheCornerOfAHouseItPasses) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  constexpr float kRuns = 5.0f;
+  const nanommo::Terrain terrain;
+  const std::vector<nanommo::Bulk> houses = {kHouse};
+  nanommo::FollowCamera camera;
+  const auto inside = [&](Vector3 player) {
+    const Vector3 chest = Vector3Add(player, {0.0f, 1.2f, 0.0f});
+    const Vector3 off = Vector3Subtract(camera.camera().position, chest);
+    const float away = Vector3Length(off);
+    return away - nanommo::ClearFor(chest, Vector3Scale(off, 1.0f / away), away,
+                                    houses);
+  };
+  float deepest = 0.0f;
+  float nearest = 100.0f;
+  for (int frame = -240; frame < 120; ++frame) {
+    const float x = kRuns * kFrame * static_cast<float>(std::max(frame, 0));
+    const Vector3 player = {-8.0f + x, 0.0f, 0.0f};
+    camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, houses, kFrame);
+    deepest = std::max(deepest, inside(player));
+    nearest = std::min(nearest, camera.distance());
+  }
+  EXPECT_LT(nearest, 6.5f);
+  EXPECT_LT(deepest, 0.05f);
+}
+
+TEST(FollowCamera, ComesInBeforeTheCornerOfAHouseItTurnsTo) {
+  constexpr float kFrame = 1.0f / 60.0f;
+  const nanommo::Terrain terrain;
+  const std::vector<nanommo::Bulk> houses = {kHouse};
+  const Vector3 chest = {0.0f, 1.2f, 0.0f};
+  nanommo::FollowCamera camera;
+  camera.Update({}, -90.0f * DEG2RAD, 0.0f, 0.0f, terrain, houses, kFrame);
+  float deepest = 0.0f;
+  for (int frame = -240; frame < 90; ++frame) {
+    const float turn = frame < 0 ? 0.0f : 60.0f * DEG2RAD * kFrame;
+    camera.Update({}, turn, 0.0f, 0.0f, terrain, houses, kFrame);
+    const Vector3 off = Vector3Subtract(camera.camera().position, chest);
+    const float away = Vector3Length(off);
+    deepest = std::max(
+        deepest, away - nanommo::ClearFor(chest, Vector3Scale(off, 1.0f / away),
+                                          away, houses));
+  }
+  EXPECT_LT(camera.distance(), 6.5f);
+  EXPECT_LT(deepest, 0.05f);
+}
+
 TEST(FollowCamera, GoesBackOutSlowlyWithTheNextHouseInTheWay) {
   constexpr float kFrame = 1.0f / 60.0f;
   nanommo::Bulk next = kHouse;

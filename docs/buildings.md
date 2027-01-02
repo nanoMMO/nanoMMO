@@ -466,6 +466,11 @@ The windows glow in colors a little apart, since panes differ from each other, a
 (`BulksOfHouse` in `client/scenery/houses.h`), and a box for the roof, whose sides lean in up to the ridge.
 The clock tower and the other towers have theirs too, and `WallBulks` adds boxes along the wall round the town,
 open at the four ways in. `FollowCamera` comes in front of one that stands between it and the player in about 0.3 s.
+It also checks the lines of sight that a run and a turn of the view lead to within the next 0.35 s (`kForesees`), as far
+as the player can walk that way. It starts to come in, to 2.5 m at most, before the corner of a house gets there. Running
+along 3,640 straight lines through Kindlewick at 5 m/s, a box stands between the camera and the chest of the player in
+1.0% of the frames. Without the look ahead it was 5.3%, in stretches of about a quarter of a second. A turn counts up
+to 60° ahead (`kMostSwing`), which a flick of the mouse outruns.
 The line of sight that it checks gets 2 cm wider on both sides per meter from the player (`kSpread`), since the beams
 and eaves stick out of the boxes and cover more of the picture close to the lens. The camera waits until the way has
 been clear for 0.9 s (`kHolds`), which keeps a row of houses from pumping it in and out, and then takes about 2 s to
