@@ -25,6 +25,7 @@
 #include "client/scenery/daises.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/footbridge.h"
+#include "client/scenery/furrows.h"
 #include "client/scenery/ground.h"
 #include "client/scenery/landmarks.h"
 #include "client/scenery/palisade.h"
@@ -525,6 +526,14 @@ class ChunkBuilder {
       AddFaces(square.land, BuildLandmark(terrain_, own_.stones(), landmark),
                MatrixIdentity(), WHITE);
       square.built = true;
+    }
+    for (const world::PlowedField& field : own_.plowed_fields()) {
+      const Vector3 at{field.x(), 0.0f, field.z()};
+      const BuiltParts parts = BuildPlowedField(terrain_, field);
+      AddFaces(At(at).land, parts.solid, MatrixIdentity(), WHITE);
+      AddFaces(At(at).trim, parts.trim, MatrixIdentity(), WHITE);
+      AddFaces(FineAt(at).triangles, parts.fine, MatrixIdentity(), WHITE);
+      At(at).built = true;
     }
     for (const world::Terminal& terminal : own_.terminals()) {
       Square& square = At(terminal.x(), terminal.z());

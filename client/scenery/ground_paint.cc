@@ -15,6 +15,7 @@
 #include "client/scenery/rocks.h"
 #include "client/scenery/shapes.h"
 #include "client/scenery/undergrowth.h"
+#include "common/content/plowed_fields.h"
 #include "common/terrain/noise.h"
 #include "common/terrain/tiles.h"
 
@@ -297,6 +298,31 @@ void GroundPaint::AddRock(const Terrain& terrain,
       for (Color* color :
            {&colors_[corner], &slopes_[corner].turf, &slopes_[corner].rock}) {
         *color = BesideColumns(terrain, canyons, x, z, *color);
+      }
+    }
+  }
+}
+
+void GroundPaint::AddRows(const Terrain& terrain,
+                          const world::PlowedField& field,
+                          const world::Biome& biome) {
+  constexpr float kShare = 0.5f;
+  const auto plant =
+      std::ranges::find(biome.plants(), field.plant(), &world::Plant::name);
+  if (plant == biome.plants().end()) {
+    return;
+  }
+  const FieldPlan plan(field);
+  const Color color = PlantColor(*plant);
+  for (int j = 0; j < across_; ++j) {
+    for (int i = 0; i < across_; ++i) {
+      const auto [x, z] = terrain.CornerAt(i, j);
+      const float outside =
+          std::max(plan.Outside(x, z), FieldPlan::kLine - plan.At(x, z).past);
+      const float share = kShare * (1.0f - Ramp(outside, -1.0f, 1.0f));
+      if (share > 0.0f) {
+        Color& ground = colors_[static_cast<std::size_t>(j) * across_ + i];
+        ground = Toward(ground, color, share);
       }
     }
   }

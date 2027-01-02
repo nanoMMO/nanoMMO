@@ -35,13 +35,14 @@ class Survey {
   /// In meters from the bark of the nearest tree, or kFar.
   float ToTree(float x, float z) const { return Meters(tree_, x, z); }
 
-  /// In meters from the edge of the nearest road, below 0 on it, or kFar.
+  /// In meters from the edge of the nearest road or plowed ground, below 0 on
+  /// it, or kFar.
   float ToRoad(float x, float z) const { return Meters(road_, x, z); }
 
   /// In meters from a lake or a river's bed, or kFar.
   float ToWater(float x, float z) const { return Meters(water_, x, z); }
 
-  /// Of the nearest road, or 0 for none.
+  /// Color of the nearest road or plowed ground, or 0 for none.
   uint32_t earth(float x, float z) const { return At(earth_, x, z); }
 
   /// Squares along each side.

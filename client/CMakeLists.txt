@@ -212,6 +212,7 @@ add_library(nanommo_client_core
   scenery/footbridge.cc
   scenery/fountain.cc
   scenery/furniture.cc
+  scenery/furrows.cc
   scenery/gate.cc
   scenery/grass.cc
   scenery/ground.cc
@@ -839,6 +840,7 @@ add_executable(nanommo_client_tests
   scenery/footbridge_test.cc
   scenery/fountain_test.cc
   scenery/furniture_test.cc
+  scenery/furrows_test.cc
   scenery/gate_test.cc
   scenery/grass_test.cc
   scenery/ground_map_test.cc

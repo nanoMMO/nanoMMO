@@ -219,12 +219,15 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
   if (own.has_canyons()) {
     paint.AddRock(terrain, own.canyons());
   }
+  for (const world::PlowedField& field : own.plowed_fields()) {
+    paint.AddRows(terrain, field, biome);
+  }
   built("ground colors");
   const Plants kinds = PlantsOf(biome, borderland_);
   if (!kinds.empty()) {
     const ResourceNodes nodes(terrain, land, sources.resources);
     undergrowth_ = std::make_unique<Undergrowth>(
-        programs, terrain, survey, biome, own.town(), borderland_, &nodes);
+        programs, terrain, survey, biome, own, borderland_, &nodes);
   }
   const std::span<const Planted> planted =
       undergrowth_ ? std::span(undergrowth_->plants())

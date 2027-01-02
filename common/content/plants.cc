@@ -9,6 +9,8 @@
 
 #include "absl/strings/str_cat.h"
 
+#include "common/content/plowed_fields.h"
+
 namespace nanommo {
 
 namespace {
@@ -267,6 +269,9 @@ absl::Status CheckPlants(const world::World& world) {
   }
   for (const world::Land& land : world.lands()) {
     if (absl::Status checked = CheckVerges(world, land); !checked.ok()) {
+      return checked;
+    }
+    if (absl::Status checked = CheckPlowedFields(world, land); !checked.ok()) {
       return checked;
     }
     for (const world::Road& road : land.roads()) {

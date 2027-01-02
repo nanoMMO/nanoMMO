@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <numbers>
 #include <optional>
@@ -27,6 +28,7 @@
 #include "client/scenery/shapes.h"
 #include "client/scenery/wall_line.h"
 #include "common/content/buildings.h"
+#include "common/content/plowed_fields.h"
 #include "common/content/resources.h"
 #include "common/content/scatter.h"
 #include "common/terrain/noise.h"
@@ -290,6 +292,41 @@ std::vector<Planted> PlaceVerges(
   return planted;
 }
 
+std::vector<Planted> PlaceRows(const Terrain& terrain,
+                               const world::PlowedField& field,
+                               const Plants& plants) {
+  const auto found =
+      std::ranges::find(plants, field.plant(), &world::Plant::name);
+  if (found == plants.end()) {
+    return {};
+  }
+  const FieldPlan plan(field);
+  // As tall as the kind gets.
+  const float scale =
+      (found->size().smallest() + found->size().spread()) / UsualSize(*found);
+  const int across = static_cast<int>(field.across() / field.spacing());
+  const int rows =
+      static_cast<int>((field.rows() - FieldPlan::kLine) / field.spacing());
+  std::vector<Planted> planted;
+  planted.reserve(static_cast<std::size_t>(across) * rows);
+  for (int row = 0; row < rows; ++row) {
+    for (int k = 0; k < across; ++k) {
+      const float right =
+          field.spacing() *
+          (static_cast<float>(k) - 0.5f * static_cast<float>(across - 1));
+      const Place at =
+          plan.Of({.right = right,
+                   .past = FieldPlan::kLine +
+                           field.spacing() * (static_cast<float>(row) + 0.5f)});
+      planted.push_back({.at = {at.x, terrain.Height(at.x, at.z), at.z},
+                         .scale = scale,
+                         .yaw = plan.yaw(),
+                         .plant = static_cast<int>(found - plants.begin())});
+    }
+  }
+  return planted;
+}
+
 std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
                                       Vector3 eye, std::size_t most) {
   constexpr float kFar = 48.0f;
@@ -316,14 +353,17 @@ std::vector<PlantLight> NearestLights(std::span<const PlantLight> lights,
 
 Undergrowth::Undergrowth(ProgramPool& programs, const Terrain& terrain,
                          const Survey& survey, const world::Biome& biome,
-                         const world::Town& town, const Borderland& borderland,
+                         const world::Land& own, const Borderland& borderland,
                          const ResourceNodes* nodes)
     : planted_(PlacePlants(terrain, survey, biome.plants(), borderland, nodes)),
       program_(programs, "plants.vert", "plants.frag") {
   const Plants plants = PlantsOf(biome, borderland);
-  const std::vector<Planted> verges =
-      PlaceVerges(terrain, town, biome.plants());
-  planted_.insert(planted_.end(), verges.begin(), verges.end());
+  std::ranges::copy(PlaceVerges(terrain, own.town(), biome.plants()),
+                    std::back_inserter(planted_));
+  for (const world::PlowedField& field : own.plowed_fields()) {
+    std::ranges::copy(PlaceRows(terrain, field, biome.plants()),
+                      std::back_inserter(planted_));
+  }
   std::vector<PlantCorner> corners;
   for (const world::Plant& plant : plants) {
     Kind kind{.seen = plant.has_seen() ? plant.seen() : kSeen,

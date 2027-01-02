@@ -15,6 +15,7 @@
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
 #include "common/content/crossing.h"
+#include "common/content/plowed_fields.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 #include "common/terrain/tiles.h"
@@ -317,6 +318,20 @@ void Meadow::Wear(const Terrain& terrain, const world::Land& own, int land) {
   }
   for (const Vector3& fire : CampfireSpots(terrain, own.town())) {
     Clear(fire.x, fire.z, kFireBare, kFireBare + 1.5f);
+  }
+  for (const world::PlowedField& field : own.plowed_fields()) {
+    const FieldPlan plan(field);
+    const LandmarkGround ground = GroundOf(field);
+    Around(ground.x, ground.z, ground.reach, [&](Spot& spot, float x, float z) {
+      // Short and thin between the rows, or they would drown in it.
+      constexpr float kBetween = 0.45f;
+      const float outside = plan.Outside(x, z);
+      const float off =
+          std::max(outside, plan.At(x, z).past - FieldPlan::kLine);
+      spot.cover *= Ramp(off + 0.4f * Ragged(x, z, 2.0f), -0.6f, 0.3f) *
+                    std::lerp(kBetween, 1.0f, Ramp(outside, -0.5f, 0.5f));
+      spot.tall *= Ramp(outside, 0.0f, 2.0f);
+    });
   }
   for (const Fall& fall : terrain.shape().falls) {
     Around(fall.x, fall.z, fall.back() + fall.width,

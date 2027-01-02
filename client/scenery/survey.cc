@@ -15,6 +15,7 @@
 #include "client/scenery/castle/worn_floor.h"
 #include "client/scenery/paving.h"
 #include "client/scenery/roads.h"
+#include "common/content/plowed_fields.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/noise.h"
 
@@ -127,6 +128,16 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
                                           : std::hypot(footprint.half_x,
                                                        footprint.half_z)));
   }
+  for (const world::PlowedField& field : own.plowed_fields()) {
+    const FieldPlan plan(field);
+    const LandmarkGround ground = GroundOf(field);
+    Around(ground.x, ground.z, ground.reach,
+           [&](std::size_t k, float x, float z, float) {
+             if (plan.Outside(x, z) < 0.5f) {
+               taken_[k] = 1;
+             }
+           });
+  }
   for (const Fall& fall : terrain.shape().falls) {
     Around(fall.x, fall.z, fall.back() + fall.width,
            [&](std::size_t k, float x, float z, float) {
@@ -229,6 +240,17 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
     const LocalPlace at = origin.Local(x, z);
     return Fractal(origin.seed + 5501, at.x / 3.0f, at.z / 3.0f, 2);
   };
+  for (const world::PlowedField& field : own.plowed_fields()) {
+    const FieldPlan plan(field);
+    const LandmarkGround ground = GroundOf(field);
+    Around(ground.x, ground.z, ground.reach + kFar,
+           [&](std::size_t k, float x, float z, float) {
+             const float ragged = rough(OriginOf(terrain), x, z);
+             if (Nearer(road_[k], plan.FromFurrows(x, z) + ragged)) {
+               earth_[k] = field.soil();
+             }
+           });
+  }
   for (const world::Road& road : own.roads()) {
     const float half = road.width() / 2.0f;
     for (const RoadStep& step : RoadPath(road)) {

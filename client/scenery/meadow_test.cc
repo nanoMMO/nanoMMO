@@ -8,6 +8,7 @@
 
 #include "client/scenery/campfires.h"
 #include "client/scenery/roads.h"
+#include "common/content/plowed_fields.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -118,6 +119,21 @@ TEST(Meadow, KeepsOffRoads) {
       EXPECT_LT(sown.meadow.At(step.at.x, step.at.y).cover, 0.3f)
           << step.at.x << " " << step.at.y;
     }
+  }
+}
+
+TEST(Meadow, IsBareOnPlowedGround) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const nanommo::world::Land own = nanommo::LandOf(world, 0);
+  const Sown sown = Sow(world, 0);
+  ASSERT_FALSE(own.plowed_fields().empty());
+  for (const nanommo::world::PlowedField& field : own.plowed_fields()) {
+    const nanommo::FieldPlan plan(field);
+    Each(sown.meadow, [&](const nanommo::Meadow::Spot& spot, float x, float z) {
+      if (plan.FromFurrows(x, z) < -1.0f) {
+        EXPECT_EQ(spot.cover, 0.0f) << x << " " << z;
+      }
+    });
   }
 }
 

@@ -129,6 +129,7 @@ TEST(Buildings, FillsTheDefaultsWhereABuildingIsSilent) {
 
 TEST(Buildings, StandOnFootprintsThatPlayersWalkRound) {
   nanommo::world::World world = World();
+  world.mutable_lands(0)->clear_plowed_fields();
   Only(world, "x: 8 z: 8 facing: 90 house { width: 6 depth: 2 }");
   const float door = Front(nanommo::Filled(Town(world).buildings(0))).door;
   Add(world, "gatehouse { way: SOUTH }");

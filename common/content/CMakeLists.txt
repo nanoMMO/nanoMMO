@@ -43,6 +43,7 @@ add_library(nanommo_content
   npcs.cc
   npcs.proto
   plants.cc
+  plowed_fields.cc
   quests.cc
   quests.proto
   recipes.cc
@@ -156,6 +157,7 @@ add_executable(nanommo_content_tests
   lands_test.cc
   made_test.cc
   plants_test.cc
+  plowed_fields_test.cc
   quests_test.cc
   resources_test.cc
   seats_test.cc

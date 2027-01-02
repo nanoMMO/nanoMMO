@@ -16,7 +16,7 @@ stands tall, low or not at all ([The world file](world.md#biomes)).
 | Drawing | `Grass`, `client/scenery/grass.h` with `grass.vert` and `grass.frag` | Picks the tiles in sight, and places, bends and lights their blades |
 
 - It keeps off water, beaches and steep rock through the ground's height and slope, and off trunks,
-  boulders, gates, campfires, falls, bridges, roads, buildings, the town with its wall and the trodden ways in.
+  boulders, gates, campfires, falls, bridges, roads, furrows, buildings, the town with its wall and the trodden ways in.
   The turf's `shade` thins and lowers it under trees. A texel also holds how far off the wood of the
   nearest trunk or stone wall is, up to 2 m, by which blades keep out of it and stand up to 70% taller beside it.
 - The land is cut into tiles of 8 m. A tile holds up to 8,192 blades, whose places, facing and clumps
@@ -175,11 +175,40 @@ What grows, lies and glows between the grass comes from the `plants` of a land's
 
 `GroundPaint` (`client/scenery/ground_paint.h`) works out the ground's color at the corners of its cells
 once as the land loads, for the ground's mesh and for the feet of the grass alike. Over the colors that
-heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts and the land's roads.
+heights and slopes give, it lays the biome's `floor`, the `blush` of the drifts, the land's roads and the rows of its
+plowed fields.
 
 `RoadPath` (`client/scenery/roads.h`) turns a road's places into a step about each meter along a curve
 through them, which the survey, the ground, the grass and the lanterns follow. Each
 lantern joins the lights of the world at its flame.
+
+## Plowed fields
+
+![A plowed field beyond the lake of the Meadows, with a plow at the line where the furrows end](screens/plowed-field.webp)
+
+A land's `plowed_fields` ([The world file](world.md)) get their plan from `FieldPlan`
+(`common/content/plowed_fields.h`), which turns a place into meters right of the middle and past the line. The
+terrain, the survey, the grass, the plants and the mesh all ask the same plan.
+
+```
+        __            __            crest, up to 18 cm over the ground
+      _/  \__       _/  \__
+ ____/       \_____/       \____    a furrow between two ridges
+```
+
+| Part | Where | What it does |
+|---|---|---|
+| Earth | `BuildPlowedField`, `client/scenery/furrows.h` | Lays a ridge for each furrow, five strips wide with a cut each half meter, and the clods on them. Clods show up close and cast no shadow |
+| Line | the same | Is a level strip 42 cm wide, darker than the furrows. The ridges bend by up to 45 cm on their way and come straight in the last 4 m before it |
+| Plow | the same | Stands in the furrow nearest to 13% of the width beside the middle, and leans by 9° |
+| Rows | `PlaceRows`, `client/scenery/undergrowth.h` | Sets plants of one size and one direction in exact squares, where the plants of a drift roll dice for all of these |
+| Ground | `GroundPaint::AddRows`, `client/scenery/ground_paint.h` | Colors the ground half toward the plants, since the rows end 45 m away and the field shows from further |
+
+- Feet follow the ground below the ridges, since the servers know of the plow alone. The crests are low enough to keep
+  boots in sight.
+- The Low grass setting leaves out half of the plants of a drift and keeps the rows whole.
+- The intro film [The Furrow](cinematics.md) and the quest "The Field beyond the Lake" both use the field of the
+  Meadows.
 
 ## Leaves on the trees
 

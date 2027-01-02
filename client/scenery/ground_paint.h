@@ -38,6 +38,11 @@ class GroundPaint {
   /// In the colors of the rock behind the walls of the canyons.
   void AddRock(const Terrain& terrain, const world::Canyons& canyons);
 
+  /// A share of the color of a field's rows under them, which shows from
+  /// further away than the plants do.
+  void AddRows(const Terrain& terrain, const world::PlowedField& field,
+               const world::Biome& biome);
+
   /// From 0 to the terrain's cells() along each side.
   Color At(int i, int j) const { return colors_[j * across_ + i]; }
   const Slope& SlopeAt(int i, int j) const { return slopes_[j * across_ + i]; }
