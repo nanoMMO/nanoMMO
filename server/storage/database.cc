@@ -27,6 +27,11 @@ namespace {
 // Buffer per column value. Longer values take a second fetch.
 constexpr int kValueSize = 256;
 
+// A deadlock fails at once, and its victim can go on as soon as the other one
+// has committed. A lock wait fails after 2 s, in which the storage thread has
+// waited for long enough.
+constexpr std::chrono::milliseconds kRetriesFor(500);
+
 using Length = std::remove_pointer_t<decltype(MYSQL_BIND::length)>;
 
 struct Value {
@@ -49,6 +54,12 @@ absl::Status Error(unsigned int code, const char* message) {
         absl::StrCat("lost the connection to MySQL: ", message));
   }
   return absl::InternalError(absl::StrCat("MySQL error ", code, ": ", message));
+}
+
+bool LostADeadlock(const absl::Status& status,
+                   std::chrono::steady_clock::time_point start) {
+  return absl::IsAborted(status) &&
+         std::chrono::steady_clock::now() - start < kRetriesFor;
 }
 
 absl::Status StatementError(MYSQL_STMT* statement) {
@@ -184,6 +195,10 @@ absl::StatusOr<Result> Database::Run(std::string_view sql,
   }
   const auto start = std::chrono::steady_clock::now();
   absl::StatusOr<Result> result = RunOnce(sql, values, start);
+  // Transaction() repeats all of its statements.
+  while (!in_transaction_ && LostADeadlock(result.status(), start)) {
+    result = RunOnce(sql, values, start);
+  }
   Notice(result.status(), start);
   return result;
 }
@@ -297,13 +312,23 @@ absl::Status Database::Transaction(
     return ready;
   }
   const auto start = std::chrono::steady_clock::now();
+  absl::Status status = TransactionOnce(statements, start);
+  while (LostADeadlock(status, start)) {
+    status = TransactionOnce(statements, start);
+  }
+  Notice(status, start);
+  return status;
+}
+
+absl::Status Database::TransactionOnce(
+    const std::function<absl::Status()>& statements,
+    std::chrono::steady_clock::time_point start) {
   // Detects a stale connection before the first statement.
   if (mysql_autocommit(mysql_, false) != 0) {
     const absl::Status connected =
         TimedOut(start) ? absl::UnavailableError("MySQL didn't answer in time")
                         : Connect();
     if (!connected.ok()) {
-      Notice(connected, start);
       return connected;
     }
     if (mysql_autocommit(mysql_, false) != 0) {
@@ -320,7 +345,6 @@ absl::Status Database::Transaction(
     mysql_rollback(mysql_);
   }
   mysql_autocommit(mysql_, true);
-  Notice(status, start);
   return status;
 }
 

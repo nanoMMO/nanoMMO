@@ -541,6 +541,7 @@ absl::StatusOr<Bank> Guilds::BankOf(uint32_t guild) {
   Bank bank;
   // One snapshot, or the log could have a deposit that the gold hasn't.
   const absl::Status read = database_.Transaction([&]() -> absl::Status {
+    bank = {};
     const absl::StatusOr<Result> gold = database_.Run(
         "SELECT gold FROM guilds WHERE id = ?", {absl::StrCat(guild)});
     if (!gold.ok()) {
