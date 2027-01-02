@@ -507,9 +507,16 @@ the place of nobody else at that distance.
 | Gates, NPCs, quest marks, places to visit, walk target, party, you | yes | yes |
 | Monsters | the picked monster | the picked monster |
 | Names of the party | | yes |
+| Names of the people with a mark | | where they have room |
 | Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |
 | Past the edge | the picked monster and quests wait on the rim | |
 | Up | north, or the camera heading (Interface page), with an N on the rim where north is | north |
+
+The marks of quests are ochre, as on the compass, which tells them from the red roofs. An exclamation mark is a quest
+to take, a question mark one to turn in, a speech bubble a person to meet and a folded map a place to visit. On the
+Map the arrow of the player has a dark disc under it (`Roundel` in `client/ui/looks/chart.cc`).
+
+![The Map of Kindlewick with a quest to turn in to the Storyteller and two to take](screens/map-marks.webp)
 
 ![The minimap in Kindlewick, with the N on its rim](screens/minimap.webp)
 
