@@ -18,6 +18,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
+#include "client/ui/gear_change.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
@@ -103,7 +104,7 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildPage(
   }
   DrawNumbers(page, *you, world, bag);
   DrawWorth(page, *you, bag);
-  return BuildGear(page, bag);
+  return BuildGear(page, static_cast<int>(you->level), bag);
 }
 
 FigureFit FitFigure(const MenuPage& page) {
@@ -238,7 +239,7 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
 }
 
 std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
-    const MenuPage& page, const protocol::Inventory& bag) const {
+    const MenuPage& page, int level, const protocol::Inventory& bag) const {
   std::optional<protocol::ItemAction> action;
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const Fonts& fonts = GetFonts();
@@ -310,7 +311,8 @@ std::optional<protocol::ItemAction> CharacterScreen::BuildGear(
       ImGui::SameLine();
     }
     if (std::optional<protocol::ItemAction> done =
-            ItemSlot(content_.items, bag, InBag(slot), side)) {
+            ItemSlot(content_.items, bag, InBag(slot), side, false, nullptr,
+                     nullptr, ChangesWith(content_, level, bag, stack))) {
       action = std::move(done);
     }
   }

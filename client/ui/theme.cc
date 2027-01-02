@@ -569,11 +569,14 @@ void Tooltip(const std::string& text) {
 
 void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines, ImTextureID picture,
-                    float picture_size) {
+                    float picture_size, const std::vector<TintedLine>& below) {
   const SlabTooltip slab;
   TellWords({}, title);
   for (const std::string& line : lines) {
     TellWords({}, line);
+  }
+  for (const TintedLine& line : below) {
+    TellWords({}, line.words);
   }
   ImFont* title_font = GetFonts().title;
   const float title_size = 27.0f;
@@ -582,6 +585,9 @@ void CentredTooltip(const std::string& title,
   ImGui::PopFont();
   for (const std::string& line : lines) {
     width = std::max(width, ImGui::CalcTextSize(line.c_str()).x);
+  }
+  for (const TintedLine& line : below) {
+    width = std::max(width, ImGui::CalcTextSize(line.words.c_str()).x);
   }
   if (picture != 0) {
     width = std::max(width, picture_size);
@@ -603,6 +609,11 @@ void CentredTooltip(const std::string& title,
   for (const std::string& line : lines) {
     centre(ImGui::CalcTextSize(line.c_str()).x);
     ImGui::TextDisabled("%s", line.c_str());
+  }
+  for (const TintedLine& line : below) {
+    centre(ImGui::CalcTextSize(line.words.c_str()).x);
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(line.color), "%s",
+                       line.words.c_str());
   }
 }
 

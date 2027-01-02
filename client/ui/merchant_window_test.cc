@@ -82,7 +82,7 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
 
 TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  nanommo::MerchantWindow window(content.items);
+  nanommo::MerchantWindow window(content);
 
   window.Open(9, "Merchant", {Of(kPup, 250), Of(kKitten, 150)});
   const auto asked = ClickThrough(window, 150).value_or(Nothing());
@@ -98,7 +98,7 @@ TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
 
 TEST(MerchantWindow, TellsOnceWhenAPurchaseIsInTheBag) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  nanommo::MerchantWindow window(content.items);
+  nanommo::MerchantWindow window(content);
   window.Open(9, "Merchant", {Of(kKitten, 150)});
   ASSERT_TRUE(ClickThrough(window, 200).has_value());
   EXPECT_FALSE(window.TakeBought());
@@ -119,7 +119,7 @@ TEST(MerchantWindow, TellsOnceWhenAPurchaseIsInTheBag) {
 
 TEST(MerchantWindow, TheLastTabAndTheLargestAmountBuyTen) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
-  nanommo::MerchantWindow window(content.items);
+  nanommo::MerchantWindow window(content);
   window.Open(9, "Merchant", {Of(kPotion, 8), Of(kKitten, 150)});
   EXPECT_FALSE(ClickThrough(window, 80).has_value());
 

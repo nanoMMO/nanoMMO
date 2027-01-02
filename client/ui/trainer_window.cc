@@ -33,8 +33,7 @@ std::optional<protocol::Learn> TrainerWindow::Build(
   if (!npc_) {
     return std::nullopt;
   }
-  const auto you = std::ranges::find_if(company.figures, &Figure::you);
-  const int level = you != company.figures.end() ? you->level : 0;
+  const int level = YourLevel(company);
   if (WalkedAway(company, *npc_)) {
     npc_.reset();
     return std::nullopt;

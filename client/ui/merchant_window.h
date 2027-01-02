@@ -10,6 +10,7 @@
 
 #include "client/figures/animator.h"
 #include "client/ui/meeting.h"
+#include "common/content/content.h"
 #include "common/content/items.h"
 #include "common/protocol/nanommo.pb.h"
 
@@ -28,7 +29,8 @@ class MerchantWindow {
     kMaterials,
   };
 
-  explicit MerchantWindow(const ItemTable& items) : items_(items) {}
+  explicit MerchantWindow(const Content& content)
+      : content_(content), items_(content.items) {}
 
   void Open(uint32_t npc, std::string name, std::vector<npcs::Ware> sells);
 
@@ -58,9 +60,11 @@ class MerchantWindow {
   bool JustBought(uint32_t item) const;
   int LargestCounter() const;
   void BuildTabs();
-  std::optional<protocol::Buy> BuildShelf(const protocol::Inventory& bag) const;
+  std::optional<protocol::Buy> BuildShelf(const protocol::Inventory& bag,
+                                          int level) const;
   void BuildPurse(uint32_t gold);
 
+  const Content& content_;
   const ItemTable& items_;
   std::optional<uint32_t> npc_;
   std::string name_;

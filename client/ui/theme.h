@@ -128,9 +128,16 @@ void DrawBar(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, ImU32 color,
 void DrawWell(ImDrawList* draw, ImVec2 min, ImVec2 max, float lit);
 
 void Tooltip(const std::string& text);
+struct TintedLine {
+  std::string words;
+  ImU32 color = 0;
+};
+
+/// `below` follows the gray `lines`.
 void CentredTooltip(const std::string& title,
                     const std::vector<std::string>& lines,
-                    ImTextureID picture = 0, float picture_size = 0.0f);
+                    ImTextureID picture = 0, float picture_size = 0.0f,
+                    const std::vector<TintedLine>& below = {});
 
 }  // namespace nanommo
 

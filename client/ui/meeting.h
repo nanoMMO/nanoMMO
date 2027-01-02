@@ -24,6 +24,9 @@ struct Company {
   std::optional<float> tracker;
 };
 
+/// Level of the player, 1 before they're in the world.
+int YourLevel(const Company& company);
+
 /// Whether the player went too far from the NPC to go on talking.
 bool WalkedAway(const Company& company, uint32_t npc);
 

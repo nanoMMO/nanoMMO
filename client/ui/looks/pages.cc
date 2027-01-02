@@ -21,6 +21,7 @@
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
 #include "client/ui/looks/icons.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/looks/parts.h"
 #include "client/ui/looks/slab.h"
 #include "client/ui/theme.h"
@@ -124,6 +125,17 @@ void DrawItemTile(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
                   uint32_t count) {
   DrawPlace(draw, min, max, 0, false);
   DrawItem(draw, min, max, item, 1.0f, count);
+}
+
+void DrawBetter(ImDrawList* draw, ImVec2 min, ImVec2 max) {
+  const float side = 0.26f * (max.x - min.x);
+  const ImVec2 at{max.x - 0.75f * side, min.y + 0.85f * side};
+  const auto arrow = [&](float half, ImU32 color) {
+    draw->AddTriangleFilled({at.x, at.y - half}, {at.x + half, at.y + half},
+                            {at.x - half, at.y + 0.9f * half}, color);
+  };
+  arrow(0.5f * side + Ui(2.5f), kSoot);
+  arrow(0.5f * side, Readable(kHealed));
 }
 
 void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot) {

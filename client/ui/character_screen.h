@@ -47,7 +47,7 @@ class CharacterScreen {
   void DrawWorth(const MenuPage& page, const Figure& you,
                  const protocol::Inventory& bag) const;
   std::optional<protocol::ItemAction> BuildGear(
-      const MenuPage& page, const protocol::Inventory& bag) const;
+      const MenuPage& page, int level, const protocol::Inventory& bag) const;
 
   /// Draws the figure, which a drag turns.
   void BuildFigure(const MenuPage& page, const Texture2D& figure);

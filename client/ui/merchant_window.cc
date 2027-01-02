@@ -19,6 +19,7 @@
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
 #include "client/ui/craft_window.h"
+#include "client/ui/gear_change.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/pages.h"
@@ -154,7 +155,7 @@ void MerchantWindow::BuildTabs() {
 }
 
 std::optional<protocol::Buy> MerchantWindow::BuildShelf(
-    const protocol::Inventory& bag) const {
+    const protocol::Inventory& bag, int level) const {
   const auto wares = counters_.find(picked_);
   if (wares == counters_.end()) {
     return std::nullopt;
@@ -176,7 +177,8 @@ std::optional<protocol::Buy> MerchantWindow::BuildShelf(
       const uint64_t cost = uint64_t{ware.price()} * stack.count();
       shelf.Next();
       const bool bought = JustBought(ware.item());
-      StackSlot(items_, &stack, Shelf::picture(), bought ? looks::kOchre : 0);
+      StackSlot(items_, &stack, Shelf::picture(), bought ? looks::kOchre : 0,
+                ChangesWith(content_, level, bag, stack));
       std::vector<std::string> facts = ItemLines(items_, stack);
       facts.erase(facts.begin());
       shelf.Describe(nanommo::NameOf(item->second), absl::StrJoin(facts, ", "),
@@ -245,7 +247,7 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     ImGui::Dummy({0.0f, Ui(2.0f)});
   }
   Receive(bag);
-  const std::optional<protocol::Buy> buy = BuildShelf(bag);
+  const std::optional<protocol::Buy> buy = BuildShelf(bag, YourLevel(company));
   if (buy && (!order_ || order_->item != buy->item())) {
     order_ = {.item = buy->item(),
               .had = HowMany(bag, buy->item()),
