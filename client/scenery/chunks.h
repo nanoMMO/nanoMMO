@@ -96,11 +96,10 @@ struct Chunk {
     std::pair<int, int> panes;
   };
   std::vector<Patch> fine;
-  /// One each, to leave out of the player's way.
+  /// One each, whose `stand` is all of its model.
   struct Sign {
     Model model;
-    BoundingBox box;
-    int room = -1;
+    Stand stand;
   };
   std::vector<Sign> signs;
 };

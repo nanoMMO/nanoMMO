@@ -486,8 +486,6 @@ moment.
 | Less than that at 68° too | Climbs the wall to 2.6 m over the chest and stays 25 cm in front of it (`kOffTheWall`). It keeps its direction, which moves the player toward the lower edge of the picture, and tilts down further once the chest is 14° under the middle (`kUnderTheMiddle`) |
 | The same under a roof, as in an archway | Keeps its height and comes in as close as 1 m (`kPressed`), and up to the chest where the wall is nearer than that. It's back at 1 m about 0.3 seconds after such a wall is gone. The player is left out of the picture from 1.1 m |
 
-A sign that hangs between the camera and the player isn't drawn (`Hides`).
-
 A player in a house is looked at from the same distance as one outside, since a camera within a room of 4 m
 would show the back of their head. `ClearFor` leaves the boxes of the house out, and `HouseCut`
 (`client/render/house_cut.h`) opens the house up like a doll's house.
@@ -524,6 +522,7 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 - Street furniture loses up to 70% of its dots in the same part. That covers stalls, wells, lamp posts, flags,
   props, fountains with their water, the lanterns along the roads, and the tapers, the ruin and the signposts of a
   crossing. The camera doesn't move in front of these, since it would jump with each post that a player runs past.
+- A shop sign is gone in that part and close to the lens, since it hangs at the height of the camera and is 1 m tall.
 - A tower of Campus Martius goes by the rule of street furniture until it falls (`PartedTowers` in
   `client/scenery/parted_towers.h`). Its vortex shrinks between the lens and the player, as the magic of a gate does,
   while a ball that it throws keeps its size.
@@ -534,13 +533,13 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 - Boughs more than 4 m over the player go by the rule of the trunks at first and by the rule of the leaves
   from 9 m on, so that a crown doesn't leave its branches in the air.
 
-| Left | Leaves | Trunks and boughs | Street furniture | Buildings and the town's wall |
-|---|---|---|---|---|
-| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 1 m | 0.6 m |
-| Gone | 0.35 of that | 0.3 m | 0.3 m | 0.25 m |
-| Half the width of the thinned part at the player | 1 + 0.13 d | | 1 + 0.13 d | |
-| Half its height | 1.4 + 0.13 d | | 1.4 + 0.13 d | |
-| Dots gone in its middle | 55% | | 70% | |
+| Left | Leaves | Trunks and boughs | Street furniture | Shop signs | Buildings and the town's wall |
+|---|---|---|---|---|---|
+| Whole from the lens, at a distance of d meters | 1 + 0.2 d, from 2 to 6 m | 1 m | 1 m | 3.6 m | 0.6 m |
+| Gone | 0.35 of that | 0.3 m | 0.3 m | 1.5 m | 0.25 m |
+| Half the width of the thinned part at the player | 1 + 0.13 d | | 1 + 0.13 d | 1 + 0.13 d | |
+| Half its height | 1.4 + 0.13 d | | 1.4 + 0.13 d | 1.4 + 0.13 d | |
+| Dots gone in its middle | 55% | | 70% | 100% | |
 
 `GivesAs` (`client/scenery/buildings.cc`) sorts the buildings of a town into these columns, and a test compares it with
 the boxes of `BulksOf`. The moving cloth of the flags is a separate mesh (`Movers`), which `LandScene::DrawMovers`

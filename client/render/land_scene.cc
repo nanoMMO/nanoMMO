@@ -654,7 +654,7 @@ void LandScene::Part(const RenderFrame& frame) {
       });
   const std::vector<int> fading = fades_.fading();
   const auto part = [&](const Model& model,
-                        const std::vector<Chunk::Stand>& stands) {
+                        std::span<const Chunk::Stand> stands) {
     std::vector<Chunk::Stand> giving;
     std::ranges::copy_if(stands, std::back_inserter(giving),
                          [&](const Chunk::Stand& stand) {
@@ -669,6 +669,12 @@ void LandScene::Part(const RenderFrame& frame) {
       parting_[&model] = std::move(giving);
     }
   };
+  // Signs hang out of the box of their chunk.
+  for (const Chunk& chunk : chunks_) {
+    for (const Chunk::Sign& sign : chunk.signs) {
+      part(sign.model, {&sign.stand, 1});
+    }
+  }
   for (const Chunk& chunk : chunks_) {
     const bool fades = std::ranges::any_of(fading, [&](int trunk) {
       const Vector3& foot = trunks_[trunk].foot;
@@ -1267,10 +1273,9 @@ void LandScene::DrawStanding(
       }
     }
     for (const Chunk::Sign& sign : chunk->signs) {
-      const bool cut = sign.room >= 0 && sign.room == cut_.room() &&
+      const bool cut = sign.stand.room >= 0 && sign.stand.room == cut_.room() &&
                        cut_.Left(HousePart::kShell) < 0.5f;
-      if (!cut && frame.InView(sign.box) &&
-          !Hides(sign.box, eye, frame.steady.target)) {
+      if (!cut && frame.InView(sign.stand.box)) {
         still(sign.model);
       }
     }
@@ -1334,7 +1339,8 @@ void LandScene::DrawParting(const RenderFrame& frame) const {
     return;
   }
   for (const Parting::Of what :
-       {Parting::Of::kLeaves, Parting::Of::kBuilt, Parting::Of::kFurniture}) {
+       {Parting::Of::kLeaves, Parting::Of::kBuilt, Parting::Of::kFurniture,
+        Parting::Of::kSigns}) {
     gives_->Shade(parting, what);
     draw(what, false);
     draw(what, true);
@@ -1586,9 +1592,9 @@ void LandScene::DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
       AddBlaze(figure, surface, fires);
     }
   }
-  for (const QuestScroll& scroll : ScrollsOver(figures, frame.clock)) {
-    if (territory_.Has(scroll.at.x, scroll.at.z) &&
-        Vector3Distance(scroll.at, frame.camera.position) < kScrollsFar) {
+  for (const QuestScroll& scroll :
+       ScrollsInView(figures, frame.clock, frame.camera.position)) {
+    if (territory_.Has(scroll.at.x, scroll.at.z)) {
       fires.AddHalo(GlowOf(scroll));
     }
   }

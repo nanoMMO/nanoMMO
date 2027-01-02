@@ -25,6 +25,11 @@ constexpr float kGlintLasts = 0.7f;
 constexpr float kGlintEvery = 4.2f;
 constexpr float kGlintSize = 0.15f;
 
+// Meters from the lens.
+constexpr float kScrollsFar = 80.0f;
+constexpr float kWhole = 2.6f;
+constexpr float kGone = 1.1f;
+
 // Of its light by day, which keeps it readable at night.
 constexpr float kOwnLight = 0.27f;
 
@@ -50,15 +55,29 @@ std::vector<QuestScroll> ScrollsOver(const std::vector<Figure>& figures,
   return scrolls;
 }
 
+std::vector<QuestScroll> ScrollsInView(const std::vector<Figure>& figures,
+                                       float seconds, Vector3 lens) {
+  std::vector<QuestScroll> scrolls = ScrollsOver(figures, seconds);
+  std::erase_if(scrolls, [lens](QuestScroll& scroll) {
+    const float away = Vector3Distance(scroll.at, lens);
+    scroll.size = std::clamp((away - kGone) / (kWhole - kGone), 0.0f, 1.0f);
+    return scroll.size <= 0.0f || away > kScrollsFar;
+  });
+  return scrolls;
+}
+
 Halo GlowOf(const QuestScroll& scroll) {
-  Halo halo{.at = scroll.at, .reach = 0.5f, .color = {255, 188, 72, 255}};
+  Halo halo{.at = scroll.at,
+            .reach = 0.5f * scroll.size,
+            .color = {255, 188, 72, 255}};
   if (scroll.open) {
-    halo.at.y += 0.5f * kScrollTall;
-    halo.along = {0.0f, 0.4f * kScrollTall, 0.0f};
+    halo.at.y += 0.5f * kScrollTall * scroll.size;
+    halo.along = {0.0f, 0.4f * kScrollTall * scroll.size, 0.0f};
   } else {
-    halo.at.y += kRolledMiddle;
-    halo.along = {kRolledHalf * std::cos(scroll.yaw), 0.0f,
-                  -kRolledHalf * std::sin(scroll.yaw)};
+    const float half = kRolledHalf * scroll.size;
+    halo.at.y += kRolledMiddle * scroll.size;
+    halo.along = {half * std::cos(scroll.yaw), 0.0f,
+                  -half * std::sin(scroll.yaw)};
   }
   return halo;
 }
@@ -84,9 +103,10 @@ HeldPass::Work QuestScrolls::Draw(const std::vector<QuestScroll>& scrolls,
       pass.emplace(surface_);
       pass->Light(kOwnLight);
     }
-    pass->Place(
-        MatrixMultiply(MatrixRotateY(scroll.yaw),
-                       MatrixTranslate(scroll.at.x, scroll.at.y, scroll.at.z)));
+    pass->Place(MatrixMultiply(
+        MatrixMultiply(MatrixScale(scroll.size, scroll.size, scroll.size),
+                       MatrixRotateY(scroll.yaw)),
+        MatrixTranslate(scroll.at.x, scroll.at.y, scroll.at.z)));
     pass->Draw(scroll.open ? open_ : closed_);
   }
   if (!pass) {
@@ -108,12 +128,13 @@ HeldPass::Work QuestScrolls::DrawGlints(const std::vector<QuestScroll>& scrolls,
       pass.emplace(surface_);
     }
     // Along the upper rod, or along the roll.
-    const float across = std::lerp(-0.24f, 0.24f, scroll.glint);
-    const float up = scroll.open ? kScrollTall - 0.02f : kRolledMiddle + 0.09f;
+    const float across = scroll.size * std::lerp(-0.24f, 0.24f, scroll.glint);
+    const float up = scroll.size * (scroll.open ? kScrollTall - 0.02f
+                                                : kRolledMiddle + 0.09f);
     const Vector3 over{scroll.at.x + across * std::cos(scroll.yaw),
                        scroll.at.y + up,
                        scroll.at.z - across * std::sin(scroll.yaw)};
-    glint_.Draw(*pass, over, camera, scroll.glint, kGlintSize);
+    glint_.Draw(*pass, over, camera, scroll.glint, scroll.size * kGlintSize);
   }
   return pass ? pass->work() : HeldPass::Work{};
 }

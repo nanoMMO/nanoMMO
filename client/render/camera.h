@@ -52,9 +52,6 @@ float ClearFor(Vector3 from, Vector3 way, float far,
                std::span<const Bulk> bulks, int inside = -1,
                float spread = 0.0f);
 
-/// Whether a box is between the eye and a player at `target`.
-bool Hides(const BoundingBox& box, Vector3 eye, Vector3 target);
-
 /// Critically damped spring, exact at each frame rate. Within 2 % of the goal
 /// after about 3 times `time` seconds.
 float Damped(float value, float goal, float& speed, float time, float seconds);

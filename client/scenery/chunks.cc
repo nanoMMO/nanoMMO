@@ -609,7 +609,11 @@ class ChunkBuilder {
         lamplight.Paint(hung);
         const auto [model, box] = Loaded(hung, shader);
         chunks[IndexAt(piece.at.x, piece.at.z)].signs.push_back(
-            {.model = model, .box = box, .room = piece.room});
+            {.model = model,
+             .stand = {.count = model.meshes[0].triangleCount,
+                       .box = box,
+                       .what = Parting::Of::kSigns,
+                       .room = piece.room}});
       }
     }
     return {.chunks = std::move(chunks),
