@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "absl/functional/function_ref.h"
 #include "absl/status/status.h"
 
 #include "common/protocol/messages.h"
@@ -120,6 +121,31 @@ const items::Item* ToolIn(const ItemTable& table,
           (best == nullptr || SpeedOf(*item) > SpeedOf(*best))) {
         best = item;
       }
+    }
+  }
+  return best;
+}
+
+std::optional<uint32_t> PotionFor(
+    const ItemTable& table, const protocol::Inventory& carried, int missing,
+    absl::FunctionRef<bool(uint32_t slot, uint32_t item)> ready) {
+  std::optional<uint32_t> best;
+  int given = 0;
+  for (uint32_t slot = 0; slot < kBagSlots; ++slot) {
+    const auto stack = carried.bag().find(slot);
+    if (stack == carried.bag().end()) {
+      continue;
+    }
+    const items::Item* item = Find(table, stack->second.item());
+    const int heal = item != nullptr ? static_cast<int>(item->use().heal()) : 0;
+    if (heal == 0 || !ready(slot, stack->second.item())) {
+      continue;
+    }
+    const bool better =
+        given < missing ? heal > given : heal >= missing && heal < given;
+    if (!best || better) {
+      best = slot;
+      given = heal;
     }
   }
   return best;

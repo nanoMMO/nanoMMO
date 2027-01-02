@@ -53,6 +53,8 @@ class Hotbar {
  public:
   static constexpr int kRow = kHotbarKeys;
   static constexpr int kMostSlots = 2 * kRow;
+  /// Points around the slots in box().
+  static constexpr float kPadding = 12.0f;
 
   /// skills must outlive the hotbar. Emotes use their EmoteSkill ids. Starts
   /// as Arrange({}).

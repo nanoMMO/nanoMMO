@@ -138,12 +138,13 @@ struct TouchControls {
   Circle page;
   Circle jump;
   Circle dash;
+  Circle drink;
   std::vector<Circle> skills;
   Box stick;
   Circle stick_rest;
   float pixels_per_point = 1.0f;
 
-  /// Ordered as attack, page, jump, dash, skills. See SkillButton().
+  /// Ordered as attack, page, jump, dash, drink, skills. See SkillButton().
   std::vector<Circle> Buttons() const;
 };
 
@@ -153,7 +154,9 @@ inline constexpr int kPageButton = 1;
 inline constexpr int kJumpButton = 2;
 /// To the left of the attack disc.
 inline constexpr int kDashButton = 3;
-inline constexpr int SkillButton(int skill) { return 4 + skill; }
+/// Beyond the skills.
+inline constexpr int kDrinkButton = 4;
+inline constexpr int SkillButton(int skill) { return 5 + skill; }
 
 /// While swimming, when attacks and skills are refused.
 inline constexpr int kDiveButton = kDashButton;

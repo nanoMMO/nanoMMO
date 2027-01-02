@@ -125,7 +125,8 @@ class App {
     std::optional<LyingDrop> pointed_drop;
     std::optional<Harvestable> pointed_node;
     std::vector<LyingDrop> reached;
-    std::optional<protocol::ItemAction> pick_up;
+    // A pick-up or a drink.
+    std::optional<protocol::ItemAction> item_action;
     // Action::kUse went down for an open talk.
     bool answers = false;
     // Faction in a battle land, 0 elsewhere.
@@ -313,6 +314,8 @@ class App {
   void DrawFrames(Link& connection);
   /// Sends the skill or emote that was used.
   void BuildHotbar(Link& connection);
+  /// Shows the healing potion at hand, and drinks it with its key.
+  void OfferPotion(const Link& connection);
   void DrawMinimapAndQuests(Link& connection);
   void Announce(const protocol::Quests& quests, const protocol::Guild& guild,
                 const Box& place);

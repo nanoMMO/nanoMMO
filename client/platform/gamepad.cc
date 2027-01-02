@@ -47,6 +47,7 @@ constexpr std::array kBound = std::to_array<Bound>({
     {{GAMEPAD_BUTTON_RIGHT_TRIGGER_1, true}, Action::kSlot8},
     {{GAMEPAD_BUTTON_LEFT_FACE_UP, true}, Action::kSlot9},
     {{GAMEPAD_BUTTON_LEFT_FACE_RIGHT, true}, Action::kSlot10},
+    {{GAMEPAD_BUTTON_LEFT_FACE_DOWN, true}, Action::kDrink},
 });
 
 std::optional<Action> ActionAt(int button, bool left_trigger) {

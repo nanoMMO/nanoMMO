@@ -73,7 +73,7 @@ struct Windows {
   Menu::Choice Build(Link& connection, const protocol::Input& sent,
                      const Company& company, const Content& content,
                      const Layout& layout,
-                     const std::optional<protocol::ItemAction>& pick_up,
+                     const std::optional<protocol::ItemAction>& item_action,
                      Settings& settings, bool* reset_hotbar, Hotbar& hotbar,
                      const Input& input);
 

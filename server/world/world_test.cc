@@ -2144,6 +2144,26 @@ TEST(World, UsesWhatsInTheBagOnceItsCooledDown) {
   EXPECT_EQ(world.bags().Use(2, 0).message(), "You can't use the Bone.");
 }
 
+TEST(World, DrinksAPotionThatHasCooledDown) {
+  nanommo::World world(1, nanommo::Terrain(),
+                       nanommo::testing::With(nanommo::testing::Gear()));
+  world.Join(1, {.health = 50});
+  world.Join(2, With(kBone));
+  const auto potions = [&world] {
+    return world.players().at(1).inventory.At(nanommo::InBag(0))->count();
+  };
+
+  ASSERT_TRUE(world.bags().Drink(1).ok());
+  EXPECT_EQ(world.players().at(1).health, 90);
+  EXPECT_EQ(potions(), 2u);
+  EXPECT_EQ(world.bags().Drink(1).message(),
+            "You can use another Potion in 10 s.");
+  EXPECT_EQ(potions(), 2u);
+  EXPECT_EQ(world.bags().Drink(2).message(),
+            "There's no healing potion in your bag.");
+  EXPECT_FALSE(world.bags().Drink(3).ok());
+}
+
 namespace {
 nanommo::MonsterTable Looted() {
   nanommo::monsters::Kind kind = nanommo::testing::Skeleton();

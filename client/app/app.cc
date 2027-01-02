@@ -430,7 +430,7 @@ void App::Draw() {
                         .camera = renderer_.camera(),
                         .answers = now_.answers,
                         .touch = now_.layout.touch},
-                       content_, now_.layout, now_.pick_up, settings_,
+                       content_, now_.layout, now_.item_action, settings_,
                        &reset_hotbar, hotbar_, input_);
     input_.GiveKeysToMenu(windows_.game_menu.open());
     switch (choice) {

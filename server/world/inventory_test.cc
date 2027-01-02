@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <random>
 #include <utility>
 #include <vector>
@@ -82,6 +83,51 @@ std::map<uint32_t, uint32_t> Counts(const nanommo::Inventory& inventory) {
 }
 
 }  // namespace
+
+TEST(Inventory, PicksThePotionThatSuitsTheMissingHealth) {
+  constexpr uint32_t kMinor = 1;
+  constexpr uint32_t kHealth = 2;
+  constexpr uint32_t kGreater = 3;
+  const nanommo::ItemTable table = *nanommo::ParseItems(R"pb(
+    items {
+      id: 1
+      name: "Minor"
+      use { heal: 20 }
+    }
+    items {
+      id: 2
+      name: "Health"
+      use { heal: 40 }
+    }
+    items {
+      id: 3
+      name: "Greater"
+      use { heal: 100 }
+    }
+    items { id: 4 name: "Bone" }
+  )pb");
+  nanommo::Inventory bag;
+  for (const uint32_t item : {4u, kGreater, kMinor, kHealth}) {
+    ASSERT_EQ(bag.Add(table, Of(item)), 0u);
+  }
+  const auto potion = [&](int missing, uint32_t cooling = 0) {
+    const std::optional<uint32_t> slot = nanommo::PotionFor(
+        table, bag.items(), missing,
+        [cooling](uint32_t, uint32_t item) { return item != cooling; });
+    return slot ? bag.At(nanommo::InBag(*slot))->item() : 0u;
+  };
+
+  EXPECT_EQ(potion(5), kMinor);
+  EXPECT_EQ(potion(20), kMinor);
+  EXPECT_EQ(potion(35), kHealth);
+  EXPECT_EQ(potion(90), kGreater);
+  EXPECT_EQ(potion(300), kGreater);
+  EXPECT_EQ(potion(300, kGreater), kHealth);
+  EXPECT_EQ(potion(35, kHealth), kGreater);
+  EXPECT_FALSE(nanommo::PotionFor(table, {}, 50, [](uint32_t, uint32_t) {
+                 return true;
+               }).has_value());
+}
 
 TEST(Inventory, AddsOntoStacksThenIntoEmptySlots) {
   const nanommo::ItemTable gear = nanommo::testing::Gear();

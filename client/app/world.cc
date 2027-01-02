@@ -922,7 +922,7 @@ void App::PickUp(bool all) {
     return;
   }
   if (all && !now_.reached.empty()) {
-    now_.pick_up.emplace().set_pick_up_all(true);
+    now_.item_action.emplace().set_pick_up_all(true);
     return;
   }
   if (fetching_ == 0) {
@@ -936,7 +936,7 @@ void App::PickUp(bool all) {
   }
   if (std::hypot(drop->rest.x - now_.here.x, drop->rest.z - now_.here.z) <=
       kPromptReach) {
-    now_.pick_up.emplace().set_pick_up(fetching_);
+    now_.item_action.emplace().set_pick_up(fetching_);
     fetching_ = 0;
   } else if (!destination_ ||
              std::hypot(destination_->x - drop->rest.x,

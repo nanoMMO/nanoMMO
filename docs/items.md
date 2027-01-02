@@ -144,6 +144,29 @@ after a refusal.
 - An item taken out of the items file stays in bags, movable but not wearable or usable, which keeps
   a mistaken removal from destroying it.
 
+## Potions
+
+An item with `use` is used up by a double click in the bag, and waits for its `cooldown_ms` before the next one of its
+kind. The server keeps the cooldowns (`Player::item_cooldowns`), and refuses a potion that is still cooling down, one
+offered in a trade and a healing one at full health.
+
+B drinks a healing potion without the bag, as do the slot beside the hotbar, LT with down on a gamepad and the disc
+beyond the skills on a phone. The client asks for a drink (`ItemAction.drink`) and the server picks the potion in
+`Bags::Drink`, since it knows which ones have cooled down.
+
+![The slot of the potion beside the hotbar, with the key on its corner and the count of the potions left](screens/potion-slot.webp)
+
+`PotionFor` (`server/world/inventory.h`) picks as in this table, where a player has one potion of each strength.
+
+| Health missing | Potion | |
+|---|---|---|
+| 15 | Minor Health Potion, 20 | The smallest that gives all of it back |
+| 35 | Health Potion, 40 | |
+| 35, while the Health Potion cools down | Greater Health Potion, 100 | The Minor one would give back 20 of them |
+| 250 | Greater Health Potion, 100 | The strongest, since none gives all of it back |
+
+The slot shows the potion that suits the missing health, and a potion that is cooling down shows there too.
+
 ## Loot and aurei
 
 A dead monster leaves its items and aurei on the ground around it, by the `loot` (item, chance, count)

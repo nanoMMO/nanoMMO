@@ -30,6 +30,7 @@ constexpr std::array kKeys = std::to_array<KeyLine>({
      N_("Pick the nearest monster, and the next one with each press")},
     {Action::kUse,
      N_("Talk, pick up, harvest, sit down, and go through a gate")},
+    {Action::kDrink, N_("Drink a healing potion")},
     {Action::kSlot1, N_("Hotbar, slot 1")},
     {Action::kSlot2, N_("Hotbar, slot 2")},
     {Action::kSlot3, N_("Hotbar, slot 3")},

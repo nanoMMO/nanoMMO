@@ -40,6 +40,7 @@ void PredictedBag::Act(const protocol::Inventory& server,
       break;
     case protocol::ItemAction::kPickUp:
     case protocol::ItemAction::kPickUpAll:
+    case protocol::ItemAction::kDrink:
     case protocol::ItemAction::ACTION_NOT_SET:
       return;
   }

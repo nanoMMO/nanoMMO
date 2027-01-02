@@ -67,6 +67,8 @@ constexpr float kFirstQuest = 96.0f;
 // From hotbar.cc. The feet of the slots are level with those of the panels.
 constexpr float kHotbarFoot = 14.0f;
 constexpr float kHotbarHalf = 358.0f;
+// From potion_slot.cc, to the right of the hotbar.
+constexpr float kPotion = 86.0f;
 // Height kept free for announcements.cc, and its limit as a fraction of the
 // screen height. The touch layout has shorter and narrower limits.
 constexpr float kSaid = 336.0f;
@@ -110,7 +112,8 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   const float middle = display.x / 2.0f;
   const float margin = ui(kMargin);
   const float beside = middle - ui(kHotbarHalf + kGap) - margin;
-  const bool raised = beside < ui(kChatBeside);
+  const float past_potion = beside - ui(kPotion);
+  const bool raised = past_potion < ui(kChatBeside);
   const float foot = display.y - ui(raised ? kOver : kFoot);
   // Above the hotbar the party list is in the way on the left.
   const float chat =
@@ -137,7 +140,8 @@ void PlaceOnDesk(Vector2 display, float scale, const HudParts& parts,
   layout.party_foot = raised ? foot : layout.chat.min.y - ui(kGap);
   layout.chat_button = {{chat - ui(kRim), foot - ui(kChatButton.y)},
                         {chat + ui(kChatButton.x), foot}};
-  const float events = raised ? ui(kEvents) : std::min(ui(kEvents), beside);
+  const float events =
+      raised ? ui(kEvents) : std::min(ui(kEvents), past_potion);
   layout.events = {{display.x - margin - events,
                     raised ? foot - ui(kEventsOver) : layout.chat.min.y},
                    {right, foot + pad * 0.6f}};

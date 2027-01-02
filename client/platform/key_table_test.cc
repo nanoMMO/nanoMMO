@@ -34,13 +34,13 @@ TEST(KeyTable, HasOneKeyForEachActionAndOneActionForEachKey) {
 
 TEST(KeyTable, SwapsWithTheActionThatHadTheKey) {
   KeyTable keys;
-  EXPECT_TRUE(keys.Give(Action::kBag, KEY_B));
-  EXPECT_EQ(keys.Of(Action::kBag), KEY_B);
+  EXPECT_TRUE(keys.Give(Action::kBag, KEY_U));
+  EXPECT_EQ(keys.Of(Action::kBag), KEY_U);
   EXPECT_EQ(keys.ActionOf(KEY_I), std::nullopt);
 
   EXPECT_TRUE(keys.Give(Action::kBag, KEY_M));
   EXPECT_EQ(keys.Of(Action::kBag), KEY_M);
-  EXPECT_EQ(keys.Of(Action::kMap), KEY_B);
+  EXPECT_EQ(keys.Of(Action::kMap), KEY_U);
   EXPECT_EQ(KeysOf(keys).size(), nanommo::kActions);
 }
 
