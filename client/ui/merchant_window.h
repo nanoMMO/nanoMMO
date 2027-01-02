@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "client/figures/animator.h"
@@ -39,7 +40,22 @@ class MerchantWindow {
   std::optional<protocol::Buy> Build(const Company& company,
                                      const protocol::Inventory& bag);
 
+  /// Whether a purchase has come since the last call.
+  bool TakeBought() { return std::exchange(came_, false); }
+
  private:
+  /// The last item asked for, with what the bag had of it and the gold in the
+  /// frame before.
+  struct Order {
+    uint32_t item = 0;
+    uint32_t had = 0;
+    uint32_t gold = 0;
+    /// Seconds of ImGui::GetTime(), until which its row says "Bought".
+    double shown_until = 0.0;
+  };
+
+  void Receive(const protocol::Inventory& bag);
+  bool JustBought(uint32_t item) const;
   int LargestCounter() const;
   void BuildTabs();
   std::optional<protocol::Buy> BuildShelf(const protocol::Inventory& bag) const;
@@ -53,6 +69,8 @@ class MerchantWindow {
   Counter picked_ = Counter::kWeapons;
   // Bought at once, of what stacks.
   uint32_t amount_ = 1;
+  std::optional<Order> order_;
+  bool came_ = false;
 };
 
 /// The tab that an item is sold in.

@@ -26,10 +26,12 @@ class Shelf {
   ImVec2 Next();
   static float picture();
 
-  /// Name and a line under it, beside the picture.
-  void Describe(const std::string& name, const std::string& facts) const;
+  /// Name and a line under it, beside the picture. The line begins with what
+  /// the player has of it, in a lighter color, if `has` isn't empty.
+  void Describe(const std::string& name, const std::string& facts,
+                const std::string& has = {}) const;
   /// Text over the button, which moves down for it.
-  void Price(const std::string& text, bool enough);
+  void Price(const std::string& text, ImU32 color);
   bool Button(const char* label, bool enabled) const;
   /// Gray text in place of the button.
   void Note(const std::string& text) const;

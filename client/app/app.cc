@@ -455,6 +455,9 @@ void App::Draw() {
     if (windows_.chat.TakeNamed()) {
       sounds_.Mention();
     }
+    if (windows_.merchant.TakeBought()) {
+      sounds_.PickUp();
+    }
     nerd_.Build(content_.combat);
     DrawCinematic();
   } else if (LoggingIn()) {

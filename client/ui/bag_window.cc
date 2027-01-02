@@ -202,6 +202,13 @@ std::vector<std::string> ItemLines(const ItemTable& items,
     lines.push_back(absl::Substitute(Tr("Harvests $0% faster"),
                                      std::lround(100.0f * (speed - 1.0f))));
   }
+  if (item->has_rod()) {
+    lines.push_back(
+        absl::Substitute(Tr("Casts up to $0 m"), item->rod().reach()));
+  }
+  if (item->has_rod() || item->has_tool()) {
+    lines.emplace_back(Tr("Works from the bag"));
+  }
   if (item->has_use()) {
     const items::Use& use = item->use();
     if (use.heal() > 0) {

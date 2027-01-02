@@ -109,8 +109,8 @@ callback of the audio device.
   the step, and use a single voice as other steps do.
 
 - `PickUp` (`client/sound/loot.h`) is loot that lands in a leather pouch, with two pats of which the second is 8 dB
-  quieter. Coins, potions and other items share it. It plays once for all that is taken together, with four takes
-  and up to 6% of pitch.
+  quieter. Coins, potions, other items and a purchase at the Merchant share it. It plays once for all that is
+  taken together, with four takes and up to 6% of pitch.
 
 - `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](movement.md#dashing), 0.23 s of noise that
   peaks after 60 ms and is 12 dB lower 130 ms later. Its octaves from 2.5 to 10 kHz are level, and what is
