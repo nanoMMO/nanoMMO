@@ -4,6 +4,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -27,6 +28,24 @@ TEST(Tips, ShowsAnotherOneEachTimeTheScreenComesUp) {
     seen.insert(shown);
   }
   EXPECT_EQ(seen.size(), 3u);
+}
+
+TEST(Tips, ShowsTheFittingOneEverySecondTime) {
+  constexpr nanommo::Tip kFitting = {"Drink."};
+  constexpr nanommo::Tip kKey = {"Press B.", true};
+  nanommo::Tips tips{kThree};
+  std::vector<std::string> seen;
+  for (int i = 0; i < 3; ++i) {
+    tips.Follow(true, false, &kFitting);
+    seen.emplace_back(tips.text());
+    tips.Follow(false, false);
+  }
+  EXPECT_EQ(seen[0], "Drink.");
+  EXPECT_NE(seen[1], "Drink.");
+  EXPECT_EQ(seen[2], "Drink.");
+
+  tips.Follow(true, true, &kKey);
+  EXPECT_STRNE(tips.text(), "Press B.");
 }
 
 TEST(Tips, LeavesOutTheKeysOnATouchScreen) {

@@ -38,8 +38,7 @@ float BesideBoth(float screen, float free, float you, float them, float width);
 void BeginMeeting(const Company& company, uint32_t npc, const std::string& name,
                   float width, bool* open);
 
-/// The main button of a talk, which Action::kUse presses too. The key is on its
-/// corner, except on a touch screen. True when it was pressed.
+/// KeyedButton() for a talk. True when it was clicked or the key went down.
 bool AnswerButton(const Company& company, const char* label);
 
 }  // namespace nanommo

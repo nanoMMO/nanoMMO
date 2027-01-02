@@ -98,6 +98,12 @@ constexpr std::array<Tip, 8> kDeath = {{
     {N_("Whatever was in your bag is still there when you come back.")},
 }};
 
+constexpr Tip kPotion = {N_("There are healing potions left in your bag. $0 "
+                            "drinks one in the middle "
+                            "of a fight."),
+                         true,
+                         {Action::kDrink}};
+
 std::vector<std::string_view> Wrapped(ImFont* font, float size, float width,
                                       std::string_view text) {
   std::vector<std::string_view> lines;
@@ -130,9 +136,13 @@ void DrawCentred(ImDrawList* draw, ImFont* font, float size, float x, float y,
 
 std::span<const Tip> LoadingTips() { return kLoading; }
 std::span<const Tip> DeathTips() { return kDeath; }
+const Tip& PotionTip() { return kPotion; }
 
-void Tips::Follow(bool up, bool touch) {
-  if (up && !up_) {
+void Tips::Follow(bool up, bool touch, const Tip* fitting) {
+  if (up && !up_ && fitting != nullptr && fitting != shown_ &&
+      !(touch && fitting->keys)) {
+    shown_ = fitting;
+  } else if (up && !up_) {
     std::size_t next = at_ ? *at_ + 1
                            : static_cast<std::size_t>(GetRandomValue(
                                  0, static_cast<int>(tips_.size()) - 1));
@@ -144,12 +154,13 @@ void Tips::Follow(bool up, bool touch) {
       ++next;
     }
     at_ = next;
+    shown_ = &tips_[next];
   }
   up_ = up;
 }
 
 std::string Tips::Words() const {
-  return at_ ? Keyed(tips_[*at_].text, tips_[*at_].names) : "";
+  return shown_ != nullptr ? Keyed(shown_->text, shown_->names) : "";
 }
 
 void DrawTip(ImDrawList* draw, ImFont* title, ImFont* text,

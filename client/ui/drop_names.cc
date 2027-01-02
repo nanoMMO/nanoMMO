@@ -91,7 +91,10 @@ void SpreadUp(std::vector<Box>& boxes, float gap) {
 void DrawDropNames(const std::vector<LyingDrop>& drops,
                    const DropModels& models, const Camera3D& camera,
                    Vector3 here, std::optional<uint32_t> pointed,
-                   const ItemTable& items) {
+                   const ItemTable& items, float alpha) {
+  if (alpha <= 0.0f) {
+    return;
+  }
   struct Named {
     const LyingDrop* drop;
     float away;
@@ -128,7 +131,7 @@ void DrawDropNames(const std::vector<LyingDrop>& drops,
     tops.push_back({at.x, at.y});
     names.push_back(std::move(name));
     shown.push_back(std::clamp((kNamed - each.away) / kFades, 0.0f, 1.0f) *
-                    (each.drop->yours ? 1.0f : 0.75f));
+                    (each.drop->yours ? 1.0f : 0.75f) * alpha);
   }
   SpreadUp(boxes, Ui(1.0f));
   ImDrawList* draw = ImGui::GetBackgroundDrawList();

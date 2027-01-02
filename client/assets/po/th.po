@@ -3046,6 +3046,10 @@ msgid "Whatever was in your bag is still there when you come back."
 msgstr ""
 
 #: client/ui/tips.cc
+msgid "There are healing potions left in your bag. $0 drinks one in the middle of a fight."
+msgstr ""
+
+#: client/ui/tips.cc
 msgid "Tip"
 msgstr ""
 

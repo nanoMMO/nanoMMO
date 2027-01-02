@@ -286,7 +286,8 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
        .party = &connection.party(),
        .taken = looks::TakenBy(layout, connection.party().members_size() > 0),
        .battle = Lands()[land_].battle});
-  crystal_.Follow(renderer_.figures(), target_, target_player_, window_.step());
+  crystal_.Follow(renderer_.figures(), now_.dead ? 0 : target_,
+                  now_.dead ? 0 : target_player_, window_.step());
   crystal_.Draw(ImGui::GetBackgroundDrawList(), renderer_.camera());
   if (settings_.ui.bubbles) {
     const bool target = target_ != 0 || target_player_ != 0;
@@ -298,7 +299,7 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
   DrawDropNames(
       renderer_.drops(), renderer_.drop_models(), renderer_.camera(), now_.here,
       now_.pointed_drop ? std::optional(now_.pointed_drop->id) : std::nullopt,
-      content_.items);
+      content_.items, death_screen_.numbers());
 }
 
 void App::OfferKey(Link& connection) {
@@ -312,7 +313,7 @@ void App::OfferKey(Link& connection) {
   const bool used = !input_.Typing() && KeyPressed(Action::kUse);
   const bool talks = windows_.Answers();
   now_.answers = talks && used;
-  const bool pressed = used && !talks;
+  const bool pressed = used && !talks && !now_.dead;
   const bool free = !now_.dead && !talks;
   const std::optional<int> to = talks ? std::nullopt : threshold_.Offered();
   const std::optional<int> near = !to && free && glass_.idle()
@@ -635,6 +636,12 @@ void App::OfferPotion(const Link& connection) {
   }
 }
 
+bool App::HasPotion() const {
+  const Link* connection = session_.connection();
+  return connection != nullptr &&
+         PotionShown(content_.items, connection->inventory(), 1).has_value();
+}
+
 void App::DrawMinimapAndQuests(Link& connection) {
   const Layout& layout = now_.layout;
   LandMap& land_map = windows_.land_map;
@@ -688,7 +695,8 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   DrawOverWorld(connection, terrain);
   OfferKey(connection);
-  if (death_screen_.Build(now_.dead, world.respawn())) {
+  if (death_screen_.Build(now_.dead, world.respawn(),
+                          !input_.Typing() && KeyPressed(Action::kUse))) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);
     connection.Send(respawn);

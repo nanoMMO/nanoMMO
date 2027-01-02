@@ -17,7 +17,8 @@ class DeathScreen {
   static constexpr float kDarken = SlowTime::kLasts;
   static constexpr float kReturn = 0.8f;
 
-  void Update(float seconds, bool dead);
+  /// `potion` is whether the bag has one that heals.
+  void Update(float seconds, bool dead, bool potion = false);
 
   /// What the player died of, shown until they come back.
   void Tell(std::string cause);
@@ -29,7 +30,9 @@ class DeathScreen {
   /// Opacity of the damage numbers, which make way for the title, [0, 1].
   float numbers() const { return numbers_; }
 
-  bool Build(bool dead, uint32_t wait_ms) const;
+  /// True when the player asks to come back, with the button or as Action::kUse
+  /// went `down` once the wait is over.
+  bool Build(bool dead, uint32_t wait_ms, bool down) const;
 
  private:
   float dark_ = 0.0f;

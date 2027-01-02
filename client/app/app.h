@@ -332,6 +332,8 @@ class App {
   void BuildHotbar(Link& connection);
   /// Shows the healing potion at hand, and drinks it with its key.
   void OfferPotion(const Link& connection);
+  /// Whether a potion in the bag heals.
+  bool HasPotion() const;
   void DrawMinimapAndQuests(Link& connection);
   void Announce(const protocol::Quests& quests, const protocol::Guild& guild,
                 const Box& place);

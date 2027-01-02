@@ -3088,6 +3088,10 @@ msgid "Whatever was in your bag is still there when you come back."
 msgstr "Tot ce era în rucsac e acolo și la întoarcere."
 
 #: client/ui/tips.cc
+msgid "There are healing potions left in your bag. $0 drinks one in the middle of a fight."
+msgstr "Mai sunt poțiuni de viață în rucsac. La $0, personajul bea una în mijlocul luptei."
+
+#: client/ui/tips.cc
 msgid "Tip"
 msgstr "Sfat"
 

@@ -13,6 +13,10 @@ namespace nanommo {
 bool DrawKeyPrompt(const char* id, const std::string& verb,
                    const std::string& what, Vector2 under, bool touch);
 
+/// A main button that Action::kUse presses too, as the caller has to check. The
+/// key is on its corner, except on a touch screen. True when it was clicked.
+bool KeyedButton(const char* label, bool touch, float width = 0.0f);
+
 }  // namespace nanommo
 
 #endif  // NANOMMO_CLIENT_UI_KEY_PROMPT_H_
