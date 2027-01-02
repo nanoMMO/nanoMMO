@@ -259,6 +259,7 @@ add_library(nanommo_client_core
   scenery/wake.cc
   scenery/wall_line.cc
   scenery/wares.cc
+  scenery/waymarks.cc
   scenery/weather.cc
   scenery/weaving.cc
   scenery/castle/atrium.cc
@@ -872,6 +873,7 @@ add_executable(nanommo_client_tests
   scenery/trees_test.cc
   scenery/undergrowth_test.cc
   scenery/underwater_test.cc
+  scenery/waymarks_test.cc
   scenery/castle/atrium_test.cc
   scenery/castle/castle_test.cc
   scenery/castle/court_trees_test.cc

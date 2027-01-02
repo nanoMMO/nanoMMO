@@ -2202,6 +2202,9 @@ lands {
   landmarks { x: 136 z: -167 size: 10 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
   landmarks { x: -226 z: 60 size: 11 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 16 } }
   landmarks { x: 76 z: 166 size: 6 columns { sides: 0x2A262EFF tops: 0x4C454EFF across: 9 } }
+  # The marks of the quest "Marks in the Ash", at the two bends of its trail.
+  waymarks { x: -17.2 z: -28.6 facing: 205 wood: 0x5A4638FF cloth: 0xE8DCC4FF }
+  waymarks { x: -50 z: -62.8 facing: 160 wood: 0x5A4638FF cloth: 0xE8DCC4FF }
   terminals { x: -58.9 z: -110.2 facing: 180 seed: 3 lean: -12 sunk: 0.55 cover: COVER_ASH }
   terminals { x: 50.4 z: 62.2 facing: 180 seed: 5 lean: 8 sunk: 0.3 cover: COVER_ASH }
 }

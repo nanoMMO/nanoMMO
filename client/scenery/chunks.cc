@@ -37,6 +37,7 @@
 #include "client/scenery/stone_wall.h"
 #include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
+#include "client/scenery/waymarks.h"
 #include "common/content/scatter.h"
 #include "common/content/trees.h"
 #include "common/terrain/lands.h"
@@ -534,6 +535,13 @@ class ChunkBuilder {
       AddFaces(At(at).trim, parts.trim, MatrixIdentity(), WHITE);
       AddFaces(FineAt(at).triangles, parts.fine, MatrixIdentity(), WHITE);
       At(at).built = true;
+    }
+    for (const world::Waymark& waymark : own_.waymarks()) {
+      Square& square = At(waymark.x(), waymark.z());
+      AddFaces(square.land, BuildWaymark(terrain_, own_.stones(), waymark),
+               MatrixIdentity(), WHITE);
+      square.built = true;
+      Mark({waymark.x(), waymark.z()}, {1.0f, 0.0f}, 1.6f, 1.6f, 0.5f);
     }
     for (const world::Terminal& terminal : own_.terminals()) {
       Square& square = At(terminal.x(), terminal.z());
