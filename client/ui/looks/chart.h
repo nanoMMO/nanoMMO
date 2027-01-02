@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -89,6 +90,16 @@ struct ChartSite {
   Crossing crossing_at;
 };
 
+/// A round area with the monsters of a quest, in meters.
+struct Haunt {
+  Place middle;
+  float radius = 0.0f;
+};
+
+/// The one whose edge is the closest to `at`, or nullptr without one or from
+/// inside of one.
+const Haunt* ClosestHaunt(std::span<const Haunt> haunts, Place at);
+
 struct ChartMarks {
   std::vector<ChartSite> sites;
   uint32_t target = 0;
@@ -96,6 +107,7 @@ struct ChartMarks {
   std::optional<Place> pin;
   /// Places to visit for a quest.
   std::vector<Place> quests;
+  std::vector<Haunt> haunts;
   const std::vector<Banner>* standards = nullptr;
   std::vector<Comrade> party;
   /// Storey shown on a castle map. Figures on other storeys are left out.

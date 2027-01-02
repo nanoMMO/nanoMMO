@@ -317,6 +317,14 @@ std::vector<TrackerLine> TrackerLines(const Content& content,
                          absl::Substitute(Tr("$0 / $1, done"), saved, wanted)});
       } else {
         lines.push_back({Kind::kLeft, absl::StrCat(saved, " / ", wanted)});
+        const std::vector<std::string> lands =
+            LandsOf(content.monsters, quest->kill().monster());
+        if (!lands.empty() &&
+            !std::ranges::contains(lands, Lands()[land].name)) {
+          lines.push_back(
+              {Kind::kLeft, absl::Substitute(Tr("In the $0"),
+                                             Tr("land", lands[0].c_str()))});
+        }
       }
     } else if (!TakesPlaceIn(*quest, Lands()[land].name)) {
       lines.push_back(

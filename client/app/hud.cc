@@ -203,13 +203,9 @@ void App::Learn(const protocol::World& world) {
 void App::DrawUnderMenu(Link& connection) {
   const protocol::World& world = connection.world();
   Learn(world);
-  const std::optional<Vector3> pin = Pin();
-  windows_.land_map.set_pin(
-      pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
-          : std::nullopt);
+  MarkOnMaps(connection.quests());
   FollowParty(connection.party());
   LandMap& land_map = windows_.land_map;
-  land_map.set_quests(PlacesToVisit(content_, connection.quests(), land_));
   land_map.Mark({.target = target_,
                  .destination = destination_,
                  .heading = Heading(renderer_.camera()),
@@ -507,20 +503,32 @@ void App::NameNode(Link& connection, const Harvestable& node, bool key) const {
   DrawNodeName(shown, renderer_.camera());
 }
 
-void App::DrawPinnedCompass(const protocol::Quests& quests) {
-  const Layout& layout = now_.layout;
-  const std::vector<Place> to_visit = PlacesToVisit(content_, quests, land_);
-  windows_.land_map.set_quests(to_visit);
+void App::MarkOnMaps(const protocol::Quests& quests) {
+  LandMap& land_map = windows_.land_map;
+  land_map.set_quests(PlacesToVisit(content_, quests, land_));
+  land_map.set_haunts(haunts_.In(*terrain_, land_, quests));
   const std::optional<Vector3> pin = Pin();
-  windows_.land_map.set_pin(
-      pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
-          : std::nullopt);
-  if (layout.compass_shown) {
-    DrawCompass(Heading(renderer_.camera()),
-                CompassMarks(renderer_.figures(), land_, target_, destination_,
-                             now_.standards, pin, to_visit),
-                layout.compass);
+  land_map.set_pin(pin ? std::optional<Place>(Place{.x = pin->x, .z = pin->z})
+                       : std::nullopt);
+}
+
+void App::DrawMarkedCompass(const protocol::Quests& quests) {
+  const Layout& layout = now_.layout;
+  MarkOnMaps(quests);
+  if (!layout.compass_shown) {
+    return;
   }
+  const std::vector<Place> to_visit = PlacesToVisit(content_, quests, land_);
+  DrawCompass(Heading(renderer_.camera()),
+              CompassMarks(renderer_.figures(),
+                           {.land = land_,
+                            .target = target_,
+                            .destination = destination_,
+                            .pin = Pin(),
+                            .standards = now_.standards,
+                            .to_visit = to_visit,
+                            .haunts = haunts_.In(*terrain_, land_, quests)}),
+              layout.compass);
 }
 
 void App::DrawFrames(Link& connection) {
@@ -653,7 +661,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     respawn.set_respawn(true);
     connection.Send(respawn);
   }
-  DrawPinnedCompass(connection.quests());
+  DrawMarkedCompass(connection.quests());
   Announce(connection.quests(), connection.guild(), layout.announcements);
   DrawFrames(connection);
   Learn(world);

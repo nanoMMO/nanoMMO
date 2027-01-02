@@ -50,6 +50,7 @@
 #include "client/ui/cursor.h"
 #include "client/ui/death_screen.h"
 #include "client/ui/gui.h"
+#include "client/ui/haunts.h"
 #include "client/ui/hotbar.h"
 #include "client/ui/layout.h"
 #include "client/ui/loading.h"
@@ -297,7 +298,9 @@ class App {
   /// Over a plant or a crystal, with what it takes to harvest while the pointer
   /// is on it.
   void NameNode(Link& connection, const Harvestable& node, bool key) const;
-  void DrawPinnedCompass(const protocol::Quests& quests);
+  /// The pin, and where the quests in progress lead.
+  void MarkOnMaps(const protocol::Quests& quests);
+  void DrawMarkedCompass(const protocol::Quests& quests);
   /// Player on touch screens, target, battle or war, and boss.
   void DrawFrames(Link& connection);
   /// Sends the skill or emote that was used.
@@ -339,6 +342,7 @@ class App {
   Input input_;
   Cursor cursor_;
   Windows windows_;
+  Haunts haunts_;
   Hotbar hotbar_;
   LoginScreen login_screen_;
   Renderer renderer_;

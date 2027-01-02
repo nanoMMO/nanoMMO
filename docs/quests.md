@@ -161,6 +161,21 @@ A folded map marks the places left in the player's land on the minimap, on the m
 
 ![The page of a quest with one of its two places ticked, beside the map with a folded map at the other one](screens/visit-quest.webp)
 
+## Monsters to kill
+
+The Map shows where the monsters of a quest live as rings in ochre with claws in them, until the quest has its kills.
+The compass and the rim of the minimap point at the closest ring, and leave it out while the player is in one. In a land
+where the monster doesn't live, the tracker names the one where it does.
+
+![The Map of the Meadows with the haunts of the spiders around Kindlewick](screens/map-haunts.webp)
+
+- `HomesIn` (`server/world/monsters.h`) gives the homes of all monsters in a land. They follow from the content and the
+  seed of the terrain, which the client has as well, and need no message from the server. It takes about a millisecond
+  on an Apple M4 Pro.
+- `Haunts` (`client/ui/haunts.h`) keeps the homes of the land that the player is in, and puts those of a kind within 12 m
+  of one another into one ring. Its radius reaches the farthest home and the `wander` of the kind past it.
+- `ClosestHaunt` (`client/ui/looks/chart.h`) goes by the distance to the edge of a ring.
+
 ## Starting quests
 
 A character gets a quest with `starts` as it enters the world (`Quests::GiveStarting`), whether it is

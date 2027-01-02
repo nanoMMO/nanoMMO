@@ -114,6 +114,11 @@ class LandMap {
   /// Places that the quests in progress ask to visit.
   void set_quests(std::vector<Place> quests) { quests_ = std::move(quests); }
 
+  /// Where the monsters live that the quests in progress want killed.
+  void set_haunts(std::vector<looks::Haunt> haunts) {
+    haunts_ = std::move(haunts);
+  }
+
   void set_party(std::vector<looks::Comrade> party) {
     party_ = std::move(party);
   }
@@ -229,6 +234,7 @@ class LandMap {
   bool moved_ = false;
   std::optional<Place> pin_;
   std::vector<Place> quests_;
+  std::vector<looks::Haunt> haunts_;
   Marked marked_;
   std::optional<Place> walk_;
   uint32_t npc_ = 0;

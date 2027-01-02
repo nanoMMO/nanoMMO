@@ -8,6 +8,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -280,6 +281,35 @@ void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead, float r) {
   Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
 }
 
+// A wash with a rim drawn by hand, and claws where there's room for them.
+void DrawHaunt(ImDrawList* draw, const ChartView& view, const Haunt& haunt) {
+  constexpr int kTurns = 20;
+  const ImVec2 at = view.on(haunt.middle.x, haunt.middle.z);
+  const ImVec2 aside = view.on(haunt.middle.x + haunt.radius, haunt.middle.z);
+  const float radius =
+      std::max(std::hypot(aside.x - at.x, aside.y - at.y), Ui(5.0f));
+  if (at.x + radius < view.min.x || at.x - radius > view.max.x ||
+      at.y + radius < view.min.y || at.y - radius > view.max.y) {
+    return;
+  }
+  const auto seed = static_cast<uint32_t>(
+      std::lround(haunt.middle.x * 31.0f + haunt.middle.z * 17.0f));
+  Path rim;
+  rim.reserve(kTurns);
+  for (int i = 0; i < kTurns; ++i) {
+    const float turn =
+        2.0f * std::numbers::pi_v<float> * static_cast<float>(i) / kTurns;
+    const float out =
+        radius * (0.9f + 0.2f * Chance(seed + static_cast<uint32_t>(i)));
+    rim.emplace_back(at.x + out * std::cos(turn), at.y + out * std::sin(turn));
+  }
+  Fill(draw, rim, Faded(kOchre, 0.2f));
+  Stroke(draw, rim, Even(Ui(1.4f)), kOchre, true);
+  if (const float side = Ui(15.0f); radius > 0.8f * side) {
+    DrawIconOn(draw, "claws", at, side, kOchre);
+  }
+}
+
 const ChartSite* SiteOf(const ChartMarks& marks, int land) {
   const auto site = std::ranges::find(marks.sites, land, &ChartSite::land);
   return site != marks.sites.end() ? &*site : nullptr;
@@ -425,6 +455,16 @@ Chalked::~Chalked() {
                         const ImDrawCmd* /*command*/) { EndShaderMode(); });
 }
 
+const Haunt* ClosestHaunt(std::span<const Haunt> haunts, Place at) {
+  const auto to_edge = [at](const Haunt& haunt) {
+    return std::hypot(haunt.middle.x - at.x, haunt.middle.z - at.z) -
+           haunt.radius;
+  };
+  const auto closest = std::ranges::min_element(haunts, {}, to_edge);
+  return closest == haunts.end() || to_edge(*closest) < 0.0f ? nullptr
+                                                             : &*closest;
+}
+
 std::vector<Comrade> ComradesOn(const std::vector<Figure>& figures,
                                 const ChartMarks& marks) {
   std::vector<Comrade> shown;
@@ -466,6 +506,11 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks) {
   const OnSheet sheet(draw);
+  if (!marks.far) {
+    for (const Haunt& haunt : marks.haunts) {
+      DrawHaunt(draw, view, haunt);
+    }
+  }
   const auto in = [&](ImVec2 at) {
     return at.x > view.min.x && at.x < view.max.x && at.y > view.min.y &&
            at.y < view.max.y;
@@ -565,6 +610,16 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
         Stroke(draw,
                Between({at.x + arm, at.y - arm}, {at.x - arm, at.y + arm}, 4),
                Swelling(Ui(wide)), color);
+      }
+    }
+  }
+  if (you != nullptr && !marks.all) {
+    const Haunt* haunt = ClosestHaunt(
+        marks.haunts, {.x = you->position.x, .z = you->position.z});
+    if (haunt != nullptr) {
+      const ImVec2 at = view.on(haunt->middle.x, haunt->middle.z);
+      if (!in(at)) {
+        DrawIconOn(draw, "claws", kept(at), 1.8f * badge, kOchre);
       }
     }
   }

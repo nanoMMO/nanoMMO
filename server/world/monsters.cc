@@ -183,8 +183,9 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
                               : World::kRespawnTime};
 }
 
-void SpawnMonsters(World& world, int land, const MonsterTable& table) {
-  const Terrain& terrain = world.ground().Of(land);
+std::vector<Home> HomesIn(const Terrain& terrain, int land,
+                          const MonsterTable& table) {
+  std::vector<Home> found;
   std::vector<Place> homes;
   for (const monsters::Spawn& spawn : table.spawns) {
     if (LandNamed(spawn.land()) == land) {
@@ -192,8 +193,8 @@ void SpawnMonsters(World& world, int land, const MonsterTable& table) {
       if (spawn.storey() == 0) {
         homes.push_back(at);
       }
-      world.Spawn(
-          MonsterOf(table.kinds.at(spawn.kind()), at.x, at.z, spawn.storey()));
+      found.push_back({.kind = spawn.kind(),
+                       .at = {.x = at.x, .z = at.z, .storey = spawn.storey()}});
     }
   }
   // Interleave the kinds over one list, since Camps() doesn't know them.
@@ -213,13 +214,20 @@ void SpawnMonsters(World& world, int land, const MonsterTable& table) {
   const std::vector<std::pair<float, float>> places =
       Camps(terrain, static_cast<int>(deal.size()), homes);
   for (std::size_t i = 0; i < places.size(); ++i) {
-    const monsters::Kind& kind = table.kinds.at(deal[i].second);
     const auto& [camp_x, camp_z] = places[i];
     for (const auto& [x, z] : kCampLayout) {
       if (terrain.Walkable(camp_x + x, camp_z + z)) {
-        world.Spawn(MonsterOf(kind, camp_x + x, camp_z + z));
+        found.push_back(
+            {.kind = deal[i].second, .at = {.x = camp_x + x, .z = camp_z + z}});
       }
     }
+  }
+  return found;
+}
+
+void SpawnMonsters(World& world, int land, const MonsterTable& table) {
+  for (const auto& [kind, at] : HomesIn(world.ground().Of(land), land, table)) {
+    world.Spawn(MonsterOf(table.kinds.at(kind), at.x, at.z, at.storey));
   }
 }
 

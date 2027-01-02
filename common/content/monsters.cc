@@ -101,6 +101,18 @@ absl::Status CheckPhases(const monsters::Kind& kind,
 
 }  // namespace
 
+std::vector<std::string> LandsOf(const MonsterTable& table, uint32_t kind) {
+  std::vector<std::string> lands;
+  const auto add = [&](const auto& group) {
+    if (group.kind() == kind && !std::ranges::contains(lands, group.land())) {
+      lands.push_back(group.land());
+    }
+  };
+  std::ranges::for_each(table.spawns, add);
+  std::ranges::for_each(table.camps, add);
+  return lands;
+}
+
 monsters::Material MaterialOf(const MonsterTable& monsters,
                               const monsters::Kind& kind) {
   if (kind.look().has_material()) {
