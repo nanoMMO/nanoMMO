@@ -8,7 +8,9 @@
 #include "gtest/gtest.h"
 
 #include "common/content/world.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/storey_paths.h"
 #include "common/terrain/storeys.h"
 #include "common/terrain/terrain.h"
 
@@ -158,6 +160,66 @@ TEST(Paths, LeavesAGapTooNarrowForASquare) {
   }
   EXPECT_GT(gaps, 500);
   EXPECT_GT(left, 9 * gaps / 10);
+}
+
+TEST(Paths, EndsInAGapTooNarrowForASquare) {
+  const nanommo::Terrain town(
+      1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  const nanommo::WorldGround ground(town);
+  nanommo::Paths paths(ground);
+  const nanommo::Position gate{.x = 0.0f, .z = 43.0f};
+  int gaps = 0;
+  int reached = 0;
+  for (int i = -87; i <= 87; ++i) {
+    for (int j = -87; j <= 87; ++j) {
+      const nanommo::Position to{.x = 0.4f * static_cast<float>(i),
+                                 .z = 0.4f * static_cast<float>(j)};
+      if (!town.Walkable(to) || paths.Open(nanommo::PlaceOf(to))) {
+        continue;
+      }
+      ++gaps;
+      const std::vector<nanommo::Position> way = paths.Route(ground, gate, to);
+      reached += !way.empty() && way.back() == to;
+      for (const nanommo::Position& next : way) {
+        ASSERT_TRUE(town.Walkable(next)) << next.x << " " << next.z;
+      }
+    }
+  }
+  EXPECT_GT(gaps, 500);
+  EXPECT_GT(reached, 9 * gaps / 10);
+}
+
+TEST(Paths, GoesStraightToAGapItCanWalkInto) {
+  const nanommo::Terrain town(
+      1, nanommo::ShapeOf(*nanommo::ReadWorld(NANOMMO_CONTENT), 0));
+  const nanommo::WorldGround ground(town);
+  nanommo::Paths paths(ground);
+  int straight = 0;
+  for (int i = -87; i <= 87; ++i) {
+    for (int j = -87; j <= 87; ++j) {
+      const nanommo::Position gap{.x = 0.4f * static_cast<float>(i),
+                                  .z = 0.4f * static_cast<float>(j)};
+      const nanommo::Position by{.x = gap.x + 3.0f, .z = gap.z};
+      if (paths.Open(nanommo::PlaceOf(gap)) ||
+          !nanommo::StraightWalk(ground, by, gap) ||
+          !nanommo::StraightWalk(ground, gap, by)) {
+        continue;
+      }
+      ++straight;
+      EXPECT_EQ(paths.Route(ground, by, gap), std::vector{gap});
+      EXPECT_EQ(paths.Route(ground, gap, by), std::vector{by});
+    }
+  }
+  EXPECT_GT(straight, 100);
+}
+
+TEST(Paths, GoesNowhereInsideATree) {
+  const nanommo::Terrain island = Island();
+  const nanommo::WorldGround ground(island);
+  nanommo::Paths paths(ground);
+  for (const nanommo::Tree& tree : island.trees()) {
+    EXPECT_TRUE(paths.Route(ground, {}, {.x = tree.x, .z = tree.z}).empty());
+  }
 }
 
 TEST(Paths, GoesAroundATree) {

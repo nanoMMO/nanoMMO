@@ -61,15 +61,6 @@ bool Along(Place from, Place to, const Passes& passes) {
   return true;
 }
 
-std::vector<Position> Positions(const std::vector<Place>& places) {
-  std::vector<Position> positions;
-  positions.reserve(places.size());
-  for (const Place place : places) {
-    positions.push_back(PositionOf(place));
-  }
-  return positions;
-}
-
 }  // namespace
 
 Paths::Paths(const WorldGround& ground)
@@ -268,6 +259,23 @@ std::vector<Place> Paths::OutOf(Place from) const {
   return {};
 }
 
+void Paths::LeadInto(End& goal) const {
+  std::vector<Place> steps = OutOf(goal.at);
+  if (steps.empty()) {
+    return;
+  }
+  steps.insert(steps.begin(), goal.at);
+  std::ranges::reverse(steps);
+  goal.at = steps.front();
+  goal.square = SquareOf(goal.at);
+  goal.way.reserve(steps.size() - 1);
+  for (std::size_t k = 1; k < steps.size(); ++k) {
+    goal.length +=
+        std::hypot(steps[k].x - steps[k - 1].x, steps[k].z - steps[k - 1].z);
+    goal.way.push_back(PositionOf(steps[k]));
+  }
+}
+
 bool Paths::Open(Place place) const {
   const int square = SquareOf(place);
   return square >= 0 && open_[square];
@@ -417,6 +425,9 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
   }
   for (End& end : goals) {
     end.square = SquareOf(end.at);
+    if (end.square >= 0 && !open_[end.square] && !water_[end.square]) {
+      LeadInto(end);
+    }
   }
   std::erase_if(starts, [](const End& start) { return start.square < 0; });
   std::erase_if(goals, [&](const End& end) {
@@ -517,13 +528,10 @@ std::vector<Position> Paths::Search(std::vector<End> starts,
 }
 
 std::vector<Paths::End> Paths::EndsOf(const WorldGround& ground, Position at,
-                                      bool leaving, Swims swims) {
+                                      bool leaving) {
   std::vector<End> ends;
-  const Place place = PlaceOf(at);
-  const bool afloat =
-      swims == Swims::kYes && Wet(place) && !Burns(SquareOf(place));
-  if (at.storey == 0 && (leaving || afloat || Open(place))) {
-    ends.push_back({.at = place});
+  if (leaving ? at.storey == 0 : EndsAt(ground, at)) {
+    ends.push_back({.at = PlaceOf(at)});
   }
   for (std::size_t k = 0; k < storeys_.size(); ++k) {
     if (!storeys_[k].Has(at)) {
@@ -545,6 +553,22 @@ std::vector<Paths::End> Paths::EndsOf(const WorldGround& ground, Position at,
     }
   }
   return ends;
+}
+
+bool Paths::EndsAt(const WorldGround& ground, Position at) const {
+  const Place place = PlaceOf(at);
+  return at.storey == 0 &&
+         (Open(place) || Wet(place) || ground.At(at).Walkable(at));
+}
+
+bool Paths::StraightByAGap(const WorldGround& ground, Position from,
+                           Position to,
+                           std::span<const Shunned> shunned) const {
+  const auto narrow = [this](Place at) { return !Open(at) && !Wet(at); };
+  return (narrow(PlaceOf(from)) || narrow(PlaceOf(to))) &&
+         StraightWalk(ground, from, to) &&
+         Along(PlaceOf(from), PlaceOf(to),
+               [shunned](Place at) { return !Within(shunned, at); });
 }
 
 std::vector<Position> Paths::Route(const WorldGround& ground, Position from,
@@ -582,8 +606,17 @@ std::vector<Position> Paths::Route(const WorldGround& ground, Position from,
 std::vector<Position> Paths::Leg(const WorldGround& ground, Position from,
                                  Position to, Swims swims,
                                  std::span<const Shunned> shunned) {
+  if (StraightByAGap(ground, from, to, shunned)) {
+    arrived_ = true;
+    return {to};
+  }
+  std::vector<End> goals;
+  if (EndsAt(ground, to)) {
+    goals.push_back({.at = PlaceOf(to)});
+  }
   if (storeys_.empty()) {
-    return Positions(Find(PlaceOf(from), PlaceOf(to), swims, shunned));
+    return Search({{.at = PlaceOf(from)}}, std::move(goals), links_, swims,
+                  shunned);
   }
   const bool afloat = (from.storey == 0 && Wet(PlaceOf(from))) ||
                       (to.storey == 0 && Wet(PlaceOf(to)));
@@ -605,7 +638,7 @@ std::vector<Position> Paths::Leg(const WorldGround& ground, Position from,
   const bool among = Among(ground, from) || Among(ground, to);
   if (from.storey == 0 && to.storey == 0) {
     std::vector<Position> way = Search(
-        {{.at = PlaceOf(from)}}, {{.at = PlaceOf(to)}}, links_, swims, shunned);
+        {{.at = PlaceOf(from)}}, std::move(goals), links_, swims, shunned);
     if (arrived_ || !among) {
       return way;
     }
@@ -614,8 +647,8 @@ std::vector<Position> Paths::Leg(const WorldGround& ground, Position from,
     }
   }
   std::vector<Position> way =
-      Search(EndsOf(ground, from, true, swims),
-             EndsOf(ground, to, false, swims), links_, swims, shunned);
+      Search(EndsOf(ground, from, true), EndsOf(ground, to, false), links_,
+             swims, shunned);
   return arrived_ ? way : closest;
 }
 

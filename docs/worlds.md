@@ -316,14 +316,26 @@ A double click on the ground or a click on the map sends `Input.walk_to`, and th
 around obstacles and walks the player along it, a step per tick, at a run. Movement keys, a swing, a
 skill, dying or changing land cancel the walk.
 
-- `common/terrain/paths.h` marks a metre square of a land walkable when its middle and four points 35
-  centimetres around it are walkable, which keeps the way clear of trunks. A land's copies share its
-  squares, made once with the copies in about ten milliseconds.
+- `Paths` (`common/terrain/paths.h`) divides a land into squares of 1 m. A square is open if the nine points on it,
+  half a meter apart, can be walked on, which keeps a path clear of trunks and walls. The copies of a land share
+  the squares, which are made once.
+- About 6% of the walkable places in the middle 240 m of the Meadows lie in gaps too narrow for an open square, such as
+  the ground beside a lamp post, a wall or a tree. A path into a gap ends with steps of half a meter from a close open
+  square, and one out of a gap starts with them. Where a straight walk in or out is free, it takes that.
+
+```
+   . . . . . .      F from, T to
+   . F o . . .      o open square of the path
+   . . . o x x      x closed square, # the post in it
+   . . . . i x      i half-meter steps over closed squares (Paths::OutOf)
+   . . . . T #
+```
+
 - An unobstructed walk goes straight without a search. Otherwise A*, a form of
   [Dijkstra's algorithm](https://algs4.cs.princeton.edu/44sp/), finds the shortest way over the
   squares, with a [priority queue](https://algs4.cs.princeton.edu/24pq/) ordered by cost so far plus
   the octile distance left, as far diagonally as possible and then straight. Squares have eight
-  neighbours, and the way doesn't cut the corner between two squares that touch at it.
+  neighbors, and the way doesn't cut the corner between two squares that touch at it.
 - The search goes on from the square $n$ with the lowest $f(n)$. Its cost so far $g(n)$ adds up the steps, each at its
   length of 1 or $\sqrt{2}$ m, three times that in water a swimmer crosses (`kSwimCost`) and eight times on
   [corrupted ground](gameplay.md#corrupted-ground) (`kShunned`). The estimate $h(n)$ comes from the meters $\Delta x$ and $\Delta z$ to
