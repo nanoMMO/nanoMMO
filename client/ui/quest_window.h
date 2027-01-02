@@ -30,6 +30,8 @@ class QuestWindow {
   uint32_t npc() const { return npc_.value_or(0); }
   void Close() { npc_.reset(); }
 
+  /// Closes once the player has answered, unless another quest waits or the NPC
+  /// has something new to say.
   std::optional<protocol::Input> Build(const Company& company,
                                        const protocol::Quests& yours);
 
@@ -39,10 +41,15 @@ class QuestWindow {
   }
 
  private:
+  /// What the NPC says at this point of the story.
+  std::vector<std::string> LinesNow(const protocol::Quests& yours) const;
+
   const Content& content_;
   std::optional<uint32_t> npc_;
   std::optional<uint32_t> more_;
   bool trades_ = false;
+  /// What the NPC said as the player took a quest or turned one in.
+  std::optional<std::vector<std::string>> answered_to_;
   uint32_t kind_ = 0;
   std::string name_;
   std::vector<uint32_t> quests_;
