@@ -193,7 +193,8 @@ class LandMap {
              float wheel);
   /// Names the NPC under the pointer, whom a click on their mark asks for.
   void PointAtNpc(const looks::ChartView& chart,
-                  const std::vector<Figure>& figures);
+                  const std::vector<Figure>& figures,
+                  const looks::ChartMarks& marks);
   Written WritePage(const MenuPage& page, const std::vector<Figure>& figures);
   /// Writes the coordinates under the pointer beside those of the player.
   /// Returns the bottom right corner of all the text.

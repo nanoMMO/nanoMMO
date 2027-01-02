@@ -524,7 +524,7 @@ the place of nobody else at that distance.
 The marks of quests are ochre, as on the compass, which tells them from the red roofs. An exclamation mark is a quest
 to take, a question mark one to turn in, a speech bubble a person to meet and a folded map a place to visit. A ring
 with claws is a haunt of [monsters to kill](quests.md#monsters-to-kill). On the Map the arrow of the player has a dark
-disc under it (`Roundel` in `client/ui/looks/chart.cc`).
+disc, which lies under the marks of the people who stand there (`Roundel` in `client/ui/looks/chart.cc`).
 
 ![The Map of Kindlewick with a quest to turn in to the Storyteller and two to take](screens/map-marks.webp)
 
@@ -542,8 +542,9 @@ disc under it (`Roundel` in `client/ui/looks/chart.cc`).
   away (`StandingOnMap`).
 - An NPC is a dot on both maps, with a coin in its place for one who sells and a book for one who teaches skills
   (`SignOf`, `client/ui/looks/chart.cc`). A mark of a quest takes the place of both. The Map has the names of NPCs with a
-  quest, and from 5 points a meter those of the others where they have room.
+  quest, and from 5 points a meter those of the others. A name is under its mark, or over it where another name or mark
+  is below, and is left out where neither place has room (`LabelsOn`).
 - The mouse over the mark or the dot of an NPC shows their name (`NpcOnChart`, `client/ui/looks/chart.h`). A click
-  walks there, and the map makes room for the talk once the player is beside them. The name under a mark takes the
+  walks there, and the map makes room for the talk once the player is beside them. The name of a mark takes the
   click too. A click counts up to 18 points from the middle of a mark and 10 from a dot, a tap on a touch screen up
   to 24, and the closest of two NPCs gets it.
