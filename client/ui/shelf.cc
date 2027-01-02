@@ -5,6 +5,7 @@
 #include <string>
 
 #include <imgui.h>
+#include "absl/strings/str_cat.h"
 
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
@@ -76,7 +77,8 @@ ImVec2 Shelf::Next() {
   return at_;
 }
 
-void Shelf::Describe(const std::string& name, const std::string& facts) const {
+void Shelf::Describe(const std::string& name, const std::string& facts,
+                     const std::string& has) const {
   ImDrawList* draw = ImGui::GetWindowDrawList();
   const float left = at_.x + Ui(kPicture + 12.0f);
   const float room = Ui(kColumn - kPicture - kButton - 24.0f);
@@ -86,18 +88,25 @@ void Shelf::Describe(const std::string& name, const std::string& facts) const {
     size *= room / wide;
   }
   looks::Say(draw, title, size, {left, at_.y - Ui(3.0f)}, looks::kChalk, name);
-  looks::Say(draw, GetFonts().text, Ui(15.5f), {left, at_.y + Ui(25.0f)},
-             looks::kAsh, facts, room);
+  ImFont* text = GetFonts().text;
+  const float small = std::round(Ui(15.5f));
+  const ImVec2 under{std::floor(left), std::floor(at_.y + Ui(25.0f))};
+  looks::Say(draw, text, small, under, looks::kAsh,
+             absl::StrCat(has, has.empty() || facts.empty() ? "" : ", ", facts),
+             room);
+  // Over the same words of the line. Say() would read them aloud twice.
+  draw->AddText(text, small, under, looks::Readable(looks::kChalk), has.c_str(),
+                nullptr, room);
 }
 
-void Shelf::Price(const std::string& text, bool enough) {
+void Shelf::Price(const std::string& text, ImU32 color) {
   ImFont* font = GetFonts().bold;
   const float size = Ui(16.0f);
   const float wide = looks::Extent(font, size, text).x;
   looks::Say(
       ImGui::GetWindowDrawList(), font, size,
       {at_.x + Ui(kColumn - kButton / 2.0f) - wide / 2.0f, at_.y - Ui(2.0f)},
-      enough ? looks::kOchre : looks::kVermilion, text);
+      color, text);
   under_price_ = Ui(12.0f);
 }
 

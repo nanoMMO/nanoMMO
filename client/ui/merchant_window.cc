@@ -18,6 +18,9 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/ui/bag_window.h"
+#include "client/ui/craft_window.h"
+#include "client/ui/looks/carve.h"
+#include "client/ui/looks/dark.h"
 #include "client/ui/looks/pages.h"
 #include "client/ui/shelf.h"
 #include "client/ui/theme.h"
@@ -30,6 +33,8 @@ namespace {
 using Counter = MerchantWindow::Counter;
 
 constexpr std::array<uint32_t, 3> kAmounts = {1, 5, 10};
+
+constexpr double kBoughtSeconds = 1.6;
 
 const char* NameOf(Counter counter) {
   switch (counter) {
@@ -51,6 +56,24 @@ const char* NameOf(Counter counter) {
 
 std::string GoldText(uint64_t gold) {
   return absl::Substitute(TrN("$0 aureus", "$0 aurei", gold), gold);
+}
+
+bool Wears(const protocol::Inventory& bag, uint32_t item) {
+  return std::ranges::any_of(bag.worn(), [item](const auto& worn) {
+    return worn.second.item() == item;
+  });
+}
+
+/// What the player has of an item, empty for none.
+std::string HasText(const protocol::Inventory& bag, uint32_t item) {
+  std::vector<std::string> has;
+  if (Wears(bag, item)) {
+    has.emplace_back(Tr("In use"));
+  }
+  if (const uint32_t count = HowMany(bag, item); count > 0) {
+    has.push_back(absl::Substitute(Tr("$0 in the bag"), count));
+  }
+  return absl::StrJoin(has, ", ");
 }
 
 }  // namespace
@@ -85,6 +108,25 @@ void MerchantWindow::Open(uint32_t npc, std::string name,
   }
   picked_ = counters_.empty() ? Counter::kWeapons : counters_.begin()->first;
   amount_ = 1;
+  order_.reset();
+}
+
+void MerchantWindow::Receive(const protocol::Inventory& bag) {
+  if (!order_) {
+    return;
+  }
+  const uint32_t has = HowMany(bag, order_->item);
+  if (has > order_->had && bag.gold() < order_->gold) {
+    order_->shown_until = ImGui::GetTime() + kBoughtSeconds;
+    came_ = true;
+  }
+  order_->had = has;
+  order_->gold = bag.gold();
+}
+
+bool MerchantWindow::JustBought(uint32_t item) const {
+  return order_ && order_->item == item &&
+         ImGui::GetTime() < order_->shown_until;
 }
 
 int MerchantWindow::LargestCounter() const {
@@ -133,13 +175,19 @@ std::optional<protocol::Buy> MerchantWindow::BuildShelf(
       stack.set_count(std::min(amount_, StackSize(item->second)));
       const uint64_t cost = uint64_t{ware.price()} * stack.count();
       shelf.Next();
-      StackSlot(items_, &stack, Shelf::picture());
+      const bool bought = JustBought(ware.item());
+      StackSlot(items_, &stack, Shelf::picture(), bought ? looks::kOchre : 0);
       std::vector<std::string> facts = ItemLines(items_, stack);
       facts.erase(facts.begin());
-      shelf.Describe(nanommo::NameOf(item->second), absl::StrJoin(facts, ", "));
+      shelf.Describe(nanommo::NameOf(item->second), absl::StrJoin(facts, ", "),
+                     HasText(bag, ware.item()));
       const bool enough = bag.gold() >= cost;
       const bool fits = Inventory(bag).Add(items_, stack) == 0;
-      shelf.Price(GoldText(cost), enough);
+      if (bought) {
+        shelf.Price(Tr("Bought"), looks::kChalk);
+      } else {
+        shelf.Price(GoldText(cost), enough ? looks::kOchre : looks::kVermilion);
+      }
       if (shelf.Button("Buy", enough && fits)) {
         buy.emplace();
         buy->set_npc(npc());
@@ -196,7 +244,13 @@ std::optional<protocol::Buy> MerchantWindow::Build(
     BuildTabs();
     ImGui::Dummy({0.0f, Ui(2.0f)});
   }
+  Receive(bag);
   const std::optional<protocol::Buy> buy = BuildShelf(bag);
+  if (buy && (!order_ || order_->item != buy->item())) {
+    order_ = {.item = buy->item(),
+              .had = HowMany(bag, buy->item()),
+              .gold = bag.gold()};
+  }
   ImGui::Separator();
   BuildPurse(bag.gold());
   EndPanel();

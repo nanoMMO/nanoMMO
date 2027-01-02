@@ -375,6 +375,14 @@ msgstr "Ocupă ambele mâini"
 msgid "Harvests $0% faster"
 msgstr "Recoltează cu $0% mai repede"
 
+#: client/ui/bag_window.cc
+msgid "Casts up to $0 m"
+msgstr "Ajunge până la $0 m"
+
+#: client/ui/bag_window.cc
+msgid "Works from the bag"
+msgstr "Se folosește din rucsac"
+
 #: client/ui/bag_window.cc client/ui/hotbar.cc
 msgid "Heals $0, one every $1 s"
 msgstr "Vindecă $0, câte una la $1 s"
@@ -2076,6 +2084,18 @@ msgstr "Provizii"
 #: client/ui/merchant_window.cc
 msgid "Materials"
 msgstr "Materiale"
+
+#: client/ui/merchant_window.cc
+msgid "In use"
+msgstr "În folosință"
+
+#: client/ui/merchant_window.cc
+msgid "$0 in the bag"
+msgstr "$0 în rucsac"
+
+#: client/ui/merchant_window.cc
+msgid "Bought"
+msgstr "Cumpărat"
 
 #: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."
@@ -8426,9 +8446,6 @@ msgstr "Masiv"
 
 #~ msgid "Loading"
 #~ msgstr "Se încarcă"
-
-#~ msgid "Stacks up to $0"
-#~ msgstr "Până la $0 într-un loc"
 
 #~ msgid "Lv $0"
 #~ msgstr "Nv. $0"

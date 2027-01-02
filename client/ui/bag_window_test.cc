@@ -31,6 +31,7 @@ constexpr uint32_t kPotion = 2;
 constexpr uint32_t kTunic = 5;
 constexpr uint32_t kBlade = 6;
 constexpr uint32_t kGreatsword = 23;
+constexpr uint32_t kRod = 17;
 
 class Drag {
  public:
@@ -140,6 +141,9 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
   EXPECT_EQ(
       nanommo::ItemLines(Items(), Of(kPotion, 3)),
       (std::vector<std::string>{"Health Potion", "Heals 40, one every 10 s"}));
+  EXPECT_EQ(nanommo::ItemLines(Items(), Of(kRod)),
+            (std::vector<std::string>{"Fishing Rod", "Casts up to 12 m",
+                                      "Works from the bag"}));
   EXPECT_EQ(nanommo::ItemLines(Items(), Of(99)),
             (std::vector<std::string>{"An item this client doesn't know"}));
 }

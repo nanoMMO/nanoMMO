@@ -365,6 +365,14 @@ msgstr ""
 msgid "Harvests $0% faster"
 msgstr ""
 
+#: client/ui/bag_window.cc
+msgid "Casts up to $0 m"
+msgstr ""
+
+#: client/ui/bag_window.cc
+msgid "Works from the bag"
+msgstr ""
+
 #: client/ui/bag_window.cc client/ui/hotbar.cc
 msgid "Heals $0, one every $1 s"
 msgstr ""
@@ -2050,6 +2058,18 @@ msgstr "เสบียง"
 #: client/ui/merchant_window.cc
 msgid "Materials"
 msgstr "วัตถุดิบ"
+
+#: client/ui/merchant_window.cc
+msgid "In use"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "$0 in the bag"
+msgstr ""
+
+#: client/ui/merchant_window.cc
+msgid "Bought"
+msgstr ""
 
 #: client/ui/merchant_window.cc
 msgid "Your bag is full. Make room for it first."

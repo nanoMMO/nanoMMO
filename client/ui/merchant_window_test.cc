@@ -29,8 +29,8 @@ nanommo::npcs::Ware Of(uint32_t item, uint32_t price) {
   return ware;
 }
 
-Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
-                   uint32_t full_slots = 0,
+Built ClickThrough(nanommo::MerchantWindow& window,
+                   const nanommo::protocol::Inventory& bag,
                    const std::vector<float>& columns = {1060.0f}) {
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
@@ -43,11 +43,6 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
   figures[0].you = true;
   figures[1].id = 9;
   figures[1].npc = true;
-  nanommo::protocol::Inventory bag;
-  bag.set_gold(gold);
-  for (uint32_t slot = 0; slot < full_slots; ++slot) {
-    (*bag.mutable_bag())[slot].set_item(999999);
-  }
 
   Built asked;
   const auto frame = [&](ImVec2 mouse, bool down) {
@@ -72,6 +67,17 @@ Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
   return asked;
 }
 
+Built ClickThrough(nanommo::MerchantWindow& window, uint32_t gold,
+                   uint32_t full_slots = 0,
+                   const std::vector<float>& columns = {1060.0f}) {
+  nanommo::protocol::Inventory bag;
+  bag.set_gold(gold);
+  for (uint32_t slot = 0; slot < full_slots; ++slot) {
+    (*bag.mutable_bag())[slot].set_item(999999);
+  }
+  return ClickThrough(window, bag, columns);
+}
+
 }  // namespace
 
 TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
@@ -88,6 +94,27 @@ TEST(MerchantWindow, AClickBuysWhatThePlayerHasTheGoldFor) {
   EXPECT_FALSE(ClickThrough(window, 149).has_value());
   EXPECT_TRUE(ClickThrough(window, 150, nanommo::kBagSlots - 1).has_value());
   EXPECT_FALSE(ClickThrough(window, 150, nanommo::kBagSlots).has_value());
+}
+
+TEST(MerchantWindow, TellsOnceWhenAPurchaseIsInTheBag) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::MerchantWindow window(content.items);
+  window.Open(9, "Merchant", {Of(kKitten, 150)});
+  ASSERT_TRUE(ClickThrough(window, 200).has_value());
+  EXPECT_FALSE(window.TakeBought());
+
+  nanommo::protocol::Inventory bag;
+  bag.set_gold(200);
+  (*bag.mutable_bag())[0].set_item(kPup);
+  ClickThrough(window, bag);
+  EXPECT_FALSE(window.TakeBought());
+
+  (*bag.mutable_bag())[1].set_item(kKitten);
+  bag.set_gold(50);
+  ClickThrough(window, bag);
+  EXPECT_TRUE(window.TakeBought());
+  ClickThrough(window, bag);
+  EXPECT_FALSE(window.TakeBought());
 }
 
 TEST(MerchantWindow, TheLastTabAndTheLargestAmountBuyTen) {
