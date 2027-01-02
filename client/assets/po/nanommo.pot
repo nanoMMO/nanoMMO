@@ -6929,6 +6929,12 @@ msgctxt "quest 1"
 msgid "Spiders come out of the grass past the gate, and the road doesn't stay clear of them for long. Kill three of them, and I'll see you're paid for it."
 msgstr ""
 
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 1"
+msgid "I kept an eye on you from the gate. A cart has come through since, the first one today. Take two of my potions, because you'll get more use out of them out there than I do in here."
+msgstr ""
+
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 2"
@@ -6941,6 +6947,12 @@ msgctxt "quest 2"
 msgid "The lava keeps something burning in the bones out here. Five Ash Skeletons, and the Ashlands owe you a shield."
 msgstr ""
 
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 2"
+msgid "Five, and you've still got your eyebrows. I've had that shield for years, and it has stopped worse than bones. The lava will get into others before long, because it always does, but we'll have a few quiet nights until then."
+msgstr ""
+
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 3"
@@ -6951,6 +6963,12 @@ msgstr ""
 #: data/quests.txtpb
 msgctxt "quest 3"
 msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
+msgstr ""
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 3"
+msgid "Then they can lie still again. I've wanted that for them since I went down there to look for moss and heard one of them walking about. I've put three potions aside for you, and please drink one before your hands start to shake."
 msgstr ""
 
 #. A quest's name.

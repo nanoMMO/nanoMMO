@@ -88,6 +88,8 @@ of the menu (`QuestLog`, `client/ui/quest_window.h`).
   (`QuestsInOrder`, `client/ui/quest_window.h`). Quests that the player can't take yet are left out, and the finished
   ones are on the Quests page of the menu. Once all quests of an NPC without `lines` are done, they repeat the
   `thanks` of the last one.
+- With a quest to turn in, the window starts with its `thanks`, and the `lines` of the NPC wait until it is turned in
+  (`SaidFirst`).
 - The window closes after the player has taken a quest or turned one in, unless another quest waits for an answer or the
   NPC has new `lines` to say.
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world

@@ -103,6 +103,25 @@ void DrawGoal(const Content& content, const quests::Quest& quest,
             : ask.c_str());
 }
 
+bool ToTurnIn(const Content& content, uint32_t quest,
+              const protocol::Quests& yours) {
+  const auto on = yours.on().find(quest);
+  return on != yours.on().end() &&
+         Finished(content.quests.at(quest), on->second);
+}
+
+std::vector<std::string> LinesNow(const npcs::Kind& kind,
+                                  const protocol::Quests& yours) {
+  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
+  std::vector<std::string> lines;
+  for (const npcs::Line& line : kind.lines()) {
+    if (Meets(flags, line.needs(), line.unless())) {
+      lines.emplace_back(TextOf(kind, line));
+    }
+  }
+  return lines;
+}
+
 void DrawQuest(const Content& content, const quests::Quest& quest,
                std::optional<uint32_t> saved) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -135,19 +154,6 @@ void QuestWindow::Open(uint32_t npc, uint32_t kind, std::string name,
   answered_to_.reset();
 }
 
-std::vector<std::string> QuestWindow::LinesNow(
-    const protocol::Quests& yours) const {
-  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
-  const npcs::Kind& kind = content_.npcs.kinds.at(kind_);
-  std::vector<std::string> lines;
-  for (const npcs::Line& line : kind.lines()) {
-    if (Meets(flags, line.needs(), line.unless())) {
-      lines.emplace_back(TextOf(kind, line));
-    }
-  }
-  return lines;
-}
-
 std::optional<protocol::Input> QuestWindow::Build(
     const Company& company, const protocol::Quests& yours) {
   if (!npc_) {
@@ -157,16 +163,15 @@ std::optional<protocol::Input> QuestWindow::Build(
     npc_.reset();
     return std::nullopt;
   }
-  const std::vector<std::string> lines = LinesNow(yours);
+  const npcs::Kind& kind = content_.npcs.kinds.at(kind_);
+  const std::vector<std::string> lines = LinesNow(kind, yours);
   const std::vector<uint32_t> quests = QuestsInOrder(content_, quests_, yours);
   const auto done = std::ranges::find_if(quests, [&](uint32_t id) {
     return std::ranges::contains(yours.done(), id);
   });
   const std::ranges::subrange asked(quests.begin(), done);
   const auto waits = [&](uint32_t id) {
-    const auto on = yours.on().find(id);
-    return on == yours.on().end() ||
-           Finished(content_.quests.at(id), on->second);
+    return !yours.on().contains(id) || ToTurnIn(content_, id, yours);
   };
   if (answered_to_ == lines && std::ranges::none_of(asked, waits)) {
     npc_.reset();
@@ -175,7 +180,7 @@ std::optional<protocol::Input> QuestWindow::Build(
   bool open = true;
   BeginMeeting(company, *npc_, name_, Ui(400.0f), &open);
   std::optional<protocol::Input> ask;
-  for (const std::string& line : lines) {
+  for (const std::string& line : SaidFirst(content_, kind_, quests, yours)) {
     SpokenText(line);
     ImGui::Spacing();
   }
@@ -275,6 +280,15 @@ std::vector<uint32_t> QuestsInOrder(const Content& content,
     ordered.push_back(id);
   }
   return ordered;
+}
+
+std::vector<std::string> SaidFirst(const Content& content, uint32_t kind,
+                                   const std::vector<uint32_t>& quests,
+                                   const protocol::Quests& yours) {
+  if (!quests.empty() && ToTurnIn(content, quests.front(), yours)) {
+    return {};
+  }
+  return LinesNow(content.npcs.kinds.at(kind), yours);
 }
 
 std::string GoalText(const Content& content, const quests::Quest& quest) {

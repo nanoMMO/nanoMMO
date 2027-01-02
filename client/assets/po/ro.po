@@ -7113,6 +7113,12 @@ msgctxt "quest 1"
 msgid "Spiders come out of the grass past the gate, and the road doesn't stay clear of them for long. Kill three of them, and I'll see you're paid for it."
 msgstr "Păianjenii ies din iarbă dincolo de poartă, iar drumul nu rămâne mult timp liber. Trei păianjeni uciși, și am grijă să vină și plata."
 
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 1"
+msgid "I kept an eye on you from the gate. A cart has come through since, the first one today. Take two of my potions, because you'll get more use out of them out there than I do in here."
+msgstr "Am urmărit totul de la poartă. De atunci a trecut și o căruță, prima de azi. Două dintre poțiunile mele sunt răsplata, fiindcă dincolo de zid fac mai mult bine decât aici, la mine."
+
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 2"
@@ -7125,6 +7131,12 @@ msgctxt "quest 2"
 msgid "The lava keeps something burning in the bones out here. Five Ash Skeletons, and the Ashlands owe you a shield."
 msgstr "Lava ține ceva aprins în oasele de pe-aici. Cinci Schelete de cenușă, și Ținutul Cenușii plătește cu un scut."
 
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 2"
+msgid "Five, and you've still got your eyebrows. I've had that shield for years, and it has stopped worse than bones. The lava will get into others before long, because it always does, but we'll have a few quiet nights until then."
+msgstr "Cinci, și sprâncenele sunt încă la locul lor. Scutul ăsta îl am de ani de zile și a oprit lucruri mai rele decât niște oase. Lava o să intre și în altele în curând, că așa face mereu, dar până atunci avem câteva nopți liniștite."
+
 #. A quest's name.
 #: data/quests.txtpb
 msgctxt "quest 3"
@@ -7136,6 +7148,12 @@ msgstr "Odihnă pentru Criptă"
 msgctxt "quest 3"
 msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
 msgstr "Oricine a fost îngropat în Criptă merită să se odihnească. Patru dintre scheletele ei, și am grijă să fie ceva de băut la întoarcere."
+
+#. What a quest's giver says once it's done.
+#: data/quests.txtpb
+msgctxt "quest 3"
+msgid "Then they can lie still again. I've wanted that for them since I went down there to look for moss and heard one of them walking about. I've put three potions aside for you, and please drink one before your hands start to shake."
+msgstr "Atunci pot să stea din nou liniștiți. Îmi doresc asta pentru ei de când am coborât acolo după mușchi și l-am auzit pe unul umblând. Am pus deoparte trei poțiuni, și una e bine băută înainte să înceapă mâinile să tremure."
 
 #. A quest's name.
 #: data/quests.txtpb
