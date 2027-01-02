@@ -11,11 +11,13 @@
 
 namespace nanommo {
 
-/// What stands round two people who talk. `inside` is the house of the player
+/// What stands round two people who talk. `furniture` is what the camera stays
+/// behind, such as stalls and lamp posts. `inside` is the house of the player
 /// from HouseCut, or -1, and `aspect` the width of the picture over its height.
 struct TalkPlace {
   const WorldGround& ground;
   std::span<const Bulk> bulks;
+  std::span<const BoundingBox> furniture;
   int inside = -1;
   float aspect = 16.0f / 9.0f;
 };
@@ -34,8 +36,9 @@ struct TalkTurn {
 
 /// How the camera has to turn round the player to show both, or nullopt if it
 /// does already or can't. Takes the shortest turn, or one up to 8 degrees
-/// longer for each meter more between the camera and the player. Settles the
-/// camera in up to 36 directions, which takes up to 4 ms in a town.
+/// longer for each meter more between the camera and the player, and up to 40
+/// degrees longer for each of the two who comes out from behind furniture.
+/// Settles the camera in up to 36 directions, which takes up to 4 ms in a town.
 ///
 /// ```
 ///      ####|  * now          them o

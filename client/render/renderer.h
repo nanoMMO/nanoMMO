@@ -191,6 +191,8 @@ class Renderer {
   /// Collision boxes of the town for FollowCamera, in the land of the camera's
   /// target.
   const std::vector<Bulk>& bulks() const;
+  /// Boxes of what the camera doesn't move in front of, within `reach` meters.
+  std::vector<BoundingBox> FurnitureNear(Vector3 at, float reach) const;
   /// Index of the player's house for FollowCamera, or -1.
   int inside() const;
 

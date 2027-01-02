@@ -80,6 +80,26 @@ TEST(TalkView, ShowsTheFaceOfWhoStandsBetweenTheCameraAndThePlayer) {
   EXPECT_LT(Vector3Angle({from.x, 0.0f, from.z}, Vector3Negate(them)), 1.95f);
 }
 
+TEST(TalkView, LooksPastALampPost) {
+  const nanommo::Terrain terrain;
+  const WorldGround ground(terrain);
+  FollowCamera camera;
+  Settle(camera, {}, ground);
+  const Vector3 them = Beside({}, camera.yaw() + PI / 2.0f, 2.5f);
+  const Vector3 post = Vector3Lerp(camera.camera().position, them, 0.7f);
+  const std::vector<BoundingBox> furniture = {
+      {{post.x - 0.25f, 0.0f, post.z - 0.25f},
+       {post.x + 0.25f, 4.0f, post.z + 0.25f}}};
+  const std::optional<TalkTurn> turn = TurnToShowBoth(
+      camera, {}, them, {.ground = ground, .furniture = furniture});
+  ASSERT_TRUE(turn);
+  EXPECT_LE(std::abs(turn->radians), 40.0f * DEG2RAD);
+  EXPECT_FALSE(TurnToShowBoth(camera, {}, them,
+                              {.ground = ground,
+                               .furniture = std::vector<BoundingBox>{
+                                   {them, Vector3Scale(them, 2.0f)}}}));
+}
+
 TEST(TalkView, LeavesTheCameraToAPlayerWhoTurnsIt) {
   const nanommo::Terrain terrain;
   FollowCamera camera;
