@@ -73,8 +73,9 @@ struct MapSpot {
 std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles);
 
 /// As Terrain::Standing() in the land that the place is in, but on the deck of
-/// a bridge for a place on storey 0 that the map covers with one, and beside
-/// what stands there, up to 8 m away.
+/// a bridge for a place on storey 0 that the map covers with one, in
+/// water deep enough to swim in, short of the current at the outer edges, and
+/// beside what stands there, up to 8 m away.
 std::optional<Position> StandingOnMap(const WorldGround& ground, Position at);
 
 class LandMap {
