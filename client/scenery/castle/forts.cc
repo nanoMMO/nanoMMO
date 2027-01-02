@@ -233,12 +233,13 @@ class FortBed : public CobbleBed {
 // from its ground.
 class FortMason {
  public:
-  FortMason(const world::Canyons::Court& court, float floor, uint32_t seed)
+  FortMason(const world::Canyons& canyons, const world::Canyons::Court& court,
+            uint32_t seed)
       : court_(court),
         fort_(FortOf(court)),
-        floor_(floor),
+        floor_(canyons.floor()),
         seed_(seed),
-        quarry_(LookOf(court)),
+        quarry_(LookOf(canyons, court)),
         tower_(fort_) {
     quarry_.stones.wide = 1.7f;
     quarry_.stones.tall = 0.78f;
@@ -800,17 +801,21 @@ class FortMason {
 
 }  // namespace
 
-castle::Look LookOf(const world::Canyons::Court& court) {
-  const Color stone = GetColor(court.stone());
+castle::Look LookOf(const world::Canyons& canyons,
+                    const world::Canyons::Court& court) {
+  // Half the rock that it's cut into, for the torches and the cloth to stand
+  // out.
+  const Color stone =
+      ColorLerp(GetColor(court.stone()), GetColor(canyons.sides()), 0.5f);
   const auto packed = [](Color color) {
     return static_cast<uint32_t>(ColorToInt(color));
   };
   castle::Look look;
-  look.set_stone(court.stone());
-  look.set_warm(packed(ColorLerp(stone, GetColor(0xC98F56FF), 0.45f)));
+  look.set_stone(packed(stone));
+  look.set_warm(packed(ColorLerp(stone, GetColor(0xC98F56FF), 0.2f)));
   look.set_cool(packed(ColorLerp(stone, GetColor(0x74808FFF), 0.5f)));
   look.set_mortar(packed(Shade(stone, 0.5f)));
-  look.set_trim(packed(ColorLerp(stone, GetColor(0xF0E2C4FF), 0.35f)));
+  look.set_trim(packed(ColorLerp(stone, GetColor(0xF0E2C4FF), 0.08f)));
   look.set_flags(packed(Shade(stone, 0.86f)));
   look.set_slate(
       packed(ColorLerp(GetColor(court.cloth()), GetColor(0x2E3038FF), 0.55f)));
@@ -828,7 +833,7 @@ CastleModel FortsOf(const world::Canyons& canyons) {
     if (!court.has_fort()) {
       continue;
     }
-    CastleModel fort = FortMason(court, canyons.floor(), seed += 1000).Build();
+    CastleModel fort = FortMason(canyons, court, seed += 1000).Build();
     std::ranges::move(fort.parts, std::back_inserter(all.parts));
     std::ranges::move(fort.lanterns, std::back_inserter(all.lanterns));
   }

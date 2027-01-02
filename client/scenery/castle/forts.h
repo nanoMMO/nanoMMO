@@ -12,8 +12,10 @@
 
 namespace nanommo {
 
-/// The stone of a court with its trim and its mortar, and its cloth.
-castle::Look LookOf(const world::Canyons::Court& court);
+/// The stone of a court, darkened by the rock of the canyons, with its trim and
+/// its mortar, and its cloth.
+castle::Look LookOf(const world::Canyons& canyons,
+                    const world::Canyons::Court& court);
 
 /// The bases of the factions in the canyons, where they are in the world. The
 /// solids of PlanOf() in common/terrain/fort.h stop the players at them.

@@ -549,9 +549,11 @@ over its back. The three bases of Campus Martius are forts of one size.
   The front wall, the gate towers, the platform and the two posts at its stairs are solids, and the rock stops
   players at the sides and the back. The platform and the stairs are floors of storey 1.
 - The front wall hides the yard from players outside, and the platform is low enough for a fight across its edge.
-- `FortsOf` in `client/scenery/castle/forts.cc` builds it with the stones of the [castles](castles.md), in the `stone`
-  and the `cloth` of the court. It adds battlements, piers, round towers in the far corners, a raised portcullis,
-  torches, braziers and the emblem of the faction over the gate and in the yard. `FortFlags` hangs its flags.
+- `FortsOf` in `client/scenery/castle/forts.cc` builds it with the stones of the [castles](castles.md) and the `cloth`
+  of the court. `LookOf` mixes the `stone` of the court half and half with `sides`, the color of the canyons, which
+  darkens the walls and lets the torches and the flags stand out. It adds battlements, piers, round towers in the far
+  corners, a raised portcullis, torches, braziers and the emblem of the faction over the gate and in the yard.
+  `FortFlags` hangs its flags.
 - The steps cross the slope that players walk on halfway, 0.2 m high each. The cobbles are as high as the floor, and
   `UnderColumns` draws the ground 0.12 m lower under them.
 - `CheckCanyons` refuses a fort whose gate or stairs are narrower than 3 m, whose lintel is lower than 3 m, whose
