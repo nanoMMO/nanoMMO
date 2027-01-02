@@ -35,6 +35,8 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
 
 - Less motion on the Accessibility page takes all five away (`MotionOf`, `client/render/graphics.h`). The bolt, the
   thunder and the marks on the ground stay, as a player reads the fight by them.
+- With less motion the camera cuts to the view of both people [in a talk](interface.md#the-hud), in place of a turn
+  over 0.7 s.
 - Until the player sets it, the switch follows the system. `ReadSystemPreferences`
   (`client/platform/system_preferences.h`) asks at the start and again as the window gets the focus, since the
   settings of the system are another window.

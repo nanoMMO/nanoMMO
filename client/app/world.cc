@@ -23,6 +23,7 @@
 #include "client/platform/input.h"
 #include "client/render/parting.h"
 #include "client/render/picking.h"
+#include "client/render/talk_view.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/terminals.h"
 #include "client/ui/chat_window.h"
@@ -460,6 +461,29 @@ void App::FollowWithCamera(const Figure& you) {
   seen.position.y += lift;
   seen.target.y += lift;
   renderer_.set_camera(seen, true);
+}
+
+void App::ShowBoth(const Figure& npc) {
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you == figures.end()) {
+    return;
+  }
+  talk_turn_ =
+      TurnToShowBoth(camera_, you->position, npc.position,
+                     {.ground = *ground_,
+                      .bulks = renderer_.bulks(),
+                      .inside = renderer_.inside(),
+                      .aspect = static_cast<float>(GetScreenWidth()) /
+                                static_cast<float>(GetScreenHeight())});
+  if (!talk_turn_) {
+    return;
+  }
+  if (LessMotion()) {
+    camera_ = talk_turn_->settled;
+  } else {
+    camera_.TurnBy(talk_turn_->radians);
+  }
 }
 
 void App::KeepWalking(Link& connection, const Figure* you) {
@@ -998,6 +1022,7 @@ void App::Greet(Link& connection, const Figure& npc) {
                         npc.position.z - now_.here.z) <= kTalkReach) {
     windows_.game_menu.Close();
     windows_.Open(npc, connection.quests());
+    ShowBoth(npc);
   } else {
     Approach(connection, npc);
   }

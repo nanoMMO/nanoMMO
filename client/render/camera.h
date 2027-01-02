@@ -120,6 +120,15 @@ class FollowCamera {
   /// Puts the camera behind a player with this yaw. Radians.
   void Face(float yaw) { yaw_ = yaw + PI; }
 
+  /// Turns by this much in about 0.7 s, unless the player turns the camera in
+  /// the meantime. Radians.
+  void TurnBy(float radians) {
+    left_ = radians;
+    leaving_ = 0.0f;
+  }
+  /// What is left of it.
+  float left_to_turn() const { return left_; }
+
   /// Rotates a direction from camera space to world space around the y axis.
   Vector3 Relative(Vector3 direction) const;
 
@@ -201,6 +210,9 @@ class FollowCamera {
                    float seconds);
 
   float yaw_ = 0.0f;
+  /// Of TurnBy(), in radians, and their speed.
+  float left_ = 0.0f;
+  float leaving_ = 0.0f;
   /// Radians.
   float pitch_ = 22.0f * DEG2RAD;
   /// Meters, current and target distance set by zoom.
