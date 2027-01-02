@@ -3,26 +3,40 @@
 #include <raymath.h>
 #include <rlgl.h>
 
+#include "client/render/triangles.h"
+
 namespace nanommo {
 
 LiveMesh::LiveMesh(int most_triangles, Shader shader)
-    : most_(3 * static_cast<std::size_t>(most_triangles)) {
-  Mesh mesh{};
-  mesh.vertexCount = 3 * most_triangles;
-  mesh.triangleCount = most_triangles;
-  mesh.vertices = static_cast<float*>(
-      MemAlloc(static_cast<unsigned int>(most_ * 3 * sizeof(float))));
-  mesh.normals = static_cast<float*>(
-      MemAlloc(static_cast<unsigned int>(most_ * 3 * sizeof(float))));
-  mesh.colors = static_cast<unsigned char*>(
-      MemAlloc(static_cast<unsigned int>(most_ * 4)));
-  UploadMesh(&mesh, true);
-  model_ = LoadModelFromMesh(mesh);
-  model_.materials[0].shader = shader;
-}
+    : most_(most_triangles), shader_(shader) {}
 
 // UnloadModel leaves the shader alone.
-LiveMesh::~LiveMesh() { UnloadModel(model_); }
+LiveMesh::~LiveMesh() {
+  if (model_.meshCount > 0) {
+    UnloadModel(model_);
+  }
+}
+
+void LiveMesh::MakeBuffers() {
+  const auto floats = [corners = 3 * most_](int each) {
+    return static_cast<float*>(
+        MemAlloc(static_cast<unsigned int>(corners * each * sizeof(float))));
+  };
+  Mesh mesh{};
+  mesh.vertexCount = 3 * most_;
+  mesh.triangleCount = most_;
+  mesh.vertices = floats(3);
+  mesh.normals = floats(3);
+  mesh.colors = static_cast<unsigned char*>(
+      MemAlloc(static_cast<unsigned int>(3 * most_ * 4)));
+  // All 0, for world.vert and round.glsl. Without them the shader reads what
+  // the last mesh left there.
+  mesh.tangents = floats(4);
+  mesh.texcoords2 = floats(2);
+  UploadMesh(&mesh, true);
+  model_ = LoadModelFromMesh(mesh);
+  model_.materials[0].shader = shader_;
+}
 
 void LiveMesh::Clear() {
   positions_.clear();
@@ -32,7 +46,7 @@ void LiveMesh::Clear() {
 
 void LiveMesh::Add(Vector3 a, Vector3 b, Vector3 c, Vector3 normal,
                    Color color) {
-  if (positions_.size() + 9 > 3 * most_) {
+  if (triangles() >= most_) {
     return;
   }
   for (const Vector3& corner : {a, b, c}) {
@@ -42,10 +56,17 @@ void LiveMesh::Add(Vector3 a, Vector3 b, Vector3 c, Vector3 normal,
   }
 }
 
+void LiveMesh::Add(Vector3 a, Vector3 b, Vector3 c, Color color) {
+  Add(a, b, c, FaceNormal(a, b, c), color);
+}
+
 void LiveMesh::Upload() {
-  shown_ = static_cast<int>(positions_.size() / 3);
-  if (shown_ == 0) {
+  uploaded_ = triangles();
+  if (uploaded_ == 0) {
     return;
+  }
+  if (model_.meshCount == 0) {
+    MakeBuffers();
   }
   const Mesh& mesh = model_.meshes[0];
   UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION,
@@ -58,14 +79,18 @@ void LiveMesh::Upload() {
                    colors_.data(), static_cast<int>(colors_.size()), 0);
 }
 
-void LiveMesh::Draw() const {
-  if (shown_ == 0) {
+void LiveMesh::Draw() const { Draw(shader_); }
+
+void LiveMesh::Draw(const Shader& shader) const {
+  if (uploaded_ == 0) {
     return;
   }
   Mesh shown = model_.meshes[0];
-  shown.vertexCount = shown_;
-  shown.triangleCount = shown_ / 3;
-  DrawMesh(shown, model_.materials[0], MatrixIdentity());
+  shown.vertexCount = 3 * uploaded_;
+  shown.triangleCount = uploaded_;
+  Material material = model_.materials[0];
+  material.shader = shader;
+  DrawMesh(shown, material, MatrixIdentity());
 }
 
 }  // namespace nanommo

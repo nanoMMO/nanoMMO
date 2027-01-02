@@ -9,7 +9,6 @@
 #include <vector>
 
 #include <raymath.h>
-#include <rlgl.h>
 
 #include "client/render/triangles.h"
 #include "client/scenery/atmosphere.h"
@@ -67,8 +66,6 @@ constexpr std::array<Part, 10> kBody = {{
     {kRoot, kFinRight, kFinLeft, -0.2f},
 }};
 
-constexpr int kCorners = 3 * static_cast<int>(kBody.size());
-
 float Roll(uint32_t seed, int a, int b) {
   return static_cast<float>(Hash(seed, a, b) & 0xffff) / 65535.0f;
 }
@@ -88,7 +85,8 @@ float Turned(float from, float to, float most) {
 
 }  // namespace
 
-Fish::Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader) {
+Fish::Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader)
+    : mesh_(kMostShown * static_cast<int>(kBody.size()), shader) {
   const int most = shoals.colors().empty() ? 0 : shoals.count();
   const uint32_t seed = terrain.seed() + 1789u;
   const float half = terrain.half_size();
@@ -146,28 +144,12 @@ Fish::Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader) {
     }
     shoals_.push_back(std::move(shoal));
   }
-
-  Mesh mesh{};
-  mesh.vertexCount = kMostShown * kCorners;
-  mesh.triangleCount = mesh.vertexCount / 3;
-  mesh.vertices =
-      static_cast<float*>(MemAlloc(mesh.vertexCount * 3 * sizeof(float)));
-  mesh.normals =
-      static_cast<float*>(MemAlloc(mesh.vertexCount * 3 * sizeof(float)));
-  mesh.colors = static_cast<unsigned char*>(MemAlloc(mesh.vertexCount * 4));
-  UploadMesh(&mesh, true);
-  model_ = LoadModelFromMesh(mesh);
-  model_.materials[0].shader = shader;
 }
-
-Fish::~Fish() { UnloadModel(model_); }
 
 void Fish::Update(float seconds, const Terrain& terrain, Vector3 eye,
                   const std::vector<Figure>& figures) {
   clock_ += seconds;
-  positions_.clear();
-  normals_.clear();
-  colors_.clear();
+  mesh_.Clear();
   for (Shoal& shoal : shoals_) {
     for (const Figure& figure : figures) {
       const Vector2 at{figure.position.x, figure.position.z};
@@ -181,24 +163,10 @@ void Fish::Update(float seconds, const Terrain& terrain, Vector3 eye,
       continue;
     }
     for (const Swimmer& fish : shoal.fish) {
-      if (static_cast<int>(positions_.size() / 3) < kMostShown * kCorners) {
-        Add(fish, terrain);
-      }
+      Add(fish, terrain);
     }
   }
-  shown_ = static_cast<int>(positions_.size() / 3);
-  if (shown_ == 0) {
-    return;
-  }
-  const Mesh& mesh = model_.meshes[0];
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION,
-                   positions_.data(),
-                   static_cast<int>(positions_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL,
-                   normals_.data(),
-                   static_cast<int>(normals_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
-                   colors_.data(), static_cast<int>(colors_.size()), 0);
+  mesh_.Upload();
 }
 
 void Fish::Swim(Shoal& shoal, float seconds, const Terrain& terrain) const {
@@ -300,23 +268,9 @@ void Fish::Add(const Swimmer& fish, const Terrain& terrain) {
                    fish.at.y + p.x * ahead.y + p.z * ahead.x};
   };
   for (const Part& part : kBody) {
-    const std::array<Vector3, 3> corners = {place(part.a), place(part.b),
-                                            place(part.c)};
-    const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
-    const Color color = ColorBrightness(fish.color, part.tone);
-    for (const Vector3& corner : corners) {
-      positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-      normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
-      colors_.insert(colors_.end(), {color.r, color.g, color.b, 255});
-    }
+    mesh_.Add(place(part.a), place(part.b), place(part.c),
+              ColorBrightness(fish.color, part.tone));
   }
-}
-
-void Fish::Draw() const {
-  Mesh shown = model_.meshes[0];
-  shown.vertexCount = shown_;
-  shown.triangleCount = shown_ / 3;
-  DrawMesh(shown, model_.materials[0], MatrixIdentity());
 }
 
 }  // namespace nanommo

@@ -11,7 +11,6 @@
 #include <vector>
 
 #include <raymath.h>
-#include <rlgl.h>
 
 #include "client/figures/emblems.h"
 #include "client/render/parting.h"
@@ -978,6 +977,15 @@ void AddSails(std::vector<Face>& faces, const Mover& mover, float turned) {
   }
 }
 
+std::vector<float> Phases(const std::vector<Mover>& movers) {
+  std::vector<float> phases;
+  phases.reserve(movers.size());
+  for (const Mover& mover : movers) {
+    phases.push_back(mover.phase);
+  }
+  return phases;
+}
+
 }  // namespace
 
 std::vector<Placed> PlaceBuildings(const Terrain& terrain,
@@ -1203,48 +1211,15 @@ std::vector<Vector3> TreeLights(const std::vector<Placed>& placed) {
 }
 
 Movers::Movers(std::vector<Mover> movers, Shader shader)
-    : movers_(std::move(movers)), turned_(movers_.size(), 0.0f) {
+    : movers_(std::move(movers)),
+      turned_(Phases(movers_)),
+      // As many at each turn and in each wind.
+      mesh_(static_cast<int>(Faces(0.5f).size()), shader) {
   boxes_.reserve(movers_.size());
-  for (std::size_t k = 0; k < movers_.size(); ++k) {
-    turned_[k] = movers_[k].phase;
-    boxes_.push_back(BoxOf(movers_[k]));
+  for (const Mover& mover : movers_) {
+    boxes_.push_back(BoxOf(mover));
   }
   Update(0.0f, {}, 0.5f);
-  most_ = shown_;
-  if (most_ == 0) {
-    return;
-  }
-  Mesh mesh{};
-  mesh.vertexCount = most_;
-  mesh.triangleCount = most_ / 3;
-  mesh.vertices = static_cast<float*>(MemAlloc(most_ * 3 * sizeof(float)));
-  mesh.normals = static_cast<float*>(MemAlloc(most_ * 3 * sizeof(float)));
-  mesh.colors = static_cast<unsigned char*>(MemAlloc(most_ * 4));
-  // All 0, for the share of lamplight in world.vert. Without them the shader
-  // reads what the last mesh left there.
-  mesh.tangents = static_cast<float*>(MemAlloc(most_ * 4 * sizeof(float)));
-  UploadMesh(&mesh, true);
-  model_ = LoadModelFromMesh(mesh);
-  model_.materials[0].shader = shader;
-  Update(0.0f, {}, 0.5f);
-}
-
-Movers::~Movers() {
-  if (most_ > 0) {
-    UnloadModel(model_);
-  }
-}
-
-void Movers::Add(const std::vector<Face>& faces) {
-  for (const Face& face : faces) {
-    const Vector3 normal = FaceNormal(face.a, face.b, face.c);
-    for (const Vector3& corner : {face.a, face.b, face.c}) {
-      positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-      normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
-      colors_.insert(colors_.end(),
-                     {face.color.r, face.color.g, face.color.b, face.color.a});
-    }
-  }
 }
 
 void Movers::Update(float seconds, Vector2 wind, float day) {
@@ -1261,54 +1236,38 @@ void Movers::Update(float seconds, Vector2 wind, float day) {
         Vector2Lerp(way_, Vector2Scale(wind, 1.0f / strength), ease));
   }
   strength_ += (strength - strength_) * ease;
-  positions_.clear();
-  normals_.clear();
-  colors_.clear();
+  for (std::size_t k = 0; k < movers_.size(); ++k) {
+    const float speed = 2.0f * kPi * movers_[k].turns / 60.0f *
+                        (0.6f + 0.25f * std::min(strength_, 4.0f));
+    turned_[k] = std::remainder(turned_[k] + speed * seconds, 2.0f * kPi);
+  }
+  mesh_.Clear();
+  for (const Face& face : Faces(day)) {
+    mesh_.Add(face.a, face.b, face.c, face.color);
+  }
+  mesh_.Upload();
+}
+
+std::vector<Face> Movers::Faces(float day) const {
   std::vector<Face> faces;
   for (std::size_t k = 0; k < movers_.size(); ++k) {
     const Mover& mover = movers_[k];
-    if (mover.kind == Mover::Kind::kSails) {
-      const float speed = 2.0f * kPi * mover.turns / 60.0f *
-                          (0.6f + 0.25f * std::min(strength_, 4.0f));
-      turned_[k] = std::remainder(turned_[k] + speed * seconds, 2.0f * kPi);
-      AddSails(faces, mover, turned_[k]);
-    } else if (mover.kind == Mover::Kind::kHands) {
-      AddHands(faces, mover, day);
-    } else if (mover.kind == Mover::Kind::kHung) {
-      AddHung(faces, mover, way_, strength_, clock_);
-    } else {
-      AddCloth(faces, mover, way_, strength_, clock_);
+    switch (mover.kind) {
+      case Mover::Kind::kSails:
+        AddSails(faces, mover, turned_[k]);
+        break;
+      case Mover::Kind::kHands:
+        AddHands(faces, mover, day);
+        break;
+      case Mover::Kind::kHung:
+        AddHung(faces, mover, way_, strength_, clock_);
+        break;
+      case Mover::Kind::kCloth:
+        AddCloth(faces, mover, way_, strength_, clock_);
+        break;
     }
   }
-  Add(faces);
-  shown_ = static_cast<int>(positions_.size() / 3);
-  if (most_ == 0 || shown_ == 0) {
-    return;
-  }
-  const Mesh& mesh = model_.meshes[0];
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION,
-                   positions_.data(),
-                   static_cast<int>(positions_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL,
-                   normals_.data(),
-                   static_cast<int>(normals_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
-                   colors_.data(), static_cast<int>(colors_.size()), 0);
-}
-
-void Movers::Draw() const {
-  if (most_ > 0) {
-    Draw(model_.materials[0].shader);
-  }
-}
-
-void Movers::Draw(const Shader& shader) const {
-  if (most_ == 0 || shown_ == 0) {
-    return;
-  }
-  Material material = model_.materials[0];
-  material.shader = shader;
-  DrawMesh(model_.meshes[0], material, MatrixIdentity());
+  return faces;
 }
 
 }  // namespace nanommo
