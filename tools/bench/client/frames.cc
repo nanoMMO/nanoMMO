@@ -182,7 +182,7 @@ class Bench {
         const float turn = frame > 0 ? kTurn / static_cast<float>(each) : 0.0f;
         camera.Update(place, turn, 0.0f, 0.0f, terrain, renderer_.bulks(),
                       kStep);
-        renderer_.set_camera(camera.camera());
+        renderer_.set_camera(camera.camera(), true);
         const auto start = std::chrono::steady_clock::now();
         renderer_.set_figures(CrowdAt(terrain, place, others, seconds_));
         renderer_.Animate(kStep);

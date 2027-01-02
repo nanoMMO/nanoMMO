@@ -77,8 +77,8 @@ under ten minutes has too few slow ticks for a steady p99.
 
 `nanommo_client_bench` draws the game at 1920×1080 in a hidden window, in the morning, and moves the clock by
 1/60 s a frame. In each land it goes to eight places on a spiral from the middle to the edge, and at each the
-view turns once around the player. The town is drawn again with 25 to 200 other players in four outfits, who
-run in circles around the camera.
+view turns once around the player, who shows through walls and leaves as in the game. The town is drawn again
+with 25 to 200 other players in four outfits, who run in circles around the camera.
 
 ```bash
 ./build/bin/nanommo_client_bench        # 480 frames per land and quality

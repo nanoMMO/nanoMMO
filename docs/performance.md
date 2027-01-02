@@ -131,26 +131,29 @@ view once around at each. It waits for the GPU after a frame, which adds the tim
 
 | Land | Low | Medium | High | High, p99 | High, main thread | Draw calls | Triangles |
 |---|---|---|---|---|---|---|---|
-| Meadows | 5.5 ms | 6.2 ms | 8.7 ms | 12.3 ms | 1.6 ms | 324 | 2.10 million |
-| Ashlands | 4.3 ms | 4.8 ms | 5.9 ms | 6.7 ms | 1.2 ms | 222 | 1.00 million |
-| Crypt | 1.2 ms | 2.5 ms | 6.7 ms | 11.4 ms | 3.6 ms | 34 | 0.13 million |
-| Campus Martius | 4.3 ms | 4.7 ms | 5.1 ms | 6.3 ms | 1.8 ms | 159 | 0.47 million |
-| Candlemere | 4.9 ms | 5.8 ms | 8.6 ms | 11.0 ms | 1.4 ms | 335 | 2.27 million |
+| Meadows | 5.7 ms | 6.4 ms | 8.7 ms | 12.5 ms | 1.5 ms | 331 | 2.09 million |
+| Ashlands | 4.3 ms | 4.9 ms | 6.0 ms | 7.4 ms | 1.2 ms | 223 | 1.00 million |
+| Crypt | 1.2 ms | 3.5 ms | 1.4 ms | 11.0 ms | 0.5 ms | 34 | 0.13 million |
+| Campus Martius | 4.6 ms | 5.0 ms | 5.4 ms | 6.3 ms | 1.8 ms | 170 | 0.47 million |
+| Candlemere | 4.9 ms | 5.8 ms | 8.7 ms | 11.9 ms | 1.5 ms | 344 | 2.28 million |
 
 These are frames of the town on High with other players who run in circles around the camera.
 
 | Other players | Median | p99 | Main thread | Of that, posing the figures | Draw calls | Triangles |
 |---|---|---|---|---|---|---|
-| 0 | 6.8 ms | 7.8 ms | 1.5 ms | 0.2 ms | 278 | 1.63 million |
-| 25 | 7.8 ms | 9.1 ms | 2.1 ms | 0.5 ms | 348 | 2.22 million |
-| 50 | 8.7 ms | 10.2 ms | 2.5 ms | 0.7 ms | 411 | 2.68 million |
-| 100 | 10.0 ms | 11.8 ms | 3.1 ms | 1.0 ms | 531 | 3.52 million |
-| 200 | 12.1 ms | 14.6 ms | 4.3 ms | 1.4 ms | 760 | 4.96 million |
+| 0 | 7.4 ms | 9.2 ms | 1.6 ms | 0.2 ms | 321 | 1.71 million |
+| 25 | 8.4 ms | 10.5 ms | 2.2 ms | 0.5 ms | 392 | 2.31 million |
+| 50 | 9.3 ms | 11.7 ms | 2.6 ms | 0.7 ms | 453 | 2.81 million |
+| 100 | 10.6 ms | 14.0 ms | 3.2 ms | 1.0 ms | 574 | 3.68 million |
+| 200 | 12.6 ms | 15.6 ms | 4.4 ms | 1.4 ms | 808 | 5.18 million |
 
 - A row is the fastest of seven runs. The bench draws into a hidden window, and macOS lowered the clocks of the
   processor and the GPU for stretches of some runs, in which both took two to four times as long.
-- The Crypt needs so little that the clocks stay low. Right after it loads, a frame on High takes 1.5 ms.
-- Another player adds 27 µs to a frame, 14 µs of them on the main thread.
+- The Crypt needs so little that the clocks often stay low. Its median on High was between 1.4 and 5.7 ms in the seven
+  runs.
+- Another player adds 26 µs to a frame, 14 µs of them on the main thread.
+- Walls, leaves and street furniture between the camera and the player thin out, as they do in the game. That is part
+  of these numbers and takes about 0.3 ms in the town.
 
 ## Loading a land
 
