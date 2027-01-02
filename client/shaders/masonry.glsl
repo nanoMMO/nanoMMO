@@ -80,6 +80,15 @@ vec3 Bent(vec3 facing, vec3 across, vec3 up, vec2 lean) {
   return normalize(facing + across * lean.x + up * lean.y);
 }
 
+// The light of the torches on the stones of a room, from gold beside a flame to
+// embers at the end of its reach. It falls off steeply in between, since the
+// torches on both walls of a hall add up to one even light.
+vec3 Firelight(float reaches) {
+  float close = smoothstep(0.2, 0.85, reaches);
+  vec3 hue = mix(vec3(0.92, 0.66, 0.62), vec3(1.0, 1.1, 1.2), close);
+  return 0.92 * torchTint * hue * reaches * mix(0.24, 1.0, close);
+}
+
 Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   // Before the branches, where they'd be unknown.
   vec2 dx = dFdx(uv);
@@ -104,7 +113,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.sky = baked.x;
   work.outdoors = step(0.995, baked.x);
   work.gloss = 0.0;
-  work.torchlight = 0.92 * torchTint * baked.y * (1.0 - work.outdoors);
+  work.torchlight = Firelight(baked.y) * (1.0 - work.outdoors);
   // Held back close to a torch, where pale stone would burn out.
   work.lanterns = baked.y / (baked.y + 0.75) * work.outdoors;
 
@@ -359,7 +368,9 @@ vec3 InRoom(Stonework work) {
   float reaches = 0.55 * baked.x + baked.y;
   // By night the torches brighten the stones close to them without it.
   vec3 pool = vec3(1.13, 1.06, 0.96) * mix(1.0, 0.86, lamplight);
-  vec3 tone = mix(vec3(0.47, 0.475, 0.52), pool, smoothstep(0.05, 0.8, reaches));
+  // The blue of the night is what a dark corner is seen by.
+  vec3 dark = mix(vec3(0.47, 0.475, 0.52), vec3(0.72, 0.78, 0.84), styleCold);
+  vec3 tone = mix(dark, pool, smoothstep(0.05, 0.8, reaches));
   float burns = step(0.01, max(work.glow.r, max(work.glow.g, work.glow.b)));
   return mix(tone, vec3(1.0), max(work.outdoors, burns));
 }

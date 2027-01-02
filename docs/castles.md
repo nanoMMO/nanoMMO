@@ -184,11 +184,15 @@ off, a dark pane stands in each doorway in their place.
   edges on which the light bends, down to edges of 0.45 m, which adds 8% to the triangles of the rooms. `Spread`
   (`client/render/spread.h`) shares this work out in parts of 256 triangles and the light of the corners in parts of
   1,024. The castle of Candlemere loads in 0.48 s on the M4 Pro with eight threads.
-- `InRoom` in `masonry.glsl` gives the stones of a room their tone by that light, from 47% in the dark to 113%
-  close to a torch, since the flat shade of the [art style](art-styles.md#castles-and-crowns) is one for a whole
-  room.
+- `Firelight` in `masonry.glsl` turns the torchlight of a corner into a color, which goes from gold beside a flame
+  to the red of embers at the end of its reach. It falls off more steeply than light does, because eight torches on
+  the two walls of a hall would add up to one even orange. What they leave dark is blue by night and gray by day
+  (`styleCold` in `style.glsl`), which keeps the shape of a room visible past its pools of light.
+- `InRoom` gives the stones of a room their tone by the same light, from 47% in the dark by day and 72% by night to
+  113% close to a torch, since the flat shade of the [art style](art-styles.md#castles-and-crowns) is one for a
+  whole room.
 
-  ![A corridor of the castle with a statue and a player, who shade the floor on the side away from a torch](screens/castle-shadows.webp)
+  ![A corridor of the castle at night, with a torch over a door, statues that hold candles and a player whose shade falls away from the torch](screens/castle-shadows.webp)
 
 - A figure in a room has a disc of shade at its feet, drawn out by up to 1.1 m away from the torches
   (`Castle::ThrownShade`), since the shadow map has the shadows of the sun alone.

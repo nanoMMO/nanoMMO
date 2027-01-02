@@ -468,6 +468,7 @@ void main() {
   Stonework work = Lay(facing, world, eye, sun);
   facing = work.facing;
   styleIndoors = 1.0 - smoothstep(0.92, 0.99, baked.x);
+  styleCold = lamplight * lamplight * (1.0 - smoothstep(0.1, 0.65, baked.y));
 #endif
 #ifndef MASONRY
   float level = facing.y;
