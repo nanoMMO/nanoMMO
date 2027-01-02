@@ -181,6 +181,26 @@ TEST(QuestsOfAnNpc, StartWithWhatThePlayerCanTurnInOrTake) {
             (std::vector<uint32_t>{4, 3, 2, 1}));
 }
 
+TEST(QuestsOfAnNpc, StartWithTheThanksForTheOneToTurnIn) {
+  const nanommo::Content content = GamesContent();
+  const nanommo::quests::Quest& webs = content.quests.at(kWebs);
+  const auto& guard = content.npcs.kinds.at(webs.giver());
+  nanommo::protocol::Quests yours;
+  const auto said = [&] {
+    return nanommo::SaidFirst(content, webs.giver(), {kWebs}, yours);
+  };
+  EXPECT_EQ(said(), std::vector<std::string>{guard.lines(0).text()});
+  (*yours.mutable_on())[kWebs] = webs.kill().count() - 1;
+  EXPECT_EQ(said(), std::vector<std::string>{guard.lines(0).text()});
+  (*yours.mutable_on())[kWebs] = webs.kill().count();
+  EXPECT_TRUE(said().empty());
+
+  yours.mutable_on()->clear();
+  yours.add_done(kWebs);
+  *yours.mutable_flags() = webs.sets();
+  EXPECT_EQ(said(), std::vector<std::string>{guard.lines(1).text()});
+}
+
 TEST(QuestTracker, ListsWhoIsLeftToMeetAndWhere) {
   const nanommo::Content content = GamesContent();
   nanommo::protocol::Quests yours;

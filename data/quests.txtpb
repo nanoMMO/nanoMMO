@@ -9,6 +9,7 @@ quests {
   giver: 1
   text: "Spiders come out of the grass past the gate, and the road doesn't stay clear of them for long. Kill three of them, and I'll see you're paid for it."
   kill { monster: 8 count: 3 }
+  thanks: "I kept an eye on you from the gate. A cart has come through since, the first one today. Take two of my potions, because you'll get more use out of them out there than I do in here."
   experience: 150
   prizes { item: 2 count: 2 }
   sets: "cleared_the_gate"
@@ -20,6 +21,7 @@ quests {
   giver: 4
   text: "The lava keeps something burning in the bones out here. Five Ash Skeletons, and the Ashlands owe you a shield."
   kill { monster: 2 count: 5 }
+  thanks: "Five, and you've still got your eyebrows. I've had that shield for years, and it has stopped worse than bones. The lava will get into others before long, because it always does, but we'll have a few quiet nights until then."
   experience: 400
   prizes { item: 7 count: 1 }
 }
@@ -30,6 +32,7 @@ quests {
   giver: 3
   text: "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
   kill { monster: 3 count: 4 }
+  thanks: "Then they can lie still again. I've wanted that for them since I went down there to look for moss and heard one of them walking about. I've put three potions aside for you, and please drink one before your hands start to shake."
   experience: 600
   prizes { item: 2 count: 3 }
 }

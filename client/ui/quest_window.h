@@ -41,9 +41,6 @@ class QuestWindow {
   }
 
  private:
-  /// What the NPC says at this point of the story.
-  std::vector<std::string> LinesNow(const protocol::Quests& yours) const;
-
   const Content& content_;
   std::optional<uint32_t> npc_;
   std::optional<uint32_t> more_;
@@ -86,6 +83,12 @@ class QuestLog {
 std::vector<uint32_t> QuestsInOrder(const Content& content,
                                     const std::vector<uint32_t>& quests,
                                     const protocol::Quests& yours);
+
+/// What the NPC says above its quests, in the order of QuestsInOrder(). Empty
+/// with a quest to turn in, since the thanks for it come first.
+std::vector<std::string> SaidFirst(const Content& content, uint32_t kind,
+                                   const std::vector<uint32_t>& quests,
+                                   const protocol::Quests& yours);
 
 /// Text of what a quest asks for, such as "Kill 3 Skeletons".
 std::string GoalText(const Content& content, const quests::Quest& quest);
