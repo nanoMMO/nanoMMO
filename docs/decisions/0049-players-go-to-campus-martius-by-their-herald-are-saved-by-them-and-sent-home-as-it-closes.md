@@ -11,7 +11,7 @@ world, on a separate server, open on a schedule
 ([0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md)), with
 nothing to send players there. Episode 99 sends them. It had to settle how a player goes in and
 comes out, who may go, what's saved of them while they're there, and what happens to them as it
-closes, or as its server stops or crashes. The factions still mean nothing in a fight there, as
+closes, or as the server stops or crashes. The factions still mean nothing in a fight there, as
 anywhere ([0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md)).
 
 The code already moved players between two instances of one world, in a handover
@@ -26,7 +26,7 @@ it outside it, where they went in.
   it's open with over a minute left, and says when it opens while it's closed (`Input`'s `march`,
   a herald's id). The world checks it as it checks an oath (`World::MayMarch`), for a herald in the
   player's land, within talking reach, and the player alive and sworn to the herald's faction.
-- Each world finds its Campus Martius in Consul every two seconds (`Consul::Campus`), and goes by
+- Each world finds the Campus Martius beside it in Consul every two seconds (`Consul::Campus`), and goes by
   when Consul says it closes, so nobody goes while it's closed, or with a minute or less left, and as
   it opens, each of the world's sworn players hears.
 - The world calls off the player's trade and duel, saves them, issues their token, passes their
@@ -35,9 +35,9 @@ it outside it, where they went in.
   their lease, and what a moved player sends before they've gone is dropped.
 - Campus Martius takes only those sworn to a faction, at their faction's base, and turns anyone
   else away, with their lease released. The dead there come back at their base.
-- It saves its players where they came from, by their herald, as a dungeon saves those in it
+- It saves the players where they came from, by their herald, as a dungeon saves those in it
   outside it, so nothing in Redis or MySQL has anyone in Campus Martius.
-- It finds its world's newest instance in Consul every two seconds (`Consul::Worlds`). A minute
+- It finds the world's newest instance in Consul every two seconds (`Consul::Worlds`). A minute
   before it closes, everyone there hears, and once it's closed, each second, it sends everyone there
   back to that instance, the same way, by their herald, or, with none in Consul, closes their
   sessions, which saves them by their herald. Stopping it hands them over to it, as any instance's
@@ -66,7 +66,7 @@ it outside it, where they went in.
   to their world, and a world's deploy leaves it alone. Sending players back to a world that's
   in the middle of a handover can drop them to the login screen, saved by their herald.
 - A modified client that says hello to Campus Martius with a token from the login server is turned
-  away unless it's sworn, and then it's at its base, as a march would have it, and saved by its
+  away unless it's sworn, and then it's at the base, as a march would have it, and saved by the
   herald.
-- A crash of Campus Martius loses what an instance's crash loses elsewhere. Its players' leases run
-  out in ten seconds, and Redis has them by their herald, from its last tick.
+- A crash of Campus Martius loses what an instance's crash loses elsewhere. The players' leases run
+  out in ten seconds, and Redis has them by their herald, from the last tick.

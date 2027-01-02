@@ -49,7 +49,7 @@ constexpr float kLeap = 2.5f;
 constexpr float kWhisker = 8.0f * DEG2RAD;
 
 // Meters to a wall beside the line of sight, per meter from the player. The
-// beams and eaves of a house stick out of its boxes, and hide more of the
+// beams and eaves of a house stick out of the boxes, and hide more of the
 // player the nearer they are to the lens.
 constexpr float kSpread = 0.02f;
 
@@ -59,13 +59,13 @@ constexpr float kShortOf = 0.45f;
 // the player, and the same where the wall is nearer.
 constexpr float kPressed = 1.0f;
 constexpr float kSqueezed = 0.05f;
-// Without a roof the camera climbs the wall. Its pitch, its distance from the
+// Without a roof the camera climbs the wall. The pitch, the distance from the
 // place it looks at in meters, and what stays between it and the wall.
 constexpr float kClimbs = 68.0f * DEG2RAD;
 constexpr float kClimbed = 2.8f;
 constexpr float kOffTheWall = 0.25f;
 // Radians. The chest stays this close to the middle of the picture there, or
-// the player would slide out of its lower edge.
+// the player would slide out at the lower edge.
 constexpr float kUnderTheMiddle = 14.0f * DEG2RAD;
 // Per second, to move back out of a castle's walls.
 constexpr float kLetOut = 4.0f;
@@ -120,7 +120,7 @@ float ClearFor(Vector3 from, Vector3 way, float far,
     }
     const Vector3 to = Vector3Subtract(from, bulk.at);
     const Vector3& right = bulk.right;
-    // Position in the box's frame, x along `right`, y above its base, z across.
+    // Position in the box's frame, x along `right`, y above the base, z across.
     const Vector3 start = {to.x * right.x + to.z * right.z, from.y - bulk.low,
                            to.x * -right.z + to.z * right.x};
     const Vector3 step = {way.x * right.x + way.z * right.z, way.y,
@@ -389,7 +389,7 @@ FollowCamera::Perch FollowCamera::OverHills(Vector3 target,
   Perch perch = {.pitch = pitch_, .distance = kFarthest};
   const Terrain& terrain = ground.At(target.x, target.z);
   // The camera goes through the rock round the canyons, and the cellars of a
-  // castle have all of its crag over them.
+  // castle have all of the crag over them.
   if (!terrain.shape().canyons.empty() ||
       terrain.Height(target.x, target.z) > target.y) {
     return perch;

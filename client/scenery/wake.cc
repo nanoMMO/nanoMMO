@@ -12,7 +12,7 @@ namespace {
 constexpr float kStep = 0.6f;
 // In seconds between the rings of one who stands.
 constexpr float kStill = 1.5f;
-// In meters of water, for a ring at its strongest and for none.
+// In meters of water, for a ring at full strength and for none.
 constexpr float kDeep = 0.25f;
 constexpr float kDamp = 0.02f;
 // Strength of a swimmer's arcs, which also sets how long they last.

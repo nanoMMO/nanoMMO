@@ -45,7 +45,7 @@ services:
       target: debug
     profiles:
       - debug
-    # As PID 1, xvfb-run waits forever for its X server.
+    # As PID 1, xvfb-run waits forever for the X server.
     init: true
     entrypoint: ["xvfb-run", "-a"]
     command: ["gdb", "-q", "--args", "build-debug/bin/nanommo_client", "--offline"]

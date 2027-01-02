@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// The ground between a castle's walls, which its mesh covers in place of
+/// The ground between a castle's walls, which the mesh covers in place of
 /// the land's.
 class Courts {
  public:
@@ -25,7 +25,7 @@ class Courts {
   float height() const { return height_; }
 
   bool Grass(float x, float z) const;
-  /// Under a wing or a tower, at least so far in from its walls.
+  /// Under a wing or a tower, at least so far in from the walls.
   bool Built(float x, float z, float in) const;
 
   /// By x, z and radius, the paving round each fountain.

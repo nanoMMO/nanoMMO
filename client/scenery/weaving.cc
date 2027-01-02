@@ -130,7 +130,7 @@ void AddSpinningWheel(const WallSpot& spot, std::vector<Face>& faces,
     AddBar(faces, spot.At(hub_x, 0.0f, z + 0.13f * side),
            spot.At(hub_x, hub_y, z + 0.06f * side), 0.02f, wood);
   }
-  // The table with its legs, the spindle and the distaff with its wool.
+  // The table with the legs, the spindle and the distaff with the wool.
   const float left = -0.95f * size.half;
   AddBar(faces, spot.At(hub_x, 0.22f, z), spot.At(left + 0.05f, 0.42f, z),
          0.035f, Shade(wood, 1.05f));

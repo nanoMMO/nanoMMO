@@ -27,7 +27,7 @@ TALL_SHIFT = -127
 
 
 def shifted(font, name, x):
-    """Adds a copy of a glyph moved by x thousandths of an em, and returns its name."""
+    """Adds a copy of a glyph moved by x thousandths of an em, and returns the name."""
     x = round(x * font["head"].unitsPerEm / 1000)
     pen = TTGlyphPen(None)
     font.getGlyphSet()[name].draw(TransformPen(pen, (1, 0, 0, 1, x, 0)))

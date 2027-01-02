@@ -11,7 +11,7 @@ servers, as a page can't open a TCP or UDP socket, and the servers speak nothing
 showed the login screen and could go no further. Someone opening the game's website should be able
 to play it, and someone with a build should be able to without the servers running.
 
-The world's rules were in the world server, beside its database and network code, and what a
+The world's rules were in the world server, beside the database and network code, and what a
 player's inputs do and what they're shown were in `server/net/server.cc`.
 
 ## Decision
@@ -20,9 +20,9 @@ player's inputs do and what they're shown were in `server/net/server.cc`.
   `World` and what it needs, `server/net/shown.h` for what each player is shown, and `server/world/inputs.h`
   for what their numbered inputs do and when. The world server links it, and so does the client.
 - `LocalConnection` (`client/net/local_connection.h`) is a `Link`, as `Connection` is, that runs a
-  world inside the client with that library. That world is the first land, its monsters and
-  NPCs, and one player, at the server's 50-millisecond tick. Its inputs go through `Inputs` and
-  `DoItem`, and its worlds through `ToProtocol`, `YouIn`, `BagOf` and `QuestsOf`, which are the
+  world inside the client with that library. That world is the first land, the monsters and
+  NPCs, and one player, at the server's 50-millisecond tick. The inputs go through `Inputs` and
+  `DoItem`, and the worlds through `ToProtocol`, `YouIn`, `BagOf` and `QuestsOf`, which are the
   server's, so nothing is copied.
 - Play offline on the login screen starts it, on a computer and in a browser, and so do
   `nanommo_client --offline` and `?offline=1` in the address of the page. Whatever lives on the servers, the storyteller, guilds, trades

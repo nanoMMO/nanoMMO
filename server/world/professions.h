@@ -24,7 +24,7 @@ namespace nanommo {
 ///   Harvest(node) --> Pose --> swing ends --> Pose --> ... --> last swing ends
 ///                       |                                             |
 ///              moves, skill, blow: Interrupt()        yields to the bag, node
-///                                                     into Harvested until its
+///                                                     into Harvested until the
 ///                                                     regrows_seconds are over
 /// ```
 class Professions {

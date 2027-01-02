@@ -31,4 +31,4 @@ under the game's [licence](../../../LICENSE), and need no credit.
 
 The build copies this folder next to the client. The lands, the lobbies of a battle and the guild wars name their songs in
 `data/world.txtpb` ([The songs of a land](../../../docs/sound.md#the-songs-of-a-land)). Adding a song is
-putting its file here and its name, without the extension, in the `songs` of a land.
+putting the file here and the name, without the extension, in the `songs` of a land.

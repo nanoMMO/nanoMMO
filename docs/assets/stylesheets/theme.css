@@ -312,7 +312,7 @@ body {
   }
 }
 
-/* Without this, the theme lifts the icon to the top of its button after a click. */
+/* Without this, the theme lifts the icon to the top of the button after a click. */
 .md-header__button:not([hidden]),
 .md-option:checked + label.md-header__button:not([hidden]) {
   display: grid;
@@ -1442,7 +1442,7 @@ body {
   line-height: 1.2;
   color: var(--docs-title);
 }
-/* A strip as wide as the window, painted without taking part in its width. */
+/* A strip as wide as the window, painted without adding to the width of the page. */
 .docs-home-band {
   margin-top: 3.4rem;
   padding-block: 2.6rem;
@@ -1750,7 +1750,7 @@ body {
 .docs-diagram .lit .group:not(.near) {
   opacity: 0.4;
 }
-/* A flow, with its lanes from top to bottom. */
+/* A flow, with the lanes from top to bottom. */
 .docs-diagram .life {
   stroke: color-mix(in srgb, var(--docs-brass) 60%, transparent);
   stroke-width: 1.2;
@@ -1797,7 +1797,7 @@ body {
   font-weight: 700;
   fill: var(--docs-diagram-lit);
 }
-/* The box of a step keeps its lane out of its text as the step fades. */
+/* The box of a step keeps the lane out of the text as the step fades. */
 .docs-diagram .lit .step:not(.on) :is(text, .tip, .count) {
   opacity: 0.28;
 }

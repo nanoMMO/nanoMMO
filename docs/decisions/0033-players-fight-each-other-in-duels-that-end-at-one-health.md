@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 Until episode 81, every blow in the game was a player's on a monster or a monster's on a player.
-A player picked a monster, `Player.target`, by its id, and `World::Land` hurt the monsters a skill
+A player picked a monster, `Player.target`, by id, and `World::Land` hurt the monsters a skill
 reached. A player with no health died, waited ten seconds and came back in the middle of their
 land, at full health, and the dead are saved as they'll come back, in the middle, at full health
 ([0013](0013-save-players-through-redis.md)).
@@ -20,7 +20,7 @@ so the same number can be both.
 ## Decision
 
 - A player hurts another only in a duel that both have said yes to, which a World keeps in
-  `Duels` (`server/world/duels.h`), as both are in its copy of the land. One asks, by name, within ten
+  `Duels` (`server/world/duels.h`), as both are in that World's copy of the land. One asks, by name, within ten
   metres; the other says yes within thirty seconds; and after a countdown of three seconds,
   `Duels::Opponent` names each side's opponent. `World::Land` hurts that player, and no other,
   besides the monsters.
@@ -54,9 +54,9 @@ so the same number can be both.
 ## Consequences
 
 - Nobody can be hurt by another player without saying yes, and a client that picks someone who
-  isn't its opponent picks nobody, which `Duels.OthersCantHitADuelist` checks.
+  isn't the opponent picks nobody, which `Duels.OthersCantHitADuelist` checks.
 - A duel is between two players in one copy of a land, so going through a gate, leaving the game,
-  or the world handing its players over to its next instance calls it off, with nobody winning.
+  or the world handing players over to the next instance calls it off, with nobody winning.
 - A duel's blows don't push or throw a player, as their keys move them, and the client's fx
   hold still for a blow that lands on a monster, not on a player.
 - The client keeps both targets, and `Picked` in `client/render/picking.h` says which figure is the one

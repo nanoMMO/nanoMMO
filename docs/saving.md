@@ -6,7 +6,7 @@ After each tick the game server saves the players who changed into Redis, one ha
 the commands as a unit, which Redis keeps whole or not at all (`Redis::TransactionIf`, see [One instance
 at a time](#one-instance-at-a-time)). It takes a few milliseconds a tick with hundreds of players, and
 the server holds as many players as it did without saving. Writing each change to MySQL as a statement
-instead pushes the tick past its 50 ms at around 50 players, since a save then takes two round trips,
+instead pushes the tick past the 50 ms at around 50 players, since a save then takes two round trips,
 prepare and run, plus a commit that waits for the disk.
 
 | Change | Saved |
@@ -22,7 +22,7 @@ prepare and run, plus a commit that waits for the disk.
 | `world`, `player` | The world and the player's id |
 | `x_mm`, `z_mm`, `land` | Where the player is, in whole millimetres from the land's middle, which `players` has in the columns of the same names (V23) |
 | `experience`, `health`, `weapon` | Current values, `weapon` being the main hand |
-| `skills` | Known skill ids, separated by commas, a designed skill's with its name after an `=` |
+| `skills` | Known skill ids, separated by commas, a designed skill's with the name after an `=` |
 | `items` | The bag's `Inventory` message in protobuf bytes, aurei included, written once the bag revision moves, which also adds the key to `items:unsaved` |
 | `quests` | The `Quests` message the client gets, in protobuf bytes |
 | `faction` | The faction id, empty for none |
@@ -37,7 +37,7 @@ Items that don't stack carry `items.Stack.serial`, 64 random bits from `std::ran
 `Scene::Give` and on a new player's kit. An item saved before serials gets one when next loaded,
 which moves the bag revision for saving. Potions and bones stack and have none. The serial follows
 the item through moves and trades into the row's `state` in MySQL, a field that needed no migration,
-and tells a copy from its original.
+and tells a copy from the original.
 
 A completed trade also writes a record to the Redis stream `trades`, in the same script as both bags,
 with a unique id (`RandomHex`), the two characters, and what each gave as protobuf JSON for a
@@ -62,7 +62,7 @@ minutes of loot and leaves one copy of an item at most.
 `UPDATE` of the character rows, which the login server created (see
 [Characters](accounts.md#characters)), joined to a table of the batch's rows. Since a learned skill
 stays learned, the saver inserts all known skills into `player_skills` each time and `INSERT IGNORE`
-skips existing rows. Deleting a character deletes its skills. A deleted character, one whose hash is
+skips existing rows. Deleting a character deletes the skills too. A deleted character, one whose hash is
 gone, or one saved by account before characters existed is skipped, which keeps one player from
 holding back the rest. The saver writes what is left when it stops.
 
@@ -74,7 +74,7 @@ A batch moves from `players:unsaved` into `players:saving` in one script and sta
 commits, after which that set is deleted. If MySQL fails, or the saver dies holding a batch, as one
 killed while MySQL hangs does, the next flush moves it back to the unsaved set first. The queue
 delivers at least once, as the trades stream does. Before episode 89 the batch came out with `SPOP`
-and a MySQL error alone put it back, which let a saver killed mid-flush lose its batch silently
+and a MySQL error alone put it back, which let a saver killed mid-flush lose the batch silently
 ([Reliability](reliability.md#what-the-experiments-found)). The saver assumes one instance of it runs.
 
 | Metric | Meaning |
@@ -84,13 +84,13 @@ and a MySQL error alone put it back, which let a saver killed mid-flush lose its
 
 Bags are written when they change. The saver moves each mark from `items:unsaved` into `items:saving`
 before reading the hash, which re-marks a bag that changes in between. A bag's old rows are deleted
-and its new ones inserted, and a failure between the two would empty it, which makes each batch one
+and the new ones inserted, and a failure between the two would empty it, which makes each batch one
 transaction, player rows first since the bag rows need them.
 
 | Column or table | From | Holds |
 |---|---|---|
 | `player_skills` | V6 | A row per known skill |
-| `player_items` | V7 | A row per bag stack and worn item, with its place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what's particular to that item such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
+| `player_items` | V7 | A row per bag stack and worn item, with the place (`bag 0` to `bag 35`, or a slot such as `main hand`), the item, the count, and `state`, what's particular to that item such as rolls, as protobuf JSON for a stack. Fields a later server adds to a stack go into `state` without a migration. |
 | `players.items_revision` | V8 | The bag revision, which keeps a player who emptied their bag from getting the kit again |
 | `players.quests` | V9 | Protobuf JSON for `Quests`, with the player's flags and their experience in the crafting professions, read and written whole with the player. A hash without quests leaves the stored ones, and changed quests carry their revision, which lets a player who gave up all of them save as none. |
 | `players.gold` | V12 | Aurei from the bag message, written with the bag rows, so an unchanged bag keeps the stored number |
@@ -108,12 +108,12 @@ saver has yet to move it.
 
 A player in Campus Martius is saved by their herald in the Meadows, as a dungeon player is saved
 outside the dungeon, with experience, health, bag and skills as they are, which logs them in by their
-herald after a logout there or a crash. The dead are saved healed. Its kills stay in memory
+herald after a logout there or a crash. The dead are saved healed. The kills stay in memory
 ([Worlds](worlds.md#campus-martius)).
 
-Per batch, the oldest trades in the stream go first, up to 250, each with both its players, which gives
+Per batch, the oldest trades in the stream go first, up to 250, each with both players, which gives
 MySQL a trade record with both later bags, or none of it. The saver inserts each into `trades` in the
-batch's transaction, timed from its stream entry id. The trade id is the primary key and
+batch's transaction, timed from the stream entry id. The trade id is the primary key and
 `INSERT IGNORE` skips duplicates, which records a trade once when a batch committed unbeknown to the
 saver, as on a dropped connection, is retried. A record leaves the stream once it is in MySQL.
 Deleting a character keeps their trades.
@@ -121,7 +121,7 @@ Deleting a character keeps their trades.
 After each flush the saver counts serials shared by more than one `player_items` row, which finds
 [copied items](anti-cheat.md#copied-items).
 
-Redis writes its append-only file to disk once a second, which bounds a crash's loss at about a second.
+Redis writes the append-only file to disk once a second, which bounds a crash's loss at about a second.
 A crash of the game server leaves Redis with the players as of the last tick, except that those who
 walked stand where they were up to a second before. On join the game server reads a player from Redis
 first, as it is newer, then from `players`, and the bag from Redis or else `player_items`.
@@ -139,8 +139,8 @@ docker compose logs saver
 ## One instance at a time
 
 During a handover a world runs as two instances (see
-[Deploying without downtime](deployment.md#deploying-without-downtime)), each knowing its
-players, and a character could say hello to both and be saved by each over the other, which copied
+[Deploying without downtime](deployment.md#deploying-without-downtime)), each knowing the
+players on it, and a character could say hello to both and be saved by each over the other, which copied
 items (`twice` in [Anti-cheat](anti-cheat.md#the-red-team-client)). A character therefore plays on the
 one instance that holds their lease.
 
@@ -153,12 +153,12 @@ one instance that holds their lease.
 - The instance takes the lease on hello, before loading the player, in a Lua script. A free lease
   goes to the instance with the next number. A lease held elsewhere turns the player away with
   `refused player 7: they're playing on Ember-7777`, and takes no number.
-- Renewal is one script per second for all its players, each lease renewed while it is still the one
-  taken. A crashed instance, or one stopped without letting go, keeps its players for ten seconds at
+- Renewal is one script per second for all the players on it, each lease renewed while it is still the one
+  taken. A crashed instance, or one stopped without letting go, keeps the players for ten seconds at
   most.
 - A leaving player is saved and their lease deleted by a script that checks it is still this
   instance's, which frees them to play elsewhere at once.
-- In a handover the instance saves its players, issues each a token, hands each lease to the next
+- In a handover the instance saves the players, issues each a token, hands each lease to the next
   instance with a new number in one script, and then tells the clients. The next instance takes
   over a handed lease. Moves to and from the world's Campus Martius work the same way
   (`HeldPlayers::Move`), between `Ember-7777` and `Ember-7779`. The token comes before the lease moves, which
@@ -166,8 +166,8 @@ one instance that holds their lease.
   before leaving belongs to the other instance and is dropped.
 
 An instance that stops renewing for ten seconds, as a stopped process or a swapping machine does,
-loses its leases, and another instance can take the player with a higher number. The first learns of
-it at its next call to Redis, which is why the leases fence its saves. `PlayerCache::Save` writes the
+loses the leases, and another instance can take the player with a higher number. The first learns of
+it at the next call to Redis, which is why the leases fence the saves. `PlayerCache::Save` writes the
 players if each lease, instance and number, is still the one taken, which the writing script checks
 first (`Redis::TransactionIf`), and writes none of the save otherwise. An instance that finds a lease
 gone, while saving or renewing, drops that player unsaved, logs "couldn't save mordred, as their lease
@@ -189,9 +189,9 @@ MySQL alone, with each change a transaction.
 | Table | Has |
 |---|---|
 | `guilds` | Each guild's id, world and name, with a unique key on the world and the name, which MySQL's default collation compares without case |
-| `guild_members` | Each member, by their character's id, its primary key, so a character is in one guild at most, with their grade, where 0 is a member, 1 an officer and 2 the leader. A deleted character's row goes with it, and a guild's rows with the guild |
+| `guild_members` | Each member, by their character's id, the primary key, so a character is in one guild at most, with their grade, where 0 is a member, 1 an officer and 2 the leader. A deleted character's row goes with it, and a guild's rows with the guild |
 
-- Founding inserts the guild and its leader in one transaction, which stops a character already in a
+- Founding inserts the guild and the leader in one transaction, which stops a character already in a
   guild from taking a name.
 - Changes lock the guild row first, `SELECT ... FOR UPDATE`, then the member's (`LockFor` in
   `server/storage/guilds.cc`), which serialises them in a fixed order that can't deadlock. A test runs a kick
@@ -202,7 +202,7 @@ MySQL alone, with each change a transaction.
   `SET ... NX EX 60`, which allows one guild to ask a player at a time across instances and expires the
   key. Joining deletes it once the player has joined or can't, which keeps it for a retry after a
   passing MySQL failure, and saying no deletes it.
-- The world server reads a player's guild on join and keeps its players' guilds.
+- The world server reads a player's guild on join and keeps the guilds of the players on it.
 - Lock waits are capped at two seconds, against MySQL's default fifty, since the logins to a world wait
   behind them. The statement then fails as `Aborted` and the player is told to try again.
 - MySQL ends a [deadlock](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks.html) by rolling one of the two
@@ -230,7 +230,7 @@ saver wrote them last. A world server reads it at login and after each change.
 ## Aurei in a guild's bank
 
 The aurei of a player are in their bag, which the world server holds in memory and saves through Redis, and
-those of a guild are in its row in MySQL, `guilds.gold` (V25). Aurei that move between the two passes
+those of a guild are in the guild row in MySQL, `guilds.gold` (V25). Aurei that move between the two passes
 through a table and through the bag.
 
 | Where | Holds |
@@ -248,7 +248,7 @@ through a table and through the bag.
 ```
 
 - The saver adds a deposit to the guild in the transaction that writes the bag (`WriteDeposits` in
-  `server/storage/players.cc`), after an `INSERT IGNORE` of its id. A bag that is written again, as after a
+  `server/storage/players.cc`), after an `INSERT IGNORE` of the deposit id. A bag that is written again, as after a
   failed flush, finds the id and adds nothing.
 - `Guilds::Withdraw` takes the aurei from the guild and adds a row that isn't settled. The world server reads
   those rows once players have joined, after a withdrawal and at ten-second intervals
@@ -259,7 +259,7 @@ through a table and through the bag.
   withdrawal and starts from what was saved.
 - A bag drops the moves that MySQL has, which the world server asks about once a second while there are some.
   A bag holds up to 20 (`Inventory::kMostBankMoves`), and a deposit over that is refused.
-- A payout can be read while its player leaves for another instance and comes back. The answer to that read
+- A payout can be read while the player leaves for another instance and comes back. The answer to that read
   applies to the players who have been here since it began.
 - Deposits lock the guilds before the rows of the players, in the order of the ids, as the changes of a guild do.
 - A bag that a player brings along with moves in it is saved again as they join, since a saver from before V25
@@ -276,8 +276,8 @@ docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM gu
 
 A war ([Guild wars](guilds.md#guild-wars)) changes two guilds and lives in MySQL as well, in
 `guild_wars` (V14), with the world, the guild that asked (`challenger`), the one that accepted
-(`challenged`), and its start and end. Its rows go with either guild, an ended war stays on record,
-and its kills are rows in `war_kills` (V15).
+(`challenged`), and the start and end. The rows go with either guild, an ended war stays on record,
+and the kills are rows in `war_kills` (V15).
 
 - An ask is the Redis key `war_ask:<world>:<guild>:<enemy>`, holding who asked, set with
   `SET ... NX EX 60` as an invitation is. The other leader asking back reads it and deletes it once the
@@ -289,18 +289,18 @@ and its kills are rows in `war_kills` (V15).
   name and score.
 - Leaving, removing a member and disbanding check in their transaction, after locking the guild row,
   that it isn't at war (`NotAtWar` in `server/storage/guilds.cc`), and are refused while it is. Since accepting
-  locks both rows, a war can't start between check and change. Deleting a character leaves its guild
+  locks both rows, a war can't start between check and change. Deleting a character leaves the guild
   the same way and is refused too.
 
 Scoring kills go into the stream `war_kills` in the tick's save script, with an id the world server
 assigns (`RandomHex`), the war, the world, the killer, the victim and the killer's guild, whose side
 it counts for. Per batch the saver reads the oldest kills, up to 500, inserts them into `war_kills`
 with the millisecond Redis took them, in the batch's transaction, and removes them from the stream
-once MySQL has them. A war's score is the count of its rows per killer's guild, served by a key on war
+once MySQL has them. A war's score is the count of the rows per killer's guild, served by a key on war
 and guild. Scores trail the game by a few seconds, the saver's five-second flush plus the world's next
 read. A kill whose save Redis rejects, as when it is unreachable, isn't counted.
 
-The blows of a war stop with the first read after its end, up to five seconds late, and the saver writes the
+The blows of a war stop with the first read after the end, up to five seconds late, and the saver writes the
 last kills up to five seconds after that. `Guilds::LastWar` therefore leaves out a war that ended less than
 ten seconds ago (`Guilds::kWarSettles`), and the world reads the final score of a guild when that time has
 passed.
@@ -312,7 +312,7 @@ re-read batch twice. `tools/bench/chaos.sh war-replay` makes Redis hang at that 
 exceeded the kills the worlds counted three times out of three
 ([Reliability](reliability.md#a-wars-kills-counted-twice)). `INSERT IGNORE` now skips a kill whose id
 is there or whose war has gone. The count columns are no longer written and stay because 0.91.0
-servers read them until replaced. A kill from one of those during a deploy has no id and uses its
+servers read them until replaced. A kill from one of those during a deploy has no id and uses the
 stream entry's.
 
 A player scores for a war at most once per five minutes, since the world server remembers per war when
@@ -336,7 +336,7 @@ that took the aurei would see the world write them back, which is why the websit
 
 | Column | Holds |
 |---|---|
-| `player`, `item`, `count`, `price` | The character, the item by its id in `data/items.txtpb`, how many, and their price in aurei |
+| `player`, `item`, `count`, `price` | The character, the item by the id in `data/items.txtpb`, how many, and their price in aurei |
 | `created_at` | When it was bought |
 | `delivered_at` | When a world server claimed it, NULL while it waits |
 | `refused_at` | When a world server refused it, as the aurei fell short of the price |
@@ -353,7 +353,7 @@ that took the aurei would see the world write them back, which is why the websit
   price marks it refused, which the player hears and the website shows. A player who has left, or is
   being handed to the next instance, has theirs returned to waiting.
 - A delivery goes out once at most. A world server that crashes between the claim and the next save,
-  or loses the player's lease in between, loses the delivery without taking its aurei, while the row
+  or loses the player's lease in between, loses the delivery without taking the aurei, while the row
   says delivered.
 
 ```bash
@@ -362,7 +362,7 @@ docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM de
 
 ## Migrations
 
-[Flyway](https://github.com/flyway/flyway), from its official Docker image, runs the SQL migrations in
+[Flyway](https://github.com/flyway/flyway), from the official Docker image, runs the SQL migrations in
 `db/` as the Compose service `flyway`. The login server, game server, saver, website and tests wait
 for it and don't start if it fails.
 
@@ -387,7 +387,7 @@ A MySQL volume from before the migrations has tables without history, and Flyway
 records version 1 without running it on a database you want to keep.
 
 Flyway 13.10 warns that it is verified with MySQL up to 9.4, while we run 9.7. The migrations are plain
-SQL, and CI runs them on a fresh database on each push. Its URL turns TLS on, since
+SQL, and CI runs them on a fresh database on each push. The URL turns TLS on, since
 `caching_sha2_password`, MySQL's default authentication, takes a password over an encrypted connection
 or with MySQL's RSA key, and it trusts MySQL's self-made certificate, which is fine on Compose's
 network.

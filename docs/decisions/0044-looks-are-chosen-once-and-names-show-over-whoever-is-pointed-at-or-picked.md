@@ -16,11 +16,11 @@ what a look is, in the messages and in MySQL, and who checks it, as the login se
 the characters, reads no content, and can't tell how many builds or hairs there are. And what
 becomes of the characters there are, whose ids have picked their looks since they were made.
 
-The screen had filled up too. Every name within 50 metres was over its head, a player's or a
-monster's with its level and its health, and a player's guild, and an NPC's alone, which in a
+The screen had filled up too. Every name within 50 metres was over a head, a player's or a
+monster's with a level and a health, and a player's guild, and an NPC's alone, which in a
 crowd hid the land, and the fight in it, under the names. The game's name was over the worlds and the
 characters, a plate with the land's name over the minimap, and the windows had lines a player reads
-once and then has on the screen for good. They were the bag's count of its slots used and how to
+once and then has on the screen for good. They were the bag's count of slots used and how to
 throw an item away, and the map's line on clicking to walk.
 
 ## Decision
@@ -34,9 +34,9 @@ throw an item away, and the map's line on clicking to walk.
   `LoginRequest`'s `looks`, and nothing changes them after.
 - The login server puts them into `players`, in `build`, `skin`, `hair_color` and `hair`, from V16,
   each a `TINYINT UNSIGNED NULL`, in the statement that makes the character (`Characters::Create`).
-  It keeps any place that fits its column, up to 255 (`Characters::kMostLook`), and refuses one
+  It keeps any place that fits the column, up to 255 (`Characters::kMostLook`), and refuses one
   past that, saying "That isn't a look there is."
-- Each client wraps each place round to what its lists have (`FeaturesOf` in `client/figures/animator.h`,
+- Each client wraps each place round to what the lists have (`FeaturesOf` in `client/figures/animator.h`,
   and `Characters::For` for the build). The figures and the rig are in `ClientHash`, so every
   client in a world has the same lists, and a place out of range is just another look, the same on
   every screen.
@@ -44,19 +44,19 @@ throw an item away, and the map's line on clicking to walk.
   them (`Players::Load`), and sends them in `Player`'s `looks`, once a second, with the name, and
   the login server lists them with each character, in `CharacterListing`'s `looks`. The tick's save
   and the saver leave them out.
-- A character from before 0.94.0 has NULL in all four, and no looks go with it, so its id picks
-  its looks, as before, and nobody wakes up as someone else. The bots and the red-team client make
+- A character from before 0.94.0 has NULL in all four, and no looks go with it, so the id picks
+  the looks, as before, and nobody wakes up as someone else. The bots and the red-team client make
   their characters without looks, and theirs are picked the same way.
 - A name shows over a head while the pointer's on them (`PickAnyone`, by `Who`), or they're picked,
   and otherwise only as the settings say (`ShowsName` in `client/ui/nameplates.h`). The settings'
   Interface page has "Names over heads", to show them always over monsters, other players, NPCs or
-  you, each off to begin with, and with a name its health, its level and a guild, each on, kept as
-  `Interface.nameplates` in `settings.txtpb`. An NPC with a quest for you shows its mark without its
+  you, each off to begin with, and with a name the health, the level and a guild, each on, kept as
+  `Interface.nameplates` in `settings.txtpb`. An NPC with a quest for you shows the mark without the
   name.
 - The hints leave the screen for a help window, on H (`client/ui/help_window.h`), with a page each for
   moving, fighting, items, quests, guilds and duels, chat, and the keys, which are the settings'
-  list (`BuildKeys`). The bag loses its count of slots used, and the map its line on clicking to
-  walk. The game's name is over the login alone, the minimap loses its plate with the land's name,
+  list (`BuildKeys`). The bag loses the count of slots used, and the map the line on clicking to
+  walk. The game's name is over the login alone, the minimap loses the plate with the land's name,
   and "Show the minimap" (`Interface.minimap`) can take the minimap off the screen. O opens the
   settings, and a round button in the bottom right opens the help.
 
@@ -83,7 +83,7 @@ throw an item away, and the map's line on clicking to walk.
 - No names over heads at all, and the target's frame alone (not weighed in an episode). Telling
   who's who would take a click, and a click on a player who isn't an opponent or an enemy picks
   nobody, where pointing costs nothing.
-- An NPC's quest mark hidden with its name. A player looking for who has a quest for them would
+- An NPC's quest mark hidden with the name. A player looking for who has a quest for them would
   have to point at each NPC, so the mark shows anyway.
 - Keeping the hints where they were. A player reads each once, and then has it on the screen for
   good. In the help, each is a key away.
@@ -94,10 +94,10 @@ throw an item away, and the map's line on clicking to walk.
   wear the hair and five hair colours. A new character starts at random among them, rather than on
   the first of each.
 - A look is a place, so a new build, skin, hair colour or way to wear the hair goes at the end of
-  its list. One put in before the end, or taken out, changes the looks of each character who chose
+  the list. One put in before the end, or taken out, changes the looks of each character who chose
   one after it, and nothing in the content's checks catches that.
 - An older character's looks are their id's, by how many of each the lists have, so a new entry in
-  a list, at its end or not, changes most of theirs.
+  a list, at the end or not, changes most of theirs.
 - The figures and the rig are in `ClientHash`, so a new look needs a new client, as a new item
   does.
 - A client that sends a place out of range gets a look there is, which everyone sees the same, so
@@ -110,15 +110,15 @@ throw an item away, and the map's line on clicking to walk.
   takes pointing at them, or Other players on.
 - An enemy at war has a red name only while they're pointed at or picked, unless Other players is
   on, so a war's enemies are harder to see coming.
-- A monster's skill on its way has its bar and its name under the monster's health only while that
-  monster's name shows, so one that's neither picked nor pointed at shows its skill by the shape on
+- A monster's skill on the way has a bar and a name under the monster's health only while that
+  monster's name shows, so one that's neither picked nor pointed at shows the skill by the shape on
   the ground alone.
 - Your name doesn't show, unless You is on.
 - The land's name is the loading screen's as you arrive, and the map's title, and on the screen
   nowhere else.
 - The help is words in `client/ui/help_window.cc`, which a change to how something plays has to change
   too, as the content can't. The keys are one list, for the help and the settings.
-- Nothing points a new player to the help but its button in the bottom right, with H in its
+- Nothing points a new player to the help but the button in the bottom right, with H in the
   tooltip.
 - A settings file from before has no `nameplates` and no `minimap`, so it gets the defaults, which
   are names only for whoever's noticed, and the minimap.

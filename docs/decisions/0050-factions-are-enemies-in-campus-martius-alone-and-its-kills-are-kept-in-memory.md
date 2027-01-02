@@ -1,4 +1,4 @@
-# 50. Factions are enemies in Campus Martius alone, and its kills are kept in memory
+# 50. Factions are enemies in Campus Martius alone, and the kills there are kept in memory
 
 ## Status
 
@@ -21,7 +21,7 @@ one health ([0033](0033-players-fight-each-other-in-duels-that-end-at-one-health
 at war, whose blows kill, and whose kills score for their guilds, as rows in MySQL
 ([0041](0041-guilds-at-war-hurt-each-other-anywhere.md),
 [0042](0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md)). `World::Hostile` says who may hurt
-whom, for the server, and the client's `Enemy` for its picking and its red names.
+whom, for the server, and the client's `Enemy` for picking and red names.
 
 ## Decision
 
@@ -31,7 +31,7 @@ whom, for the server, and the client's `Enemy` for its picking and its red names
   come back at their base. The client's `Enemy` takes the player's faction while they're there, for
   picking and red names.
 - Each kill there counts for the killer's faction (`BattleKill`), which everyone there hears.
-  Campus Martius keeps the counts in memory while it's open, sends them to its players for the
+  Campus Martius keeps the counts in memory while it's open, sends them to the players for the
   board, names the faction ahead as it closes, and starts from none as it opens. Nothing is won yet.
 
 ## Alternatives considered
@@ -52,4 +52,4 @@ whom, for the server, and the client's `Enemy` for its picking and its red names
   [decision 47](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md)
   had them everywhere.
 - A deploy of Campus Martius ends the battle for those in it, as they're handed over to their world
-  and its kills are gone, and a crash loses them too.
+  and the kills are gone, and a crash loses them too.

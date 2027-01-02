@@ -47,7 +47,7 @@ struct CompassMark {
 
 /// What the compass can point at, apart from the figures.
 struct CompassGoals {
-  /// Index into Lands(), for its gates.
+  /// Index into Lands(), for the gates there.
   int land = 0;
   uint32_t target = 0;
   std::optional<Vector3> destination = std::nullopt;

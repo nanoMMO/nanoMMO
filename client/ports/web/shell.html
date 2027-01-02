@@ -115,7 +115,7 @@
       }
       /* A phone has neither a desktop client to download nor the room. */
       @media (pointer: fine) {
-        /* The transform makes the body the window of its fixed elements, which
+        /* The transform makes the body the window of the fixed elements, which
            keeps them on the canvas below the banner. */
         .banner:not(:fullscreen) body {
           height: calc(100% - 36px);
@@ -197,7 +197,7 @@
         id="canvas"
         tabindex="0"
         role="application"
-        aria-label="The game. Tab goes into its windows, and the settings can read them aloud."
+        aria-label="The game. Tab goes into the windows, and the settings can read them aloud."
         oncontextmenu="event.preventDefault()"
       ></canvas>
       <div id="status" role="status">Loading…</div>
@@ -240,7 +240,7 @@
       document.addEventListener('fullscreenchange', function () {
         window.dispatchEvent(new Event('resize'));
       });
-      // localStorage throws in a frame whose browser blocks its storage.
+      // localStorage throws in a frame if the browser blocks the storage.
       try {
         if (localStorage.getItem('nanommo:banner') === 'closed') page.classList.remove('banner');
       } catch (error) {}
@@ -312,7 +312,7 @@
         Module.noInitialRun = true;
         Module.nanommoStop(
           'The game needs WebGL 2, which this browser has turned off or lacks. ' +
-            'Turning on hardware acceleration in its settings often helps.',
+            'Turning on hardware acceleration in the browser settings often helps.',
         );
       }
     </script>

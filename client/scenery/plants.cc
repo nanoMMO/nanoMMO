@@ -57,7 +57,7 @@ class Grower {
   }
 
   /// A leaf of a bush in two halves, `out` of which is up. It's lit by `round`,
-  /// and darker toward its foot, which the leaves above it shade.
+  /// and darker toward the foot, which the leaves above it shade.
   void Leaf(Vector3 foot, Vector3 along, Vector3 out, float length,
             Vector3 round, Color color, float marks) {
     const Vector3 tip = Vector3Add(foot, Vector3Scale(along, length));
@@ -86,7 +86,7 @@ class Grower {
     }
   }
 
-  /// A blade from a foot to a tip, wide at `middle` of its way.
+  /// A blade from a foot to a tip, wide at `middle` of the way.
   void Blade(Vector3 foot, Vector3 tip, float half, float middle, Color color,
              float marks = 0.0f) {
     const Vector3 along = Vector3Subtract(tip, foot);
@@ -435,7 +435,7 @@ struct Mound {
   Vector3 at{};
   Vector3 reach{};
 
-  /// 1 on its surface, for a place in the bush.
+  /// 1 on the surface, for a place in the bush.
   float Out(Vector3 place) const {
     return Vector3Length(Vector3Divide(Vector3Subtract(place, at), reach));
   }
@@ -594,7 +594,7 @@ void GrowMushrooms(Grower& grower, const world::Mushrooms& mushrooms) {
   }
 }
 
-// The end of a log. Its bark shows as an edge round the wood, whose rings lie
+// The end of a log. The bark shows as an edge round the wood, whose rings lie
 // round a heart beside the middle. A burnt one glows.
 void AddEnd(Grower& grower, std::span<const Vector3> rim, Vector3 middle,
             Vector3 right, Vector3 up, const world::Log& log, bool burnt) {
@@ -642,7 +642,7 @@ void GrowLog(Grower& grower, const world::Log& log, bool burnt) {
                         ? 1.0f + 0.75f * foot * foot
                         : 0.8f + 0.2f * foot + 0.45f * std::pow(foot, 6.0f));
   };
-  // From its foot up, or from end to end.
+  // From the foot up, or from end to end.
   const auto place = [&](float along, float around, float out) {
     if (standing) {
       return Out(around, out, size * along);

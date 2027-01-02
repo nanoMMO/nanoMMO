@@ -213,7 +213,7 @@ void Lilies::Add(const Pad& pad, float now, const Terrain& terrain) {
   const auto face = [&](Vector3 a, Vector3 b, Vector3 c, Color color) {
     mesh_.Add(place(a), place(b), place(c), color);
   };
-  // Round from one side of its notch to the other.
+  // Round from one side of the notch to the other.
   constexpr float kNotch = 0.5f;
   const auto rim = [&](int i) {
     const float turn = kNotch / 2.0f + (kTurn - kNotch) *

@@ -9,7 +9,7 @@
 namespace nanommo {
 
 /// Blows that the server let miss. The client predicts whom a blow strikes, and
-/// draws its hit frame later than the event arrives by the delay of the
+/// draws the hit frame later than the event arrives by the delay of the
 /// interpolation, which leaves time to take the target out of the contact.
 class Misses {
  public:

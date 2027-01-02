@@ -40,7 +40,7 @@ class Fish {
     Vector2 dart{};
   };
 
-  // It roams up to 5 m from its home.
+  // It roams up to 5 m from home.
   struct Shoal {
     Vector2 home{};
     Vector2 at{};

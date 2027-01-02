@@ -162,7 +162,7 @@ constexpr uint32_t kHairWays = 4;
 constexpr float kRidingSlant = 55.0f * DEG2RAD;
 // In meters, between two blades where they cross on a back.
 constexpr float kApart = 0.005f;
-// How thick a head fits under a shield, by its rim.
+// How thick a head fits under a shield, by the rim.
 constexpr float kHollow = 0.06f;
 
 // Takes all a bone's corners to one point.
@@ -172,7 +172,7 @@ constexpr Matrix kShrunk = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
 // In meters from the top of a polearm or a staff, in the bag's picture.
 constexpr float kShownOfLong = 1.3f;
 
-// The last frame of a loop is its first again.
+// The last frame of a loop is the first again.
 float FrameAt(const ModelAnimation& clip, float time, bool loops) {
   const int frames = clip.keyframeCount > 1 ? clip.keyframeCount - 1 : 1;
   if (!loops) {
@@ -387,7 +387,7 @@ Characters::Characters(const rig::Rig& rig, const monsters::Body& body,
   const BoundingBox box = GetMeshBoundingBox(character.model.meshes[0]);
   const Vector3 size =
       Vector3Scale(Vector3Subtract(box.max, box.min), 0.5f * character.scale);
-  // The arms of an upright body are out to its sides here.
+  // The arms of an upright body are out to the sides here.
   constexpr float kBroad = 1.5f;
   half_ = {character.leans ? size.x : std::min(size.x, kBroad * size.z),
            size.z};
@@ -862,7 +862,7 @@ void Characters::Loosen(const monsters::Body& body) {
         off_at[bone] = bone;
       }
     }
-    // A parent comes before its bones, and a bone's piece goes before its
+    // A parent comes before the bones on it, and a bone's piece goes before the
     // parent's.
     for (int bone = 0; bone < count; ++bone) {
       const int parent = model.skeleton.bones[bone].parent;
@@ -932,7 +932,7 @@ Placing Characters::BoneAt(const Figure& figure, int bone) const {
   PoseAs(character, figure);
   const Vector3 joint = character.model.skeleton.bindPose[bone].translation;
   const float size = 1.0f / character.scale;
-  // From a piece's meters to the model's rest, its pose and the world.
+  // From a piece's meters to the model's rest, the pose and the world.
   const Matrix placed = MatrixMultiply(
       MatrixMultiply(MatrixMultiply(MatrixScale(size, size, size),
                                     MatrixTranslate(joint.x, joint.y, joint.z)),
@@ -1153,7 +1153,7 @@ Vector3 OnHaft(const Matrix& held, float second, Vector3 shoulder,
 float Characters::WithBoth(const Figure& figure, protocol::Motion motion,
                            uint32_t skill, uint32_t stance,
                            uint32_t emote) const {
-  // One that keeps it drawn stands and walks with it at its side.
+  // One that keeps it drawn stands and walks with it at the side.
   const bool kept = figure.npc || figure.stows[0].rest < 0.0f;
   switch (motion) {
     case protocol::MOTION_ATTACK:
@@ -1208,7 +1208,7 @@ float Characters::HoldWithBoth(const Character& character,
   const float longest =
       Vector3Distance(shoulder, elbow) + Vector3Distance(elbow, fist);
   // The right arm brings it as near as the left one needs, up to a limit, both
-  // in shares of the arm. A monster keeps its blade on whom it hits.
+  // in shares of the arm. A monster keeps the blade on whom it hits.
   constexpr float kEasy = 0.92f;
   constexpr float kBrings = 0.5f;
   Vector3 to = OnHaft(held, *weapon->second, shoulder, kEasy * longest);
@@ -1227,7 +1227,7 @@ float Characters::HoldWithBoth(const Character& character,
     held = MatrixMultiply(held, MatrixTranslate(by.x, by.y, by.z));
     to = Vector3Add(to, by);
   }
-  // Lets go of what's still past its reach.
+  // Lets go of what's still out of reach.
   constexpr float kPast = 1.25f;
   share *= std::clamp(
       (kPast - Vector3Distance(shoulder, to) / longest) / (kPast - 1.0f), 0.0f,
@@ -1549,7 +1549,7 @@ void Characters::PoseFight(const Character& character,
                ? &swing_->casts[skill - 1]
                : nullptr;
   };
-  // A skill lands as the figure leaves it, and its move ends in the blend.
+  // A skill lands as the figure leaves it, and the move ends in the blend.
   const float left = figure.to == protocol::MOTION_DEAD
                          ? 1.0f - figure.blend
                          : 1.0f - Eased(skills::GATHER, figure.blend);
@@ -1585,7 +1585,7 @@ void Characters::PoseIdle(const Character& character, const Figure& figure,
     Turn(Partly(BendAt(move, at), by), character.joints, metre, model.skeleton,
          model.currentPose);
   };
-  // An emote starts from its first key and blends out.
+  // An emote starts from the first key and blends out.
   const float played = leaving ? share : moved;
   const auto emote = emotes_.find(leaving ? figure.from_emote : figure.emote);
   if (emote != emotes_.end()) {
@@ -1663,7 +1663,7 @@ Matrix Characters::Placed(const Character& character,
   }
   const float afloat = Afloat(figure);
   const bool dead = figure.to == protocol::MOTION_DEAD;
-  // About the waist, which stays at its depth. A dead body lies at its soles'
+  // About the waist, which stays at one depth. A dead body lies at the soles'
   // height, and floats up by the same.
   const Stroke stroke = StrokeOf(figure);
   const float raised =
@@ -1698,7 +1698,7 @@ Matrix Characters::OnForearm(const Character& character, const ArmBones& arm) {
   constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
   const Vector3 elbow = Vector3Transform(bind[arm.lower].translation, lower);
   const Vector3 wrist = Vector3Transform(bind[arm.hand].translation, lower);
-  // An arm that is held out ahead turns its front that way.
+  // An arm that is held out ahead turns the front that way.
   constexpr float kFaces = 0.75f;
   const Vector3 ahead = along(chest, {0.0f, 0.0f, 1.0f});
   const float out = std::max(
@@ -1740,7 +1740,7 @@ std::optional<std::pair<Vector3, Vector3>> Characters::Blade(
 // In meters round a fist, as far as the grip of a sword sticks out.
 constexpr float kGrip = 0.13f;
 
-// How far up its way a hand is behind the shoulder.
+// How far up the way a hand is behind the shoulder.
 constexpr float kOver = 0.6f;
 
 std::optional<Slung> Characters::SlungIn(const Character& character,
@@ -1756,7 +1756,7 @@ std::optional<Slung> Characters::SlungIn(const Character& character,
     return std::nullopt;
   }
   const Sling& sling = held->sling;
-  // Short of a shield's ends, which are narrower than its middle.
+  // Short of a shield's ends, which are narrower than the middle.
   const float ends = sling.flat ? 0.6f : 1.0f;
   return Slung{.from = Vector3Transform({0, ends * sling.foot, 0}, world),
                .to = Vector3Transform({0, ends * sling.tip, 0}, world),
@@ -1971,7 +1971,7 @@ void Characters::Draw(const Figure& figure, Color color, Instances& into,
   }
 
   if (!parts.empty()) {
-    // A single one takes its tint as it's drawn.
+    // A single one takes the tint as it's drawn.
     look.color = parts.size() == 1 ? parts[0].color : WHITE;
     if (parts.size() == 1) {
       parts[0].color = WHITE;
@@ -2129,7 +2129,7 @@ void Characters::DrawItem(uint32_t item) const {
   const Vector3 middle{(box.min.x + box.max.x) / 2.0f, box.max.y - shown / 2.0f,
                        (box.min.z + box.max.z) / 2.0f};
   const float scale = 1.0f / shown;
-  // A long one is a hair's breadth on a tile at its proportions.
+  // A long one is a hair's breadth on a tile at true proportions.
   constexpr float kSlender = 0.2f;
   constexpr float kThickest = 2.0f;
   const float thick = held->second.picture

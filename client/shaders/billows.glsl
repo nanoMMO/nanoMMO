@@ -1,4 +1,4 @@
-// The surface of a lobe, as the union of balls about its middle.
+// The surface of a lobe, as the union of balls about the middle.
 
 // Middles and radii, for a lobe of about radius 1.
 uniform vec4 bumps[22];

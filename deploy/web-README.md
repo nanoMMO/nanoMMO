@@ -31,7 +31,7 @@ web server and won't load them for a page opened as a file.
 python3 -m http.server 8000
 ```
 
-On the machine that runs the servers, `http://<its address>:8000` opens `index.html`, which opens
+On the machine that runs the servers, `http://<the machine's address>:8000` opens `index.html`, which opens
 the game with the gateway at port 8090 of the same address, where the release's `compose.yaml`
 runs it, and the login screen's Server row starts with it. That address is `ws://`, which carries
 the login, password included, as plain text, and the login screen says so while the gateway is on
@@ -45,7 +45,7 @@ address, plays the Meadows, a world the page holds alone.
 | `index.html` | Opens the game with the gateway on the machine it comes from |
 | `nanommo_client.html` | The page, with the game's canvas |
 | `nanommo_client.js`, `nanommo_client.wasm` | The game, as JavaScript and WebAssembly |
-| `nanommo_client.data` | The files the game reads, with its content, fonts, translations and figures |
+| `nanommo_client.data` | The files the game reads, with the content, fonts, translations and figures |
 | `music/` | The songs, which the page downloads one at a time during the game |
 
 The page leaves out the weather's sound effects, which are licensed, and makes the weather's sounds

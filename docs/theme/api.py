@@ -50,7 +50,7 @@ MEMBERS = {"function", "variable", "enum", "typedef", "define"}
 
 @dataclass
 class Entry:
-    """A documented class with its members, or a free function, variable, enum or alias."""
+    """A documented class with members, or a free function, variable, enum or alias."""
 
     kind: str
     name: str
@@ -419,7 +419,7 @@ def area_page(api, area):
         area.intro,
         "",
         f"How it works is in [{guide_title(api, area.guide)}](../{area.guide}). Each entry here is "
-        "from the comments in its header, with a link to its line on GitHub.",
+        "from the comments in the header, with a link to the line on GitHub.",
         "",
     ]
     for header in area.headers:
@@ -477,7 +477,7 @@ def index_page(api):
         "# API reference",
         "",
         "The C++ API of the servers, the client and the tools, made from the comments in their headers "
-        "each time the docs are built, with what each header declares and a link to its line on GitHub. "
+        "each time the docs are built, with what each header declares and a link to the line on GitHub. "
         "It covers what has a comment, while the guide pages explain how the parts fit together.",
         "",
     ]

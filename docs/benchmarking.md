@@ -11,7 +11,7 @@
 | Servers that run already, such as hosted ones | `tools/bench/sample.py` ([Running servers](#running-servers)) | Docker and Python 3 on that machine |
 | Packet loss | `tools/bench/loss.sh` ([Networking](networking.md)) | The stack of `compose.yaml` |
 | Faults, such as a Redis that hangs | `tools/bench/chaos.sh` ([Chaos experiments](#chaos-experiments)) | The stack of `compose.yaml` |
-| Which code a tick spends its time in | perf, Pyroscope or Tracy ([Profiling the server](#profiling-the-server)) | The stack of `compose.yaml` |
+| Which code a tick spends time in | perf, Pyroscope or Tracy ([Profiling the server](#profiling-the-server)) | The stack of `compose.yaml` |
 
 Build with the `release` preset, since a debug build takes several times as long, and compare runs on one
 otherwise idle machine.
@@ -44,14 +44,14 @@ tools/bench/load.sh 250 10 > tools/bench/results/before.json
 ```
 
 With `campus`, the bots fight in Ember's Campus Martius, which has to be open, and the script
-measures it alone by `campus="1"`, each step waiting up to two minutes for its bots to march in.
+measures it alone by `campus="1"`, each step waiting up to two minutes for the bots to march in.
 
 ```bash
 scripts/campus.sh Ember 30
 tools/bench/load.sh 100 3 campus > tools/bench/results/campus.json
 ```
 
-The server keeps up at 20 ticks a second, and a tick over its 50 ms delays the next.
+The server keeps up at 20 ticks a second, and a tick longer than 50 ms delays the next.
 
 ## Running servers
 
@@ -68,7 +68,7 @@ ssh debian@203.0.113.7 python3 - 900 < tools/bench/sample.py  # the same on a se
 |---|---|
 | Containers | CPU, where one busy core is 100%, memory, and KB received and sent a second |
 | Worlds | Players (the mean of start and end), monsters, ticks a second, the mean, p50 and p99 of a tick, KB sent a second for each player, and the players dropped |
-| A tick | Its mean time spent on the worlds of the clients, on the delta within that, on saving to Redis, on the monsters and on the rest |
+| A tick | The mean time spent on the worlds of the clients, on the delta within that, on saving to Redis, on the monsters and on the rest |
 
 The p50 and p99 are interpolated within the buckets of a histogram, whose bounds make them coarse. A sample
 under ten minutes has too few slow ticks for a steady p99.
@@ -112,7 +112,7 @@ work of a tick for them in one process and on one thread, with the crowd describ
 | Mean tick, p99 | The four parts below together |
 | The world's step | The rules of the world, with movement, fights and monsters |
 | Serializing | Writing each player and monster once |
-| Choosing for each client | Finding what each client lacks and what fits its budget ([Networking](networking.md#a-budget-for-each-client)) |
+| Choosing for each client | Finding what each client lacks and what fits the budget ([Networking](networking.md#a-budget-for-each-client)) |
 | Cutting into datagrams | Copying the pieces into datagrams |
 | A player a second | Kilobytes of worlds that a client gets |
 
@@ -133,7 +133,7 @@ docker compose exec server profile.sh before 10
 
 `COMPOSE_FILE` makes the shell's compose commands read both files, the override last, which stops
 `docker compose up -d bots` restarting the server from `compose.yaml`. `profile.sh` samples for ten
-seconds and writes the flame graph `profile/before.svg` and its collapsed stacks.
+seconds and writes the flame graph `profile/before.svg` and the collapsed stacks.
 
 [Pyroscope](https://github.com/grafana/pyroscope) profiles the servers continuously. Alloy samples
 our server containers' processes with eBPF and sends demangled stacks at a 15 s interval
@@ -147,10 +147,10 @@ the server the sending alone.
 
 [Tracy](https://github.com/wolfpld/tracy) shows a tick as a frame with these zones.
 
-- The inputs, the wars' and Campus Martius's hours, the copies' step with its monsters, saving, the
+- The inputs, the wars' and Campus Martius's hours, the copies' step with the monsters in them, saving, the
   leases, the worlds, the events, chat, bags, quests, guilds, trades and duels.
 - Within the worlds, a zone per copy for serializing and views, and per client `Delta` (what the
-  client has and what fits its budget, with `budget` inside, the most owed first), `split` (cutting
+  client has and what fits the budget, with `budget` inside, the most owed first), `split` (cutting
   the world into datagrams) and `send`.
 - Between ticks, a zone per client message.
 
@@ -165,11 +165,11 @@ of the tick is the kernel sending packets, which is why a player gets what is ne
 
 ## What a crowd costs and how it looks
 
-`nanommo_network_bench` puts a crowd round its clients in one process, with the world, the
+`nanommo_network_bench` puts a crowd round the clients in one process, with the world, the
 serializing, the budget and `Split` of the server and the `Parts` and `Interpolation` of the client. A
 leader runs about a field of 70 m, the others keep up beside them as the bots of a town do, and one in
 five fights the 40 monsters they come past. A link in memory delays and loses the datagrams and the
-inputs that acknowledge them. Its clock runs as fast as the machine can, which makes runs of the same
+inputs that acknowledge them. The clock runs as fast as the machine can, which makes runs of the same
 code give the same numbers but for the times.
 
 ```bash
@@ -180,7 +180,7 @@ build/bin/nanommo_network_bench data 500 9
 
 These are from an Apple M4 Pro. The choosing is the time a tick takes to find what all the clients lack and
 what goes to them. Four of the clients draw at 60 frames a second, and each unit they draw is compared
-with where the world had it at that time. Its speed is off when it differs by more than 1 m/s from the
+with where the world had it at that time. The speed is off when it differs by more than 1 m/s from the
 true one in a frame. The delay runs from the server having a unit somewhere to a client drawing it
 there.
 
@@ -207,7 +207,7 @@ there.
 
 ## What a land costs the client
 
-`nanommo_client_bench lands` measures what each land costs before its first frame, in a hidden window. It
+`nanommo_client_bench lands` measures what each land costs before the first frame, in a hidden window. It
 times `Terrain` and the parts of `Renderer::set_terrain`, reads the bytes in use from the allocator and
 adds up the buffers and textures of the OpenGL context, and prints the tables below with the memory after
 each part besides.
@@ -224,25 +224,25 @@ The times are those of the fastest of five runs.
 |---|---|---|---|---|---|
 | `Terrain` | 22 | 13 | 7 | 21 | 15 |
 | `set_terrain` | 808 | 143 | 322 | 133 | 863 |
-| Its ground colors | 20 | 9 | 9 | 11 | 13 |
-| Its undergrowth | 56 | 22 | 18 | 0 | 47 |
-| Its buildings | 109 | 0 | 0 | 1 | 1 |
-| Its chunks, with the ground, trees, rocks and houses | 441 | 79 | 160 | 52 | 352 |
-| Its map of the ground | 37 | 19 | 29 | 31 | 54 |
-| Its castle | 0 | 0 | 101 | 0 | 372 |
-| Its forts | 0 | 0 | 0 | 33 | 0 |
-| Its water | 8 | 2 | 2 | 2 | 2 |
-| Its floating islands | 99 | 0 | 0 | 0 | 0 |
-| Its grass | 27 | 9 | 0 | 0 | 11 |
-| Its lamps, animals and machines | 7 | 1 | 0 | 2 | 6 |
+| Of that, the ground colors | 20 | 9 | 9 | 11 | 13 |
+| The undergrowth | 56 | 22 | 18 | 0 | 47 |
+| The buildings | 109 | 0 | 0 | 1 | 1 |
+| The chunks, with the ground, trees, rocks and houses | 441 | 79 | 160 | 52 | 352 |
+| The map of the ground | 37 | 19 | 29 | 31 | 54 |
+| The castle | 0 | 0 | 101 | 0 | 372 |
+| The forts | 0 | 0 | 0 | 33 | 0 |
+| The water | 8 | 2 | 2 | 2 | 2 |
+| The floating islands | 99 | 0 | 0 | 0 | 0 |
+| The grass | 27 | 9 | 0 | 0 | 11 |
+| The lamps, animals and machines | 7 | 1 | 0 | 2 | 6 |
 
 | MB | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
 | `Terrain` in RAM | 2.3 | 0.5 | 0.6 | 5.7 | 0.8 |
 | The scene in RAM | 34 | 11 | 6 | 14 | 22 |
 | The most in RAM while it's built | 334 | 70 | 157 | 54 | 329 |
-| Its vertices on the GPU | 326 | 51 | 175 | 72 | 422 |
-| Its textures on the GPU | 7.4 | 4.9 | 2.4 | 2.4 | 5.0 |
+| The vertices on the GPU | 326 | 51 | 175 | 72 | 422 |
+| The textures on the GPU | 7.4 | 4.9 | 2.4 | 2.4 | 5.0 |
 
 - The quality leaves all of this as it is, since `set_terrain` builds the same scene for each and the
   drawing then leaves parts of it out. The targets that a frame is drawn to take 48 MB at 1920×1080 on low
@@ -251,12 +251,12 @@ The times are those of the fastest of five runs.
   effects, whichever the land. Creatures, mounts, clothes and hairstyles are made when they're first seen, or behind
   the loading screen for the creatures of the land.
 - A corner of the still land takes 36 bytes, and triangles don't share theirs. The castle of Candlemere takes more
-  than half of the vertices of its land.
+  than half of the vertices of that land.
 - `Spread` (`client/render/spread.h`) divides three parts of the work between up to eight threads, which are the rounded
   normals of large meshes (`RoundNormals`), the light in the rooms of a castle and the light of lamps on a town. They
   take a fifth of the loading time. In a browser the main thread does this work alone.
 - Programs are compiled for the first land that draws with them, and the next land takes them from the `ProgramPool`
-  ([Shaders](shaders.md)). The times in the table are those of a land that finds its programs there.
+  ([Shaders](shaders.md)). The times in the table are those of a land that finds the programs there.
 - Sending meshes to the GPU takes about 2% of the time.
 - `FreeCopies` (`client/render/triangles.h`) lets go of the copies of a mesh. The ground map and the lights
   of the windows read those of the chunks, which go once both have.
@@ -305,10 +305,10 @@ scraped all services again, frozen ones included.
 
 | Experiment | Fault | Seconds |
 |---|---|---|
-| `redis-pause` | Redis hangs, as `docker pause` freezes its container | 5 |
+| `redis-pause` | Redis hangs, as `docker pause` freezes the container | 5 |
 | `redis-down` | Redis stops, and starts again | 7 |
 | `mysql-pause` | MySQL hangs | 15 |
-| `mysql-slow` | MySQL answers `DELAY` milliseconds late, 50, through netem in its network | 60 |
+| `mysql-slow` | MySQL answers `DELAY` milliseconds late, 50, through netem in the network of the container | 60 |
 | `saver-kill` | MySQL hangs, the bots leave, and the saver is killed as it waits with them. The report counts the bots whose rows in MySQL differ from Redis, `stale_in_mysql` | 8 |
 | `war-replay` | Once the two guilds have scored a kill, MySQL answers `DELAY` milliseconds late (200), the bots leave, and Redis hangs once the saver has taken a batch with kills, before it can remove them from the stream. The report has `war_kills`, the kills the worlds counted in the run, and what the war scores came to | 10 |
 | `login-pause` | The login server hangs | 20 |

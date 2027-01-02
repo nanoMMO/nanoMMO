@@ -7,7 +7,7 @@
 under the Apache 2.0 license. They're ours, under the game's [license](../../../LICENSE), and need no credit.
 
 The model made 43 sounds from descriptions, such as a sword that cuts through the air, a burst of fire and the
-cry of a bird. Each skill puts a few of them together at the times of its effects and blows in
+cry of a bird. Each skill puts a few of them together at the times of the effects and blows in
 `data/skills.txtpb`, with changes of speed, filters and place between the ears.
 
 | File | What it has |
@@ -17,8 +17,8 @@ cry of a bird. Each skill puts a few of them together at the times of its effect
 
 `<skill>` is the name of the skill in small letters with a hyphen for a space, as in `heart-of-stone.ogg`. The files
 are in stereo at 44.1 kHz. The two of a skill together reach -9.7 LUFS over their loudest 0.4 seconds, and those of
-fishing -14 to -15. A skill without a file has a sound made from its effects
-([Sound effects](../../../docs/sound.md#sound-effects)). After a change to the times of a skill, its files need to be
+fishing -14 to -15. A skill without a file has a sound made from the effects of the skill
+([Sound effects](../../../docs/sound.md#sound-effects)). After a change to the times of a skill, the files need to be
 made again, or removed.
 
 ## The weather and the gates
@@ -33,7 +33,7 @@ The rain, the fire, the gust and the teleport are sound effects from [Pixabay](h
 | `teleport.ogg` | "Transform" | [freesound_community](https://pixabay.com/users/freesound_community-46691455/) | 103819 |
 
 Pixabay's licence lets us use them in the game, but not hand out the files separately, so they
-stay out of git, and you make your copies. Find each on Pixabay by its id, download it, and make
+stay out of git, and you make your copies. Find each on Pixabay by id, download it, and make
 the file the game plays into this folder:
 
 ```sh

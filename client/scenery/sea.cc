@@ -90,7 +90,7 @@ float BottomAt(const Terrain& terrain, int i, int j) {
   return std::lerp(bottom, kOpen, Smooth(past / kSinks));
 }
 
-// At a corner of the ground's cells, where the sea has its corners too.
+// At a corner of the ground's cells, where the sea has corners too.
 float SwellAt(const Terrain& terrain, const SeaMix& sea, int i, int j,
               float seconds, const Territory& stilled) {
   const Place corner = terrain.CornerAt(i, j);
@@ -154,7 +154,7 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
   if (Unit(h) >= share) {
     return std::nullopt;
   }
-  // The shader looks for a pixel's bubble in its square alone.
+  // The shader looks for the bubble in a pixel's square alone.
   Bubble bubble = {
       .x = (static_cast<float>(across) + 0.3f + 0.4f * Unit(Hash(h, 1))) *
            kBubbleSpacing,
@@ -480,7 +480,7 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
   const float reflecting = reflection != 0 ? Reflecting(camera) : 0.0f;
   program_.Set("reflection", slot);
   program_.Set("reflecting", reflecting);
-  // A whole cell at a time, which keeps its corners over the ground's.
+  // A whole cell at a time, which keeps the corners over the ground's.
   const float x =
       std::round(camera.position.x / Terrain::kCell) * Terrain::kCell;
   const float z =
@@ -505,7 +505,7 @@ void Sea::Draw(const Camera3D& camera, const Atmosphere& atmosphere,
     rlActiveTextureSlot(0);
   }
   if (underwater) {
-    // Its alpha is a mark for finish.glsl.
+    // The alpha is a mark for finish.glsl.
     rlDisableColorBlend();
     rlDisableBackfaceCulling();
   }

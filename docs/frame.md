@@ -1,11 +1,11 @@
 # A frame of the client
 
-The client draws a frame in the order its parts need one another. This page has that order, what a crowd costs
+The client draws a frame in the order the parts need one another. This page has that order, what a crowd costs
 in it, and the window with the numbers of a frame.
 
 `client/main.cc` reads the arguments and the content, opens the window and makes an `App`
 (`client/app/app.h`), whose `Frame()` the loop calls until the window closes. The `App` holds what
-the game keeps from one frame to the next, and a frame goes through its parts in the order they
+the game keeps from one frame to the next, and a frame goes through the parts in the order they
 need each other.
 
 A call of `Frame()` is a turn of the [Game Loop](https://gameprogrammingpatterns.com/game-loop.html)
@@ -31,7 +31,7 @@ browsers and on Android alike. A line typed in the chat turns into the input it 
 ### Lands
 
 The renderer draws a list of lands. A `LandScene` (`client/render/land_scene.h`) has the meshes, the textures and
-the state of one land around its `Terrain::middle()`, such as its ground, grass, sea, castle, doors and fires. What
+the state of one land around the land's `Terrain::middle()`, such as the ground, grass, sea, castle, doors and fires. What
 the lands share stays in the `Renderer`, which is the shaders of the world, the shadow map, the glow map, the
 sky, the weather and the characters. `Renderer::set_terrain` replaces all of them with the one that it gets, and
 `Add` puts another one beside it. In a world with [joined lands](worlds.md#joined-lands) the game has three of them in
@@ -40,7 +40,7 @@ the list, with their middles 512 m apart, and one otherwise.
 ```cpp
 renderer.set_terrain(meadows, 0);
 renderer.Add(renderer.Build(ashlands, 1, true));  // uploads a land, then draws it with the first
-renderer.Remove(1);                               // frees its GPU memory
+renderer.Remove(1);                               // frees the GPU memory
 ```
 
 ![The Ashlands and the Meadows in one frame, from above the neck between them](screens/lands.webp)
@@ -49,7 +49,7 @@ renderer.Remove(1);                               // frees its GPU memory
   divides the plane again, and `Renderer::ShareOut` tells the glow map, the sky, the weather and the loose limbs.
 - A pass goes over all lands (`Renderer::ForLands`). Opaque passes start with the closest land, for early
   depth rejection, and transparent ones with the farthest.
-- `Divide` (`client/scenery/territory.h`) splits the plane into one rectangle per land, its territory. The
+- `Divide` (`client/scenery/territory.h`) splits the plane into one rectangle per land, called a territory. The
   borders follow the edges of the tiles where they touch, and the outer sides are open. `LandSet::At`
   looks up the land of a place by it.
 - A terrain with necks and seams ([Necks and seams](island.md#necks-and-seams)) gets the roads and landmarks of
@@ -62,7 +62,7 @@ renderer.Remove(1);                               // frees its GPU memory
 | What | One for | With several lands |
 |---|---|---|
 | The ground map, `landHalf`, `landMiddle`, the colors of snow and embers | The draws of a land | `Renderer::Enter` sets them in the shared shaders before a land is drawn, in the texture unit and the uniforms that one land takes. It skips them for the land that is set already |
-| Players, monsters, drops, gates and clockwork figures | A place | They are drawn with the land they stand on, with its ground map |
+| Players, monsters, drops, gates and clockwork figures | A place | They are drawn with the land they stand on, with the ground map of that land |
 | The programs of the grass, the plants, the sea, the falls and the castle | A land | A `LandScene` has them, with their uniforms |
 | The sea | A territory | `sea.vert` moves the corners of the grid that are past a border onto it, where the next sea starts. The waves go down to the still height over the last 12 m (`kStills`), which lets two seas with different waves meet without a gap. The sea up to the horizon ends at the borders in the same way. Around a joined land the bottom goes down to 12 m over the first 4 m past the edge of the terrain, since a dyke can end there |
 | Swimmers' splashes, flames on burning figures, corrupted ground | A territory | The land whose territory has them draws them |
@@ -80,7 +80,7 @@ the client, and classes beside the renderer keep that from one frame to the next
 |---|---|---|
 | `Transits` (`client/figures/transits.h`) | The players who come, leave or are drawn into a gate, and the monsters that come back to life | `Renderer::set_figures`, before the figures are put at their height |
 | `Mounts` (`client/figures/mounts.h`) | The mounts in view from their first petals to the last, and who is how far into a saddle | `Renderer::set_figures`, once the figures are at their height on the ground or in the water |
-| `Pets` (`client/figures/pets.h`) | The pets in view with their way after their owners, and the hearts of stroked animals | `Renderer::Animate`, after the poses, since a pet looks at what its owner does |
+| `Pets` (`client/figures/pets.h`) | The pets in view with their way after their owners, and the hearts of stroked animals | `Renderer::Animate`, after the poses, since a pet looks at what the owner does |
 
 The last two follow one timeline (`Summons`, `client/figures/summons.h`), in which petals gather, a body forms, and both
 scatter again.
@@ -92,7 +92,7 @@ fills these two before the passes, which then draw the groups that they have in 
 
 | Class | Has | Drawn by |
 |---|---|---|
-| `BodyBatch` (`client/render/body_batch.h`) | The figures, pets and mounts, with the cells of the corrupted ones. The depth pass can't dissolve a figure, which is why one that crumbles is in it twice, with a whole one sinking into the ground for its shadow | The shadow map, the reflection, the view, and what of the swimmers is under the sea |
+| `BodyBatch` (`client/render/body_batch.h`) | The figures, pets and mounts, with the cells of the corrupted ones. The depth pass can't dissolve a figure, which is why one that crumbles is in it twice, with a whole one sinking into the ground for the shadow | The shadow map, the reflection, the view, and what of the swimmers is under the sea |
 | `CubeBatch` (`client/render/cube_batch.h`) | The cubes of the gates and lands. Those with a texture take a call each | The shadow map, the reflection and the view |
 
 `SpiderBodies` (`client/figures/spider_bodies.h`) has the meshes that spiders are put together from, and
@@ -105,12 +105,12 @@ fills these two before the passes, which then draw the groups that they have in 
   then one draw call for the body and one each for the weapon and the cloak, where the body, the hair
   and each piece of clothing took one each. `Weld` keeps a corner that several faces share once, which
   takes the 31,700 corners of a dressed player to about 9,400, averaged over 50 players. Flat faces share no
-  normals, and the corner therefore gets its rounded one ([Shaders](shaders.md)), from which `world.frag` takes
+  normals, and the corner therefore gets the rounded one ([Shaders](shaders.md)), from which `world.frag` takes
   the side that a face is on. The 256 outfits drawn last are kept.
 - `Instances` (`client/render/instances.h`) draws the figures, pets and mounts with what they hold and
   their cloaks, and the cubes of a land that have a plain color. `Renderer::Gather` poses a figure once
-  per frame and writes the matrices of its bones, its color and its glow into a texture of 32-bit
-  floats, which the shadow map, the reflections and the view all draw from. A vertex fetches its bones
+  per frame and writes the matrices of the bones, the color and the glow into a texture of 32-bit
+  floats, which the shadow map, the reflections and the view all draw from. A vertex fetches the bones
   from there by `gl_InstanceID` (`client/shaders/instances.glsl`), and the figures and weapons that
   share a mesh are one instanced call. With 60 players, 40 pets and 50 monsters in the town, the main
   thread's part of the drawing takes 3.1 ms and 614 calls this way. Posing the figures again in each pass
@@ -131,9 +131,9 @@ fills these two before the passes, which then draw the groups that they have in 
   the shader, the blending or the target, which comes to 100 to 130 flushes in a frame with the interface,
   and at most 28 of them draw. The empty ones took a buffer as well, and a ring of 32 came round several
   times in a frame. In the Meadows at 1920×996, on an M4 Pro that streamed another game with OBS, the main
-  thread waited for the GPU for 15% of its time. Without those waits it went from 18 to 33 frames a second.
+  thread waited for the GPU for 15% of the time. Without those waits it went from 18 to 33 frames a second.
 - `MeshPass` (`client/render/mesh_pass.h`) draws the meshes of the land one after the other. raylib's `DrawMesh` binds
-  the shader, the textures and the vertices of a mesh, sends its matrices and unbinds all of it again, and a browser
+  the shader, the textures and the vertices of a mesh, sends the matrices and unbinds all of it again, and a browser
   checks each of those calls. The pass sends what differs from the mesh before. In a frame of the town with three
   players, this takes the matrices from 605 to 160 and the bound textures from 629 to 218.
 - `Uniforms` (`client/render/uniforms.h`) leaves out a value that the shader has already ([Shaders](shaders.md)). In the
@@ -141,7 +141,7 @@ fills these two before the passes, which then draw the groups that they have in 
 - `FrameClock` (`client/platform/frame_clock.h`) keeps the average at 60 frames a second on computers.
   A frame that is done early sleeps, and macOS ends a sleep late to wake several threads at once, by
   2.5 to 3.3 ms in the middle case and up to 4.5 ms. raylib gives each frame a fixed length, which adds
-  the delay to all of them. The game in a full town spent half of its time asleep at 48 frames a second.
+  the delay to all of them. The game in a full town spent half of the time asleep at 48 frames a second.
   The clock ends each frame at a multiple of 1/60 s (`ShowAt`), which takes a delay off the next one, and
   `WakeSooner` asks macOS for a delay of 2 ms at most. `Window` waits between the drawing and the swap,
   which puts frames on the screen at even times however long their work took.
@@ -149,7 +149,7 @@ fills these two before the passes, which then draw the groups that they have in 
   the time. The length of a single frame is known once it has been shown, too late to move by, and a camera
   that follows it jumps ahead after a late frame and falls back after an early one.
 - `Weather` draws the drops and flakes in the camera's view (`InView` in `client/scenery/weather.cc`), and looks up
-  the ground under a drop while its splash shows.
+  the ground under a drop while the splash shows.
 - The bot's `town` mode with a file of 100 names fills the town to try this.
 
 ## Stats for nerds
@@ -163,7 +163,7 @@ windows fade when left alone, and closing it puts the world back as it was.
 | Row | Where it comes from |
 |---|---|
 | Frames a second, a frame's milliseconds and the worst frame | The time between frames over the last half second, with the last 160 frames as a graph |
-| The game's work, drawing the world, drawing the interface | Timers in `App::Frame` and `App::Draw`, which measure the main thread before the GPU does its part |
+| The game's work, drawing the world, drawing the interface | Timers in `App::Frame` and `App::Draw`, which measure the main thread before the GPU takes over |
 | Draw calls and triangles | `DrawnSoFar` (`client/render/tally.h`), which counts where raylib calls OpenGL, with the shadow map and the mirror of the water apart |
 | Characters and pixels | The figures the renderer was given and the size of the frame |
 | To the server and back | `RoundTrip`, from an input's number to the world that answers it |
@@ -184,35 +184,35 @@ in the newest world, while the figures stand where the interpolation has them a 
 The window counts draw calls on computers. A browser and a phone call OpenGL without the pointers
 that `tally.cc` listens at, and there the row shows the renderer's count of the land.
 
-### The world as its wires
+### The world as wires { #the-world-as-its-wires }
 
 "Show the world as" has the picture, the picture with the wires over it and the wires alone, in
-which a triangle is dark with its edges in the color it would have had.
+which a triangle is dark with the edges in the color it would have had.
 
 ![A standing glass sends a wave through the Meadows that shows the triangles the land is drawn with](screens/wires.webp)
 
 - The fragment shaders draw the wires, since `glPolygonMode` is part of desktop OpenGL and absent
-  from OpenGL ES and WebGL. A vertex says which corner of its triangle it is, as (1, 0, 0),
+  from OpenGL ES and WebGL. A vertex says which corner of the triangle it is, as (1, 0, 0),
   (0, 1, 0) or (0, 0, 1), and a pixel is on an edge where one of the three numbers it gets is close
   to zero.
-- A mesh without an index gets its corners from `gl_VertexID % 3` in `world.vert`. A cloak, a
+- A mesh without an index gets the corners from `gl_VertexID % 3` in `world.vert`. A cloak, a
   waterfall and an outfit share vertices between triangles, and say the corner in `vertexTangent` with a
   `w` of 2, which sets them apart from raylib's default tangent. `Weld` numbers an outfit's corners
-  face by face, and keeps a second copy of a corner where two faces can't agree on its number. A blade
-  of grass carries its corner in `vertexPosition.z`.
+  face by face, and keeps a second copy of a corner where two faces can't agree on the number. A blade
+  of grass carries the corner in `vertexPosition.z`.
 - `client/shaders/wires.glsl` holds the edge's width, the look and the wave, and the shaders of the
-  ground, the figures, the grass with its plants, the sea, the falls, the sky and the clouds pull it in
+  ground, the figures, the grass with the plants, the sea, the falls, the sky and the clouds pull it in
   with `#include "wires.glsl"` ([Shaders](shaders.md#shaders)). The width is 1.1 pixels on a frame 1,080 high,
   and triangles smaller than a few pixels get thinner edges, which keeps a far tree from filling in.
 - A change of look crosses the world as a wave from the player, which `Wires`
   (`client/render/wires.h`) moves at 16 m a second and faster as it goes, to 320 m in about three
-  seconds. Its front glows, the new look comes in over about 20 m behind it, and the sky turns as the
+  seconds. The front glows, the new look comes in over about 20 m behind it, and the sky turns as the
   wave ends.
 
 ### The standing glass
 
 The terminals of a land ([Fields of an island](world.md#fields-of-an-island)) set off the same view
-without its window (`StandingGlass`, `client/render/standing_glass.h`).
+without the window (`StandingGlass`, `client/render/standing_glass.h`).
 
 - Within 4 m the F key, a click or a tap starts a wave at the terminal, which leaves the picture with
   the wires over it behind. A line over the hotbar offers it (`DrawKeyPrompt`), after gates in
@@ -221,7 +221,7 @@ without its window (`StandingGlass`, `client/render/standing_glass.h`).
   three seconds or so that it took on the way out, and leaves the picture. The terminal can be used
   again from then on.
 - With the view on by N, the terminal leaves the look as the player has it.
-- The cells of its pane light up faintly behind the cracks meanwhile (`Panes`,
+- The cells of the pane light up faintly behind the cracks meanwhile (`Panes`,
   `client/scenery/terminals.h`), and a low hum from `Ambience` fades over 18 m. At rest a pane is
   dark, apart from one cell that lights for 0.7 s once in about three minutes.
 - The view belongs to the client that clicked. The server and the other players get no message.
@@ -233,7 +233,7 @@ The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), a
 
 | Checkbox | What it leaves out |
 |---|---|
-| Sky | The dome with its sun, moon and stars, and the clouds |
+| Sky | The dome with the sun, moon and stars, and the clouds |
 | Land | The ground, the trees and the buildings |
 | Grass | The blades |
 | Water | The sea, the falls, the fish, the lilies and the mirror pass |
@@ -244,8 +244,8 @@ The checkboxes under "Draw" leave a part of the world out (`Renderer::Parts`), a
 | Weather | Rain, snow and what the wind carries |
 | Fog, Shadows, Reflections, Soft light, Bloom, Light shafts, Anti-aliasing | The pass of that name |
 
-The draw calls and the triangles change with each checkbox, which shows what a part costs. On its
+The draw calls and the triangles change with each checkbox, which shows what a part costs. On the
 first day the window showed a round trip of six seconds, with 20 worlds a second sent and 10 read
 ([Reading the worlds](networking.md#reading-the-worlds)), and 23 ms of the game logic, which
-the grass spent writing its tread into a texture that the last frame still drew with
+the grass spent writing the tread into a texture that the last frame still drew with
 ([Grass](scenery.md#grass)).

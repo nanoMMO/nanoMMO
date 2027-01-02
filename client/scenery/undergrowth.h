@@ -40,7 +40,7 @@ class Habitat {
   /// How thick it grows there, from 0 to 1, whatever stands in the way.
   float At(float x, float z) const;
 
-  /// The plant in a cell of its Scatter.
+  /// The plant in a cell of the Scatter.
   std::optional<Sprout> In(int i, int j, Scatter::Room room) const;
   const Scatter& scatter() const { return scatter_; }
 
@@ -56,11 +56,11 @@ struct Planted {
   Vector3 at{};
   /// In meters, how much it rises east and south.
   Vector2 slope{};
-  /// As a multiple of its usual size.
+  /// As a multiple of the usual size.
   float scale = 1.0f;
   float yaw = 0.0f;
   float dice = 0.0f;
-  /// In the biome's plants, and in its colors.
+  /// In the biome's plants, and in the plant's colors.
   int plant = 0;
   int color = 0;
   /// ResourceNode id, or 0 for scenery.
@@ -69,7 +69,7 @@ struct Planted {
 
 using Plants = google::protobuf::RepeatedPtrField<world::Plant>;
 
-/// The plants of a biome, and after them those of each neighbor in its order.
+/// The plants of a biome, and after them those of the neighbors in order.
 Plants PlantsOf(const world::Biome& biome, const Borderland& borderland);
 
 /// Over all of a land, the same for a seed on each machine. `plants` are those
@@ -84,7 +84,7 @@ std::vector<Planted> PlacePlants(const Terrain& terrain, const Survey& survey,
 
 /// A ResourceNode as it stands on the ground.
 struct Harvestable {
-  /// Its id, and that of its resources::Resource.
+  /// The id of the node, and the id of the resources::Resource.
   uint32_t node = 0;
   uint32_t resource = 0;
   Vector3 at{};
@@ -177,7 +177,7 @@ class Undergrowth {
     Vector4 lay;
   };
 
-  /// Where plants.vert has a member of Instance, which it says in its layout.
+  /// Where plants.vert has a member of Instance, which the layout there says.
   /// Asking the driver would wait for all shaders that it compiles.
   struct Attribute {
     int at = 0;
@@ -206,7 +206,7 @@ class Undergrowth {
 
   struct Tile {
     BoundingBox box{};
-    /// The furthest that one of its plants shows from.
+    /// The furthest that one of the plants in it shows from.
     float seen = 0.0f;
     int first = 0;
     int count = 0;
@@ -218,11 +218,11 @@ class Undergrowth {
     Color color{};
     uint32_t resource = 0;
     float stub = 0.0f;
-    /// Index into lights_, or -1, with its full glow.
+    /// Index into lights_, or -1, with the full glow.
     int light = -1;
     float glow = 0.0f;
     bool gone = false;
-    /// Share of its size that shows.
+    /// Share of the size that shows.
     float left = 1.0f;
   };
 

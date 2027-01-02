@@ -71,7 +71,7 @@ async function check({ page, screen, colorScheme }) {
   if (!answer.ok()) {
     throw new Error(`/${page} answers ${answer.status()}`);
   }
-  // The scripts of the page wrap its tables and draw its diagrams.
+  // The scripts of the page wrap the tables and draw the diagrams.
   await tab.waitForTimeout(500);
   await tab.evaluate(axe);
   const { violations } = await tab.evaluate((values) => axe.run({ runOnly: values }), RULES);

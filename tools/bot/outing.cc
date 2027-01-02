@@ -20,7 +20,7 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// Meters from the middle of a building within which its front ends.
+// Meters from the middle of a building within which the front ends.
 constexpr float kDeepest = 7.0f;
 constexpr float kStep = 0.25f;
 constexpr float kRoom = 0.7f;

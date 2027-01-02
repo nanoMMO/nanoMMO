@@ -38,7 +38,7 @@ Progress ProgressOf(const Player& player, const Return* back);
 /// leases and passes them to another instance.
 class HeldPlayers {
  public:
-  /// A second of ticks, which is how often Redis writes its log to the disk.
+  /// A second of ticks, which is how often Redis writes the log to the disk.
   static constexpr uint32_t kPlaceTicks = 20;
 
   HeldPlayers(std::string world, PlayerCache& players, Tokens& tokens,

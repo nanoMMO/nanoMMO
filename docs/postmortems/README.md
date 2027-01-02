@@ -9,10 +9,10 @@ They're blameless, as the SRE book's chapter 15, "Postmortem Culture: Learning f
 it. A postmortem is about what the system let happen, not who did it. "The code
 assumed MySQL always answers" says something we can change; "someone forgot a timeout" doesn't.
 
-Each is a page, named by its date and what happened, from [the template](template.md), which
+Each is a page, named by the date and what happened, from [the template](template.md), which
 follows the book's Appendix D, "Example Postmortem". An action item names the step that does it, or
 says it's open. A postmortem isn't edited once it's written, apart from an action item's status
-and its wording, which 0.97.7 changed without changing what it says.
+and the wording, which 0.97.7 changed without changing what it says.
 
 | Date | What happened | Found by |
 |---|---|---|

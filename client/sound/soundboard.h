@@ -31,7 +31,7 @@
 
 namespace nanommo {
 
-/// `run` is the position of a basic attack in its combo, [0, 1].
+/// `run` is the position of a basic attack in the combo, [0, 1].
 Weight WeightOf(const skills::Skill& skill, const Contact& contact, float run,
                 bool kills);
 
@@ -111,7 +111,7 @@ class Soundboard {
     Arm arm = Arm::kFist;
     items::Weapon weapon;
   };
-  /// Health of a monster in the previous frame, and the damage of its last hit.
+  /// Health of a monster in the previous frame, and the damage of the last hit.
   struct Wounds {
     int health = 0;
     int lost = 0;
@@ -131,7 +131,7 @@ class Soundboard {
   };
 
   void Learn(const Content& content);
-  /// Prefetches the takes for a figure on its first frame in range.
+  /// Prefetches the takes for a figure on the first frame in range.
   void Expect(const Figure& figure);
   void WantImpacts(Arm arm, monsters::Material material);
   void WantSwings(Arm arm);
@@ -161,7 +161,7 @@ class Soundboard {
   void FallApart(const Scene& scene, const std::vector<const Figure*>& dead);
   void Swish(Arm arm, const Heard& heard, float volume, Role role, float in);
   void Strike(const Scene& scene, const Contact& contact);
-  /// The sound of the skill on its targets.
+  /// The sound of the skill on the targets.
   void Hit(const Figure& attacker, const Contact& contact, const Heard& heard);
   /// The layer of your hits by the material of the target.
   void Answer(monsters::Material material, const Heard& heard);

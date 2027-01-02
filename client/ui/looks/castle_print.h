@@ -24,7 +24,7 @@ float CourtLevel(const Terrain& land);
 /// Floor height of the storey, meters above the sea. nullopt outdoors.
 std::optional<float> LevelAt(const Terrain& land, Vector3 at);
 
-/// Roofs seen from the south, or for a level its walls, doorways and stairs.
+/// Roofs seen from the south, or for a level the walls, doorways and stairs.
 /// land.castle() must not be null.
 CastlePrint CutCastle(const Terrain& land, std::optional<float> level);
 

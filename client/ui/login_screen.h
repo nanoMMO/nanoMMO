@@ -36,7 +36,7 @@ namespace nanommo {
 /// ```
 ///
 /// Choose() picks the step after the token, by ServerSettings and the lists.
-/// Each step repeats its request periodically to refresh them.
+/// Each step repeats the request periodically to refresh them.
 class LoginScreen {
  public:
   /// content is the ClientHash() of this client, to flag mismatched worlds.
@@ -56,7 +56,7 @@ class LoginScreen {
   std::optional<protocol::LoginRequest> Build();
 
   LoginView View() const;
-  /// Screen positions from LoginScene. shown is its opacity, [0, 1].
+  /// Screen positions from LoginScene. shown is the opacity, [0, 1].
   void set_scene(LoginSpots spots, float shown) {
     spots_ = std::move(spots);
     scene_ = shown;

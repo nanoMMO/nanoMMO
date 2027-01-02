@@ -12,7 +12,7 @@ struct PlannedFoot {
   bool down = true;
   /// Above the ground, meters.
   double height = 0;
-  /// Of its place under the body, in lengths of a step, from -0.5 to 0.5.
+  /// Of the place under the body, in lengths of a step, from -0.5 to 0.5.
   double ahead = 0;
 };
 

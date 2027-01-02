@@ -1,7 +1,7 @@
 # nanoMMO's servers
 
 These are the programs of nanoMMO's servers, built on Ubuntu 26.04 for a Linux machine that runs
-them without Docker. The release's `compose.yaml` runs the same programs from its images, with
+them without Docker. The release's `compose.yaml` runs the same programs from images, with
 MySQL, Redis and Consul beside them, which is the easier way to run your server.
 
 The programs need Ubuntu 26.04's libraries, or those of a Linux as new, with `openssl` for the
@@ -36,6 +36,6 @@ bin/nanommo_saver &
 
 The servers read their certificate and key from `tls/` in the folder they start in, and
 `scripts/certificates.sh` ends with the SHA-256 fingerprint of the authority that signed them. A
-client at the version of these programs shows the same fingerprint at its first login, and trusts
-the servers once its player has compared the two, as `docs/deployment.md` in the repository
+client at the version of these programs shows the same fingerprint at the first login, and trusts
+the servers once the player has compared the two, as `docs/deployment.md` in the repository
 describes.

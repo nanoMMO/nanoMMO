@@ -38,7 +38,7 @@ void BeginPlank(const ImDrawList* /*list*/, const ImDrawCmd* command) {
   program.Set("lit", plank.lit);
 }
 
-// A round pool of light, which fades out at its edge.
+// A round pool of light, which fades out at the edge.
 void FillPool(ImDrawList* draw, ImVec2 middle, ImVec2 reach, ImU32 color) {
   constexpr int kSides = 28;
   constexpr int kRings = 5;

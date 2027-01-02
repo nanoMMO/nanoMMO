@@ -7,8 +7,8 @@ Accepted
 ## Context
 
 A client draws everyone else 100 milliseconds in the past
-([0023](0023-draw-everyone-else-in-the-past.md)), and its keys reach the server a round trip after
-the world they answer left it. Until episode 82, the server checked every blow against where its
+([0023](0023-draw-everyone-else-in-the-past.md)), and the keys reach the server a round trip after
+the world they answer left it. Until episode 82, the server checked every blow against where the
 target was as the blow landed. Against a monster, which stands still to swing, nobody could tell.
 Episode 81 brought duels ([0033](0033-players-fight-each-other-in-duels-that-end-at-one-health.md)),
 where the target is a player, who runs as fast as the one swinging. At 3.1 metres a second, with a
@@ -19,9 +19,9 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
 
 ## Decision
 
-- Each World keeps where each of its players is after each step, for the last second
-  (`server/world/history.h`), by its clock, which goes on a step at a time.
-- Each numbered input says when, on the server's clock, its client was drawing everyone else
+- Each World keeps where each player is after each step, for the last second
+  (`server/world/history.h`), by a clock that goes on a step at a time.
+- Each numbered input says when, on the server's clock, the client was drawing everyone else
   (`Input.drawn`, 21, from `Interpolation::Drawn`). As the input is applied, `Inputs` takes how far
   behind the server's clock that is, and the World keeps it for the player.
 - A player's blows on their duel opponent are checked against where the opponent was that long
@@ -37,11 +37,11 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
 - Checking where the target is, as before, so that every blow on a moving player is a guess across
   the network.
 - Believing whatever time a client says, back as far as the history goes. `stale`, the red-team
-  client, says it drew its opponent a second before, and would hit them anywhere they'd been in
+  client, says it drew the opponent a second before, and would hit them anywhere they'd been in
   that second, up to 3.1 metres behind them at a run.
 - Going back by a round trip the server measures for each player, and the 100 milliseconds,
   without the client saying anything (not weighed in an episode). It's the trip as the server sees
-  it, not the moment the client drew, and a client can still hold its inputs back to seem further
+  it, not the moment the client drew, and a client can still hold inputs back to seem further
   away.
 - A longer reach for a duel's blows while both players move, as some games give melee, instead of
   looking back (not weighed in an episode). It helps whichever way the target runs, so it helps a
@@ -55,12 +55,12 @@ alice as her screen last had him, and 1.78 at the server as her blow lands.
   (`Duels.AHitOnWhereTheyWereLands`, `ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`).
 - The cost falls on the player who's hit. Running off, out of reach on their screen, they can
   still be hit up to 0.62 metres behind them at a run.
-- Any client can say it's the most behind, so a modified one gets 200 milliseconds whatever its
+- Any client can say it's the most behind, so a modified one gets 200 milliseconds whatever the
   network. That's about 100 more than a client beside the server, 0.31 metres on a runner.
 - A player whose round trip is over 100 milliseconds has to lead a runner a little, as everyone did
   before.
-- Each world records a place a tick for each of its players, and each numbered input carries ten
+- Each world records a place a tick for each player, and each numbered input carries ten
   more bytes.
-- The client draws its swing as the server sends it, a round trip late, so on a slow network
+- The client draws the swing as the server sends it, a round trip late, so on a slow network
   the blow shows on the attacker's screen after the moment it was checked at, with the opponent
   further on.

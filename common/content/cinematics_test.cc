@@ -93,7 +93,7 @@ TEST(CinematicsTest, RefusesLinesThatOverlap) {
                                                " seconds: 2"
                                                " lines { lasts: 4 text: \"A\" }"
                                                " }")),
-               "before its last line");
+               "before the last line");
 }
 
 class StartsForTest : public ::testing::Test {
@@ -181,7 +181,7 @@ TEST_F(CheckedCinematicsTest, StartInTheLandOfTheirQuest) {
   dawn.set_taken(quest->first);
   EXPECT_EQ(Error(), "");
   dawn.set_land("Crypt");
-  EXPECT_PRED2(Has, Error(), "while its land is Crypt");
+  EXPECT_PRED2(Has, Error(), "while the cinematic is in Crypt");
 }
 
 TEST_F(CheckedCinematicsTest, TheHashLeavesOutWhatTheClientAloneReads) {

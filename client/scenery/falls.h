@@ -20,7 +20,7 @@ namespace nanommo {
 /// Where a fall lands, in water at the sea's level or on the ground.
 struct Plunge {
   Vector3 at;
-  /// From its middle to its right-hand edge, looking out.
+  /// From the middle to the right-hand edge, looking out.
   Vector3 across;
 };
 
@@ -32,13 +32,13 @@ struct Plunge {
 ///   _______
 ///          `-.      kLeaving rounds the lip
 ///             \     strands and clumps surge
-///              |    along its normals
+///              |    along the normals
 ///              |
 ///             / \   spreads into foam over the water it lands in
 /// ```
 class Falls {
  public:
-  /// Speed at the lip in m/s. Its square over gravity is the curve's radius,
+  /// Speed at the lip in m/s. The square over gravity is the curve's radius,
   /// 1 m here.
   static constexpr float kLeaving = 3.2f;
 
@@ -68,13 +68,13 @@ class Falls {
  private:
   struct Sheet {
     Model model{};
-    // Around the bodies of its falls, before it's raised.
+    // Around the bodies of the falls, before it's raised.
     std::vector<BoundingBox> boxes;
     int island = 0;
     // Down to the land's water, which doesn't move with the island.
     bool wet = false;
   };
-  // The upper end is `lift` over its place, and the lower end `settled` under
+  // The sheet is drawn `lift` up, with the lower end `settled` under
   // that.
   struct Raised {
     const Sheet* sheet = nullptr;

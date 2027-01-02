@@ -28,7 +28,7 @@ void AddStar(const Moment& m, Canvas& canvas, Vector3 at, const Star& star);
 /// hide.
 Vector3 ClearOf(const Canvas& canvas, Vector3 chest, Vector3 at, float radius);
 
-/// Age of an explosion that stands still at its peak, in seconds.
+/// Age of an explosion that stands still at the peak, in seconds.
 float Frozen(float age);
 
 /// How many of `count` pieces to draw for an eye that is `away` meters off.

@@ -65,7 +65,7 @@ absl::Status AtMost(std::string_view weapon, std::string_view part,
 absl::Status Fits(std::string_view weapon, float taken, float length) {
   if (!(taken + kLeastShaft <= length)) {
     return absl::InvalidArgumentError(absl::StrCat(
-        A(weapon), " ", weapon, "'s head takes ", taken, " m of its ", length,
+        A(weapon), " ", weapon, "'s head takes ", taken, " m of ", length,
         " m, which leaves less than ", kLeastShaft, " m of shaft"));
   }
   return absl::OkStatus();
@@ -105,12 +105,12 @@ absl::Status CheckSword(const items::Sword& sword) {
   if (sword.has_blade() && !(sword.blade() > 0.0f && sword.blade() < 1.0f)) {
     return absl::InvalidArgumentError(absl::StrCat(
         "a sword's blade takes ", sword.blade(),
-        " of its length, where it takes more than 0 and less than 1"));
+        " of the length, where it takes more than 0 and less than 1"));
   }
   if (sword.has_point() && !(sword.point() > 0.0f && sword.point() <= 1.0f)) {
     return absl::InvalidArgumentError(
         absl::StrCat("a sword's point takes ", sword.point(),
-                     " of its blade, where it takes more than 0 and up to 1"));
+                     " of the blade, where it takes more than 0 and up to 1"));
   }
   if (sword.has_width()) {
     if (absl::Status checked = Positive("sword", "width", sword.width());
@@ -127,7 +127,7 @@ absl::Status CheckSword(const items::Sword& sword) {
   if (sword.has_curve() && !(sword.curve() >= -0.5f && sword.curve() <= 0.5f)) {
     return absl::InvalidArgumentError(
         absl::StrCat("a sword's curve is ", sword.curve(),
-                     ", where it bows from -0.5 to 0.5 of its length"));
+                     ", where it bows from -0.5 to 0.5 of the length"));
   }
   if (sword.has_crystal()) {
     if (absl::Status checked = CheckCrystal(Filled(sword).crystal());
@@ -195,12 +195,12 @@ absl::Status CheckAxe(const items::Axe& given, float length) {
   if (!(axe.reach() > axe.haft())) {
     return absl::InvalidArgumentError(absl::StrCat(
         "an axe's reach is ", axe.reach(),
-        ", where its edge stands out past the haft, of ", axe.haft()));
+        ", where the edge stands out past the haft, of ", axe.haft()));
   }
   if (!(axe.curve() >= -axe.reach() && axe.curve() <= axe.reach())) {
     return absl::InvalidArgumentError(
         absl::StrCat("an axe's curve is ", axe.curve(),
-                     ", where it bows no further than its reach, either way"));
+                     ", where it bows no further than the reach, either way"));
   }
   if (absl::Status checked =
           AtMost("axe", "turns of wrapping", axe.wraps(), kMostWraps);
@@ -296,12 +296,12 @@ absl::Status CheckShield(const items::Shield& given, float length) {
   if (!(2.0f * shield.rim() < shield.width())) {
     return absl::InvalidArgumentError(
         absl::StrCat("a shield's rim is ", shield.rim(),
-                     ", where it's under half of its width, ", shield.width()));
+                     ", where it's under half of the width, ", shield.width()));
   }
   if (!(shield.horns() < 0.5f * length)) {
     return absl::InvalidArgumentError(
         absl::StrCat("a shield's horns are ", shield.horns(),
-                     ", where they're under half of its height, ", length));
+                     ", where they're under half of the height, ", length));
   }
   if (absl::Status checked =
           AtMost("shield", "pairs of ribs", shield.ribs(), kMostRibs);
@@ -506,7 +506,7 @@ absl::Status CheckWeaponLook(const items::Look& look) {
       !(std::abs(look.second_grip() - look.grip()) * look.length() >= kFists)) {
     return absl::InvalidArgumentError(
         absl::StrCat("the hands hold it ", look.grip(), " and ",
-                     look.second_grip(), " of the way up its ", look.length(),
+                     look.second_grip(), " of the way up the ", look.length(),
                      " m, where they need ", kFists, " m between them"));
   }
   if (look.has_raise() && !(std::abs(look.raise()) <= 180.0f)) {

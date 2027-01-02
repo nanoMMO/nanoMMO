@@ -64,7 +64,7 @@ Mesh Uploaded(const ForceFields::Wall& wall) {
 }  // namespace
 
 // Pointed at the top, which puts the fold of a tile on a corner of the hexagon
-// on its middle line.
+// on the middle line of the tile.
 //
 //        1            half a tile, on one side of the line 0 1, which is
 //       /|            2 triangles and 4 corners

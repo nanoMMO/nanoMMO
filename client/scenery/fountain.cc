@@ -275,7 +275,7 @@ class Mason {
          seed_ + 90 + static_cast<uint32_t>(index));
   }
 
-  // On one leg, 1.5 m tall, with a lantern in its beak.
+  // On one leg, 1.5 m tall, with a lantern in the beak.
   void Heron(float top) {
     const Color metal = ColorOf(fountain_.metal());
     const Color green = {96, 142, 122, 255};
@@ -337,7 +337,7 @@ class Mason {
 
 BuiltParts BuildFountain(const Placed& placed, float snow) {
   BuiltParts parts;
-  // The lantern stands over the bowls, which would keep its light in.
+  // The lantern stands over the bowls, which would keep the light in.
   parts.open = true;
   Mason mason(placed, snow, parts);
   mason.Basin();

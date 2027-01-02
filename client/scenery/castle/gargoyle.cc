@@ -15,7 +15,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
   const auto dice = [seed](int die) { return Dice(seed, 7, die); };
   const Vector3 ahead{std::sin(yaw), 0.0f, std::cos(yaw)};
   const Vector3 right{ahead.z, 0.0f, -ahead.x};
-  // In its frame, right, up and ahead, from between its feet.
+  // In the gargoyle's frame, right, up and ahead, from between the feet.
   const auto spot = [&](float x, float y, float z) {
     return Vector3{at.x + size * (x * right.x + z * ahead.x), at.y + size * y,
                    at.z + size * (x * right.z + z * ahead.z)};
@@ -68,7 +68,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
         {face(0, -0.03f, 0.6f * snout + 0.04f), 0.1f, 0.075f},
         {face(0, 0.0f, 0.68f * snout + 0.04f), 0.07f, 0.06f}},
        7, stone);
-  // Its jaw hangs open, for the water.
+  // The jaw hangs open, for the water.
   body({{face(0, -0.12f, 0.12f), 0.15f, 0.08f},
         {face(0, -0.23f, 0.34f * snout + 0.03f), 0.105f, 0.045f},
         {face(0, -0.25f, 0.55f * snout + 0.03f), 0.06f, 0.03f}},
@@ -113,7 +113,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
           {{side * 0.29f, 0.02f, 0.66f}, 0.065f, 0.06f},
           {{side * 0.29f, -0.06f, 0.82f}, 0.085f, 0.045f}},
          6, stone);
-    // Haunches, with the knees up by its sides.
+    // Haunches, with the knees up by the sides.
     body({{{side * 0.22f, 0.34f, -0.22f}, 0.16f, 0.2f},
           {{side * 0.36f, 0.44f, 0.04f}, 0.15f, 0.2f},
           {{side * 0.41f, 0.44f, 0.28f}, 0.1f, 0.12f},
@@ -129,7 +129,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
     }
     // A bat's wing, half open: an arm, three fingers and the skin between.
     const Vector3 root{side * 0.16f * bulk, chest + 0.2f, 0.26f};
-    // Under a roof, spread to its sides in place of over it.
+    // Under a roof, spread to the sides in place of over it.
     const float lift = roofed ? -0.62f : 0.0f;
     const float wide = roofed ? 0.3f : 0.0f;
     const float ahead_by = roofed ? 0.24f : 0.0f;
@@ -177,7 +177,7 @@ Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
       }
     }
   }
-  // Fins down its back, and a tail round its feet.
+  // Fins down the back, and a tail round the feet.
   for (int k = 0; k < 6; ++k) {
     const float share = static_cast<float>(k) / 5.0f;
     const float z = std::lerp(0.78f, -0.22f, share);

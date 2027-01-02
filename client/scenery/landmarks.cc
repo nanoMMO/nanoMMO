@@ -146,7 +146,7 @@ std::vector<Face> BuildLighthouse(const Terrain& terrain, const Stones& stones,
   }
   AddBox(faces, frame, {-0.55f, 0.04f * height, foot * 0.8f},
          {0.55f, 0.04f * height + 2.0f, foot * 1.06f}, Opaque(own.roof()));
-  // The gallery with its rail, the lamp's room and its roof.
+  // The gallery with the rail, the lamp's room and the roof.
   AddSolid(faces, ring(kGallery, neck), ring(kGallery + 0.02f, neck * 1.7f),
            kDark, kDark);
   AddSolid(faces, ring(kGallery + 0.02f, neck * 1.7f),
@@ -236,7 +236,7 @@ std::vector<Face> BuildCarcass(const Terrain& terrain,
     }
   }
 
-  // The skull lies on its jaw, with its horns swept back.
+  // The skull lies on the jaw, with the horns swept back.
   const Vector3 neck = Vector3Subtract(spine(0.85f), frame.origin);
   const Frame head{.origin = frame.At(Vector3DotProduct(neck, frame.right),
                                       std::max(neck.y, -0.02f * length),
@@ -305,7 +305,7 @@ std::vector<Face> BuildWreck(const Terrain& terrain,
       FrameAt({landmark.x(), Terrain::kSeaLevel - 0.03f * length, landmark.z()},
               landmark.facing() * DEG2RAD);
   std::vector<Face> faces;
-  // Over on one side, with its bow in the air.
+  // Over on one side, with the bow in the air.
   const float heel = 0.42f;
   const float trim = 0.13f;
   const auto at = [&](float along, float up, float aside) {
@@ -379,7 +379,7 @@ std::vector<Face> BuildWreck(const Terrain& terrain,
          0.16f, timber);
   AddBar(faces, at(0.49f * length, 0.0f, 0.0f),
          at(0.56f * length, deck(1.0f) + 0.1f * length, 0.0f), 0.13f, timber);
-  // Its mast, broken, with what's left of the sail.
+  // The mast, broken, with what's left of the sail.
   const float mast = 0.62f * length;
   AddBar(faces, at(0.02f * length, 0.0f, 0.0f), at(-0.03f * length, mast, 0.0f),
          0.13f, timber);
@@ -435,7 +435,7 @@ std::vector<Face> BuildColumns(const Terrain& terrain,
     AddSolid(faces, ring(k), ring(k + 1), Shade(sides, 0.5f),
              Shade(sides, 0.5f), false);
   }
-  // The columns of a land stand on one pattern, which moves with its middle.
+  // The columns of a land stand on one pattern, which moves with the middle.
   const auto [x, z] = terrain.middle();
   for (Face& face : faces) {
     for (Vector3* corner : {&face.a, &face.b, &face.c}) {
@@ -467,7 +467,7 @@ void DrawBeams(Vector3 lamp, float turn, Color light, float strength,
     const Vector3 along{way * std::cos(turn), -0.02f, way * std::sin(turn)};
     const Vector3 side = Vector3Normalize(
         Vector3CrossProduct(along, Vector3Subtract(eye, lamp)));
-    // Bright along its middle, and gone at its edges and its end.
+    // Bright along the middle, and gone at the edges and the end.
     const auto corner = [&](int step, float across) {
       const float t = static_cast<float>(step) / kSteps;
       const float alpha =

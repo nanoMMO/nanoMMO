@@ -1,9 +1,9 @@
-// Flat color, as a film drawn by hand has it. A surface is its color in the
-// light or in the shade, with a crisp edge between the two that follows the
+// Flat color, as a film drawn by hand has it. A surface has the color of the
+// light or that of the shade, with a crisp edge between them that follows the
 // shape's rounded normal, and the shade is a separate color. The light takes
 // most of a figure from where the camera stands.
 
-// What the sun leaves of its light at a place, by one read of the shadow map,
+// How much of the sun's light reaches a place, by one read of the shadow map,
 // for a shader that has one.
 #ifdef STYLE_CASTS
 float FlatCast(vec3 at) {
@@ -29,7 +29,7 @@ float FlatCast(vec3 at) {
 float flatLeft = 1.0;
 
 // The light of a fire, a lamp or a glow on a white surface, which thins out
-// evenly over its reach. Close by, past `hot`, it grows like that of the lamp.
+// evenly over the reach. Close by, past `hot`, it grows like that of the lamp.
 vec3 FlatGlow(vec3 lamps) {
   float much = StyleLuma(lamps);
   // By night a pool is most of the light there is, and stands out further.
@@ -66,7 +66,7 @@ float FlatOpen(float sunny) {
              0.84 * styleSoft * (1.0 - styleIndoors));
 }
 
-// The shade of a color next to its light, which is closer to it the less of the
+// The shade of a color next to the light, which is closer to it the less of the
 // light comes from one side.
 vec3 FlatShade(vec3 shade, vec3 light) {
   return mix(shade, 0.9 * light, 0.55 * styleSoft * (1.0 - styleIndoors));
@@ -129,7 +129,7 @@ vec2 FlatEdges(vec2 at) {
               FlatNoise(at * vec2(2.3, 3.1) + 3.0)) - 0.5;
 }
 
-// The ground's color without its fades, which are 2 m wide or more since the
+// The ground's color without the fades, which are 2 m wide or more since the
 // corners of the mesh hold it. Earth ends on turf at a line, and gets lighter
 // in five steps for each doubling. `away` is in meters from the camera, where
 // the edges are as soft as a pixel is wide.
@@ -190,7 +190,7 @@ vec3 FlatGround(vec3 own, vec2 at, vec2 edges, float away) {
   return mix(vec3(1.0), tint, hued);
 }
 
-// The strands of hair in two tones, which multiply its color `own`. `at` and
+// The strands of hair in two tones, which multiply the color `own`. `at` and
 // `away` are as Wear takes them, `lock` is the brightness of the lock there
 // and `across` goes from 0 at one edge of the lock to 1 at the other.
 vec3 FlatHair(vec3 own, vec3 at, float lock, float across, float away) {
@@ -217,7 +217,7 @@ const float kOwnHue = 0.6;
 // How light a creature's color gets.
 const float kMostMatte = 0.86;
 
-// The share of its light that the light side of a figure keeps in a shadow,
+// The share of the light that the light side of a figure keeps in a shadow,
 // for it to stand out from the ground there.
 const float kFigureInShade = 0.5;
 
@@ -227,7 +227,7 @@ const vec3 kFresh = vec3(0.9, 1.06, 0.88);
 // The same of an autumn crown's, whose accent is a red as loud as a flag's.
 const float kRust = 0.85;
 
-// How much brighter the ink of ivy is by day than its color, which is how
+// How much brighter the ink of ivy is by day than the leaf, which is how
 // bright a lamp shows it.
 const float kLampOnIvy = 2.5;
 
@@ -249,7 +249,7 @@ void FlatCrown(vec3 own, out vec3 light, out vec3 shade) {
   shade = mix(shade, red_shade, turned_red);
 }
 
-// `own` is the surface's color unlit, as it is among its neighbors, `lamps`
+// `own` is the surface's color unlit, as it is among the neighbors, `lamps`
 // is the light on it that isn't the sun's or the sky's, `aglow` is what it
 // shines with, `facing` is what it is lit by, `sunny` is what the shadows
 // leave of the sun there, `sheen` is a lock's color as a share of the hair's
@@ -278,7 +278,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
                     vec3(0.0, 0.25, 0.0));
     turned = normalize(vec3(facing.x, 0.45 * facing.y, facing.z));
     past = 0.24;
-    // Whether it stands in the sun, from past its limbs and hair.
+    // Whether it stands in the sun, from past the limbs and hair.
     sunny = FlatCast(at + sun * 0.7);
   } else if (kind == kBark && Printed()) {
     // From the side, for the shade to run down a trunk.
@@ -292,8 +292,8 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
     past = 0.1;
     sunny = 1.0;
     if (kind == kLeaves) {
-      // A crown's edge between light and shade is clumped, as its leaves are,
-      // and its green is fresher.
+      // A crown's edge between light and shade is clumped, as the leaves are,
+      // and the green is fresher.
       past += 0.55 * (StyleNoise(at * 0.8) - 0.5);
       own *= kFresh;
     }
@@ -398,7 +398,7 @@ vec3 FlatSurface(vec3 own, vec3 lamps, vec3 aglow, vec3 at, vec3 facing,
   return FlatBeside(shown, own, glow) + own * glow + aglow;
 }
 
-// A leaf of a crown, in one tone but for its fold. `stands` is as foliage.vert
+// A leaf of a crown, in one tone but for the fold. `stands` is as foliage.vert
 // has it, and `snow` is the color of the snow and whether it lies there.
 vec3 FlatLeaf(vec3 own, vec4 stands, vec4 lamps, vec4 snow) {
   own = mix(own * kFresh, snow.rgb, snow.a);
@@ -421,7 +421,7 @@ vec3 FlatLeaf(vec3 own, vec4 stands, vec4 lamps, vec4 snow) {
   // Darker toward the foot, which the leaves above it shade.
   shown *= mix(0.8, 1.05, smoothstep(0.05, 0.6, stands.z));
   shown *= stands.y < 0.0 ? 1.05 : 0.95;
-  // An autumn crown has gold among its red.
+  // An autumn crown has gold among the red.
   float turned_red = smoothstep(0.0, 0.25, own.r - own.g);
   shown *= 1.0 + (1.0 - snow.a) * lamps.w *
                      mix(vec3(0.09, 0.05, -0.06), vec3(0.02, 0.34, 0.1), turned_red);
@@ -456,12 +456,12 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
     return shown;
   }
   float tone = FlatOpen(lightly);
-  // A plant among the grass, in its color.
+  // A plant among the grass, in the color of the plant.
   if (mass.a > 1.5) {
     vec3 light = mass.rgb * styleLight;
     vec3 shade = mass.rgb * styleShade;
     if (Printed()) {
-      // Its leaves are the foliage's ink, and its flowers keep their color.
+      // The leaves are the foliage's ink, and the flowers keep their color.
       float leafy = smoothstep(0.0, 0.12, mass.g - max(mass.r, mass.b));
       PrintInk(mass.rgb, kFoliage, stylePrint.x * leafy, light, shade);
       light = PrintHue(light, mass.rgb, kFoliage, kOwnHue * leafy);
@@ -481,7 +481,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
   float drawn = smoothstep(0.93, 0.95, dice);
   vec3 tipped = mix(turf, blade, 0.3) * 1.07;
   vec3 own = mix(turf, tipped, max(tip, drawn) * mix(0.4, 1.0, tone));
-  // One in seven stands a little darker at its foot.
+  // One in seven stands a little darker at the foot.
   own *= 1.0 - 0.07 * (1.0 - smoothstep(0.12, 0.14, dice)) *
                    (1.0 - smoothstep(0.3, 0.5, mass.a));
   vec3 light = own * styleLight;
@@ -506,7 +506,7 @@ vec3 FlatGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
          own * FlatGlow(lamps);
 }
 
-// `water` is its color lit. Flat steps turn the light on it into shapes, with
+// `water` is the color lit. Flat steps turn the light on it into shapes, with
 // glints that each hold for a moment.
 vec3 FlatWater(vec3 water, vec3 at) {
   float full = max(StyleLuma(styleFull), 1e-3);
@@ -544,7 +544,7 @@ vec3 FlatWater(vec3 water, vec3 at) {
   return mix(stepped, min(styleLight * 1.25 + 0.15, vec3(1.6)), glint);
 }
 
-// How far the lumps of a cloud on the horizon swell from its discs, in radians.
+// How far the lumps of a cloud on the horizon swell from the discs, in radians.
 const float kLumps = 0.034;
 
 // How far a point is from the edge of a stack of discs, under 0 inside. `from`
@@ -596,7 +596,7 @@ float FlatBillow(float edge, vec2 at) {
 // cumulus of a bank along the horizon, under 0 inside one, and the same for the
 // point moved by `moved`. `at` is in radians round the horizon and the tangent
 // of the height. A cloud is a mound with a flat foot in one of `around`
-// places, of discs that scallop its top and its sides.
+// places, of discs that scallop the top and the sides.
 vec2 FlatBank(vec2 at, vec2 moved, float around, float seed, float grown,
               float sun_turn) {
   vec2 nearest = vec2(1.0);
@@ -664,7 +664,7 @@ void FlatCumulus(vec3 horizon, vec3 clouds, out vec3 bright, out vec3 shade) {
   bright = min(styleLight * 0.97 +
                    0.12 * smoothstep(0.3, 0.8, StyleLuma(styleLight)),
                vec3(1.16));
-  // Dim under a dark sky, however strong its sun.
+  // Dim under a dark sky, however strong the sun.
   bright = min(bright, 2.2 * clouds);
   // One tone of shade, which is the light's turned to lavender.
   shade = bright * mix(vec3(0.81, 0.84, 0.99),
@@ -708,7 +708,7 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   float pixel = 0.75 * max(fwidth(at.y), 1e-4);
   float sun_turn = atan(styleSun.z, styleSun.x) + turn;
   // The way to the sun across the sky, by which a cloud's lit side is found
-  // as what its shape, moved from the sun, leaves bare.
+  // as what the shape, moved from the sun, leaves bare.
   float across = sin(sun_turn - at.x);
   vec2 light = normalize(vec2(across, 0.9));
   vec3 bright;
@@ -737,7 +737,7 @@ vec3 FlatSky(vec3 sky, vec3 look, vec3 horizon, vec3 zenith, vec3 clouds,
   return color;
 }
 
-// A cumulus over the land, in the tones of the banks. `spreadof` is its normal,
+// A cumulus over the land, in the tones of the banks. `spreadof` is the normal,
 // `view` the way to the eye, and `under` a light from below, which the shade
 // takes the most of.
 vec3 FlatCloud(vec3 horizon, vec3 clouds, vec3 under, vec3 spreadof, vec3 view,

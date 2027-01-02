@@ -284,7 +284,7 @@ absl::Status AddContentGraph(const Content& content,
       add.Relationship(kind.name(), "SELLS",
                        content.items.by_id.at(ware.item()).name());
     }
-    // A herald wears the uniform that its faction gives to players.
+    // A herald wears the uniform that the faction gives to players.
     if (heralds.contains(id)) continue;
     for (const uint32_t worn : kind.look().wearing()) {
       const items::Item& item = content.items.by_id.at(worn);

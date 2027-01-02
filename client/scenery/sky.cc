@@ -95,7 +95,7 @@ void Sky::Reshade() {
 }
 
 void Sky::Gather(uint32_t seed, std::vector<SkyIsland> islands) {
-  // In meters over the top of an island, for its trees.
+  // In meters over the top of an island, for the trees on it.
   constexpr float kRoom = 22.0f;
   islands_ = std::move(islands);
   float lowest = kLowest;

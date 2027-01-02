@@ -27,7 +27,7 @@ namespace {
 // Buffer per column value. Longer values take a second fetch.
 constexpr int kValueSize = 256;
 
-// A deadlock fails at once, and its victim can go on as soon as the other one
+// A deadlock fails at once, and the victim can go on as soon as the other one
 // has committed. A lock wait fails after 2 s, in which the storage thread has
 // waited for long enough.
 constexpr std::chrono::milliseconds kRetriesFor(500);
@@ -195,7 +195,7 @@ absl::StatusOr<Result> Database::Run(std::string_view sql,
   }
   const auto start = std::chrono::steady_clock::now();
   absl::StatusOr<Result> result = RunOnce(sql, values, start);
-  // Transaction() repeats all of its statements.
+  // Transaction() repeats all the statements.
   while (!in_transaction_ && LostADeadlock(result.status(), start)) {
     result = RunOnce(sql, values, start);
   }

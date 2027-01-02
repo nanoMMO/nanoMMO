@@ -39,7 +39,7 @@ const campus::Point* PointOf(const campus::Campus& campus, uint32_t id);
 /// Where a faction starts and comes back.
 std::optional<Position> BaseOf(const campus::Campus& campus, uint32_t faction);
 
-/// On a polygon whose sides are a meter from its middle, by the share of the
+/// On a polygon whose sides are a meter from the middle, by the share of the
 /// way round it from the middle of the side towards +z.
 Place AlongWalls(uint32_t sides, float share);
 

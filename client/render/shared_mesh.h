@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// Indexed mesh of at most 65536 corners, which its faces share. See Triangles
+/// Indexed mesh of at most 65536 corners, which the faces share. See Triangles
 /// for faces with separate corners.
 class SharedMesh {
  public:

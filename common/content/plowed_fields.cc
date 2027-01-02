@@ -14,7 +14,7 @@ constexpr float kDegree = std::numbers::pi_v<float> / 180.0f;
 // Share of the width from the middle to the plow, which leaves the middle of
 // the line free for a player who looks at it.
 constexpr float kAside = 0.13f;
-// Half the size of a plow, and its height.
+// Half the size of a plow, and the height.
 constexpr float kPlowHalf = 0.4f;
 constexpr float kPlowLong = 1.4f;
 constexpr float kPlowTall = 1.1f;
@@ -101,7 +101,7 @@ absl::Status CheckPlowedFields(const world::World& world,
     }
     if (!(field.furrow() >= 0.3f && field.furrow() <= field.across())) {
       return refuse("with a furrow each ", field.furrow(),
-                    " m, which goes from 0.3 m to its width");
+                    " m, which goes from 0.3 m to the width");
     }
     if (!(field.spacing() >= 0.2f)) {
       return refuse("with a plant each ", field.spacing(),

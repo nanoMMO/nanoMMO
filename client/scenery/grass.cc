@@ -48,7 +48,7 @@ constexpr std::array<BladeShape, 3> kShapes = {{
     {15, 9, 8.0f},
     {24, 3, 18.0f},
 }};
-// Across the blade, up it, and which corner of its triangles a vertex is, from
+// Across the blade, up it, and which corner of the triangles a vertex is, from
 // 0 to 2, for the wires.
 constexpr std::array<float, 45> kCorners = {
     -1.0f, 0.0f, 0.0f, 1.0f,  0.0f,  1.0f, -0.92f, 0.4f,  1.0f,  //
@@ -84,8 +84,8 @@ float Fraction(double value) {
   return static_cast<float>(value - std::floor(value));
 }
 
-// Each blade's place in its tile, the way it leans as a share of a turn, and
-// its clump's number plus one from 0 to 1. The first of them are spread as
+// Each blade's place in the tile, the way it leans as a share of a turn, and
+// the clump's number plus one from 0 to 1. The first of them are spread as
 // evenly as all of them.
 std::vector<float> Pattern() {
   constexpr uint32_t kSeed = 90001;
@@ -136,7 +136,7 @@ std::vector<float> Pattern() {
     constexpr float kDrawnIn = 0.22f;
     x = Fraction(x + kDrawnIn * dx);
     z = Fraction(z + kDrawnIn * dz);
-    // Out from the middle of its clump, or the way the clump leans.
+    // Out from the middle of the clump, or the way the clump leans.
     const float outward = std::atan2(-dz, -dx) / (2.0f * PI);
     const float turn =
         (roll(2) < 0.6f ? outward : nearest->turn) + 0.22f * (roll(3) - 0.5f);

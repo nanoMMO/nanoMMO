@@ -14,13 +14,13 @@ message Fight {
   float reach = 4;
   // Aggro radius.
   float sight = 5;
-  // Distance from its spawn at which it gives up.
+  // Distance from the spawn at which it gives up.
   float leash = 6;
   float wander = 7;
   // m/s. Default 1.8 and 3.1.
   float walk_speed = 8;
   float run_speed = 9;
-  // Follows its target into deep water. Others give up on one that swims.
+  // Follows a target into deep water. Others give up on one that swims.
   bool swims = 10;
   // As in Skill, for the basic attack.
   float low = 11;
@@ -31,7 +31,7 @@ message Fight {
   sint32 accuracy = 13;
   sint32 dodge = 14;
   // Degrees a second as it strolls, which takes a large body through an arc.
-  // 0 to face its way at once.
+  // 0 to face the way it goes at once.
   float turn = 15;
   // Longest rest between two strolls. The shortest is a third of it. 0 means
   // 6000.
@@ -71,13 +71,13 @@ message Look {
   // Degrees that the back of a body on the players' rig is bent, [0, 60].
   float hunch = 11;
   // A hexagon of light in the faction's color, instead of `body`. The fight's
-  // girth is from its middle to its sides.
+  // girth is from the middle to the sides.
   bool barrier = 12;
 }
 
 // Body part that comes off at low health. Visual, handled by the client.
 message Piece {
-  // Joint in the body's rig. Its child joints come off with it.
+  // Joint in the body's rig. Child joints come off with it.
   string bone = 1;
   // Percent of the health at or below which it comes off, [1, 99].
   uint32 health = 2;
@@ -153,7 +153,7 @@ message Phase {
   uint32 health = 1;
   // Ids in Kind.skills.
   repeated uint32 skills = 2;
-  // Spawned with the phase. They die with the boss and despawn on its reset.
+  // Spawned with the phase. They die with the boss and despawn on a reset.
   repeated Add adds = 3;
 }
 

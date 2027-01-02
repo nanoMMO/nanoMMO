@@ -234,7 +234,7 @@ shows {
   finale: ["year", "willow", "willow", "peony"]
 }
 
-# Its sky is dark at all hours.
+# The sky there is dark at all hours.
 shows {
   land: "Campus Martius"
   first: 1231

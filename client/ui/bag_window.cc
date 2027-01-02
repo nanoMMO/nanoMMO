@@ -115,7 +115,7 @@ std::string Added(const items::Modifier& modifier) {
                       percent ? "% " : " ", StatName(modifier.stat()));
 }
 
-/// Whether the lines of an item say the same as its changes, as they do for one
+/// Whether the lines of an item say the same as the changes, as they do for one
 /// that goes into an empty slot.
 bool AlreadySaid(std::span<const GearChange> changes,
                  const std::vector<std::string>& lines) {

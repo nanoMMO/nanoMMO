@@ -20,7 +20,7 @@ implemented yet.
 
 ## Fingers
 
-A page reports its first finger alone to the GUI, as the mouse, and raylib maps a second finger to
+A page reports the first finger alone to the GUI, as the mouse, and raylib maps a second finger to
 the right button. The client therefore tracks fingers by id from raylib's touch points (`Fingers`,
 `client/platform/touch.h`). A finger belongs to the first of window, touch control, stick zone or world that
 it lands on, until it lifts, which lets a thumb slide off the stick and keep walking, and lets the
@@ -33,7 +33,7 @@ stick and a skill act together.
 | Pinch | Two world fingers, zooming by the ratio of their spread | |
 | Long press | A finger held still on a window for 0.5 s, a right click | `kLongPress` |
 
-- The stick base floats to where the thumb landed, in the left 40% of the screen below its top
+- The stick base floats to where the thumb landed, in the left 40% of the screen below the top
   quarter, and the knob reaches 56 points (`kStickReach`). It is still within 12% of that, walks
   at full length past it whatever the angle, and runs past 75%. The server accepts a length up to
   one, but the animator gaits and the client prediction have two speeds.
@@ -42,11 +42,11 @@ stick and a skill act together.
 - The disc over the attack button jumps, higher while it is held ([Jumping](movement.md#jumping)), and the
   one left of it dashes the way the stick leads ([Dashing](movement.md#dashing)). The others round it are the
   page button and five skills a page, without Strike, which the attack button has. Beyond them is the
-  [healing potion](items.md#potions) at hand with its count (`kDrinkButton`), as long as the bag has one.
+  [healing potion](items.md#potions) at hand with the count (`kDrinkButton`), as long as the bag has one.
 - While the player swims or flies, two discs with arrows replace the attack button and the skills. The one where
   the dash button is goes down and the one where the jump button is goes up (`kDiveButton`, `kRiseButton`), for as
   long as they are held.
-- The GUI keeps the first finger as its mouse, for windows, sliders and bag drags. Before rlImGui
+- The GUI keeps the first finger as the mouse, for windows, sliders and bag drags. Before rlImGui
   passes it on, the client marks ImGui's mouse as a touch screen (no hover before a press), with a
   12-point drag threshold and a double tap allowed 24 points from the first. After a lift the mouse
   moves off the screen, which clears tooltips.
@@ -56,7 +56,7 @@ stick and a skill act together.
 A phone is played in landscape, and held upright it shows a card asking to turn it while the game
 runs behind.
 
-At phone height the interface is at its smallest scale, 0.75, where the menu's tabs fit but the top
+At phone height the interface is at the smallest scale, 0.75, where the menu's tabs fit but the top
 and bottom rows of the desktop HUD are wider than the screen. `LayOut`
 (`client/ui/layout.h`) places each piece from the screen size, safe area, interface scale and
 `TouchScreen()`.
@@ -96,7 +96,7 @@ The canvas has `touch-action: none`, page zoom is off, and the keyboard overlays
 A phone opens a keyboard for a focus made inside the user's tap, and a focus from C++ a frame later
 opens none. On a touch screen the seven text fields go through `TextField`
 (`client/platform/text_field.h`), whose ImGui field displays the text without taking keys and sends the page
-its position, password flag, hint and text per frame.
+the field position, password flag, hint and text per frame.
 
 The page side, `client/ports/web/library_nanommo.js` (an Emscripten library), behaves as follows.
 
@@ -123,8 +123,8 @@ cd build-web/bin && python3 -m http.server 8000 --bind 0.0.0.0
 The phone opens `http://<the computer's address>:8000/nanommo_client.html?gateway=ws://<the
 computer's address>:8090`, with a LAN address such as `192.168.1.20`. Over HTTP the page may use
 `ws://`, which sends the password in plain text, as the login screen warns. Without `?gateway=` it
-starts with the gateway it was built for, and `?offline=1` plays offline. The Server field, under its link, starts with the gateway and is editable. In
-landscape the login sets its rows closer to fit a low screen, and in portrait it has the lower half
+starts with the gateway it was built for, and `?offline=1` plays offline. The Server field, under the link, starts with the gateway and is editable. In
+landscape the login sets the rows closer to fit a low screen, and in portrait it has the lower half
 of the screen, under the town.
 
 The [release zip](web.md#the-release-zip) has an `index.html` that fills in the gateway, which lets
@@ -139,7 +139,7 @@ the simulator.
 
 ### What it takes
 
-It needs a Mac with Xcode, its licence accepted (`sudo xcodebuild -license accept`), and an iOS
+It needs a Mac with Xcode, the licence accepted (`sudo xcodebuild -license accept`), and an iOS
 simulator runtime.
 
 ```bash
@@ -149,7 +149,7 @@ xcrun simctl runtime list
 
 It was tested with Xcode 27.2, Swift 6.4.2 and the iOS 27.2 runtime (8.3 GB download, 7.7 GB
 installed). The web build can come from another computer ([The client in a browser](web.md)), with
-its `bin` folder copied to the Mac, which then needs no Emscripten.
+the `bin` folder copied to the Mac, which then needs no Emscripten.
 
 ### Build it
 
@@ -179,7 +179,7 @@ xcrun simctl launch --console booted com.nenuadrian.nanommo
 
 `--console` prints the page's `console.log` and `console.warn`, which a script injected at page
 start forwards to Swift, and these carry the client log. Offline, the page logs `in the Meadows`
-once loaded. Safari's Web Inspector attaches to the web view from its Develop menu.
+once loaded. Safari's Web Inspector attaches to the web view from the Develop menu.
 
 `client/ports/ios/smoke.sh` installs the app, starts it with `-offline YES` and waits for `in the Meadows`, starts it
 against the gateway, and screenshots both. It runs by hand, since it needs a Mac with Xcode and CI
@@ -187,7 +187,7 @@ builds in Docker on Linux.
 
 ### The gateway
 
-The app loads `nanommo://game/nanommo_client.html`, served from its `web/` folder by its scheme
+The app loads `nanommo://game/nanommo_client.html`, served from the `web/` folder in the app by the scheme
 handler (`GameFiles`, in `App.swift`), and a launch argument puts the gateway in the address.
 
 ```bash
@@ -220,7 +220,7 @@ xcrun simctl launch --console booted com.nenuadrian.nanommo -gateway ws://localh
 
 | Problem | Cause | Fix |
 |---|---|---|
-| A page from a file URL stops at its loading line, both wasm fetches failing | WebKit fetches neither module nor data from a file URL | Serve the page from the app scheme |
+| A page from a file URL stops at the loading line, both wasm fetches failing | WebKit fetches neither module nor data from a file URL | Serve the page from the app scheme |
 | Black bars at the side and bottom, HUD inset twice | The web view scroll view insets the page by the safe area | Turn off that inset, scrolling and bouncing |
 | The bar opens without a keyboard until tapped | The game's touch handlers keep the tap from WebKit, which then doesn't make the web view first responder, and iOS shows the keyboard for the first responder | Make the web view first responder on load, as Safari does |
 
@@ -249,7 +249,7 @@ the local network, giving the reason in `NSLocalNetworkUsageDescription`.
 | The keyboard doesn't come up | The bar was focused outside a tap, as from a script | Tap the field |
 | The HUD is under the notch | The page lacks `viewport-fit=cover` or `#safe-area` | Build the page from `client/ports/web/shell.html` |
 | The page zooms in as the bar is focused | The bar text is under 16 pixels | Keep `#text-bar`'s font at 16 pixels |
-| `ios build: ... has no nanommo_client.wasm` | The web build hasn't been made | `cmake --build --preset web`, or copy its `bin` folder |
+| `ios build: ... has no nanommo_client.wasm` | The web build hasn't been made | `cmake --build --preset web`, or copy the `bin` folder |
 | `xcrun simctl runtime list` lists no iOS runtime | Xcode hasn't fetched one | `xcodebuild -downloadPlatform iOS -architectureVariant arm64` |
 | The app stops at `Loading…` | The page came by a file URL, or a file is missing from `web/` | Build with `client/ports/ios/build.sh` |
 | `couldn't reach the gateway` in the app | The gateway or the tunnel to the Mac is down | `docker compose up -d gateway`, and `ssh -R 8090:localhost:8090 <the Mac>` from the stack's computer |

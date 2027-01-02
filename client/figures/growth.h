@@ -24,21 +24,21 @@ class Dice {
   uint32_t thrown_ = 0;
 };
 
-/// A line of a pattern on the ground, in meters from its middle.
+/// A line of a pattern on the ground, in meters from the middle of the pattern.
 struct Twig {
   Vector2 from;
   Vector2 to;
   /// As shares of the pattern's widest.
   float wide_from = 1.0f;
   float wide_to = 1.0f;
-  /// When the growth reaches its ends, from 0 to 1.
+  /// When the growth reaches both ends, from 0 to 1.
   float starts = 0.0f;
   float ends = 1.0f;
   /// 0 for an arm, 1 for what branches off it, and so on.
   int depth = 0;
 };
 
-/// Six arms alike, each with a mirror image down its middle, as snow grows.
+/// Six arms alike, each with a mirror image down the middle, as snow grows.
 /// One arm goes the way of `ahead`, in radians from z toward x.
 std::vector<Twig> GrowSnowflake(uint32_t seed, float reach, float ahead = 0.0f);
 

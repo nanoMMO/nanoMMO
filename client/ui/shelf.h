@@ -16,13 +16,13 @@ class Shelf {
  public:
   /// `lines` of facts under a name leave room before the next row. The size is
   /// that for `most` rows if they are more, which keeps a panel as large while
-  /// its tabs change.
+  /// the tabs change.
   explicit Shelf(int count, int lines = 2, int most = 0);
   Shelf(const Shelf&) = delete;
   Shelf& operator=(const Shelf&) = delete;
   ~Shelf();
 
-  /// Moves on to the next row. Returns the corner of its picture.
+  /// Moves on to the next row. Returns the corner of the picture.
   ImVec2 Next();
   static float picture();
 

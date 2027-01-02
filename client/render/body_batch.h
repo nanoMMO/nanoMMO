@@ -11,12 +11,12 @@
 
 namespace nanommo {
 
-/// The figures, pets and mounts of a frame, posed once for all its passes.
+/// The figures, pets and mounts of a frame, posed once for all the passes.
 ///
 /// ```
 ///   Clear()
 ///   Add()             per figure, which poses it into a group
-///     |               one that crumbles gets a second group for its shadow
+///     |               one that crumbles gets a second group for the shadow
 ///   Send()
 ///     |
 ///     |--> Draw()              the shadow, reflection and main passes
@@ -28,7 +28,7 @@ class BodyBatch {
   enum class Pass { kColor, kShadow };
 
   using Shown = std::function<bool(const Figure&)>;
-  /// Adds the meshes of a figure to `bodies`, and its corruption to `cells`.
+  /// Adds the meshes of a figure to `bodies`, and the corruption to `cells`.
   using Pose = std::function<void(const Figure& figure, Instances& bodies,
                                   Instances& cells)>;
 
@@ -55,7 +55,7 @@ class BodyBatch {
     const Figure* figure = nullptr;
     Kind kind = Kind::kFigure;
     /// The depth pass can't dissolve a figure. One that crumbles has a second
-    /// body for its shadow, whole and lowered into the ground.
+    /// body for the shadow, whole and lowered into the ground.
     bool seen = true;
     bool casts = true;
   };

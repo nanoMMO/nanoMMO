@@ -40,7 +40,7 @@ constexpr float kPi = std::numbers::pi_v<float>;
 constexpr int kSides = 8;
 constexpr float kCapAngle = 55.0f * DEG2RAD;
 
-// The color of hair among its neighbors as a share of its full one, which
+// The color of hair among the neighbors as a share of the full one, which
 // leaves room for locks that are lighter.
 constexpr float kHairMean = 0.82f;
 
@@ -56,7 +56,7 @@ class Builder {
   // By the shape's normals, as the corners can come in either order.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc,
            Color color, int bone, figures::Surface surface = figures::BARE) {
-    // A corner on a crease takes the normal of its side.
+    // A corner on a crease takes the normal of the side.
     constexpr float kAside = 0.1f;
     const Vector3 middle =
         Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
@@ -118,7 +118,7 @@ class Builder {
   }
 
   // From here on a corner's rounded normal leans this far, from 0 to 1, to the
-  // way out of a ball about `middle`, and it's one color among its neighbors
+  // way out of a ball about `middle`, and it's one color among the neighbors
   // and takes a band of light, as hair does.
   void Bend(Vector3 middle, float share, Color mass) {
     middle_ = middle;
@@ -175,7 +175,7 @@ class Builder {
     });
   }
 
-  // The shape's normal there, which lights its faces as one round shape
+  // The shape's normal there, which lights the faces as one round shape
   // under the looks of style.h.
   void Round(Vector3 at, Vector3 normal, Color color) {
     const Vector3 out = Vector3Normalize(Vector3Subtract(at, middle_));
@@ -438,7 +438,7 @@ Mesh GrowHair(const Model& model, const std::vector<figures::Part>& body,
     }
   }
   auto inside = [&](Vector3 p) {
-    // Where the lock ends up, on a head of its size.
+    // Where the lock ends up, on a head of that size.
     const Vector3 at = shape.At(Vector3Add(middle, Vector3Scale(p, radius)));
     float d = 1e9f;
     for (const SolidField& field : fields) {

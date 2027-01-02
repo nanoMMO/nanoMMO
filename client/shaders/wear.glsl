@@ -17,7 +17,7 @@ float Under(float value, float edge, float soft) {
   return 1.0 - Over(value, edge, soft);
 }
 
-// Lines where a noise crosses its middle, `wide` in units of the noise.
+// Lines where a noise crosses the middle, `wide` in units of the noise.
 float Crossed(float noise, float wide) {
   return 1.0 - smoothstep(0.5 * wide, wide, abs(noise - 0.5));
 }

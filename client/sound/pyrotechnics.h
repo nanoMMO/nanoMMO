@@ -7,11 +7,11 @@
 
 namespace nanommo {
 
-/// A shell out of its mortar, a thump and a whistle that climbs with it.
+/// A shell out of a mortar, a thump and a whistle that climbs with it.
 Samples Liftoff(uint32_t seed);
 
 /// A burst in the open, about 4 seconds long. A crack, a boom round 180 Hz,
-/// its echoes off the land, a rolling tail and the hiss of the stars.
+/// echoes off the land, a rolling tail and the hiss of the stars.
 Samples ShellBurst(uint32_t seed);
 
 /// Sparkles that go off one by one.

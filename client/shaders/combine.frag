@@ -19,7 +19,7 @@ uniform float contrast;
 uniform float corners;
 // From 0 to 1, a heavy blow's jolt.
 uniform float jolt;
-// Tones of an impact frame, with its strength in alpha.
+// Tones of an impact frame, with the strength in alpha.
 uniform vec4 flash_light;
 uniform vec3 flash_dark;
 uniform float aspect;

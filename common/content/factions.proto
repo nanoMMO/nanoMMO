@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package nanommo.factions;
 
-// Drawn on the faction's flags and on the cloaks of its uniform.
+// Drawn on the faction's flags and on the cloaks of the uniform.
 enum Emblem {
   EMBLEM_NONE = 0;
   EMBLEM_OLIVE = 1;
@@ -19,7 +19,7 @@ message Faction {
   // Npcs.kinds id.
   uint32 herald = 4;
   Emblem emblem = 5;
-  // Items.items ids of the clothes, a cloak among them, that its players are
+  // Items.items ids of the clothes, a cloak among them, that the players are
   // seen in as they wait for a battle and fight in it. What they wear counts
   // all the same.
   repeated uint32 uniform = 6;

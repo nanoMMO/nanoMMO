@@ -7,7 +7,7 @@ namespace nanommo {
 
 /// Patch of corrupted ground. Meters.
 struct Blighted {
-  /// Also the seed of its outline.
+  /// Also the seed of the outline.
   uint32_t id = 0;
   float x = 0.0f;
   float z = 0.0f;

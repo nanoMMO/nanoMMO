@@ -1,17 +1,17 @@
-// Places a cell of the corruption. The mesh has a box per cell, with its state
+// Places a cell of the corruption. The mesh has a box per cell, with the state
 // in the attributes that a mesh without blended bones leaves free.
 
 in vec3 vertexPosition;
 in vec3 vertexNormal;
 in vec4 vertexColor;
-// On the face, from its middle.
+// On the face, from the middle.
 in vec2 vertexTexCoord;
 // Half the size of the face.
 in vec2 vertexTexCoord2;
-// Middle of the cell and its grid pitch.
+// Middle of the cell and the grid pitch.
 in vec4 vertexTangent;
 // Random number, growth at which it appears, the outward axis from 1 to 3 with
-// its sign, plus 3 for a loose cell, and the distance that it comes out as it
+// a sign, plus 3 for a loose cell, and the distance that it comes out as it
 // appears.
 // in vec4 vertexBoneWeights, from the including file.
 uniform float clock;

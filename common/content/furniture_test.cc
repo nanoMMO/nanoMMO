@@ -134,7 +134,7 @@ TEST(Furniture, HasItsHearthInACornerOnTheGround) {
     for (const Furniture& piece : pieces) {
       if (piece.kind == Furniture::Kind::kHearth) {
         ++hearths;
-        // A side wall has its window in the middle, at most 0.95 m wide.
+        // A side wall has a window in the middle, at most 0.95 m wide.
         EXPECT_LT(piece.ahead + piece.half_wide, -0.475f)
             << "in a room " << 2.0f * room.half_z << " m deep";
       }

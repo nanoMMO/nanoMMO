@@ -198,7 +198,7 @@ RockShape ShapeOfRock(uint32_t seed, float metres, RockDice& dice) {
     corner = {corner.x * scale, corner.y * scale + lift, corner.z * scale};
   }
 
-  // The first cut's plane, from its normal in the leant and scaled frame.
+  // The first cut's plane, from the normal in the leant and scaled frame.
   const auto& [out, depth] = planes.front();
   const float up = out.y / tall;
   const Point normal{out.x * cosine - up * sine, out.x * sine + up * cosine,

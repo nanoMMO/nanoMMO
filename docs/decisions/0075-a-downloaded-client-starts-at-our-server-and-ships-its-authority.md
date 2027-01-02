@@ -1,4 +1,4 @@
-# 75. A downloaded client starts at our server and ships its authority
+# 75. A downloaded client starts at our server and ships the server's authority
 
 ## Status
 
@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-A downloaded client started its Server field at `localhost`
+A downloaded client started the Server field at `localhost`
 ([0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)),
 where a player who downloads the game runs no servers. They had to find the address of the live server, type it,
 and compare a fingerprint that the docs and the website don't show. The browser client already goes to that server, at
@@ -18,7 +18,7 @@ and compare a fingerprint that the docs and the website don't show. The browser 
   field starts. It is `nanommo-live.nenuadrian.com` with `NANOMMO_PACKAGE`, the emulator's computer on Android and
   `localhost` in a build from source. A host on the command line and the last address that worked come first, as
   before.
-- **The client ships the authority of that server.** `client/assets/authorities/` holds its public certificate as
+- **The client ships the authority of that server.** `client/assets/authorities/` holds the public certificate as
   `server-<host>_<port>.pem`, the name that a trusted authority has beside the settings. It counts for that one
   address, and the first login there goes ahead without a question.
 - **What the player chose comes first.** `AuthorityFor` takes the authority saved for the address, then
@@ -41,6 +41,6 @@ and compare a fingerprint that the docs and the website don't show. The browser 
   download.
 - The certificate of the live servers has to name `nanommo-live.nenuadrian.com`, which `scripts/certificates.sh`
   adds. A client refuses a certificate without the name.
-- An authority made anew on the live server shows its players the panel for a changed one until a release ships the
+- An authority made anew on the live server shows the players the panel for a changed one until a release ships the
   new certificate. The present one ends on 21 December 2036.
-- A fork that releases clients sets `NANOMMO_SERVER`, or its players start at our server.
+- A fork that releases clients sets `NANOMMO_SERVER`, or the players start at our server.

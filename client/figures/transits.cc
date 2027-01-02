@@ -25,7 +25,7 @@ constexpr float kForming = 1.1f;
 // Frame::clear from which petals show.
 constexpr float kSeen = 0.3f;
 
-// Radius of the petals of a standing body, as a share of its height.
+// Radius of the petals of a standing body, as a share of the height.
 constexpr float kWide = 0.17f;
 
 Color PetalsOf(const Figure& figure, const LazyCharacters& monsters) {
@@ -41,7 +41,7 @@ void SendPetals(const Figure& figure, const Transits::Frame& frame) {
     frame.weather.Scatter(figure.position, kWide * height, height, color);
     return;
   }
-  // A dead body lies behind its feet.
+  // A dead body lies behind the feet.
   const Vector3 ahead = {std::sin(figure.yaw), 0.0f, std::cos(figure.yaw)};
   frame.weather.Scatter(
       Vector3Subtract(figure.position, Vector3Scale(ahead, 0.15f * height)),

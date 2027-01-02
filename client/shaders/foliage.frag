@@ -1,5 +1,5 @@
 #version 330
-// The vertex shader finds how a leaf stands to the light, which leaves its inks
+// The vertex shader finds how a leaf stands to the light, which leaves the inks
 // for each pixel.
 
 in vec3 own;

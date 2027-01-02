@@ -45,7 +45,7 @@ constexpr std::array<Line, 4> kLines = {{
 }};
 
 struct Puff {
-  // Meters behind the start and to its right, and half the width.
+  // Meters behind the start and to the right of it, and half the width.
   float behind;
   float aside;
   float size;

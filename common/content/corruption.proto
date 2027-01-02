@@ -23,7 +23,7 @@ message Distances {
   float town = 1;
   float roads = 2;
   float gates = 3;
-  // Also the castle and its crag.
+  // Also the castle and the crag.
   float buildings = 4;
   // Homes of monsters and NPCs, and the place where players come back to life.
   float spawns = 5;

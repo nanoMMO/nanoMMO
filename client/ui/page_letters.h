@@ -8,7 +8,7 @@ namespace nanommo {
 /// replacement character.
 bool LetterOfThePage(int letter);
 
-/// Adds the fonts of the browser to the font added last, for letters that its
+/// Adds the fonts of the browser to the font added last, for letters that the
 /// sources lack, such as Chinese and Japanese ones. A letter is drawn into the
 /// atlas when it is first shown. No-op outside a browser.
 ///

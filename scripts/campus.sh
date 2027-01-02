@@ -8,7 +8,7 @@ minutes=$2
 
 if [ "$minutes" -eq 0 ]; then
   docker compose exec -T redis redis-cli DEL "campus:$world" > /dev/null
-  echo "Campus Martius in $world keeps to its hours now"
+  echo "Campus Martius in $world keeps to the usual hours now"
   exit 0
 fi
 closes=$(($(date +%s) + minutes * 60))

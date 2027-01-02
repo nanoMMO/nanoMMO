@@ -34,7 +34,7 @@ class Portrait {
   void Draw(const Renderer& renderer, const Figure& figure,
             const Camera3D& camera, int width, int height);
 
-  /// Upside down, as OpenGL has it. Its id is 0 before the first Draw().
+  /// Upside down, as OpenGL has it. The id is 0 before the first Draw().
   Texture2D texture() const { return picture_.texture; }
 
  private:

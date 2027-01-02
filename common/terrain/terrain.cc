@@ -48,11 +48,11 @@ constexpr float kDryRock = 0.25f;
 // Minimum gap between a trunk and a rock. Meters.
 constexpr float kRockRoom = 0.2f;
 
-// Radius of a rock as a fraction of its size. Rocks are irregular.
+// Radius of a rock as a fraction of the size. Rocks are irregular.
 constexpr float kRockHalf = 0.45f;
 
-// As shares of a rock's size, the distance from its middle at which the ground
-// is sampled, and the radius of its flat top.
+// As shares of a rock's size, the distance from the middle at which the ground
+// is sampled, and the radius of the flat top.
 constexpr float kRockFoot = 0.25f;
 constexpr float kRockFlat = 0.3f;
 
@@ -209,7 +209,7 @@ Cut CutAt(uint32_t seed, const Canyons& canyons, LocalPlace at) {
   return {.out = std::min(even, ragged), .even = even};
 }
 
-// How far the plateau reaches, and the width of its slope to the land.
+// How far the plateau reaches, and the width of the slope to the land.
 constexpr float kPlateau = 32.0f;
 constexpr float kPlateauFalls = 26.0f;
 
@@ -463,7 +463,7 @@ bool OnCliff(uint32_t seed, const IslandShape& shape, float x, float z) {
 struct InGrove {
   // Null outside of the bands.
   const Grove* grove = nullptr;
-  // Tree::wild of its first species.
+  // Tree::wild of the first species.
   int first = 0;
   // Of the usual number of trees there.
   float share = 0.0f;
@@ -652,7 +652,7 @@ void Move(IslandShape& shape, Place by) {
 }  // namespace
 
 void FailOutside(int j, int i, int rows, int columns) {
-  LOG(FATAL) << "grid[" << j << ", " << i << "] is outside its " << rows
+  LOG(FATAL) << "grid[" << j << ", " << i << "] is outside the " << rows
              << " rows of " << columns;
 }
 
@@ -1037,9 +1037,9 @@ void Terrain::Sew() {
 }
 
 void Terrain::Resolve(Bridge& bridge) {
-  // Meters from the end over which the ground returns to its height, with the
+  // Meters from the end to where the ground has the land's height, with the
   // share of the height difference that is added. Short toward the river, which
-  // keeps its bed.
+  // keeps the bed.
   constexpr float kFadeUp = 6.0f;
   constexpr float kFadeDown = 4.0f;
   constexpr float kPerMeterDown = 0.5f;

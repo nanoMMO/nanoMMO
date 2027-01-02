@@ -11,12 +11,12 @@
 
 namespace nanommo {
 
-/// Parameters of a skill sound that its look leaves open.
+/// Parameters of a skill sound that the look leaves open.
 struct Manner {
   Arm arm = Arm::kSword;
   /// Adds the fx at the target.
   bool target = true;
-  /// Position of a basic attack in its combo, [0, 1].
+  /// Position of a basic attack in the combo, [0, 1].
   float run = 0.0f;
 };
 
@@ -27,7 +27,7 @@ float Coldness(uint32_t color);
 /// throws a WAVE.
 bool Bladed(const skills::Skill& skill);
 
-/// Sound of a skill from its fx. A bladed skill comes in two parts, and a miss
+/// Sound of a skill from the fx. A bladed skill comes in two parts, and a miss
 /// plays the first alone. Each seed gives a different take.
 ///
 ///   CastSound  |--swish--charge--glow--------|
@@ -38,7 +38,7 @@ Stereo CastSound(const skills::Skill& skill, const Manner& manner,
 Stereo HitSound(const skills::Skill& skill, const Manner& manner, int beat,
                 uint32_t seed);
 
-/// Seconds from the start of a skill to each of its hits, by the fx for a
+/// Seconds from the start of a skill to each hit, by the fx for a
 /// weapon skill.
 std::vector<float> BeatTimes(const skills::Skill& skill);
 

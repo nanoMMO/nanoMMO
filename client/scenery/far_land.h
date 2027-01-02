@@ -24,7 +24,7 @@ Vector2 FogAloft(Vector2 fog, float aloft);
 Atmosphere AirAloft(Atmosphere atmosphere, float aloft);
 
 /// Meshes of a land for what's far off and for the view from above, with a
-/// quarter of the triangles of its chunks. They have the ground, the leaves on
+/// quarter of the triangles of the chunks. They have the ground, the leaves on
 /// plain trunks and the boulders. Chunks with buildings aren't in them.
 class FarLand {
  public:

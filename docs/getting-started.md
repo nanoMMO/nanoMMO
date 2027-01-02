@@ -3,7 +3,7 @@
 A release's binaries play the game straight away on Linux, Windows, macOS or in a browser, while
 building from source, on macOS or Ubuntu 24.04, runs your servers too. The live game needs no download
 and opens in a browser at [nanommo-live.nenuadrian.com/play](https://nanommo-live.nenuadrian.com/play/),
-beside its [website](https://nanommo-live.nenuadrian.com/) with the rankings, the guilds and the shop.
+beside the [website](https://nanommo-live.nenuadrian.com/) with the rankings, the guilds and the shop.
 
 ## With a coding agent
 
@@ -66,7 +66,7 @@ From a clone to playing, on macOS or Ubuntu 24.04.
 | Other systems | |
 |---|---|
 | Ubuntu 22.04 | CMake 3.22 and compilers too old for C++23, where the game needs CMake 3.28 and GCC 14 |
-| Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to its folder. `cmake --workflow --preset windows` from a Developer PowerShell for VS builds and tests, as CI does |
+| Windows | Visual Studio 2026 and [vcpkg](https://vcpkg.io), with `VCPKG_ROOT` set to the vcpkg folder. `cmake --workflow --preset windows` from a Developer PowerShell for VS builds and tests, as CI does |
 | Other Linux | Not tested |
 
 ### 1. Get the code
@@ -123,7 +123,7 @@ and the rest of [the checks](checks.md), each in a separate folder.
 | The first build takes minutes | CMake fetches and builds the libraries the system lacks, from GoogleTest, raylib, Dear ImGui, rlImGui, abseil, protobuf, Asio, Tracy, EnTT, prometheus-cpp, hiredis, nlohmann/json, cpp-httplib and smollerGraph |
 | Warnings from `_deps/` | They come from the libraries, built as shipped. The game code builds warning-free |
 | `100% tests passed`, and some `(Skipped)` | It's built. The skipped tests need MySQL, Redis and Consul, as in the last row above |
-| `Can't connect to local MySQL server through socket` | MySQL's library reads `localhost` as its socket file, which `127.0.0.1` avoids |
+| `Can't connect to local MySQL server through socket` | MySQL's library reads `localhost` as the socket file, which `127.0.0.1` avoids |
 
 ### 4. Start the servers
 
@@ -188,7 +188,7 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | A click on something on the ground | Picks it up, after a walk to it when it's far |
 | F beside someone | Talks to them, turns the pages and takes the quest |
 | A click on someone | Talks, teaches or gives a quest, after a walk to them when they're far |
-| F at a gate without loot in reach, or a click on its magic | Goes through the gate to another land |
+| F at a gate without loot in reach, or a click on the magic in it | Goes through the gate to another land |
 | F or a click at a crystal, with a pickaxe, or at a foxglove, a fire lily or a glowcap | Harvests it, after a walk to it when it's far |
 | A click on the water, with a fishing rod | Casts a line, and a click on the water again reels it in |
 | A drag of the open ground, or with the right button from anywhere | Turns the camera, with the mouse or with three fingers on a Mac's trackpad |
@@ -207,11 +207,11 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | O | Settings |
 | X | Gets on the mount in the mount slot, and off it |
 | Z | Photo mode, which hides the interface and shows the world alone, and Z again brings it back |
-| N | Stats for nerds, a window with the numbers of the frame and of the network, which also shows the world as its wires ([Stats for nerds](frame.md#stats-for-nerds)) |
+| N | Stats for nerds, a window with the numbers of the frame and of the network, which also shows the world as wires ([Stats for nerds](frame.md#stats-for-nerds)) |
 | Enter | The chat, with `/g` and a space first for the guild |
 | Escape | Closes what's open, or opens the menu, whose tabs have the character, the skills, the quests, the map, crafting, the party, the guild, the friends and the settings with Log out |
-| Q and E, or the arrows, in the menu | Turn its tabs |
-| Cmd or Ctrl with 1 to 9, in the menu | Its tabs by number, from the top |
+| Q and E, or the arrows, in the menu | Turn the tabs |
+| Cmd or Ctrl with 1 to 9, in the menu | The tabs by number, from the top |
 | Dragging an item out of the bag | Throws it away |
 
 On a phone, or in a page opened with `?touch=1`, the client switches to touch controls
@@ -227,16 +227,16 @@ The client takes these options and environment variables.
 |---|---|
 | `<host> [tcp\|udp]` | Logs in to a server at that address, over UDP by default ([Packet loss](networking.md#packet-loss-over-tcp-and-udp)) |
 | `--offline` | Plays the local world, as above |
-| `--watch <folder> [land]` | Plays offline from the content in that folder, read again as its files are saved, in the land named ([Content](content.md#editing-with-the-game-open)) |
-| `--view <folder> [name]` | Shows one creature, or a character with its items, skills and emotes, from the content in that folder, in the land, the hour and the weather picked ([Content](content.md#the-content-viewer)) |
+| `--watch <folder> [land]` | Plays offline from the content in that folder, read again as the files are saved, in the land named ([Content](content.md#editing-with-the-game-open)) |
+| `--view <folder> [name]` | Shows one creature, or a character with items, skills and emotes, from the content in that folder, in the land, the hour and the weather picked ([Content](content.md#the-content-viewer)) |
 | `--pack <file>`, before the rest | Reads the content from that sealed pack in place of the content folder ([Content](content.md#the-content-pack)) |
 | `NANOMMO_TLS_CA` | The certificate authority to trust for servers without a saved one ([Accounts](accounts.md)) |
-| `NANOMMO_FPS_FILE` | A file the client writes its frames a second to, once a second, which a recording or a test reads |
-| `NANOMMO_NUMBERS_FILE` | A file the client writes its network numbers to while in a world, twice a second, one name and value per line. They are `round_trip` in milliseconds, `received` and `sent` in bytes a second, and `updates`, the snapshots a second |
+| `NANOMMO_FPS_FILE` | A file the client writes the frames a second to, once a second, which a recording or a test reads |
+| `NANOMMO_NUMBERS_FILE` | A file the client writes the network numbers to while in a world, twice a second, one name and value per line. They are `round_trip` in milliseconds, `received` and `sent` in bytes a second, and `updates`, the snapshots a second |
 
 ### 6. Play from another computer
 
-On the server computer, at `192.168.1.20` in this example, make certificates naming its address and
+On the server computer, at `192.168.1.20` in this example, make certificates naming the address and
 start the servers.
 
 ```bash
@@ -249,7 +249,7 @@ NANOMMO_PUBLIC_HOST=192.168.1.20 ./build/bin/nanommo_server
 
 - A downloaded client at the same version takes `192.168.1.20` in the Server field and, at the first
   login, shows the server authority fingerprint with Trust for when the two match.
-- A client built from another clone checks an untrusted server against its `tls/ca.crt`, which
+- A client built from another clone checks an untrusted server against the `tls/ca.crt` of that clone, which
   doesn't match. A copy of the server's authority in the authorities folder for that address takes
   precedence. The folder sits beside the settings, in `~/.config/nanommo/authorities` on Linux, in
   `~/Library/Application Support/nanoMMO/authorities` on macOS, and in
@@ -268,7 +268,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 |---|---|
 | `scripts/certificates.sh tls 192.168.1.20` | The certificate has to name the address the client asks for |
 | `NANOMMO_PUBLIC_HOST` | A world tells players where to find it, `localhost` without this |
-| The fingerprint, or the copied file | The client trusts the authority signing the server certificate once its player compared the fingerprint, or once its file is in the authorities folder for the address |
+| The fingerprint, or the copied file | The client trusts the authority signing the server certificate once the player compared the fingerprint, or once the file is in the authorities folder for the address |
 | The same version | The login server turns away a client of another minor version |
 | A firewall | Let in 7778 over TCP and 7777 over TCP and UDP, with `sudo ufw allow 7778/tcp && sudo ufw allow 7777` |
 | macOS | Give the terminal Local Network access, in System Settings, Privacy & Security, Local Network |
@@ -277,7 +277,7 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 
 | To | Run |
 |---|---|
-| Stop a server | Ctrl-C in its terminal |
+| Stop a server | Ctrl-C in the terminal it runs in |
 | Stop the services | `docker compose down` |
 | Start over, without accounts or players | `docker compose down -v` |
 | See the saver's log | `docker compose logs saver` |
@@ -288,20 +288,20 @@ scp you@192.168.1.20:nanoMMO/tls/ca.crt ~/.config/nanommo/authorities/server-192
 | You see | Why | Do |
 |---|---|---|
 | `cmake: command not found`, or `CMake 3.28 or higher is required` | CMake is missing or old | `scripts/doctor.sh` says which, and what to install |
-| `too old for C++23` from `scripts/doctor.sh`, or errors at `this auto self` | A compiler predating the C++23 features the game uses, such as Ubuntu 24.04's GCC 13 | GCC 14, as in step 2. CMake keeps the compiler of its first run, which makes `rm -rf build` necessary before rebuilding |
+| `too old for C++23` from `scripts/doctor.sh`, or errors at `this auto self` | A compiler predating the C++23 features the game uses, such as Ubuntu 24.04's GCC 13 | GCC 14, as in step 2. CMake keeps the compiler of the first run, which makes `rm -rf build` necessary before rebuilding |
 | `permission denied while trying to connect to the Docker daemon socket` | Docker belongs to the docker group | `sudo usermod -aG docker $USER`, then log out and in again |
 | `the --mount option requires BuildKit` | buildx is missing | `sudo apt install docker-buildx` |
 | `could not determine a constructor for the tag '!override'` | Compose 1, from `apt install docker-compose` | `sudo apt install docker-compose-v2`, and `docker compose`, with a space |
 | `address already in use`, or `port is already allocated` | Another process holds one of the ports | `scripts/doctor.sh` says which |
 | Renderer, Sea and other client tests fail, and `DISPLAY` is missing | The machine has no screen | `xvfb-run -a ctest --preset release` |
 | `No worlds are up.` | No world has registered with Consul | Start `nanommo_server`, which the list shows within five seconds |
-| `its certificate doesn't name 192.168.1.20` | The certificate lacks the requested address | `scripts/certificates.sh tls 192.168.1.20` on the server, then restart the servers |
-| `its certificate has expired` | Server certificates last 825 days | `scripts/certificates.sh` on the server, then restart the servers |
-| `its certificate isn't from the authority we trust` | The client has another clone's `ca.crt` | Copy the server's `tls/ca.crt` into the authorities folder as `server-<address>_7778.pem`, as in step 6 |
-| Another authority, with two fingerprints | The server sent a certificate from an authority other than the one trusted for its address, as after its certificates were remade | Ask the owner, and Trust the new one once its fingerprint is theirs |
+| `the certificate doesn't name 192.168.1.20` | The certificate lacks the requested address | `scripts/certificates.sh tls 192.168.1.20` on the server, then restart the servers |
+| `the certificate has expired` | Server certificates last 825 days | `scripts/certificates.sh` on the server, then restart the servers |
+| `the certificate isn't from the authority we trust` | The client has another clone's `ca.crt` | Copy the server's `tls/ca.crt` into the authorities folder as `server-<address>_7778.pem`, as in step 6 |
+| Another authority, with two fingerprints | The server sent a certificate from an authority other than the one trusted for the address, as after the certificates were remade | Ask the owner, and Trust the new one once the fingerprint is theirs |
 | Another authority, whose file holds no certificate | The saved file was truncated or garbled | Compare the new fingerprint with the owner's, and Trust it |
-| `the server sends its certificate without its authority` | The server certificate predates 0.116.0 | `scripts/certificates.sh` on the server, then restart the servers |
-| `Ember says it's at localhost` | The world was started without its address | `NANOMMO_PUBLIC_HOST=<its address> ./build/bin/nanommo_server` |
+| `the server sends a certificate without the authority` | The server certificate predates 0.116.0 | `scripts/certificates.sh` on the server, then restart the servers |
+| `Ember says it's at localhost` | The world was started without an address | `NANOMMO_PUBLIC_HOST=<the address> ./build/bin/nanommo_server` |
 | `couldn't serve metrics on port 9464` | Another world runs on this machine | Give this one another port and `NANOMMO_METRICS_PORT` |
 | `This client is 0.64.0, and the servers are 0.65.0` | The client and servers were built at different versions | Build both at the same tag |
 | `No route to host`, on macOS | The terminal may not use the local network | System Settings, Privacy & Security, Local Network |

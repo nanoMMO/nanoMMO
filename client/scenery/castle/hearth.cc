@@ -13,7 +13,7 @@ namespace nanommo {
 
 namespace {
 
-// In meters from the middle of its foot, with x to its right and z ahead.
+// In meters from the middle of the foot, with x to the right and z ahead.
 //
 //       _|__|_       chimney breast with the arms
 //     _/______\_     mantel
@@ -78,7 +78,7 @@ class HearthBuilder {
             foot_.z + x * right_.z + z * ahead_.z};
   }
 
-  // `u` to its right, over the sea and out toward the room.
+  // `u` to the right, over the sea and out toward the room.
   WallFrame Front(float z) const {
     Vector3 origin = At(0.0f, 0.0f, z);
     origin.y = 0.0f;
@@ -123,7 +123,7 @@ class HearthBuilder {
                                   {0.29f, 0.16f},
                                   {0.34f, 0.0f}},
              quarry_.plain);
-    // Its keystone.
+    // The keystone.
     const float top = opening_.top - foot_.y;
     AddLoft(main_,
             std::vector<Ring>{
@@ -466,7 +466,7 @@ class HearthBuilder {
   float w_;
   float d_;
   float h_;
-  // Heights from its foot, of the mantel and of the top of its shelf.
+  // Heights from the foot, of the mantel and of the top of the shelf.
   float mantel_;
   float shelf_ = 0.0f;
   float pier_;

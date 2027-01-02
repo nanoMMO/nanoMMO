@@ -37,16 +37,16 @@ The `protoc` preset builds protobuf's compiler for the host in `build-protoc`, b
 runs the compiler on the build machine, as the web build does ([The client in a browser](web.md)).
 The `release` preset's `nanommo_pack` seals the content for the APK for the same reason, with the
 key of the Android build.
-The `android` preset cross-compiles the client and its libraries for `arm64-v8a` with the NDK
+The `android` preset cross-compiles the client and the libraries it links for `arm64-v8a` with the NDK
 toolchain file in `build-android`, ending with `build-android/bin/nanommo.apk`.
 
 | Piece | For Android |
 |---|---|
 | Client alone | `NANOMMO_CLIENT_ONLY`, on for Android and Emscripten, leaves out the servers, bots, tools and their libraries |
-| raylib | Its Android platform on OpenGL ES 3.0, whose `android_main` runs our `main` on a separate thread |
-| OpenSSL | `cmake/openssl-android.cmake` builds the static libraries of 3.5.10 with the NDK, pinned by archive hash, because Android provides none for apps. Its version is bumped by hand, since `scripts/dependencies.py` reads `CMakeLists.txt` alone |
+| raylib | The Android platform on OpenGL ES 3.0, whose `android_main` runs our `main` on a separate thread |
+| OpenSSL | `cmake/openssl-android.cmake` builds the static libraries of 3.5.10 with the NDK, pinned by archive hash, because Android provides none for apps. The version is bumped by hand, since `scripts/dependencies.py` reads `CMakeLists.txt` alone |
 | rlImGui | `tools/patches/rlimgui-android-display.patch` takes the screen size from raylib's window, since raylib's Android platform reports a 0 by 0 monitor |
-| The library | `libmain.so`, linked with the static C++ runtime, loaded by Android's `NativeActivity` by its manifest name |
+| The library | `libmain.so`, linked with the static C++ runtime, loaded by Android's `NativeActivity` by the name in the manifest |
 | Paths | `-ffile-prefix-map` writes paths from the repository top (`client/sound/audio.cc` in a status trace), and OpenSSL is configured for `/usr/local`, keeping build machine folders out of the APK |
 
 ## What's in the APK
@@ -66,11 +66,11 @@ The manifest (`client/ports/android/AndroidManifest.xml.in`) names `NativeActivi
 3.0, landscape in both directions and Android 10 (API 29) or newer. The version name is the
 project's, and the version code is major × 1,000,000 + minor × 1,000 + patch (113000 for 0.113.0).
 
-- `NativeActivity.onCreate` sets `SOFT_INPUT_ADJUST_RESIZE` on its window (lines 136
+- `NativeActivity.onCreate` sets `SOFT_INPUT_ADJUST_RESIZE` on the activity window (lines 136
   to 138 of `android/app/NativeActivity.java`, android-36.1 sources), after `Activity.attach` has
   applied the manifest's `android:windowSoftInputMode` (lines 9173 to 9175 of `Activity.java`),
   which it overrides. `adb shell dumpsys window windows` shows `sim={adjust=resize forwardNavigation}`
-  with or without the attribute. Android keeps a `FLAG_FULLSCREEN` window at its size under
+  with or without the attribute. Android keeps a `FLAG_FULLSCREEN` window at the same size under
   resize mode, per the framework note on `SOFT_INPUT_ADJUST_RESIZE`, which leaves the keyboard over
   the game and the window frame at the full display.
 - Predictive back is off (`android:enableOnBackInvokedCallback="false"`). Android 16 turns it
@@ -84,7 +84,7 @@ project's, and the version code is major × 1,000,000 + minor × 1,000 + patch (
 The assets are the fonts and translations at their desktop paths, the content sealed in
 `content.pack` ([The content pack](content.md#the-content-pack)), which the `release` preset's
 `nanommo_pack` seals, and `tls/ca.crt` when the repository has one. As in a browser, the music stays out for
-its size, and the weather sound effects because their licences forbid redistribution. The APK is about
+the size of the files, and the weather sound effects because their licences forbid redistribution. The APK is about
 6.5 MB.
 
 The debug key suits an emulator and a phone in developer mode. A store needs a release key kept out
@@ -107,7 +107,7 @@ The desktop command-line arguments become launch intent extras (`client/platform
 
 | Extra | On a computer | Sets |
 |---|---|---|
-| `--es host <address>` | The first argument | The Server field until a login succeeds, after which the field starts with the last successful address. Without either, 10.0.2.2, the emulator's name for its host |
+| `--es host <address>` | The first argument | The Server field until a login succeeds, after which the field starts with the last successful address. Without either, 10.0.2.2, the emulator's name for the host |
 | `--es transport tcp` | The second argument, `tcp` | Worlds over TCP, for networks that block UDP |
 | `--ez offline true` | `--offline` | A local world in the Meadows ([Offline](web.md#offline)) |
 
@@ -119,7 +119,7 @@ tests the client on Linux and Windows.
 
 ## The servers
 
-On the emulator, `localhost` is the emulator and its host is 10.0.2.2, which the certificate, the
+On the emulator, `localhost` is the emulator and the host is 10.0.2.2, which the certificate, the
 world and the APK have to agree on.
 
 ```bash
@@ -139,7 +139,7 @@ adb shell am start -n com.nenuadrian.nanommo/android.app.NativeActivity
   bypassing Android's trust store and network security config. `ca.key` and the server key stay in
   `tls`. The APK is repacked on each build with the current certificate, and since each clone has
   a separate authority, an APK plays on the stack it was built beside.
-- An APK built without `tls/ca.crt` warns at build time, and at its first login shows the
+- An APK built without `tls/ca.crt` warns at build time, and at the first login shows the
   fingerprint of the authority the server sent, with Trust, as a downloaded client does
   ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md)),
   saving it in the app folder.
@@ -166,7 +166,7 @@ emulator, on arm64 images of Android 13 and 16.
 | Typing | The keyboard | A bar at the top (`client/platform/text_bar.h`) opened by a tap on a field, with Android's keyboard shown through `InputMethodManager` over JNI. Our handler in front of raylib's maps keys to characters with `KeyCharacterMap` (`client/ports/android/keyboard.h`) |
 | Escape | The Escape key | Back, which hides the keyboard, then closes the bar, then acts as Escape |
 | The safe area | The whole window | The display inside Android's insets (cutout and visible bars), reread once a second because Android reports little when a phone turns end over end (`client/ports/android/insets.h`) |
-| A texture read back | In its format | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
+| A texture read back | In the format of the texture | As RGBA bytes, as in a browser (`FBO_READ_TEXTURE_AS_RGBA`) |
 | Music and weather sound effects | In `client/assets` when present | Left out, with weather sounds synthesised |
 
 The servers, the protocol and the offline world are the same as on a computer.
@@ -187,15 +187,15 @@ The servers, the protocol and the offline world are the same as on a computer.
 | You see | Why | Do |
 |---|---|---|
 | `This build runs protoc from NANOMMO_HOST_PROTOC` | `build-protoc` has no `protoc` yet | Build the `protoc` preset first |
-| `This build seals its content with NANOMMO_HOST_PACKER` | `build/bin` has no `nanommo_pack` yet | Build `nanommo_pack` with the `release` preset first |
+| `This build seals the content with NANOMMO_HOST_PACKER` | `build/bin` has no `nanommo_pack` yet | Build `nanommo_pack` with the `release` preset first |
 | CMake can't find `/build/cmake/android.toolchain.cmake` | `ANDROID_NDK_HOME` isn't set | Export it, then configure again |
 | `The APK takes the SDK's build tools` | `ANDROID_HOME` isn't set, or the SDK lacks those build tools or that platform | Export it, or fetch them with `sdkmanager` |
 | `Unrecognized option: --enable-native-access=ALL-UNNAMED` | `java` on the `PATH` is older than 17 | Put JDK 17 or newer first on the `PATH`, then build again |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed APK was signed with another computer's debug key | `adb uninstall com.nenuadrian.nanommo`, then install |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | An x86_64 emulator, or a 32-bit phone | Use an arm64 image, or build x86_64 as above (untested) |
 | The app closes as it opens | The log says why | `adb logcat -s nanommo`, and `adb logcat -b crash` for a crash |
-| `nanommo_apk: no tls/ca.crt, so this APK learns the authority of a server its player trusts` | The repository has no certificates yet | Compare the first-login fingerprint with the one `scripts/certificates.sh tls 10.0.2.2` prints, or make the certificates, then build and install again |
+| `nanommo_apk: no tls/ca.crt, so this APK learns the authority of a server the player trusts` | The repository has no certificates yet | Compare the first-login fingerprint with the one `scripts/certificates.sh tls 10.0.2.2` prints, or make the certificates, then build and install again |
 | Logging in fails over the server certificate | The APK has another authority's `ca.crt`, or the certificate doesn't name the address | `scripts/certificates.sh tls <address>`, build, install, restart the servers |
-| A world says it's at `localhost` | Its server started without `NANOMMO_PUBLIC_HOST` | Start it with `NANOMMO_PUBLIC_HOST=10.0.2.2` |
+| A world says it's at `localhost` | The game server started without `NANOMMO_PUBLIC_HOST` | Start it with `NANOMMO_PUBLIC_HOST=10.0.2.2` |
 | The login server rejects the client version | The servers were built from another version | Build the servers from this one |
 | `adb shell input tap` is sometimes missed | The tap lands and lifts within one frame, and raylib reads the screen once a frame | `adb shell input swipe X Y X Y 100`, which holds for 100 ms |

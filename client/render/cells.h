@@ -24,7 +24,7 @@ struct Cuboid {
   Kind kind = Kind::kBlack;
   Vector3 middle{};
   Vector3 half{};
-  /// Outward axis, 0 to 2, and its sign.
+  /// Outward axis, 0 to 2, and the sign.
   int axis = 1;
   float side = 1.0f;
   Color color = WHITE;
@@ -56,7 +56,7 @@ struct CellCorner {
   float dice = 0.0f;
 };
 
-/// Component of a Vector3 by its index.
+/// Component of a Vector3 by index.
 float& Axis(Vector3& v, int axis);
 float Axis(const Vector3& v, int axis);
 

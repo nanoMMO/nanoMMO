@@ -228,9 +228,9 @@ TEST(Skills, RefusesSpotsThatDontLeadHomeInTime) {
   };
   EXPECT_EQ(with("spots { at_ms: 100 } spots { at_ms: 800 home: true }"), "");
   EXPECT_EQ(with("spots { at_ms: 300 } spots { at_ms: 200 home: true }"),
-            "the Flash's spots go back in time or past its end");
+            "the Flash's spots go back in time or past the end");
   EXPECT_EQ(with("spots { at_ms: 300 } spots { at_ms: 901 home: true }"),
-            "the Flash's spots go back in time or past its end");
+            "the Flash's spots go back in time or past the end");
   EXPECT_EQ(with("spots { at_ms: 300 }"),
             "the Flash's last spot, and no other, is home");
   EXPECT_EQ(with("spots { at_ms: 300 home: true } spots { at_ms: 400 home: "

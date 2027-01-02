@@ -28,7 +28,7 @@ Strange artifacts have begun to appear across Vigilia, and the people who live t
 
 <figure markdown>
 
-![A walled town with snow on its roofs, seen in the morning across a lake and a field of flowers](screens/story/kindlewick.webp)
+![A walled town with snow on the roofs, seen in the morning across a lake and a field of flowers](screens/story/kindlewick.webp)
 
 <figcaption>Kindlewick in the morning, from the field beyond the lake.</figcaption>
 
@@ -50,7 +50,7 @@ and it takes a lot to frighten them.
 
 <figure markdown>
 
-![A round stone platform on a green hill at dusk, with tall lit candles of stone around it and gates at its edge](screens/story/crossing.webp)
+![A round stone platform on a green hill at dusk, with tall lit candles of stone around it and gates at the edge](screens/story/crossing.webp)
 
 <figcaption>The Tapers, where the warp gates to the other lands stand, a short walk from the town.</figcaption>
 
@@ -99,12 +99,12 @@ The Healer, Kindlewick
 </aside>
 
 Animals are afflicted by this strange anomaly as well. The first was a horse at the edge of the wood, with black
-squares along its flank, which walked the same small circle for an hour. Half the town had come out to look by the
+squares along the flank, which walked the same small circle for an hour. Half the town had come out to look by the
 time it charged them. Then it was the stags, and it took four people to bring one of them down.
 
 <figure markdown>
 
-![A stag in a meadow at sunset, with black squares over its flank and legs](screens/story/stag.webp)
+![A stag in a meadow at sunset, with black squares over the flank and legs](screens/story/stag.webp)
 
 <figcaption>A stag afflicted by the Fault, at the edge of the wood.</figcaption>
 
@@ -115,7 +115,7 @@ time it charged them. Then it was the stags, and it took four people to bring on
 ### Notice on the board by the gate
 
 If the ground in front of you is black, walk around it, and don't poke it with a stick. If an animal has the squares
-on its hide, don't fight it alone, I don't care how good you are. Then come and tell me where you saw it. I've got
+on the hide, don't fight it alone, I don't care how good you are. Then come and tell me where you saw it. I've got
 eleven reports by now, and nine of them are from the last two weeks.
 
 The Guard
@@ -144,7 +144,7 @@ The Storyteller wrote to Candlemere, since the castle has the maps and the old b
 
 <figure markdown>
 
-![A castle with many towers on a rock at sunset, with a stone bridge that leads up to its gate](screens/story/candlemere.webp)
+![A castle with many towers on a rock at sunset, with a stone bridge that leads up to the gate](screens/story/candlemere.webp)
 
 <figcaption>Candlemere, where the library keeps the maps of all the lands.</figcaption>
 
@@ -186,7 +186,7 @@ hill in the spring, and there had been grass on it and a good view.
 There's one out here too, north of the second bend, and the lava goes around it. I counted sixty-one steps between
 the bends on the way out and fifty-four on the way back.
 
-I could see myself in the glass. I put my hand up, and the one in the glass put its hand up as well, a moment late. I
+I could see myself in the glass. I put my hand up, and the one in the glass put a hand up as well, a moment late. I
 went home after that. Next time I'm bringing somebody.
 
 The Ash Warden
@@ -229,7 +229,7 @@ They still argue about it in front of their hall, and they'll ask you which of t
 
 ## The bread carrier
 
-Years ago the clockmaker built a carrier for the bakery, out of brass and porcelain, with a basket on its back. It
+Years ago the clockmaker built a carrier for the bakery, out of brass and porcelain, with a basket on the back. It
 took the bread up to Wenfold before sunrise, and nobody has had the heart to stop it. It still goes out through the
 north gate with forty loaves and past the crossroads. Then it stops in the empty grass, holds out a loaf, waits a
 little, puts the loaf back and walks on to the next house. The clockmaker went along one morning and counted forty
@@ -237,9 +237,9 @@ stops.
 
 <figure markdown>
 
-![A clockwork figure in a smock, with a basket of bread on its back, holds out a loaf in a field of poppies by a wooden bridge](screens/story/bread-carrier.webp)
+![A clockwork figure in a smock, with a basket of bread on the back, holds out a loaf in a field of poppies by a wooden bridge](screens/story/bread-carrier.webp)
 
-<figcaption>The bread carrier at one of its forty stops, past the crossroads.</figcaption>
+<figcaption>The bread carrier at one of the forty stops, past the crossroads.</figcaption>
 
 </figure>
 

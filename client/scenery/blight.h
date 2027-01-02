@@ -71,7 +71,7 @@ class Blight {
     Mesh mesh{};
     BoundingBox box{};
     float grown = 0.0f;
-    /// Its place among the maps, kMaps or more for none.
+    /// The place among the maps, kMaps or more for none.
     int map = -1;
   };
 

@@ -1,6 +1,6 @@
 # nanoMMO's client for Linux
 
-This is the client of nanoMMO, built on Ubuntu 24.04 for a Linux desktop on the processor its name
+This is the client of nanoMMO, built on Ubuntu 24.04 for a Linux desktop on the processor the name
 ends with. It runs on Ubuntu 24.04 and newer, and on other Linux systems with glibc 2.38 or newer,
 such as Debian 13.
 
@@ -18,11 +18,11 @@ offline, or `./nanommo_client --offline`, plays the Meadows, a world the client 
 starts afresh when you open it again.
 
 The first login at another address shows the SHA-256 fingerprint of the authority that signed the
-servers' certificate. Its owner reads the same fingerprint at the end of `docker compose logs
+servers' certificate. Their owner reads the same fingerprint at the end of `docker compose logs
 certificates`, or of what `scripts/certificates.sh` prints, and Trust keeps the authority once the
 two match, in `authorities/` beside the settings. A server whose certificate comes from another
 authority later is refused, and the login screen shows the fingerprint trusted beside the new one,
-with Trust for the new one once its owner says it's theirs.
+with Trust for the new one once the owner says it's theirs.
 
 | Path | What it holds |
 |---|---|

@@ -79,7 +79,7 @@ absl::Status CheckActs(const automatons::Automaton& automaton,
       if (!(rate >= 0.0f && rate <= 4.0f)) {
         return absl::InvalidArgumentError(
             absl::StrCat(whose, " runs at ", rate,
-                         " times its speed, where it can from 0 to 4"));
+                         " times normal speed, where it can from 0 to 4"));
       }
     }
     if (LengthOf(automaton, act) == 0) {
@@ -149,7 +149,7 @@ absl::Status CheckAutomaton(const automatons::Automatons& file,
       (automaton.ticks() > 0.0f &&
        !(automaton.snap() > 0.0f && automaton.snap() <= 1.0f))) {
     return absl::InvalidArgumentError(absl::StrCat(
-        whose, " moves for ", automaton.snap(), " of each of its ",
+        whose, " moves for ", automaton.snap(), " of each of the ",
         automaton.ticks(), " steps a second, where a share is up to 1"));
   }
   return CheckActs(automaton, whose);

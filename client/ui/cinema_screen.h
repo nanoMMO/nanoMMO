@@ -13,7 +13,7 @@ namespace nanommo {
 /// The start of a UTF-8 text with this many letters.
 std::string_view Letters(std::string_view text, int count);
 
-/// What a cinematic draws over its picture, and its controls.
+/// What a cinematic draws over the picture, and the controls.
 ///
 /// ```
 ///   +-----------------------------------------------+

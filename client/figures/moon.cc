@@ -19,10 +19,10 @@ namespace {
 constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
 constexpr uint32_t kSeed = 1969;
 
-/// A corner of the moon's surface, about 1 from its middle.
+/// A corner of the moon's surface, about 1 from the middle.
 struct Spot {
   Vector3 at;
-  /// How light its ground is, about 1.
+  /// How light the ground is, about 1.
   float tone = 1.0f;
   /// From 0 on the highlands to 1 on a sea.
   float sea = 0.0f;
@@ -109,7 +109,7 @@ Spot SpotAt(Vector3 way, const std::vector<Crater>& craters) {
   return spot;
 }
 
-/// An icosahedron with its faces cut in four, four times.
+/// An icosahedron with the faces cut in four, four times.
 const Surface& Ground() {
   static const auto* const kGround = [] {
     constexpr float kGolden = 1.618034f;

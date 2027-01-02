@@ -53,7 +53,7 @@ StyleLight LightOf(const Atmosphere& atmosphere) {
   // Less contrast under overcast, where most light is diffuse.
   const float cast =
       0.3f + 0.7f * Eased(0.1f, 0.45f, Luma(direct) / std::max(bright, 1e-3f));
-  // Moonlight is dim, and loses part of its color.
+  // Moonlight is dim, with part of the color gone.
   const float moonlit = (1.0f - Eased(0.3f, 0.75f, bright)) * kStyle.calm;
   for (int i = 0; i < 3; ++i) {
     lights.light[i] =

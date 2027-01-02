@@ -26,7 +26,7 @@ struct KeepingUp {
   float z = 0.0f;
 };
 
-/// How a follower moves. Meters from its place, unless noted.
+/// How a follower moves. Meters from the follower's place, unless noted.
 struct Gait {
   /// Seconds to close the gap.
   float closing = 0.6f;
@@ -46,7 +46,7 @@ struct Gait {
 /// which shares a copy.
 const Gate* GateTaken(int land, float x, float z, bool together = false);
 
-/// Bots that follow a player into a dungeon at a time. Its corridors are 5 m
+/// Bots that follow a player into a dungeon at a time. The corridors are 5 m
 /// wide.
 inline constexpr std::size_t kMostDelvers = 9;
 

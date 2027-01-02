@@ -63,7 +63,7 @@ uint32_t SeedOf(const Terrain& terrain, const Bridge& bridge) {
   return Hash(7101, static_cast<int32_t>(x), static_cast<int32_t>(z));
 }
 
-// The end that has its lantern on the right looks from the start.
+// The end that has the lantern on the right looks from the start.
 float LanternSide(bool far_end) { return far_end ? 1.0f : -1.0f; }
 
 class Builder {
@@ -128,7 +128,7 @@ class Builder {
             At(along, across - half, up)};
   }
 
-  // A hewn log between two places, thicker at its foot.
+  // A hewn log between two places, thicker at the foot.
   void Log(std::vector<Face>& faces, Vector3 foot, Vector3 head, float radius,
            Color color, int sides, Rolls& rolls) const {
     const float phase = rolls.Between(0.0f, 1.0f);
@@ -223,7 +223,7 @@ class Builder {
     }
   }
 
-  // Moss that creeps in from the ends of a plank and along its seam, more with
+  // Moss that creeps in from the ends of a plank and along the seam, more with
   // a higher `damp`, from -1 to 1. `top` is from Planks().
   void Overgrow(Rolls& rolls, float damp, float along, float wide, float gap,
                 const Ring& top) {

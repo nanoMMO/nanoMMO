@@ -56,7 +56,7 @@ struct Shard {
   Vector3 along;
   Vector3 flat;
   float length;
-  // Half of its extents.
+  // Half of the extents.
   float wide;
   float deep;
   // Fraction of the length that the pointed end takes.

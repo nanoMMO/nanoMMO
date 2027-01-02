@@ -17,8 +17,8 @@ the worlds over UDP where they can (decision 12).
 - A gateway, `nanommo_gateway`, takes pages' WebSockets and connects each to a server over TLS, as
   a client on a computer does, and carries the game's messages both ways as they are, with the
   same framing and the same messages, so neither the servers nor the protocol change.
-- Its two routes are `/login` to the login server, and `/world/<host>/<port>` to a world only where
-  Consul lists one there, connected at its address and checked by its public name. It isn't an
+- The two routes are `/login` to the login server, and `/world/<host>/<port>` to a world only where
+  Consul lists one there, connected at the address there and checked by the public name. It isn't an
   open proxy.
 - In a browser, a world comes over the same WebSocket, a reliable stream, as there's no UDP.
 - The client's message handling (`Inbox`) is shared by `Connection` and `WebSocketLink`; a page
@@ -28,10 +28,10 @@ the worlds over UDP where they can (decision 12).
 
 ## Alternatives considered
 
-- WebSocket in each server, beside TLS. Each server would carry a second way in, and its TLS
+- WebSocket in each server, beside TLS. Each server would carry a second way in, and the TLS
   certificate would have to be one browsers trust.
 - websockify, a ready-made WebSocket-to-TCP bridge. It can open TLS to the servers, but it would
-  connect pages to anything it's told to, unless each world's address were in its configuration.
+  connect pages to anything it's told to, unless each world's address were in the configuration.
 - WebTransport, for unreliable datagrams like UDP's. It needs HTTP/3 and a public certificate on
   the server, and isn't in every browser yet.
 

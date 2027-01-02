@@ -50,7 +50,7 @@ class Interpolation {
   /// now is local time in seconds.
   void Add(const protocol::World& world, double now);
 
-  /// With the ground, a jump keeps its curve while the land rises or falls away
+  /// With the ground, a jump keeps the curve while the land rises or falls away
   /// under it.
   protocol::World Shown(const protocol::World& newest, double now,
                         const WorldGround* ground = nullptr);
@@ -121,7 +121,7 @@ class Interpolation {
                           double most, const WorldGround* ground) const;
 
   Place Eased(Last& last, Place place, double now) const;
-  /// nullopt draws the unit at its position in the newest snapshot.
+  /// nullopt draws the unit at the position in the newest snapshot.
   std::optional<Place> Draw(std::map<uint32_t, Last>& units, uint32_t id,
                             const std::optional<Place>& place, double now);
 

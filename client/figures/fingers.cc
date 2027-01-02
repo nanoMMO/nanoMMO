@@ -31,7 +31,7 @@ constexpr float kThumbFrom = 0.022f;
 constexpr Vector2 kFingersBend = {16.0f, 88.0f};
 constexpr Vector2 kTipsBend = {24.0f, 92.0f};
 
-// Of the left hand in the bind pose, with its fingers along x and the palm
+// Of the left hand in the bind pose, with the fingers along x and the palm
 // down. The back of the hand faces a little to the front.
 constexpr Vector3 kAcross = {0.0f, -0.39f, 0.92f};
 constexpr Vector3 kThumbFolded = {0.045f, -0.08f, 0.01f};

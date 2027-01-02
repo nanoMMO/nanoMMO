@@ -100,8 +100,8 @@ std::optional<protocol::Input> HeraldWindow::Build(
                                 NameOf(yours->second)));
   } else if (!asking_) {
     SpokenText(
-        absl::Substitute(Tr("Swear to $0, and its color goes by your name, "
-                            "for everyone to see."),
+        absl::Substitute(Tr("Swear to $0, and the faction's color goes by your "
+                            "name, for everyone to see."),
                          faction));
     if (GameButton("Enlist", -1.0f, true)) {
       asking_ = true;

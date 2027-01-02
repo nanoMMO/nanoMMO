@@ -20,7 +20,7 @@
 #include "server/world/npcs.h"
 #include "server/world/walking.h"
 
-// Drives World with random inputs and checks its invariants.
+// Drives World with random inputs and checks the invariants.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
   static const absl::NoDestructor<std::shared_ptr<const nanommo::Content>>
       loaded(std::make_shared<const nanommo::Content>(

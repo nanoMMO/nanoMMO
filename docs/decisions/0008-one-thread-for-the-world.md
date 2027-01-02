@@ -13,7 +13,7 @@ them touch the world, and something had to decide which runs when.
 ## Decision
 
 - The world server runs Asio's `io_context` on one thread, as the login server and the saver do
-  too, with standalone Asio, which needs nothing more than a compiler. Its acceptor, its sessions,
+  too, with standalone Asio, which needs nothing more than a compiler. The acceptor, the sessions,
   the tick's timer and the signals are handlers on that thread, which run one after another, so
   two of them never touch the world at once, and the world needs no locks.
 - Work that would block the thread, and doesn't touch the world, goes to other threads.
@@ -28,13 +28,13 @@ them touch the world, and something had to decide which runs when.
 - A thread for each client, or a world shared between threads behind locks. These are the obvious
   alternatives, and neither was weighed here.
 - A server for each of a world's lands, each on a different machine, with a trip through a gate
-  handed over like a login. Episode 38 runs a world's lands as copies in its one tick loop
+  handed over like a login. Episode 38 runs a world's lands as copies in one tick loop
   instead, so a trip is a move from one `World` to another within a tick
   ([Worlds and lands](../worlds.md)).
 
 ## Consequences
 
-- A world is as fast as a core. With bots spread over the island, it keeps its 20 ticks a second
+- A world is as fast as a core. With bots spread over the island, it keeps 20 ticks a second
   up to about 1,200 players on an Apple M4 Pro, and about 700 on a VPS with 2 vCPUs, bots and all
   ([Networking](../networking.md)).
 - Anything slow on the thread makes the tick late for everyone, which shaped a lot of later work.
@@ -46,5 +46,5 @@ them touch the world, and something had to decide which runs when.
   heartbeat that finds the last one still waiting skips (episode 21).
 - The bots are a thousand players on one thread, so a bot never blocks either. Everything it does
   is a chain of handlers.
-- The server's test runs the server and its players on the test's thread, one handler at a
+- The server's test runs the server and the players on the test's thread, one handler at a
   time, until what it waits for happens (episode 29).

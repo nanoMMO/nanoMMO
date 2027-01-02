@@ -10,7 +10,7 @@ uniform vec3 disc;
 uniform vec3 disc_low;
 uniform float size;
 uniform float swell;
-// How strongly the sky round a low sun takes its color.
+// How strongly the sky round a low sun takes the color of the sun.
 uniform float sky_glow;
 uniform float rays;
 uniform float ray_glow;
@@ -160,7 +160,7 @@ float Billows(vec2 p) {
 vec4 Ceiling(vec3 look) {
   const vec2 kDrift = vec2(0.06, 0.024);
   vec2 at = look.xz / (look.y + 0.18) * 5.5 + seconds * kDrift;
-  // A grid of triangles, each lit as one face over the heights at its corners.
+  // A grid of triangles, each lit as one face over the heights at the corners.
   vec2 skew = at + (at.x + at.y) * 0.36602540;
   vec2 cell = floor(skew);
   vec2 f = skew - cell;
@@ -204,7 +204,7 @@ void main() {
   vec3 tint = mix(disc, disc_low, low);
   float radius = radians(size * 0.5) * mix(1.0, swell, low);
   float facing = dot(look, toward);
-  // From its middle, where 1 is the disc's edge.
+  // From the middle, where 1 is the disc's edge.
   float r = acos(clamp(facing, -1.0, 1.0)) / radius;
   float near = max(facing, 0.0);
   float sunny = 1.0 - moon;
@@ -242,7 +242,7 @@ void main() {
   float inside = 1.0 - smoothstep(0.92, 1.0, r);
   vec3 face = tint * (1.0 + 0.5 * (1.0 - r * r) * sunny);
   if (moon > 0.5 && inside > 0.0) {
-    // A ball, lit from the side its phase says.
+    // A ball, lit from the side the phase says.
     vec2 uv = plane / sin(radius);
     float z = sqrt(max(1.0 - dot(uv, uv), 0.0));
     float turn = mix(0.25 * kPi, 1.75 * kPi, phase) - kPi;
@@ -262,7 +262,7 @@ void main() {
   color = FlatSky(color, look, horizon, zenith, clouds, 1.0 - overcast);
   color = mix(color, horizon, veil * (1.0 - smoothstep(0.06, 0.6, look.y)));
   if (wires.x + wires.y > 0.0) {
-    // The wave reaches the sky as it nears the end of its way.
+    // The wave reaches the sky as it nears the end of the way.
     float turned = smoothstep(0.5 * wave.w, 0.8 * wave.w, wave.z);
     color = WiredAs(color, vec3(0.2, 0.26, 0.36), corner,
                     mix(wires.y, wires.x, turned), 0.0, 0.0);

@@ -281,7 +281,7 @@ std::optional<protocol::Design> SkillCreator::BuildPage(
                             modifier_, true);
   }
   float y = part.min.y + gap;
-  y += Heading({side.min.x, y}, Tr("Its name"));
+  y += Heading({side.min.x, y}, Tr("A name for it"));
   ImGui::SetCursorScreenPos({side.min.x, y});
   ImGui::SetNextItemWidth(side.wide() - Ui(4.0f));
   const std::string suggested = Suggested();

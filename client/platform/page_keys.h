@@ -16,7 +16,7 @@ struct Modifiers {
 };
 
 /// Presses the paste shortcut in the focused text field, then restores the held
-/// modifiers. ImGui reads the text from its clipboard callback.
+/// modifiers. ImGui reads the text from the clipboard callback.
 void PressPaste(ImGuiIO& io, const Modifiers& held);
 
 /// Keyboard shortcuts and the clipboard in a browser. No-op elsewhere, where

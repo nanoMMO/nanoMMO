@@ -17,7 +17,7 @@ namespace {
 
 constexpr float kTau = 6.2831853f;
 
-// In seconds, a loop's length and the part its end fades into its start.
+// In seconds, a loop's length and the part where the end fades into the start.
 constexpr float kLoop = 8.0f;
 constexpr float kSeam = 0.5f;
 
@@ -27,7 +27,7 @@ constexpr float kGlide = 1.5f;
 // In meters a second.
 constexpr float kSoundSpeed = 343.0f;
 
-// A little longer than the loop, for its end to fold into its start.
+// A little longer than the loop, for the end to fold into the start.
 Samples Looped(Samples made) {
   const std::size_t length = static_cast<std::size_t>(SamplesIn(kLoop));
   const std::size_t seam = static_cast<std::size_t>(SamplesIn(kSeam));

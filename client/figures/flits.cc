@@ -28,7 +28,7 @@ float Ramp(float from, float to, float x) {
   return t * t * (3.0f - 2.0f * t);
 }
 
-// Meters from the middle of the body to its side, as an ellipse. `turn` is from
+// Meters from the middle of the body to the side, as an ellipse. `turn` is from
 // the way it faces.
 float EdgeOf(const Stature& mark, float turn) {
   const float along = std::cos(turn) / std::max(mark.half_long, 0.05f);

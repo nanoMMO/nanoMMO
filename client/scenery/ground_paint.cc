@@ -59,7 +59,7 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look)
 
 namespace {
 
-// The floor and the drifts of a biome over the colors of its heights.
+// The floor and the drifts of a biome over the colors of the heights.
 class FloorPaint {
  public:
   FloorPaint(const Terrain& terrain, const Survey& survey,
@@ -83,7 +83,7 @@ class FloorPaint {
     }
   }
 
-  // Color of the ground at `at`, where `up` is the y of its normal. `floored`
+  // Color of the ground at `at`, where `up` is the y of the normal. `floored`
   // leaves out what's under the sea or past the edge of an island.
   Color At(Vector3 at, float up, bool floored, Layer layer) const {
     const Color color =
@@ -156,7 +156,7 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
     : GroundPaint(terrain, look) {
   const FloorPaint own(terrain, survey, OriginOf(terrain), look, biome.floor(),
                        biome.plants());
-  // For each neighbor, in the order of its grounds.
+  // For each neighbor, in the order of the grounds on the way there.
   std::vector<std::vector<FloorPaint>> floors;
   const Plants none;
   for (const Borderland::Neighbor& next : borderland.neighbors()) {
@@ -231,7 +231,7 @@ GroundPaint::GroundPaint(const Terrain& terrain, const Look& look,
 }
 
 void GroundPaint::AddDykes(const Terrain& terrain) {
-  // Meters to a dyke's furthest rock, and across a patch of its paint.
+  // Meters to a dyke's furthest rock, and across a patch of the paint.
   constexpr float kReach = 112.0f;
   constexpr float kPatch = 6.0f;
   const TileJoin& join = terrain.shape().join;

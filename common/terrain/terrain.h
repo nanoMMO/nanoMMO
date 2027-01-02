@@ -91,7 +91,7 @@ struct Canyons {
     /// The yard of a fort, in place of the circle.
     std::optional<TurnedBox> yard;
 
-    /// From its edge, negative inside.
+    /// From the edge, negative inside.
     float Away(Place at) const;
   };
   float floor = 0.0f;
@@ -151,7 +151,7 @@ struct Town {
   float bank_low = 0.0f;
   float bank_rise = 0.0f;
   float way_in = 0.0f;
-  /// Collision of the wall inside and outside its center line. Meters.
+  /// Collision of the wall inside and outside the center line. Meters.
   float wall_in = 0.0f;
   float wall_out = 0.0f;
   float wall_height = 0.0f;
@@ -237,7 +237,7 @@ struct Fall {
   /// Extent of the hill behind the lip and to each side.
   float back() const;
   float side() const;
-  /// Converts a position to distances in front of the lip and to its right.
+  /// Converts a position to distances in front of the lip and to the right.
   std::pair<float, float> Out(float px, float pz) const;
   /// Inverse of Out().
   std::pair<float, float> At(float out, float across) const;
@@ -265,7 +265,7 @@ struct Basin {
   int stream = 0;
 };
 
-/// Collision shape of a building. A round one uses half_x as its radius.
+/// Collision shape of a building. A round one uses half_x as the radius.
 struct Footprint {
   float x = 0.0f;
   float z = 0.0f;
@@ -299,7 +299,7 @@ struct Crag {
   /// Noise amplitude of the edge, and width of the cliff.
   float ragged = 0.0f;
   float cliff = 0.0f;
-  /// Width of the surrounding water, and height of its bed.
+  /// Width of the surrounding water, and height of the bed.
   float lake = 0.0f;
   float bed = 0.0f;
   float shore = 0.0f;
@@ -324,7 +324,7 @@ struct SkyIsland {
   float facing = 0.0f;
   /// From the top to the lowest tip.
   float deep = 0.0f;
-  /// Noise amplitude of the outline, as a fraction of its radius.
+  /// Noise amplitude of the outline, as a fraction of the radius.
   float ragged = 0.0f;
   float hills = 0.0f;
   /// Diameter of the level circle at the center.
@@ -503,7 +503,7 @@ struct IslandShape {
   TileJoin join;
 };
 
-/// Distance to a route, and position along it from its first place.
+/// Distance to a route, and position along it from the first place.
 std::pair<float, float> FromRoute(const std::vector<Place>& route, float x,
                                   float z);
 
@@ -554,7 +554,7 @@ class Terrain {
   /// Flat square of 12 m, for tests.
   Terrain();
 
-  /// Island of 512 m, with its (0, 0) at `middle` in the world, which is a
+  /// Island of 512 m, with (0, 0) at `middle` in the world, which is a
   /// whole number of cells from the world's. The join of a shape names the same
   /// middle.
   Terrain(uint32_t seed, const IslandShape& shape, Place middle = {});
@@ -688,7 +688,7 @@ class Terrain {
   /// `at` with a diver no deeper than the bed.
   Position Clamped(Position at) const;
 
-  /// Vertical room at a place for a body in the air with its soles at `level`,
+  /// Vertical room at a place for a body in the air with the soles at `level`,
   /// or nullopt where it can't be. It opens above places to stand or swim, and
   /// above the tops of low solids.
   std::optional<Room> RoomAt(int storey, Coordinate x, Coordinate z,
@@ -711,7 +711,7 @@ class Terrain {
   /// jumps, then the meters above it.
   Position Within(Position at) const;
 
-  /// Meters from a place over a boulder to its edge, which is as near as a body
+  /// Meters from a place over a boulder to the edge, which is as near as a body
   /// on foot gets. 0 elsewhere.
   float Inset(Position at) const;
 
@@ -852,7 +852,7 @@ class Terrain {
   }
 
   /// Half extent of the walkable area around the middle, which keeps players on
-  /// the grid. A tile is open up to its seams, see WorldGround.
+  /// the grid. A tile is open up to the seams, see WorldGround.
   float edge() const { return half_size() - 0.5f; }
 
  private:
@@ -874,7 +874,7 @@ class Terrain {
   bool InABasin(float x, float z) const;
   /// Moves what has been generated around (0, 0), but for the storeys.
   void MoveTo(Place middle);
-  /// Levels the ground at both ends of a bridge and sets its heights.
+  /// Levels the ground at both ends of a bridge and sets the heights.
   void Resolve(Bridge& bridge);
   /// Gives the edges that touch another tile their height to the bit, which the
   /// bridges round.
@@ -895,7 +895,7 @@ class Terrain {
   void IndexFootprints();
   void IndexCanyons();
   bool OnAFootprint(float x, float z, bool hollow) const;
-  /// Within meters of a seam. A trunk over it would be in the way on one of its
+  /// Within meters of a seam. A trunk over it would be in the way on one of the
   /// sides.
   bool BySeam(float z, float within) const;
   bool OnTheGrid(float x, float z) const {

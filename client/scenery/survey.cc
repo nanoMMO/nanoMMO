@@ -64,7 +64,7 @@ bool Survey::Nearer(uint8_t& kept, float meters) {
 }
 
 void Survey::Take(float x, float z, float reach) {
-  // Half a square's diagonal, for what stands in its corner.
+  // Half a square's diagonal, for what stands in a corner.
   Around(x, z, reach + 0.71f,
          [this](std::size_t k, float, float, float) { taken_[k] = 1; });
 }
@@ -197,7 +197,7 @@ Survey::Survey(const Terrain& terrain, const world::Land& own, int land,
            [&](std::size_t k, float x, float z, float) {
              const float out = terrain.FromCrag(x, z);
              Nearer(water_[k], out - shore);
-             // By a square's middle, so its corners may be nearer.
+             // By a square's middle, so the corners may be nearer.
              if (out < 0.71f || !courts.Grass(x, z) ||
                  courts.Built(x, z, -kWallRoom)) {
                taken_[k] = 1;

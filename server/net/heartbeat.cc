@@ -75,7 +75,7 @@ void Heartbeat::Report(const WorldRegistration& now) {
   if (status.ok()) {
     listed_ = shown;
   } else {
-    // Consul loses its services on a restart, so register again.
+    // Consul loses the services on a restart, so register again.
     listed_.reset();
   }
   // Log changes of state, not each heartbeat.

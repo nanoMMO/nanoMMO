@@ -64,7 +64,7 @@ absl::Status SetTimes(Shot& shot) {
   if (!shot.lines().empty() && free > shot.seconds() + kRounding) {
     return absl::InvalidArgumentError(
         absl::StrCat(shot.id(), " is over at ", shot.seconds(),
-                     " s, before its last line at ", free, " s"));
+                     " s, before the last line at ", free, " s"));
   }
   return absl::OkStatus();
 }

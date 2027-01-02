@@ -17,7 +17,7 @@ TEST(StackThai, LeavesOtherTextAlone) {
 TEST(StackThai, RaisesAToneOverAVowel) {
   EXPECT_EQ(StackThai("ตั้งค่า"), "ตั\u0E5Dงค่า");
   EXPECT_EQ(StackThai("ที่นี่"), "ที\u0E5Cนี\u0E5C");
-  // The vowel is below, which leaves the tone at its usual height.
+  // The vowel is below, which leaves the tone at the usual height.
   EXPECT_EQ(StackThai("ผู้"), "ผู้");
 }
 

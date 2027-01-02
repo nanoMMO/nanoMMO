@@ -38,7 +38,7 @@ struct Chunk {
     Parting::Of what = Parting::Of::kLeaves;
     /// Index into Scenery::trunks of the tree that it's the bark of, or -1.
     int trunk = -1;
-    /// Index into Terrain::rooms() of its house, or -1, and the part of it.
+    /// Index into Terrain::rooms() of the house, or -1, and the part of it.
     int room = -1;
     HousePart part = HousePart::kShell;
   };
@@ -63,7 +63,7 @@ struct Chunk {
   bool built = false;
   /// In the order that the model has them.
   std::vector<Stand> stands;
-  /// Columns of a canyon and walls on its rock, for RockCut.
+  /// Columns of a canyon and walls on the rock, for RockCut.
   std::vector<Stand> rocks;
   /// Triangles on one face of a town's wall, for BehindWall().
   struct WallFace {
@@ -74,7 +74,7 @@ struct Chunk {
   };
   std::vector<WallFace> wall;
   std::optional<Model> marks;
-  /// Of its buildings, what's too small to cast a shadow.
+  /// Of the buildings, what's too small to cast a shadow.
   std::optional<Model> trim;
   std::vector<Stand> trims;
   /// And what's too small to show from afar, in squares kPatch meters across.
@@ -96,7 +96,7 @@ struct Chunk {
     std::pair<int, int> panes;
   };
   std::vector<Patch> fine;
-  /// One each, whose `stand` is all of its model.
+  /// One each, whose `stand` is all of the model.
   struct Sign {
     Model model;
     Stand stand;
@@ -111,8 +111,8 @@ struct Scenery {
   std::vector<Leafage> leafage;
 };
 
-/// The land's chunks, with what its entry in the world file puts on it.
-/// `town` is freed piece by piece, as its faces go into the chunks. `kinds` are
+/// The land's chunks, with what the land's entry in the world file puts on it.
+/// `town` is freed piece by piece, as the faces go into the chunks. `kinds` are
 /// those of `plants`, see PlantsOf(). `sketched` fills Chunk::sketches for a
 /// FarLand.
 Scenery LoadChunks(const Terrain& terrain, const Look& look,
@@ -133,7 +133,7 @@ bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,
 
 /// What the camera follows, up to kFocusReach ahead of it. A target further off
 /// brings it back to the camera, which it reaches at twice that. Vegetation
-/// takes its detail from the closer of the two, or the plants round a player
+/// takes the detail from the closer of the two, or the plants round a player
 /// would change as the camera turns.
 inline constexpr float kFocusReach = 15.0f;
 Vector3 FocusOf(const Camera3D& camera);

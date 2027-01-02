@@ -1,12 +1,12 @@
 # Dungeons
 
-A land with `dungeon: true` has a copy per party ([Lands](worlds.md#lands)). With `stages` in its entry of
+A land with `dungeon: true` has a copy per party ([Lands](worlds.md#lands)). With `stages` in the land's entry of
 [the world file](world.md) it also has goals that follow each other, and doors that open as they are cleared. The
 Crypt is the one dungeon for now, a building under the ground between a gatehouse and the hall of a king.
 
 ## The Crypt
 
-Its plan is a [castle](castles.md) with `buried: true`, 66 m wide and 200 m long. The way goes north from the gate.
+The plan is a [castle](castles.md) with `buried: true`, 66 m wide and 200 m long. The way goes north from the gate.
 
 ```
   gatehouse =1= gallery --- maze =2= bell chamber =4= hounds' passage --- nave
@@ -18,7 +18,7 @@ Its plan is a [castle](castles.md) with `buried: true`, 66 m wide and 200 m long
 
 | Stage | Goal | Cleared by | What opens |
 |---|---|---|---|
-| 1 | Speak with the sexton | Talking to the Sexton in the gatehouse | The gate to the gallery and its side rooms |
+| 1 | Speak with the sexton | Talking to the Sexton in the gatehouse | The gate to the gallery and the side rooms |
 | 2 | Light the braziers in the maze | The four braziers, in an order of the players' choice | The gate to the bell chamber |
 | 3 | Defeat the Bell Ringer | The boss of the bell chamber | |
 | 4 | Toll the bells, from the smallest to the largest | The four bells of the chamber, in order | The gate to the passage and the nave |
@@ -55,7 +55,7 @@ A device is a brazier or a bell that players use with F from up to 3 m (`kDevice
 | Step | Where |
 |---|---|
 | The client finds the nearest one of the stage that isn't in use | `DeviceBy` (`common/content/dungeon.h`), `App::DeviceNear` |
-| It sends its number in `Input.use`, 73 | `App::OfferKey` (`client/app/hud.cc`) |
+| It sends the number in `Input.use`, 73 | `App::OfferKey` (`client/app/hud.cc`) |
 | The server checks the stage, the distance and the walls between | `Delve::Use` |
 | The player's part of each update has the state in `Dungeon` | `Delve::Shown`, [`World.dungeon`](networking.md) |
 
@@ -65,11 +65,11 @@ A stage has up to 32 devices, one per bit of `Dungeon.lit`.
 
 - `Mechanisms` (`client/scenery/castle/mechanisms.h`) draws what moves, which is the gates on their way up in 3.2 s,
   the fire of the lit braziers with their light, and the swing of a bell. The rest of the castle is one mesh.
-- A buried castle is drawn without the land, the sea, the sky and the weather. Its rooms get their light from
+- A buried castle is drawn without the land, the sea, the sky and the weather. The rooms get their light from
   torches, candles and braziers, which `Bake` keeps per corner of the mesh. `Firelight` turns it into
   [pools of warm light](castles.md) with blue stone between them.
 
-  ![The nave of the king in the Crypt, with braziers at its door, torches along its walls and the king at the far end of a purple carpet](screens/crypt-nave.webp)
+  ![The nave of the king in the Crypt, with braziers at the door, torches along the walls and the king at the far end of a purple carpet](screens/crypt-nave.webp)
 
 - `AddWornFloor` (`client/scenery/castle/worn_floor.h`) lays the rooms with flags in slightly bent rows, by the code
   that lays the streets of a town. Gravel and a few plants of the biome take the places where flags are gone
@@ -77,7 +77,7 @@ A stage has up to 32 devices, one per bit of `Dungeon.lit`.
 - A room with `wild` is a cave (`client/scenery/castle/cave.h`), where the plants of the biome grow away from the
   walls and the doors.
 - `DrawDungeonBoard` (`client/ui/battle_board.h`) shows the time that is left with the goal of the stage under it,
-  and how many of its devices or kills are done.
+  and how many of the devices or kills are done.
 - Gates, fires and bells are heard from their place in the room, by sounds from code (`client/sound/devices.h`).
   A bell of 0.6 m rings at a higher pitch than one of 1.5 m.
 - The map shows the floor plan of the rooms, without the land around them. The full map opens on all of it.

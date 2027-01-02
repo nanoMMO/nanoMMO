@@ -53,7 +53,7 @@ uniform float tile;
 // 1 for the marks on the ground, which end unevenly.
 uniform float ragged;
 uniform vec3 ember;
-// What the clouds leave of the sun, by where its light would meet the sea, and
+// What the clouds leave of the sun, by where that light would meet the sea, and
 // how far across the ground it goes for a meter down.
 uniform sampler2D cloudMap;
 uniform vec3 cloudPlace;
@@ -70,7 +70,7 @@ uniform float shadowStrength;
 // The way to the sun the map was cast from, at least 27° up.
 uniform vec3 shadowSun;
 uniform vec3 sun;
-// Where its light comes from, which is higher than a low sun, for the ground.
+// Where the light comes from, which is higher than a low sun, for the ground.
 uniform vec3 lightFrom;
 uniform vec3 sunlight;
 uniform vec3 ambient;
@@ -135,7 +135,7 @@ const float kHairAcross = 180.0;
 const vec3 kDamp = vec3(0.6, 0.64, 0.74);
 const vec3 kCoal = vec3(0.1, 0.07, 0.09);
 const vec3 kCoals = vec3(1.2, 0.42, 0.08);
-// In meters, how far a smooth hill is over its triangles at most.
+// In meters, how far a smooth hill is over the triangles at most.
 const float kHillLift = 0.8;
 const mat2 kGolden = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
@@ -242,11 +242,11 @@ float Overgrown(vec3 at, float over) {
 }
 #endif
 
-// Darker along its edges and between the courses of blocks, with a grain.
+// Darker along the edges and between the courses of blocks, with a grain.
 float Stone(vec3 facing) {
   vec3 at = local * extent;
   vec3 axis = abs(facing);
-  // The pixel's face is the nearest, which makes its edges the next.
+  // The pixel's face is the nearest, which makes the edges the next.
   vec3 from = 0.5 * extent - abs(at);
   float edge = from.x + from.y + from.z - min(from.x, min(from.y, from.z)) -
                max(from.x, max(from.y, from.z));
@@ -324,11 +324,11 @@ float Drops(vec2 at) {
   return min(rings, 1.0);
 }
 
-// What the waves leave of the sun under them, by where its light comes through.
+// What the waves leave of the sun under them, by where the light comes through.
 vec3 OnBed(float level) {
   float down = max(-world.y, 0.0);
   float line = LightNet(1.3 * (world.xz - slant * world.y), clock);
-  // It breaks off along its way, more so in deep water.
+  // It breaks off along the way, more so in deep water.
   float share = 0.6 - 0.16 * down +
                 0.5 * sin(1.1 * world.x + 1.9 * sin(0.8 * world.z));
   float wide = 0.1 * clamp(share, 0.0, 1.0);
@@ -356,7 +356,7 @@ float Shadowed(vec3 face, float squarely, float lift, float towards,
 #include "crag.glsl"
 #endif
 
-// What a window, a bulb or a star shines with over `lit`, its color in the
+// What a window, a bulb or a star shines with over `lit`, the color in the
 // light that falls on it. `burns` is the lamplight there.
 vec3 Shine(vec3 lit, bool lamp, bool bulb, float burns) {
   if (lamp) {
@@ -532,12 +532,12 @@ void main() {
                     smoothstep(0.0, 0.2, dot(facing, shadowSun))
               : Shadowed(face, squarely, lift, towards, across, along) * hill;
 #ifndef MASONRY
-  // The walls of a room that the sun grazes are in its shade.
+  // The walls of a room that the sun grazes are in the shade.
   if (still.x < 0.0) {
     styleIndoors = 1.0;
     shade *= shadowStrength * smoothstep(0.05, 0.25, dot(face, shadowSun));
   }
-  // Though lit as the ground is, it's in its shade on the side away from the
+  // Though lit as the ground is, it's in the shade on the side away from the
   // sun.
   if (grown > 0.0) {
     shade *= 1.0 - grown * shadowStrength *
@@ -555,7 +555,7 @@ void main() {
   bool star = abs(color.a * 255.0 - 249.0) < 0.5;
   bool glass = rimmed < 0.5 && abs(color.a * 255.0 - 247.0) < 0.5;
   // On a figure, from 192 to 247, the share of the light that paper lets
-  // through to its side in the shade.
+  // through to the side in the shade.
   bool sheer = rimmed > 0.5 && color.a > 191.5 / 255.0 &&
                color.a < 247.5 / 255.0;
   float through = sheer ? (color.a * 255.0 - 192.0) / 55.0 : 0.0;
@@ -563,7 +563,7 @@ void main() {
   vec3 own = work.color;
 #else
   vec3 own = colDiffuse.rgb * color.rgb;
-  // The color among its neighbors, as in round.glsl.
+  // The color among the neighbors, as in round.glsl.
   vec3 mass = colDiffuse.rgb * massed.rgb;
   if (rooted) {
     mass = mix(own, mass, grown);
@@ -649,7 +649,7 @@ void main() {
   flatLeft = dimmed;
 #endif
   // What the fires, the lamps and the surface's glow add.
-  // The ivy of a castle isn't painted with the light of its lamps, as that of a
+  // The ivy of a castle isn't painted with the light of the lamps, as that of a
   // town is.
   bool unpainted = creeper && still.x <= 0.0;
   vec3 near = Nearby(facing, unpainted ? 1.0 : rimmed) * nearShare;
@@ -659,7 +659,7 @@ void main() {
   float up = facing.y * 0.5 + 0.5;
   vec3 fill = ambient * mix(groundTint, skyTint, up) + bounce * (1.0 - up);
 #ifdef MASONRY
-  // Its corners have what reaches them of the sky and the torches.
+  // The corners have what reaches them of the sky and the torches.
   fill = fill * (1.0 - 0.62 * still.y) * work.sky + work.torchlight;
 #else
   if (lamp || bulb || star) {
@@ -695,7 +695,7 @@ void main() {
     }
   }
   if (leaves && leafed > 0.0) {
-    // Dark up close, as the inside of a crown that shows between its leaves.
+    // Dark up close, as the inside of a crown that shows between the leaves.
     mass *= mix(0.6, 1.0, smoothstep(0.2 * leafed, leafed, distance(eye, world)));
   }
 #ifdef INSTANCED
@@ -794,7 +794,7 @@ void main() {
                             smoothstep(0.0, 0.5, 1.5 * color.a + worn - 0.58));
     return;
   }
-  // Ground is lit as if it were round, and lines along its triangles would
+  // Ground is lit as if it were round, and lines along the triangles would
   // show what it's made of.
   float mark = sheer || soil || slope || boulder ? kOutlineMark : StyledMark(kind);
   pixel = vec4(shown,

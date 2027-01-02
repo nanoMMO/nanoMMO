@@ -1,20 +1,20 @@
 // Bare rock on the hills of a land. On level ground it is cracked into blocks
-// some 3 m across. On a slope its beds stick out as ledges, one over another.
+// some 3 m across. On a slope the beds stick out as ledges, one over another.
 //
 //    \~~~/ \~    /      level, with turf along the cracks
 //   __/ \___/ \_/_
-//                  \____~~~    the top of a ledge, with turf at its back
-//                  |  |  \     its face, with the cracks between two blocks
+//                  \____~~~    the top of a ledge, with turf at the back
+//                  |  |  \     the face, with the cracks between two blocks
 //                  |__|___\____~~~
 //
-// The mesh has the color of the rock at its corners with the share of rock in
+// The mesh has the color of the rock at the corners with the share of rock in
 // the alpha, and the color of the turf in the second texture coordinates.
 
-// A triangle without rock has this alpha at its corners.
+// A triangle without rock has this alpha at the corners.
 const float kSoil = 185.0 / 255.0;
 const float kBareFrom = 186.0 / 255.0;
 const float kBareTo = 246.0 / 255.0;
-// A boulder has the share of moss on its top in the alpha.
+// A boulder has the share of moss on the top in the alpha.
 const float kBoulderFrom = 121.0 / 255.0;
 const float kBoulderTo = 184.0 / 255.0;
 
@@ -36,7 +36,7 @@ vec3 CragDice(vec3 cell) {
 // A block seen from above, whose sides go straight down through all beds.
 struct CragBlock {
   vec3 dice;
-  // Meters to its side.
+  // Meters to the side.
   float side;
 };
 
@@ -78,9 +78,9 @@ CragBlock CragBlockAt(vec3 at, float rough) {
 // The ledge that a place on a slope belongs to.
 struct CragLedge {
   vec3 dice;
-  // 0 on its face and 1 on its top.
+  // 0 on the face and 1 on the top.
   float top;
-  // Meters along the slope from its edge, and to the foot of the next one.
+  // Meters along the slope from the edge, and to the foot of the next one.
   float edge;
   float foot;
 };
@@ -89,7 +89,7 @@ struct CragLedge {
 CragLedge CragLedgeAt(vec3 at, CragBlock block, float rough, float steep,
                       float pixel_size) {
   const float kBed = 1.3;
-  // The beds dip a little, and a block has slipped up or down along its sides.
+  // The beds dip a little, and a block has slipped up or down along the sides.
   float bed = (at.y + dot(at.xz, vec2(0.09, -0.05)) +
                1.5 * StyleNoise(at * 0.17 + 31.0) + 0.1 * rough +
                0.8 * block.dice.z) / kBed;
@@ -109,7 +109,7 @@ CragLedge CragLedgeAt(vec3 at, CragBlock block, float rough, float steep,
 }
 
 // How light a face is by the way it is turned. Lit as a shape, one away from
-// the sun would be black beside its top.
+// the sun would be black beside the top.
 float CragFace(vec3 facing, vec3 toward, vec3 dice, float steep) {
   vec3 lean = vec3(1.1, 0.0, 1.1) * (dice - 0.5);
   vec3 front = normalize(vec3(facing.x, 0.0, facing.z) +

@@ -117,7 +117,7 @@ PendingShader::PendingShader(const std::string& vertex,
     glBindAttribLocation(shader_.id, attribute.at, attribute.name);
   }
   glLinkProgram(shader_.id);
-  // A browser would collect the calls until its next frame.
+  // A browser would collect the calls until the next frame.
   glFlush();
 }
 

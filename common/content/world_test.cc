@@ -41,7 +41,7 @@ using Places = std::function<void(const std::string& field, nanommo::Place,
 
 /// Calls `check` for each message inside of `one` that has an x and a z, with
 /// those of the same message in `other`. Doesn't look into a castle, whose
-/// parts are from its center.
+/// parts are from the castle's center.
 void EachPlace(const std::string& name, const Message& one,
                const Message& other, const Places& check) {
   const auto* type = one.GetDescriptor();
@@ -162,13 +162,13 @@ TEST(World, RefusesLandsThatDontAddUp) {
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(1)->mutable_magic()->clear_shade();
             }),
-            "the ashlands biome's magic needs the colors of its strands, shade "
+            "the ashlands biome's magic needs the colors of the strands, shade "
             "and sparks, for the gate from Meadows");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_lands(2)->mutable_gates()->Clear();
               Meadows(world).mutable_gates()->DeleteSubrange(1, 1);
             }),
-            "Crypt is a dungeon without a gate, which is its way out");
+            "Crypt is a dungeon without a gate, which is the way out");
   EXPECT_EQ(Refusal([](auto& world) { Meadows(world).set_open_s(60); }),
             "Meadows has an open_s, which only a dungeon can have");
 }
@@ -184,24 +184,24 @@ TEST(World, RefusesBiomesThatDontAddUp) {
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(0)->mutable_day()->add_horizon(1.0f);
             }),
-            "the meadows biome's day sky has 4 numbers for its horizon, where "
+            "the meadows biome's day sky has 4 numbers for the horizon, where "
             "a colour has three");
   EXPECT_EQ(
       Refusal([](auto& world) {
         world.mutable_biomes(0)->mutable_day()->mutable_inks()->add_paper(1.0f);
       }),
-      "the meadows biome's day sky has 4 numbers for its paper ink, "
+      "the meadows biome's day sky has 4 numbers for the paper ink, "
       "where a colour has three");
   EXPECT_EQ(
       Refusal([](auto& world) {
         world.mutable_biomes(0)->mutable_night()->mutable_inks()->clear_key();
       }),
-      "the meadows biome's night sky has 0 numbers for its key ink, "
+      "the meadows biome's night sky has 0 numbers for the key ink, "
       "where a colour has three");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(0)->mutable_hues()->clear_sky();
             }),
-            "the meadows biome's set of hues has 0 numbers for its sky ink, "
+            "the meadows biome's set of hues has 0 numbers for the sky ink, "
             "where a colour has three");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(0)->mutable_day()->set_lamps(1.5f);
@@ -209,7 +209,7 @@ TEST(World, RefusesBiomesThatDontAddUp) {
             "the meadows biome's day sky has lamps of 1.5, which go from 0 to "
             "1");
   EXPECT_EQ(Refusal([](auto& world) { world.mutable_biomes(0)->clear_dusk(); }),
-            "the meadows biome needs a dawn, a dusk and a night for its day to "
+            "the meadows biome needs a dawn, a dusk and a night for the day to "
             "turn, or none of them");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_biomes(0)->mutable_night()->set_fog_far(1.0f);
@@ -246,12 +246,12 @@ TEST(World, RefusesLightThatDoesntAddUp) {
   EXPECT_EQ(Refusal([&](auto& world) {
               biome(world).mutable_glow()->mutable_under()->Add(0.4f);
             }),
-            "the meadows biome has 1 numbers for its glow.under, where a "
+            "the meadows biome has 1 numbers for the glow.under, where a "
             "color has three");
   EXPECT_EQ(Refusal([&](auto& world) {
               biome(world).mutable_night_grade()->mutable_gain()->Add(1.0f);
             }),
-            "the meadows biome has 4 numbers for its night_grade.gain, where "
+            "the meadows biome has 4 numbers for the night_grade.gain, where "
             "a color has three");
   EXPECT_EQ(Refusal([&](auto& world) {
               biome(world).mutable_grade()->set_contrast(1.0f);
@@ -346,7 +346,7 @@ TEST(World, RefusesSizesBelowZero) {
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_old_wood()->set_tall(0.97f);
             }),
-            "Meadows has more than all of its trees growing tall or into "
+            "Meadows has more than all of the trees growing tall or into "
             "giants");
 }
 
@@ -447,7 +447,7 @@ TEST(World, RefusesALiquidThatDoesntAddUp) {
   EXPECT_EQ(refusal([](auto&) {}), "");
   EXPECT_EQ(refusal([](auto& liquid) { liquid.set_floats(0.4f); }),
             "Meadows has a liquid.floats of 0.4, which needs to be deeper than "
-            "its wading of 0.4");
+            "the wading of 0.4");
   EXPECT_EQ(
       refusal([](auto& liquid) { liquid.set_pace(1.1f); }),
       "Meadows has a liquid.pace of 1.1, which needs to be above 0 and at "
@@ -567,13 +567,13 @@ TEST(World, RefusesBridgesThatDontAddUp) {
   EXPECT_TRUE(says(
       refused(west,
               [](auto& road) { road.mutable_bridge()->set_length(46.0f); }),
-      "its road ends on the way over"));
+      "the road ends on the way over"));
   EXPECT_TRUE(says(refused(west,
                            [](auto& road) {
                              road.mutable_through(1)->set_x(-55.0f);
                              road.mutable_through(1)->set_z(-6.0f);
                            }),
-                   "its road leaves by"));
+                   "the road leaves by"));
   EXPECT_TRUE(says(
       refused(west, [](auto& road) { road.mutable_bridge()->set_rise(4.0f); }),
       "which climbs"));
@@ -590,7 +590,7 @@ TEST(World, RefusesBridgesThatDontAddUp) {
                              road.mutable_through(2)->set_x(-80.0f);
                              road.mutable_through(2)->set_z(0.0f);
                            }),
-                   "the wall of its town"));
+                   "the wall of the town"));
   EXPECT_TRUE(says(Refusal([&](auto& world) {
                      const nanommo::world::Road twin =
                          Meadows(world).roads(west);
@@ -656,7 +656,7 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
         Meadows(world).mutable_town()->clear_campfires();
         Meadows(world).mutable_lake()->set_out(40.0f);
       }),
-      "Meadows's town, out to 51.4806 m, runs into its lake, from 23.75 m out");
+      "Meadows's town, out to 51.4806 m, runs into the lake, from 23.75 m out");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Meadows(world).mutable_town()->set_radius(14.0f);
@@ -672,7 +672,7 @@ TEST(World, RefusesATownOverItsLakeOrAGate) {
           each.clear_inlay();
         }
       }),
-      "Meadows's town wall, from 13.02 to 14.98 m out, runs across its gate "
+      "Meadows's town wall, from 13.02 to 14.98 m out, runs across the gate "
       "at 0, -10");
 }
 
@@ -697,7 +697,7 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
                   *Meadows(world).mutable_town()->add_campfires();
               fire.set_x(36.5f);
             }),
-            "Meadows has a campfire at 36.5, 0, outside its town");
+            "Meadows has a campfire at 36.5, 0, outside the town");
   EXPECT_EQ(Refusal([](auto& world) {
               Meadows(world).mutable_lake()->set_out(36.0f);
               Meadows(world).mutable_town()->clear_campfires();
@@ -705,14 +705,14 @@ TEST(World, RefusesCampfiresOutsideTheTownOrInTheLake) {
                   *Meadows(world).mutable_town()->add_campfires();
               fire.set_z(22.0f);
             }),
-            "Meadows has a campfire at 0, 22, where its lake can be");
+            "Meadows has a campfire at 0, 22, where the lake can be");
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Place& fire =
                   *world.mutable_lands(1)->mutable_town()->add_campfires();
               fire.set_x(1.0f);
               fire.set_z(1.0f);
             }),
-            "Ashlands has a campfire at 1, 1, outside its town");
+            "Ashlands has a campfire at 1, 1, outside the town");
 }
 
 TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
@@ -737,7 +737,7 @@ TEST(World, RefusesAFallWiderThanItsPoolOrOverTheMiddleOrTheLake) {
         Meadows(world).mutable_falls(0)->set_z(-20.0f);
       }),
       "Meadows has a fall at 75, -20, whose hill and pool reach 16.5529 m "
-      "from it, to where its lake can be");
+      "from it, to where the lake can be");
 }
 
 TEST(World, RefusesATerminalInItsTownOrOnItsSide) {
@@ -758,14 +758,14 @@ TEST(World, RefusesATerminalInItsTownOrOnItsSide) {
             "from 0 to 0.8");
   EXPECT_EQ(
       Refusal([](auto& world) { Meadows(world).add_terminals()->set_x(5.0f); }),
-      "Meadows's terminal at 5, 0 is in its town");
+      "Meadows's terminal at 5, 0 is in the town");
   EXPECT_EQ(Refusal([](auto& world) {
               nanommo::world::Terminal& terminal =
                   *Meadows(world).add_terminals();
               terminal.set_x(58.0f);
               terminal.set_z(43.0f);
             }),
-            "Meadows's terminal at 58, 43 is at its crossing");
+            "Meadows's terminal at 58, 43 is at the crossing");
 }
 
 TEST(World, StandsItsTerminalsInTheWildWithinReach) {

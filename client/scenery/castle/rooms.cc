@@ -196,7 +196,7 @@ void AddFlight(Masonry& masonry, const Quarry& quarry,
   }
 }
 
-// Whether a wall stands between two places, but for its doorways.
+// Whether a wall stands between two places, but for the doorways.
 bool Walled(const std::vector<const CastleWall*>& walls, Vector3 from,
             Vector3 to) {
   for (const CastleWall* wall : walls) {
@@ -247,7 +247,7 @@ std::vector<const CastleWall*> Partitions(const CastlePlan& plan, Vector3 light,
   return walls;
 }
 
-// The light in a room, from its torches and its windows.
+// The light in a room, from the torches and the windows.
 class RoomLight {
  public:
   RoomLight(const std::vector<Lamp>& lamps,
@@ -305,7 +305,7 @@ class RoomLight {
           Walled(walls_[lamps_.size() + k], window.at, at)) {
         continue;
       }
-      // More than its true share, as eyes get used to a dim room.
+      // More than the true share, as eyes get used to a dim room.
       constexpr float kUsedTo = 3.2f;
       sky.Add(kUsedTo * window.area * (0.12f + leaves) * lands /
                   (PI * (far * far + window.area)),
@@ -349,7 +349,7 @@ class RoomLight {
   float tallest_;
 };
 
-// The lines between the bays of a vault, and the height its ribs start at.
+// The lines between the bays of a vault, and the height the ribs start at.
 struct Bays {
   std::vector<float> xs;
   std::vector<float> zs;

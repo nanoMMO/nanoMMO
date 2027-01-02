@@ -106,7 +106,7 @@ BuiltParts BuildLantern(const Lantern& lantern) {
          kWood);
   AddBar(faces, Vector3Add(head, {0.0f, -0.5f, 0.0f}),
          Vector3Lerp(head, end, 0.6f), 0.03f, kWood);
-  // Stones round its foot.
+  // Stones round the foot.
   for (int k = 0; k < 4; ++k) {
     const float turn = 1.6f * static_cast<float>(k) + Roll(seed, k, 2);
     AddKnob(faces,

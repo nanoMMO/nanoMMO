@@ -38,7 +38,7 @@ using Mask = uint32_t;
 constexpr Mask MaskOf(bool yes) { return yes ? ~Mask{0} : Mask{0}; }
 
 /// Ack state of one client for delta compression, see Choose() in budget.h. A
-/// part is resent until the client acks a snapshot with its current hash.
+/// part is resent until the client acks a snapshot with the current hash.
 ///
 /// The state is kept in arrays with an entry for each unit in view, since a
 /// server in a crowd compares a million pairs of a client and a unit per tick.

@@ -9,7 +9,7 @@
 namespace nanommo {
 
 /// A list that grows a page at a time. A std::vector doubles as it grows, and
-/// has its old and its new elements in memory at once as it moves them.
+/// has the old and the new elements in memory at once as it moves them.
 template <typename T>
 class PagedList {
  public:

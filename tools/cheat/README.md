@@ -16,8 +16,8 @@ cmake --preset release && cmake --build --preset release --target nanommo_cheat
 | `speed` | Three running inputs a tick |
 | `teleport` | A direction of 1000, then a NaN |
 | `reach` | A swing at a monster 20 m away |
-| `rapid` | Its first skill ten times a tick |
-| `cancel` | Its weapon into the bag as a blow lands, and back two ticks later |
+| `rapid` | The first skill ten times a tick |
+| `cancel` | The weapon into the bag as a blow lands, and back two ticks later |
 | `swap` | A trade in which it moves the offered sword to another slot |
 | `run` | A trade that it logs out of as it completes |
 | `twice` | A login to the world's second instance, on port 7877, while it trades on the first |
@@ -31,7 +31,7 @@ for a trade, `duel` for a duel and `feed` for a war.
 A fresh `farm` or `feed` character needs the founding fee from `data/guilds.txtpb`. Before the run,
 log into each test character in Ember with the game client and trade it the fee from a funded
 character, then log out. Both test characters fight with ordinary player permissions. A character
-already in its guild needs no further funding.
+already in the guild needs no further funding.
 
 `nanommo_cheat_tests` has the tests.
 [Anti-cheat](../../docs/anti-cheat.md#the-red-team-client) has the result of each cheat.

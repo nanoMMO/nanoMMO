@@ -113,7 +113,7 @@ TEST_P(MiddleTest, IsWalkedAndSwumTheSameWay) {
   std::uniform_real_distribution<float> place(-edge, edge);
   std::uniform_real_distribution<float> unit(0.0f, 1.0f);
   // Of 600. A player goes round a trunk in steps of a centimeter, and where one
-  // of them ends on its edge the last bit of a float decides. Under a floating
+  // of them ends on the edge the last bit of a float decides. Under a floating
   // island, as under all structures, there are more steps to a tick.
   constexpr int kMostApart = 48;
   int swims = 0;

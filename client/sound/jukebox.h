@@ -23,7 +23,7 @@ class Jukebox {
   static constexpr float kFadeOut = 1.5f;
   static constexpr float kCrossfade = 5.0f;
   static constexpr float kRest = 6.0f;
-  /// How long the player has to be in a place before its music starts, which
+  /// How long the player has to be in a place before the music starts, which
   /// keeps a walk along a border from changing it back and forth.
   static constexpr float kSettle = 4.0f;
 
@@ -70,7 +70,7 @@ class Playlist {
   size_t last_ = 0;
 };
 
-/// The songs of each land, of its lobbies and of guild wars. A song is an index
+/// The songs of each land, of the lobbies and of guild wars. A song is an index
 /// into the files.
 class Programs {
  public:

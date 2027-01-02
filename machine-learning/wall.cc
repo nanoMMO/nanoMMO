@@ -1,4 +1,4 @@
-// The checkpoints of a training run side by side, above its curves. Reads the
+// The checkpoints of a training run side by side, above the curves. Reads the
 // folder again each second, which shows a run while it trains.
 //   nanommo_rl_wall <folder> [checkpoints]
 //   nanommo_rl_wall <folder> [checkpoints] --picture <file.png> [seconds]
@@ -45,7 +45,7 @@ constexpr Color kShadow = {40, 26, 22, 9};
 constexpr float kGap = 12;
 constexpr float kHeader = 64;
 constexpr float kCurves = 260;
-/// Meters between the lines on the floor, and from the creature to its edge,
+/// Meters between the lines on the floor, and from the creature to the edge,
 /// at the view distance of the spider.
 constexpr float kSquare = 0.25f;
 constexpr float kFloorReach = 5;
@@ -205,7 +205,7 @@ class Walking {
   int falls() const { return falls_; }
 
  private:
-  /// MuJoCo's ground ends 8 m from its center.
+  /// MuJoCo's ground ends 8 m from the center.
   void Recentre() {
     const Vector3 was = ToScreen(walker_.body().data().qpos);
     walker_.Recentre();

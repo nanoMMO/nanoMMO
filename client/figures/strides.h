@@ -6,7 +6,7 @@
 namespace nanommo {
 
 /// Gaits of an animal with four legs at `trot` and `gallop` m/s, in place of
-/// the walk and the run of its rig. `height` is its height in meters.
+/// the walk and the run of the rig. `height` is the animal's in meters.
 ///
 /// Animals of different sizes move alike at the same Froude number.
 ///

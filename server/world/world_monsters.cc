@@ -328,7 +328,7 @@ void World::Shift(Monster& monster, float dx, float dz) {
   const Player& player = found->second;
   float x = (monster.x - player.x) + dx;
   float z = (monster.z - player.z) + dz;
-  // Keep an attacking monster within its reach.
+  // Keep an attacking monster within reach.
   const float away = std::hypot(x, z);
   const float most = StopsAt(monster);
   if (monster.motion == Motion::kAttack && away > most) {

@@ -1,6 +1,6 @@
 # Chat
 
-Enter opens the chat field and sends the line to the whole world, all its lands, under the player's
+Enter opens the chat field and sends the line to the whole world, in all lands, under the player's
 name. While the field is open the game keys are off.
 
 - A line goes to the server with the input, as `say`. The server sends the lines of a tick to each
@@ -16,10 +16,10 @@ name. While the field is open the game keys are off.
 - Server lines without a name, such as that warning, a refusal or guild news, are sentences the
   client translates into the player's language, with names as players gave them (see
   [Translations](translations.md#the-servers-sentences)). Player lines stay as typed.
-- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set on its
+- A refusal of what the player asked for, such as a purchase with a full bag, has `refused` (11) set on the
   `Chat`. The chat shows it in red in the All and Server tabs for ten seconds (`Lapsed`), and the events
-  window shows it in its place while the chat is closed. The full-screen menu covers both and has the newest
-  refusal under its page, such as one for the name of a player who doesn't exist. Loot and what a full bag
+  window shows it instead while the chat is closed. The full-screen menu covers both and has the newest
+  refusal under the page, such as one for the name of a player who doesn't exist. Loot and what a full bag
   left behind go to the events window while that is open. The client drops a refusal that repeats one of the
   last ten seconds, unless another kind of line has come between them (`RepeatsRefusal`), since a key held at
   a rock without a pickaxe asks again and again.
@@ -36,15 +36,15 @@ players around the speaker.
 answers it and sends no line. The list goes below the lines that are there at that moment, and later
 lines go below it (`HelpSpot`).
 
-Tabs in the top row of the chat, beside its close button and in place of a title, show all the
+Tabs in the top row of the chat, beside the close button and in place of a title, show all the
 lines, the guild's, whispers, or the server's sentences with the game events (`InTab`). A tab
 out of view has the count of lines that came into it since it was shown. A line from another player
 with the player's name in it as a word, in any case, lights up in gold, chimes two soft bell notes a
 fifth apart (`Mention` in `client/sound/foley.cc`), and marks the tabs it's in with a dot while
 they're out of view (`Mentions`). The lines that are there as the chat first draws don't chime.
 
-The chat can be dragged larger from its corner, up to two and a half times its place, and
-`settings.txtpb` keeps its size in points (`chat_width` and `chat_height`), so that it starts at
+The chat can be dragged larger from the corner, up to two and a half times the usual size, and
+`settings.txtpb` keeps the size in points (`chat_width` and `chat_height`), so that it starts at
 that size on the next run. "Show when chat lines were said" in the menu puts the hour and minute
 before each line (`chat_times`), from `at` (9) of `Chat`, which the client stamps on a line as it
 arrives.
@@ -100,7 +100,7 @@ remembers after the line has gone off the top.
   time](saving.md#one-instance-at-a-time)) tells the server whether they are playing elsewhere or are
   offline. A name nobody in the world has gets the sender a notice in pink, "Nobody of that name is
   playing in" the world "now", and counts as refused.
-- The log has the two names of a whisper and leaves its text out, since a whisper is private.
+- The log has the two names of a whisper and leaves the text out, since a whisper is private.
 - Offline there's nobody to whisper to, and `/w` gets a notice that says so.
 
 ## Earlier lines
@@ -116,8 +116,8 @@ delivered stay out of them, since those were said to a few.
 
 ## Between instances
 
-A world runs on more than one instance while its [Campus Martius](worlds.md#campus-martius) is up and
-during a deploy, and its players share the world chat, the guild chat and the whispers across them. An
+A world runs on more than one instance while [Campus Martius](worlds.md#campus-martius) is up and
+during a deploy, and the players share the world chat, the guild chat and the whispers across them. An
 instance tells the others through a Redis stream, `chat:<world>:live`, which holds about the last
 thousand entries.
 
@@ -126,18 +126,18 @@ thousand entries.
 | Entry | Fields | What the other instances do |
 |---|---|---|
 | A line to the world or a guild | `line`, `guild` | Send it to their players, or to the members of the guild |
-| A whisper that waits | `whisper`, the name | The one with the character takes the whispers from its list |
+| A whisper that waits | `whisper`, the name | The one with the character takes the whispers from the list |
 | A mute | `mute`, `until` | Keep the character muted until then |
 
 - An entry has the instance that wrote it in `from`, and an instance leaves out those it wrote.
-- The entry goes to Redis in the transaction that adds the line to its list, which keeps it at one round
+- The entry goes to Redis in the transaction that adds the line to the list, which keeps it at one round
   trip for the tick.
 - `ChatFeed` (`server/net/chat_feed.h`) waits for entries on a thread and a Redis connection used for this
   alone. An entry arrives as it is written, and `nanommo_chat_relay_duration_seconds` has the time it
   took.
-- A server that loses Redis for a while goes on from the last entry it read. Its players read each
+- A server that loses Redis for a while goes on from the last entry it read. The players on it read each
   other all the while.
-- The text of a whisper stays in the list of its character and out of the stream.
+- The text of a whisper stays in the list of the character and out of the stream.
 - Nearby lines, emotes, rolls and parties stay on one instance, as the players around the speaker do.
 
 [Decision 73](decisions/0073-the-instances-of-a-world-share-their-chat-through-a-redis-stream.md) has the
@@ -162,11 +162,11 @@ the speaker, the speaker among them. A plain Enter stays world chat.
 ## Speech bubbles
 
 A line said nearby also shows in a bubble over the head of the speaker, on a dark strip,
-for 4 s and a quarter of a second more per word after the first, fading over its
+for 4 s and a quarter of a second more per word after the first, fading over the
 last second. A player shows their two newest lines at most, the newest pointing down at the head with
 the older one over it, and a third line pushes the oldest out. The speaker sees their bubble too.
 
-- `BubbleRows` (`client/ui/bubbles.h`) wraps a line at its spaces into rows of up to 30 bytes,
+- `BubbleRows` (`client/ui/bubbles.h`) wraps a line at the spaces into rows of up to 30 bytes,
   cutting a longer word where a UTF-8 character starts, and ends the third row in "…" when more would
   follow. Rows count bytes, which makes a row of Romanian with diacritics a few letters shorter.
 - Bubbles hide past 40 m from the camera and behind it. They keep their full size up to 12 m away and
@@ -183,21 +183,21 @@ the older one over it, and a third line pushes the oldest out. The speaker sees 
 ## Emotes
 
 `/wave`, `/bow`, `/cheer`, `/dance`, `/sit` and `/pet` strike a pose, which the players nearby see, and they
-read a sentence such as "Adrian waves." in gray in the chat. The Skills tab lists them under its
-skills, each with its icon, and they go on the hotbar as skills do, by a drag, a double click or a
+read a sentence such as "Adrian waves." in gray in the chat. The Skills tab lists them under the
+skills, each with an icon, and they go on the hotbar as skills do, by a drag, a double click or a
 tap, to be struck with a number key, a click or a finger anywhere.
 
 | Command | Sentence | Move | Ends |
 |---|---|---|---|
-| `/wave` | `$0 waves.` | 2 s | With its move |
-| `/bow` | `$0 bows.` | 2.1 s | With its move |
-| `/cheer` | `$0 cheers!` | 1.8 s, with a jump and both arms up | With its move |
+| `/wave` | `$0 waves.` | 2 s | With the move |
+| `/bow` | `$0 bows.` | 2.1 s | With the move |
+| `/cheer` | `$0 cheers!` | 1.8 s, with a jump and both arms up | With the move |
 | `/dance` | `$0 dances.` | 1.6 s, played round again (`LOOP`) | When the player moves |
 | `/sit` | `$0 sits down.` | Down over a second, then held (`HOLD`) | When the player moves |
-| `/pet` | `$0 pets their $1.` | 3.4 s on one knee, with a hand on the pet's head | With its move |
+| `/pet` | `$0 pets their $1.` | 3.4 s on one knee, with a hand on the pet's head | With the move |
 
 - The emotes are entries in `data/emotes.txtpb`, whose schema is `Emotes` in `skills.proto`. An
-  entry has an id, the command without its slash as `name`, the English sentence as `says` with `$0`
+  entry has an id, the command without the slash as `name`, the English sentence as `says` with `$0`
   for the name, a `move` with keys over the stance of the human rig as a skill has, and an `ending` of
   `ONCE`, `HOLD` or `LOOP`. `ParseEmotes` refuses a missing or shared name, an empty `says`, and a move
   without keys or going back in time. A new emote needs no code.
@@ -206,42 +206,42 @@ tap, to be struck with a number key, a click or a finger anywhere.
 - An emote with `needs_pet` takes a worn pet, whose name is `$1` in the sentence, or an
   [animal of a town](npcs.md#petting-an-animal) in reach. `World::Emote` refuses it without either and on
   a mount.
-- The client finds the command among the emotes and sends its id as `emote` (47) in the input, once.
+- The client finds the command among the emotes and sends the id as `emote` (47) in the input, once.
   `World::Emote` refuses a dead player and a player using a skill, stops crafting or fishing, clears a
   walk, and raises `casts`, which starts the same emote again on the clients, as a skill does. Players
   carry it as `emote` (22) while they strike it.
 - On the hotbar and on the Skills tab an emote is a skill the client makes from it
   (`Hotbar::emotes`), with the id `EmoteSkill(id)`, the emote's id with bit 30 set (`kEmoteSkill`),
-  which keeps it clear of the skills in the file and the designed ones, `/` and its command as its
-  name, and the Font Awesome code point of its `icon` (6). Each player knows them, they need no
+  which keeps it clear of the skills in the file and the designed ones, `/` and the command as the
+  name, and the Font Awesome code point of the `icon` (6). Each player knows them, they need no
   target and they have no cooldown. The bar's order in `settings.txtpb` keeps them by those ids,
   and a slot used with one sends `emote` in place of `skill` (`EmoteOf`).
-- A walk, a skill or a blow ends an emote, and `ONCE` also ends with its move.
-- An emote takes a token from the chat bucket. The server sends its sentence as a line from nobody on
+- A walk, a skill or a blow ends an emote, and `ONCE` also ends with the move.
+- An emote takes a token from the chat bucket. The server sends the sentence as a line from nobody on
   `CHANNEL_NEARBY`, to the players a nearby line reaches, and prints it as `(nearby) Adrian waves.` A
   muted player can still emote, since the sentences come from the data.
 - `scripts/po.py extract` takes the sentences from `says` into the template, and the client
   translates them as it does other server sentences.
 - The emotes are part of the content pack and of `ClientHash`. Offline, `World::Emote` runs in the
-  client, which puts the sentence into its chat.
+  client, which puts the sentence into the chat.
 
 ## Item links
 
-Shift and a click on an item in the bag puts its name in brackets at the end of the chat field,
+Shift and a click on an item in the bag puts the name in brackets at the end of the chat field,
 opening the chat with the cursor after it. Readers see the name in their language, in the colour
-of its rarity, and hovering it shows the tooltip of the bag, with the turning item, its stats and
+of the rarity, and hovering it shows the tooltip of the bag, with the turning item, the stats and
 what it rolled. Links work in world, nearby and guild lines and in whispers.
 
 - The line goes to the server with the stack as `link` (49) in the input, and `[]` where the name
-  was, which readers fill with the name of the item from its id. A line whose bracketed name was
+  was, which readers fill with the name of the item from the id. A line whose bracketed name was
   taken out of the field before Enter goes out as plain text.
 - `ChatService::Linked` looks through the bag and what's worn for a stack of the same item and serial, and
-  puts that stack on the line as `item` (7) of `Chat`, with its count cleared, which keeps a client
+  puts that stack on the line as `item` (7) of `Chat`, with the count cleared, which keeps a client
   from linking rolls it made up. A player who holds none gets "You don't have that item, so nobody
   heard that." and the line counts as refused. The check comes after the bucket and the cleaning,
   which makes a refused line cost a token.
 - `RarityOf` (`common/content/items.h`) finds the rarity from the rolls, since the items file has
-  none. An item without rolls, or one that rolled the least, is common, in cream. Below half way up its
+  none. An item without rolls, or one that rolled the least, is common, in cream. Below half way up the
   range it's uncommon, in green, from half way rare, in blue, and at the top epic, in purple. An item
   the client doesn't know draws in gray.
 - A line holds one link. A second click with Shift replaces it and leaves the first name in the
@@ -257,17 +257,17 @@ what it rolled. Links work in world, nearby and guild lines and in whispers.
 `/loc` puts the land and place in brackets at the end
 of the field, "[Meadows 12, -40]", as an item link does. Readers see it in sky blue, and a click on
 it pins the place on the map and the minimap and opens the map, while the compass points at the pin,
-held at its ends while the pin is behind you. The pin goes once the player comes within 4 m of it or
-clicks the mark again, and it shows in its land alone.
+held at the ends while the pin is behind you. The pin goes once the player comes within 4 m of it or
+clicks the mark again, and it shows in the marked land alone.
 
 - The line goes with `[]` turned into `{}` where the bracketed place was, and `mark` (51) set in
-  the input. The server fills `mark` (8) of `Chat`, a `Mark` with the land by its place in the
+  the input. The server fills `mark` (8) of `Chat`, a `Mark` with the land by the place in the
   world's list and `x` and `z` in metres, from where the player stands (`ChatService::Compose`), which keeps
   a client from marking a place it made up. A line whose bracketed place was taken out of the field
   goes out unmarked.
 - World, nearby and guild lines and whispers take marks, and a line can hold an item link and a mark
-  together. Offline, the client marks its player's place.
-- The client names the land in its player's language and rounds the place to whole metres
+  together. Offline, the client marks the place of the player.
+- The client names the land in the player's language and rounds the place to whole metres
   (`MarkName`). A speech bubble shows the mark in brackets as well (`MarkedText`).
 
 ## Dice

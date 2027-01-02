@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// Where a land's grass grows, from its seed and the world file.
+/// Where a land's grass grows, from the land's seed and the world file.
 class Meadow {
  public:
   /// In meters, a square of the map and a tile that's drawn or left out whole.
@@ -33,16 +33,16 @@ class Meadow {
   };
 
   struct Tile {
-    /// The most of its spots.
+    /// The most of the spots in it.
     float cover = 0.0f;
     float tall = 0.0f;
-    /// Of its ground, in meters.
+    /// Of the ground, in meters.
     float lowest = 0.0f;
     float highest = 0.0f;
   };
 
   /// The land is a place in Lands(). On the way to a neighbor the turf is that
-  /// of its grounds.
+  /// of the grounds there.
   Meadow(const Terrain& terrain, const world::Turf& turf,
          const world::Land& own, int land, std::span<const Brook> brooks = {},
          const Borderland& borderland = {});

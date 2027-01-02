@@ -46,7 +46,7 @@ class CaveBuilder {
                     0.0f);
   }
 
-  // Of the ceiling over a corner of its grid.
+  // Of the ceiling over a corner of the grid.
   float Over(int i, int j, float x, float z) const {
     constexpr float kRound = 5.0f;
     const float share = std::min(Edge(x, z) / kRound, 1.0f);

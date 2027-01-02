@@ -4,7 +4,7 @@
 in vec2 along;
 in vec4 color;
 flat in int style;
-// How bright, how much of what's behind it hides, and its seed.
+// How bright, how much of what's behind it hides, and the seed.
 flat in vec3 how;
 in float depth;
 in vec3 lamped;
@@ -128,7 +128,7 @@ vec4 Rift(float left) {
                    smoothstep(0.35, 0.85, cloud));
   night = mix(night, vec3(0.05, 0.25, 0.45), smoothstep(0.55, 0.95, 1.0 - cloud));
   night += Stars(sky * 58.0, 0.72) + 0.6 * Stars(sky * 130.0 + 7.0, 0.6);
-  // Its hem glows.
+  // The hem glows.
   float hem = 1.0 - smoothstep(0.1, 0.42, torn);
   float lip = 1.0 - smoothstep(0.06, 0.2, torn);
   vec3 lit = night + color.rgb * how.x * hem * hem * 0.7 +
@@ -164,7 +164,7 @@ vec4 Wind(float left) {
   return vec4(lit * hides, hides * how.y);
 }
 
-// A black hole in a disk of light, seen from a little above its edge. Its pull
+// A black hole in a disk of light, seen from a little above the edge. The pull
 // bends the light of the far side over the top of it and under it.
 vec4 Void(float left) {
   const float kHole = 0.3;
@@ -190,7 +190,7 @@ vec4 Void(float left) {
   float lane = Noise(vec2(wide * 34.0, 2.0 * sin(atan(lying.y, lying.x) + spin)));
   float disk = smoothstep(0.36, 0.44, wide) * (1.0 - smoothstep(0.5, 1.0, wide)) *
                (0.5 + 0.9 * lane);
-  // Its near half passes in front of the hole.
+  // The near half passes in front of the hole.
   float front = 1.0 - smoothstep(-0.01, 0.01, at.y);
   float heat = (1.0 - hole) * (ring * 1.2 + rim) + disk * max(front, 1.0 - hole);
   heat *= nears;
@@ -210,7 +210,7 @@ vec4 Dust(float left) {
   return vec4(lit * there, there);
 }
 
-// A star of soot, with embers along its edge while it's hot.
+// A star of soot, with embers along the edge while it's hot.
 vec4 Soot(float left) {
   float seed = how.z * 61.0;
   float far = length(along);

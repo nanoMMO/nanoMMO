@@ -23,7 +23,7 @@ namespace {
 constexpr float kFull = 5.0f;
 constexpr float kSilent = 30.0f;
 
-// Seconds. A loop farther from its source's position moves there. A frame and a
+// Seconds. A loop farther from the source's position moves there. A frame and a
 // buffer of the stream are shorter.
 constexpr float kApart = 0.15f;
 

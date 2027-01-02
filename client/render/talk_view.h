@@ -13,7 +13,7 @@ namespace nanommo {
 
 /// What stands round two people who talk. `furniture` is what the camera stays
 /// behind, such as stalls and lamp posts. `inside` is the house of the player
-/// from HouseCut, or -1, and `aspect` the width of the picture over its height.
+/// from HouseCut, or -1, and `aspect` the width of the picture over the height.
 struct TalkPlace {
   const WorldGround& ground;
   std::span<const Bulk> bulks;

@@ -5,7 +5,7 @@ Each section compares the game before and after a change. The numbers belong to 
 
 ## What the monsters cost
 
-A world times its monsters a tick on the wall clock and counts those that thought (`Thinking`,
+A world times the monsters a tick on the wall clock and counts those that thought (`Thinking`,
 `server/world/world.h`). Episode 101 measured them on an Apple M4 Pro, bots on the same machine, with the
 servers they need and Prometheus alone running. Before, monsters thought each tick and looked at all
 players in their land. After, monsters far from players think once a second and search the cells
@@ -60,7 +60,7 @@ world per datagram).
 - 20 ticks a second held to 400 bots with episode 101's code, 700 with the server change and 900
   with both. Episodes 20 and 46 measured it to 1,200, before episode 70's delta worlds.
 - Lagging bots report older worlds, which made the server look further back per piece. With their
-  change the bots keep up, and at 800 the server sends less than with its change alone.
+  change the bots keep up, and at 800 the server sends less than with the server change alone.
 - At 400 the tick was higher with both changes than with the server's alone, sending 69 MB a second
   against 37. Two runs of episode 101's code differed by more at 400 (31 and 47 ms, another job
   sharing the Mac in one).
@@ -80,7 +80,7 @@ episode 102's code, where a client got all changed things near it whole, the sec
 2,400 bytes of whole players and monsters a tick, the most owed first
 ([Networking](networking.md#a-budget-for-each-client)).
 
-| Bots | Ticks a second | The tick (mean) | Its p99 | Each client's world a second | Held back | Sent a second |
+| Bots | Ticks a second | The tick (mean) | The tick (p99) | Each client's world a second | Held back | Sent a second |
 |---|---|---|---|---|---|---|
 | 10, spread over the island | 20 → 20 | 1.2 → 1.2 ms | 2.5 → 2.6 ms | 10 → 11 KB | none | 0.1 → 0.1 MB |
 | 100 at war in the middle of the Meadows, two runs of each | 20 → 20 | 4.8 → 5.4 ms | 15 → 10 ms | 19 → 17 KB | under 1% | 2.0 → 1.8 MB |
@@ -169,14 +169,14 @@ first number is episode 103's game with episode 104's metrics, bots fighting in 
 second adds episode 104's four standards with wardens and guardians and episode 105's bots, one in
 two fighting a nearby rival first. Tick means cover the last 25 seconds of each step.
 
-| Bots in Campus Martius | Ticks a second | The tick (mean) | Its p50 | The field a tick | Each client's world a second | Held back | Kills a minute | Standards taken a minute |
+| Bots in Campus Martius | Ticks a second | The tick (mean) | The tick (p50) | The field a tick | Each client's world a second | Held back | Kills a minute | Standards taken a minute |
 |---|---|---|---|---|---|---|---|---|
 | 100 | 20 → 20 | 3.76 → 4.01 ms | 3.8 → 4.0 ms | none → 17 µs | 27 → 29 KB | 1.4% → 1.4% | 120 → 87 | none → 0 |
 | 200 | 20 → 20 | 6.29 → 7.05 ms | 7.0 → 7.4 ms | none → 37 µs | 50 → 61 KB | 6.2% → 21.6% | 240 → 98 | none → 2.7 |
 | 300 | 20 → 20 | 10.56 → 11.04 ms | 13.4 → 14.1 ms | none → 49 µs | 63 → 66 KB | 20.7% → 32.6% | 313 → 134 | none → 2.7 |
 
 - The field (four bosses thinking, blows on them, standard holders) takes 49 µs a tick at 300 bots,
-  under half a percent, growing with players near the bosses, as a boss scans its cell and the
+  under half a percent, growing with players near the bosses, as a boss scans the cell it is in and the
   eight round it.
 - The tick is 0.5 ms higher at 300 and 0.8 ms at 200, with four crowds at the standards in place of
   one in the middle, which puts more players in each view, enlarges client worlds and, from 200
@@ -189,7 +189,7 @@ two fighting a nearby rival first. Tick means cover the last 25 seconds of each 
 Episode 106 measured it again the same way, from episode 105's game to the towers by the bases, the
 score, and bots that storm the nearest rival tower once their faction holds two standards.
 
-| Bots in Campus Martius | Ticks a second | The tick (mean) | Its p50 | The field a tick | Each client's world a second | Held back | Kills a minute | Towers taken a minute |
+| Bots in Campus Martius | Ticks a second | The tick (mean) | The tick (p50) | The field a tick | Each client's world a second | Held back | Kills a minute | Towers taken a minute |
 |---|---|---|---|---|---|---|---|---|
 | 100 | 20 → 20 | 3.63 → 4.09 ms | 3.6 → 4.2 ms | 18 → 17 µs | 31 → 34 KB | 1.5% → 1.5% | 85 → 70 | none → 0 |
 | 200 | 20 → 20 | 6.50 → 7.32 ms | 7.2 → 7.5 ms | 33 → 31 µs | 61 → 64 KB | 18.4% → 18.8% | 123 → 123 | none → 0 |
@@ -231,8 +231,8 @@ numbers are medians, and other jobs on the computer make the same frame vary by 
 | 200 | Tall grass | 9.2 → 12.1 ms | 3.8 → 4.5 ms | 127 → 381 |
 | 200 | Cobbles in the town | 10.9 → 12.0 ms | 4.5 → 5.3 ms | 71 → 325 |
 
-- A drop costs the GPU about 14 µs, a third of which is its pixels. The rest is its triangles, 700 for
-  a sword and 1,140 for three bones. The grass that it presses and its glint cost less than the runs
+- A drop costs the GPU about 14 µs, a third of which goes to the pixels. The rest goes to the triangles, 700 for
+  a sword and 1,140 for three bones. The grass that it presses and the glint cost less than the runs
   vary by.
 - `LyingDrops::Update` takes 4 µs a frame for the 200.
 - Shadows of drops reached 16 m at first, where 200 drops took 12.8 ms of the GPU.
@@ -289,13 +289,13 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
 |---|---|---|---|
 | Dressing the characters | 855 ms | 376 ms | `CornerCache` keeps the shape of a head at a corner for the triangles that meet there |
 | Hair of the characters in view | 386 ms | 78 ms | The same |
-| The grid that monsters find their ways over | 720 ms | 234 ms | `BoxGrid` lists the buildings by squares of 8 m, and a step asks those of its square |
+| The grid that monsters find their ways over | 720 ms | 234 ms | `BoxGrid` lists the buildings by squares of 8 m, and a step asks those of the square it is in |
 | Light of the lamps on the town | 854 ms | 679 ms | The grid of the town's solids has a bit per cube, in blocks of 64 |
 | Plants | 336 ms | 185 ms | `Terrain::HasGroundIn` passes over the air between the floating islands |
-| Normals of large meshes | 383 ms | 260 ms | A corner whose faces lie in one plane keeps its normal |
+| Normals of large meshes | 383 ms | 260 ms | A corner whose faces lie in one plane keeps the normal it has |
 | Waiting for shaders before the first picture, on a first visit | 1,941 ms | 492 ms | `PendingShader` asks for a result at the first use, and the shaders compile side by side |
 | The same on later visits | 161 ms | 41 ms | The same |
-| Clothes before the first picture | 459 ms | 0 ms | A garment is built when a character of its build first wears it |
+| Clothes before the first picture | 459 ms | 0 ms | A garment is built when a character of that build first wears it |
 | The frame that builds the land, on a first visit | 4,740 ms | 2,960 ms | `Renderer::DrawAhead` has the GPU process finish the shared shaders while the page works |
 
 - The first picture, which is the loading screen, comes 0.9 s after the page opens on a first visit, where it took
@@ -308,7 +308,7 @@ a client linked with `--profiling-funcs`, which keeps the names of the functions
   the difference. Most of the rest was the town, whose houses were in RAM twice while the land was put together
   ([Memory](web.md#memory)).
 - A native client does the light of the lamps and the normals on up to eight threads, where these changes save less.
-  The server makes the grid of ways too. Its five lands take 0.65 s in place of 1.19 s.
+  The server makes the grid of ways too. The five lands take 0.65 s in place of 1.19 s.
 - A first visit was imitated by a change to the text of each shader, since macOS keeps the compiled form of those it
   knows between runs of a browser.
 - The first draws of a first visit take 1.8 s of the GPU process, where the driver finishes the shaders. 1.2 s of it now

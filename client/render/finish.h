@@ -9,7 +9,7 @@
 namespace nanommo {
 
 /// Sets the uniforms of finish.glsl, which draws the lines and the paper over a
-/// frame, except those of its wires.glsl. `frame` has its depth in a texture.
+/// frame, except those of wires.glsl. `frame` has the depth in a texture.
 /// `line_width` is in pixels at 1080p, and `aloft` is Renderer::Aloft(). Call
 /// it with the shader active, before the clip planes change.
 void ShadeFinish(const Uniforms& shader, const RenderTexture2D& frame,

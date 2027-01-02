@@ -213,7 +213,7 @@ class FurnitureBuilder {
     }
   }
 
-  // On the boards of a home. False where its crockery goes.
+  // On the boards of a home. False where the crockery goes.
   bool GoodsOfHome(float half, float y, float room, int row) {
     const float z = 0.55f * deep_;
     // Books among the crockery, and nothing else in a study.
@@ -453,7 +453,7 @@ class FurnitureBuilder {
         {0.05f, body + 0.05f, deep_ + 0.01f}, kGilt);
   }
 
-  // Along the wall when it `lies`, else with its point down.
+  // Along the wall when it `lies`, else with the point down.
   void Sword(const WallSpot& at, bool lies) {
     const auto box = [&](float from, float to, float half, float thick,
                          Color color) {
@@ -546,7 +546,7 @@ class FurnitureBuilder {
     const int columns = std::max(6, static_cast<int>(2.0f * half_ / kSquare));
     const int rows = std::max(6, static_cast<int>(deep_ / kSquare));
     const auto corner = [&](int column, int row) {
-      // Its edges lie a bit out of line.
+      // The edges lie a bit out of line.
       const float x =
           std::lerp(-half_, half_,
                     static_cast<float>(column) / static_cast<float>(columns));
@@ -582,7 +582,7 @@ class FurnitureBuilder {
   float deep_;
   float high_;
   Vector3 middle_;
-  // At the middle of its back.
+  // At the middle of the back.
   WallSpot spot_;
   Color wood_;
 };

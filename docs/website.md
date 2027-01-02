@@ -4,7 +4,7 @@
 and account creation, login and logout. It shares the servers' MySQL tables, which makes an account
 from the website log into the game and the other way round. It hashes passwords with Argon2id using
 the login server's settings (`web/config/hashing.php`), which lets each read the other's hashes, and
-keeps its sessions in Redis.
+keeps the sessions in Redis.
 
 It runs in Docker on [FrankenPHP](https://frankenphp.dev), a web server with PHP built in. This builds
 and starts it, on http://localhost:8080.
@@ -18,7 +18,7 @@ docker compose up -d --build web
 ## The look
 
 The website has the look of [the interface](interface.md), with a menu at the top and a centered window
-of charred wood over the town of the login screen. Its CSS is plain, which leaves the site without an
+of charred wood over the town of the login screen. The CSS is plain, which leaves the site without an
 npm build, and all files come from `web/public`, which lets it work without the internet.
 
 | File | What it has | Where it comes from |
@@ -51,9 +51,9 @@ npm build, and all files come from `web/public`, which lets it work without the 
   the `admin` gate in `AppServiceProvider` checks, and the nav shows it a Reports link. An admin is
   set in MySQL, with `UPDATE accounts SET admin = TRUE WHERE username = 'alice'`.
 - `/shop` sells the items in `web/config/shop.php`, pets, cloaks, armor, a horse and a griffin among them, by their ids in `data/items.txtpb`, to a logged-in
-  account for one of its characters. There are no real payments. A price is in aurei, which live in the
+  account for one of the characters on it. There are no real payments. A price is in aurei, which live in the
   bag that the world server holds and saves over MySQL's copy, where a value the website wrote would be
-  lost. A purchase locks the character's row, checks its aurei in MySQL less what its waiting deliveries
+  lost. A purchase locks the character's row, checks the aurei in MySQL less what the waiting deliveries
   cost, and adds a row to `deliveries` (V22), in one transaction. The world server takes the aurei as it
   hands the item over (see [Deliveries from the shop](saving.md#deliveries-from-the-shop)). The page
   lists the ten newest deliveries of the account, waiting, delivered or refused.

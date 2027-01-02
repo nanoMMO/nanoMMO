@@ -28,7 +28,7 @@ class Survey {
   /// Keeps what grows off the brooks, and by their water.
   void Add(std::span<const Brook> brooks);
 
-  /// Off trunks, boulders, buildings, the town, its paving, a castle on its
+  /// Off trunks, boulders, buildings, the town, the paving, a castle on a
   /// crag, gates, fires, falls, bridges, roads and their lanterns.
   bool Free(float x, float z) const { return !At(taken_, x, z); }
 

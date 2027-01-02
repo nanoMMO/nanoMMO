@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Until 0.118.62 a kill put its items and gold in the bag of whoever landed the last blow, in the same
+Until 0.118.62 a kill put the items and gold in the bag of whoever landed the last blow, in the same
 tick, and what didn't fit was left as items on the ground. Players throw items from their bags as well.
 The server sent all of these to the clients nearby once a second, in `World.ground`, without an
 owner, and the client drew a brass cube for each.
@@ -17,18 +17,18 @@ serial has to exist once through all of it.
 
 ## Decision
 
-A drop is an entry of `Drops` (`server/world/drops.h`) in the world of its land, with an id, a position
-with its storey, a stack or gold, an owner, and the times when it fell and when it goes.
+A drop is an entry of `Drops` (`server/world/drops.h`) in the world of the land it lies in, with an id, a position
+with a storey, a stack or gold, an owner, and the times when it fell and when it goes.
 
 - The memory of the world is the one place it is kept. A drop that nobody took is lost when the server
   stops or hands the land over, up to three minutes after the kill.
 - Taking one is a call on the thread of the world, which removes it from the ground and puts it in the
   bag, and the bag is saved at the end of the tick as after a purchase. The second of two takers in a
   tick finds no drop.
-- An item thrown from a bag stays reserved for its thrower until the bag without it is saved. Before
+- An item thrown from a bag stays reserved for the thrower until the bag without it is saved. Before
   this, another player could save a bag with the item while the save of the thrower failed, which left
   the item in both bags.
-- A client gets a drop once, over TLS, as the drop falls or as its cell comes into view, and once more
+- A client gets a drop once, over TLS, as the drop falls or as the cell comes into view, and once more
   when it goes (`World.drops`). A client from before that, whose `Hello` lacks `drops`, still gets
   `World.ground` once a second.
 - The client works out the hop from the monster to the place from the server, and the flight to the
@@ -40,7 +40,7 @@ with its storey, a stack or gold, an owner, and the times when it fell and when 
 - **Units in the UDP worlds, as monsters are.** A world is resent until it is acknowledged and is
   chosen anew each tick under a budget of bytes. A unit that stands still costs few bytes there, and
   it still costs the comparison with what each client has, for 500 drops and a hundred clients 20 times
-  a second. A drop changes twice in its life, which suits a channel that delivers in order.
+  a second. A drop changes twice in all, which suits a channel that delivers in order.
 - **Drops saved in Redis or MySQL.** A drop would then outlive a restart, for two writes per kill and
   for a transaction between the ground and the bag, which has to stay correct across two instances. The
   loss it would prevent is three minutes of loot on a restart.

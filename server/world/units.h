@@ -216,7 +216,7 @@ inline constexpr std::chrono::milliseconds kSteady{2000};
 /// trip.
 inline constexpr std::chrono::milliseconds kMostRewind{200};
 
-/// Of a monster between two strolls, without a rest of its kind.
+/// Of a monster between two strolls, where the kind sets none.
 inline constexpr std::chrono::milliseconds kLongestRest{6000};
 
 struct Monster {
@@ -251,7 +251,7 @@ struct Monster {
   /// m/s.
   float walk_speed = kWalkSpeed;
   float run_speed = kRunSpeed;
-  /// Radians a second as it strolls. 0 to face its way at once.
+  /// Radians a second as it strolls. 0 to face the way it goes at once.
   float turn_rate = 0.0f;
   /// Between two strolls. The shortest is a third of it.
   std::chrono::milliseconds longest_rest = kLongestRest;
@@ -262,7 +262,7 @@ struct Monster {
   std::size_t phase = 0;
   /// Id of the boss that summoned this add, or 0. Adds don't respawn.
   uint32_t called_by = 0;
-  /// Doesn't respawn, and is gone at the end of its respawn time.
+  /// Doesn't respawn, and is gone at the end of the respawn time.
   bool once = false;
   bool corrupted = false;
   /// max_health without the corruption.
@@ -274,8 +274,8 @@ struct Monster {
   Coordinate target_z;
   std::chrono::nanoseconds rest{0};
   uint32_t prey = 0;
-  /// Corners that it runs along between fights, which moves its home with it.
-  /// Empty for one that stays around its home.
+  /// Corners that it runs along between fights, which moves the home with it.
+  /// Empty for one that stays around home.
   std::vector<Position> march;
   /// Path through castle stairs and doors, recomputed once way_left runs out.
   std::vector<Position> way;
@@ -347,7 +347,7 @@ struct Npc {
   bool walks = false;
   /// Radians, once no player holds it up.
   float heading = 0.0f;
-  /// Player that has its window open, and how much longer it stays for them.
+  /// Player that has the window open, and how much longer it stays for them.
   uint32_t with = 0;
   std::chrono::nanoseconds stays{0};
   /// The player that it has turned to.

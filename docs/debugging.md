@@ -1,7 +1,7 @@
 # Debugging with gdb
 
 Logs, metrics, traces and Tracy show what the code reports and how long it took, while a debugger
-stops a process and shows its threads, stacks and variables, and steps it a line or a function at a
+stops a process and shows the threads, stacks and variables, and steps it a line or a function at a
 time. The servers ship in Linux containers built with GCC, which is why they are debugged with gdb
 in a Linux container with the same build, as is the client, on a virtual display there. gdb doesn't
 run on Apple silicon, and the Docker image is identical on a Mac and on Ubuntu. On a Mac, LLDB
@@ -51,7 +51,7 @@ docker run --rm -it nanommo-debug gdb -q --args build-debug/bin/nanommo_server_t
 | `libc6-dbg` | names C library frames, which otherwise show as `??` |
 | xdotool | presses keys on a virtual display |
 
-The debug build compiles through a separate ccache mount, since its objects would evict the release
+The debug build compiles through a separate ccache mount, since the debug objects would evict the release
 build's from a shared one. While the image builds, gdb runs a world test to a blow and checks the
 printers' output for the player, the monster and the world, and does the same for a client
 interpolation test (`GdbPrinters.Server` and `GdbPrinters.Client`, from `scripts/gdb/check.py`). CI
@@ -59,7 +59,7 @@ builds the image with the slow checks, nightly in a private repository.
 
 ## gdb's settings
 
-gdb reads `.gdbinit` in its starting folder once that folder is marked safe, which the debug image
+gdb reads `.gdbinit` in the folder it starts in once that folder is marked safe, which the debug image
 does for `/src`. On your Linux machine, add this line to `~/.config/gdb/gdbinit`, with the folder
 you cloned to.
 
@@ -175,7 +175,7 @@ gdb -q build-debug/bin/nanommo_server cores/core
 `bt` shows where it was, and `print $_siginfo._sifields._kill.si_pid` the process that sent the
 signal. The printers work on a core, while `pb` doesn't.
 
-The kernel's `core_pattern`, shared by a container with its host, decides where a crash's core goes.
+The kernel's `core_pattern`, shared by a container with the host, decides where a crash's core goes.
 
 | Host | `core_pattern` |
 |---|---|
@@ -191,7 +191,7 @@ kept apart with `objcopy --only-keep-debug`, which isn't done yet.
 
 The `client` service of `compose.debug.yaml` runs gdb on the debug client offline, which gives it the
 world rules without servers, under `xvfb-run` for a display nobody sees. Docker's init runs first,
-since `xvfb-run` as a container's first process waits for its X server indefinitely. Mesa draws on
+since `xvfb-run` as a container's first process waits for the X server indefinitely. Mesa draws on
 the CPU with a thread per core, and the `-O0` client draws about 16 frames a second.
 
 ```bash
@@ -223,7 +223,7 @@ draws at, kDelay behind the newest world. Line 121 has a second location, in the
 dprintf client/net/interpolation.cc:123,"then %.3f, newest %.3f, %lu snapshots\n", then, snapshots_.back().sent, snapshots_.size()
 ```
 
-The client handles no signals, while the server has its `signal_set`. gdb keeps SIGINT from it by
+The client handles no signals, while the server has a `signal_set`. gdb keeps SIGINT from it by
 default (`info signals SIGINT`), and after `handle SIGINT nostop noprint pass`, `^C` ends it.
 `catch signal SIGTERM` stops as one arrives, and `signal 0` continues without it.
 
@@ -254,7 +254,7 @@ lldb build-debug/bin/nanommo_client -- --offline
 ```
 
 `.lldbinit` gives LLDB one-line summaries of a player, a monster and a client snapshot, as summary
-strings of their fields without Python. LLDB reads a `.lldbinit` in its starting folder once
+strings of their fields without Python. LLDB reads a `.lldbinit` in the folder it starts in once
 `~/.lldbinit` has this line.
 
 ```
@@ -265,9 +265,9 @@ Launching a program under LLDB asks for developer tools permission in a dialog u
 is on, which `sudo DevToolsSecurity -enable` turns on once.
 
 LLDB can drive the Linux client through gdbserver, which speaks the same protocol, with the Linux
-binary copied out for its symbols. `.lldbinit` maps `/src`, where the Linux build has its sources, to
+binary copied out for the symbols. `.lldbinit` maps `/src`, where the Linux build has the sources, to
 the repository folder on the Mac. On GCC debug information, an LLDB breakpoint on a function name can
-stop before the function stores its arguments and print them wrong, which a line breakpoint such as
+stop before the function stores the arguments and print them wrong, which a line breakpoint such as
 `b interpolation.cc:123` avoids. LLDB also can't read GCC 15's `std::string`.
 
 ```bash

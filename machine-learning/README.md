@@ -11,7 +11,7 @@ progress of the training. The policies are also on the Hugging Face Hub, as
 |---|---|---|
 | `nanommo_rl_view` | `[policy.json or creature]` | Shows a creature in a window, with W A S D to walk, Q and E to turn and R to reset. A name in place of a policy, such as `bone-hound`, shows it standing still |
 | `nanommo_rl_walk` | `<policy.json>` | Prints how the legs take part, over 30 starts, and how well the creature follows each command |
-| `nanommo_rl_wall` | `<folder> [checkpoints]`, 8 by default, and `--picture <file.png> [seconds]` | Walks the checkpoints of a run side by side above its curves, also while it trains |
+| `nanommo_rl_wall` | `<folder> [checkpoints]`, 8 by default, and `--picture <file.png> [seconds]` | Walks the checkpoints of a run side by side above the curves, also while it trains |
 | `nanommo_rl_train` | `<folder> [steps] [creature]`, 40 million and `spider` by default | Trains a policy, and writes it to the folder at the start, each two million steps and at the end. A second start in the same folder goes on with the run |
 
 The folder builds with the option `NANOMMO_MACHINE_LEARNING`, which the preset `machine-learning` turns on.
@@ -31,4 +31,4 @@ PATH=$PWD/.venv/bin:$PATH cmake --preset training && cmake --build --preset trai
 ```
 
 [Reinforcement learning](../docs/ai/reinforcement-learning.md) describes the bodies, the observations,
-the algorithm with its settings, and the reward.
+the algorithm with the settings, and the reward.

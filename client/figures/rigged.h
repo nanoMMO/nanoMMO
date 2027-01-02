@@ -38,7 +38,7 @@ struct RiggedMove {
     /// `at` is from the target of a Mark, in meters of the world.
     bool target = false;
     float arc = 0.0f;
-    /// 1 for a foot that follows its leg, and 0 for one on the ground.
+    /// 1 for a foot that follows the leg, and 0 for one on the ground.
     float loose = 0.0f;
   };
   struct Path {

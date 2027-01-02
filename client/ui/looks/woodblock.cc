@@ -75,7 +75,7 @@ void Woodblock::Print() {
 
 void Woodblock::Clean() {
   list_._ResetForNewFrame();
-  // ImGui sets it for its windows alone. Without it, edges aren't antialiased.
+  // ImGui sets it for windows alone. Without it, edges aren't antialiased.
   list_._SetPixelDensity(1.0f);
   list_.Flags |= ImDrawListFlags_AntiAliasedFill;
   list_.PushTexture(ImGui::GetIO().Fonts->TexRef);

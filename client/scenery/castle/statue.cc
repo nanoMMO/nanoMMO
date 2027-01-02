@@ -33,7 +33,7 @@ struct Sheet {
   }
 };
 
-// Smooth, and seen from the side that its normals leave by.
+// Smooth, and seen from the side that the normals leave by.
 void AddSheet(Masonry& masonry, const Sheet& sheet, const Skin& skin,
               bool inward = false) {
   const int rows = sheet.rows();
@@ -199,7 +199,7 @@ class Keeper {
       }
     }
     AddSheet(fine_, robe, stone_);
-    // A cord round the waist, with its ends hanging.
+    // A cord round the waist, with the ends hanging.
     AddTube({{0.246f, 1.17f, 0.02f, 0.02f}}, 0.195f);
     for (const float x : {-0.035f, 0.03f}) {
       AddBeam(fine_, At(x, 1.17f, 0.225f), At(1.5f * x, 0.72f, 0.27f),
@@ -334,7 +334,7 @@ class Keeper {
     AddSheet(fine_, mantle, stone_);
   }
 
-  // Of an arch with a point, by the turn from its top.
+  // Of an arch with a point, by the turn from the top.
   static Vector2 Rim(float turn, float wide, float tall) {
     const float x = std::sin(turn);
     const float y = std::cos(turn);
@@ -343,7 +343,7 @@ class Keeper {
             tall * (y + 0.12f * peak)};
   }
 
-  // Rings from its edge to the back of it. Nobody is in it.
+  // Rings from the edge to the back of it. Nobody is in it.
   void AddHood() {
     struct Row {
       float ahead;
@@ -360,7 +360,7 @@ class Keeper {
           const Vector2 rim = Rim(
               2.0f * PI * static_cast<float>(k) / static_cast<float>(around),
               row.wide, row.tall);
-          // Its top reaches further ahead than its foot.
+          // The top reaches further ahead than the foot.
           const float lean = 0.17f * rim.y;
           sheet.spots.push_back(
               {At(rim.x, row.up + rim.y, row.ahead + lean), row.shade});
@@ -472,7 +472,7 @@ class Keeper {
     }
   }
 
-  // Its point stands on the plinth.
+  // The point stands on the plinth.
   void AddSword() {
     constexpr float kAhead = 0.36f;
     constexpr float kGuard = 1.1f;

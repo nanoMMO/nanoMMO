@@ -44,10 +44,10 @@ using google::protobuf::FieldDescriptor;
 constexpr float kPalisadeIn = 0.45f;
 constexpr float kPalisadeOut = 0.7f;
 
-// Of a landmark's size, the radius without trees round its middle.
+// Of a landmark's size, the radius without trees round the middle.
 constexpr float kLandmarkReach = 0.5f;
 
-// The pile of stones at the foot of a waymark, and the height of its staff.
+// The pile of stones at the foot of a waymark, and the height of the staff.
 constexpr float kWaymarkRadius = 0.5f;
 constexpr float kWaymarkTop = 2.1f;
 
@@ -514,7 +514,7 @@ world::Land LandAt(world::Land land, Place middle) {
   move_all(*land.mutable_terminals());
   move_all(*land.mutable_sky_islands());
   if (land.has_castle()) {
-    // The rest of its plan is from its center.
+    // The rest of the plan is from the center.
     move(*land.mutable_castle());
   }
   for (dungeon::Stage& stage : *land.mutable_stages()) {
@@ -582,7 +582,7 @@ IslandShape ShapeOf(const world::Land& land) {
     if (!court.has_dais()) {
       continue;
     }
-    // Level ground, since its rubble would come through the stairs.
+    // Level ground, since the rubble would come through the stairs.
     constexpr float kLevel = 0.5f;
     constexpr float kFade = 2.0f;
     const Dais dais = DaisOf(court);

@@ -22,7 +22,7 @@ struct PlantCorner {
   Vector2 grain{};
 };
 
-/// The corner takes the color that its plant drew, times the corner's.
+/// The corner takes the color that the plant drew, times the corner's.
 inline constexpr float kTinted = 1.0f;
 /// It gives off the plant's glow.
 inline constexpr float kGlowing = 2.0f;
@@ -30,7 +30,7 @@ inline constexpr float kGlowing = 2.0f;
 /// bush.
 inline constexpr float kLeaf = 4.0f;
 
-/// At the middle of its size, with its foot at the origin. From afar it makes
+/// At the middle size, with the foot at the origin. From afar it makes
 /// do with a few triangles.
 std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
                                    bool far);
@@ -38,7 +38,7 @@ std::vector<PlantCorner> GrowPlant(const world::Plant& plant, uint32_t seed,
 /// What a plant draws one of, or none for a kind colored another way.
 std::vector<Color> PlantColors(const world::Plant& plant);
 
-/// The mean of its colors, for the ground it grows on.
+/// The mean of the plant's colors, for the ground it grows on.
 Color PlantColor(const world::Plant& plant);
 
 /// Whether the wind and feet bend it.

@@ -50,7 +50,7 @@ void App::ReadAloud() {
   const Told told = TakeTold();
   const AccessSettings& access = settings_.access;
   const bool aloud = access.read_aloud.value_or(system_.screen_reader);
-  // The page has its lines for a screen reader in either case.
+  // The page has the lines for a screen reader in either case.
   narrator_.Set(
       aloud || OnThePage(),
       {.aloud = aloud,
@@ -96,7 +96,7 @@ void App::ReadWorld(const Link& connection) {
     narrator_.Follow(
         About::kWound,
         // Translators: Read aloud in a fight. $0 is the name of the target, $1
-        // its health in percent.
+        // the health in percent.
         left < 100 ? absl::Substitute(Tr("$0 is at $1%"), picked->name, left)
                    : "",
         picked->id);

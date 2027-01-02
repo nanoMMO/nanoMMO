@@ -4,7 +4,7 @@ package nanommo.resources;
 
 import "common/content/recipes.proto";
 
-// One of the plants of a biome, by its name in world.txtpb. All of them on a
+// One of the plants of a biome, by the name in world.txtpb. All of them on a
 // land are to harvest.
 message Growth {
   string biome = 1;
@@ -39,7 +39,7 @@ message Resource {
   repeated Produce yields = 9;
   // Time until it's back.
   uint32 regrows_seconds = 10;
-  // Skills.skills id. Its animation and effects repeat until the end.
+  // Skills.skills id. The animation and effects repeat until the end.
   uint32 pose = 11;
   // Size of what stays after the harvest, as a fraction. 0 for nothing.
   float stub = 12;

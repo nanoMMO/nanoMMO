@@ -19,13 +19,13 @@ namespace nanommo {
 /// Replaces $0 to $9 with args, and removes those out of range. $$ is a dollar.
 std::string Fill(std::string_view text, std::span<const std::string> args);
 
-/// Argument of a translatable message, with its English for logs and tests.
+/// Argument of a translatable message, with the English for logs and tests.
 struct Part {
   protocol::Arg arg;
   std::string english;
 };
 
-/// Translatable message, with its English for logs and tests.
+/// Translatable message, with the English for logs and tests.
 struct Sentence {
   protocol::Message message;
   std::string english;
@@ -88,7 +88,7 @@ Sentence MsgN(std::string_view one, std::string_view many, uint64_t count,
       one, many, count, {messages_internal::ToPart(std::move(parts))...});
 }
 
-/// Status that carries the message as its payload.
+/// Status that carries the message as payload.
 absl::Status Refusal(absl::StatusCode code, const Sentence& why);
 
 /// Payload of a Refusal, or the plain status message.

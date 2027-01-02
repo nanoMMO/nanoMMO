@@ -42,7 +42,7 @@ const google::protobuf::RepeatedPtrField<skills::Fx>& Drawn(
   return look.art().empty() ? look.fx() : look.art();
 }
 
-// How an art lies on the grass, `age` seconds after its start.
+// How an art lies on the grass, `age` seconds after the start.
 std::optional<Foot> FootOf(const skills::Fx& fx, Vector3 middle, float size,
                            float age) {
   const Vector2 at{middle.x, middle.z};
@@ -236,7 +236,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     }
     cast.clock = figure.to_time;
     // The fx still land where a killed monster fell, and a blast stays where
-    // its first hit was.
+    // the first hit was.
     const bool settled = skill->effect().blast() > 0.0f && !cast.landed.empty();
     for (const Figure& other : figures) {
       if (!settled && Picked(other, figure.target, figure.target_player)) {
@@ -246,7 +246,7 @@ void Fx::Update(const std::vector<Figure>& figures, float seconds) {
     }
   }
   // Drops hits and shocks from before the figure came into view, and those of a
-  // cast that ended before its swing.
+  // cast that ended before the swing.
   constexpr float kLate = 0.15f;
   for (auto& [id, cast] : casts_) {
     const skills::Skill& skill = *SkillOf(cast.figure.to_skill);
@@ -516,7 +516,7 @@ float Fx::Lag(const Cast& cast) const {
 
 std::optional<Color> Fx::ElementOf(uint32_t id,
                                    const skills::Skill& skill) const {
-  // A designed skill's id holds its element's in its second byte.
+  // A designed skill's id holds the element's in the second byte.
   const uint32_t element =
       IsDesigned(id) ? (id >> 8) & 0xFFu : skill.look().element();
   const auto found = elements_.find(element);
@@ -820,7 +820,7 @@ Color Fx::OwnColor(const Cast& cast, const skills::Fx& fx) {
              : cast.figure.color;
 }
 
-// A thin thread of wind off the weapon's tip, or of its element.
+// A thin thread of wind off the weapon's tip, or of the element.
 void Fx::AddRibbon(const Cast& cast, Canvas& canvas) const {
   std::vector<Vector3> tips;
   float fastest = 0.0f;

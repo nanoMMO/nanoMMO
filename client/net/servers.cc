@@ -69,7 +69,7 @@ class NetworkServers final : public Servers {
       if (ThisMachine(world.host()) && !ThisMachine(address_.host)) {
         absl::StrAppend(
             &why, ". ", world.name(), " says it's at ", world.host(),
-            ": start its server with NANOMMO_PUBLIC_HOST=", address_.host);
+            ": start that server with NANOMMO_PUBLIC_HOST=", address_.host);
       }
       return absl::UnavailableError(why);
     }

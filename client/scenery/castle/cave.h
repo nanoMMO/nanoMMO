@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// A room whose walls and ceiling are rock, in meters. Its floor is level.
+/// A room whose walls and ceiling are rock, in meters. The floor is level.
 struct CaveShape {
   Rectangle room{};
   float floor = 0.0f;

@@ -38,7 +38,7 @@ To accomplish this, A.I. is used throughout the development project, including t
 Long-term questions:
 
  * Can we develop an engaging educational project that can be leveraged in courses of incremental levels of difficulty (from high school to university or other venues)?
- * Can we build an MMO A.I. harness in a framework flexible enough that the world can evolve in a way that allows an agent (or multiple) to adapt the world to its players and create on the fly while being able to dynamically and efficiently stream the needed content to players?
+ * Can we build an MMO A.I. harness in a framework flexible enough that the world can evolve in a way that allows an agent (or multiple) to adapt the world to the players and create on the fly while being able to dynamically and efficiently stream the needed content to players?
  * Can we incorporate effectively other elements of machine learning such as using Reinforcement Learning for training monsters to act in the world, and create a process for doing that in an educational and scalable manner?
  * Is it possible to have a long-term, hosted, community-developed MMO, with AI in the loop even at runtime, that both humans and AI would play? Incorporated with streaming technology for edutainment?
  
@@ -66,7 +66,7 @@ Long-term questions:
     <td width="50%" align="center"><a href="docs/screens/high-street.webp"><img src="docs/screens/high-street.webp" alt="The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file"></a><br><sub>The high street of Kindlewick at night, with crooked houses, shop signs and lanterns grown from a few numbers in a file</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="The square of Kindlewick in the morning, with its fountain, fir and clock tower"></a><br><sub>The square of Kindlewick in the morning, with its fountain, fir and clock tower</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/village.webp"><img src="docs/screens/village.webp" alt="The square of Kindlewick in the morning, with the fountain, fir and clock tower"></a><br><sub>The square of Kindlewick in the morning, with the fountain, fir and clock tower</sub></td>
     <td width="50%" align="center"><a href="docs/screens/automatons.webp"><img src="docs/screens/automatons.webp" alt="A clockwork violinist plays in the square for Elaine and Nimue"></a><br><sub>A clockwork violinist plays in the square for Elaine and Nimue</sub></td>
   </tr>
   <tr>
@@ -75,10 +75,10 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/griffin.webp"><img src="docs/screens/griffin.webp" alt="A player rides the Griffin over the meadows, below the floating islands"></a><br><sub>A player rides the Griffin over the meadows, below the floating islands</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/islands.webp"><img src="docs/screens/islands.webp" alt="A floating island, whose stream falls off its edge"></a><br><sub>A floating island, whose stream falls off its edge</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/islands.webp"><img src="docs/screens/islands.webp" alt="A floating island, with a stream that falls off the edge"></a><br><sub>A floating island, with a stream that falls off the edge</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/screens/castle.webp"><img src="docs/screens/castle.webp" alt="The castle of Candlemere, at the end of its bridge"></a><br><sub>The castle of Candlemere, at the end of its bridge</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/castle.webp"><img src="docs/screens/castle.webp" alt="The castle of Candlemere, at the end of the bridge"></a><br><sub>The castle of Candlemere, at the end of the bridge</sub></td>
     <td width="50%" align="center"><a href="docs/screens/corrupted.webp"><img src="docs/screens/corrupted.webp" alt="Gawain faces a corrupted Woolly Mammoth, whose flank has turned into black squares"></a><br><sub>Gawain faces a corrupted Woolly Mammoth, whose flank has turned into black squares</sub></td>
   </tr>
   <tr>
@@ -95,7 +95,7 @@ Long-term questions:
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/guild-war.webp"><img src="docs/screens/guild-war.webp" alt="Two guilds at war in the Meadows, with their kills on the board at the top"></a><br><sub>Two guilds at war in the Meadows, with their kills on the board at the top</sub></td>
-    <td width="50%" align="center"><a href="docs/screens/faction-battle.webp"><img src="docs/screens/faction-battle.webp" alt="Fortuna fights its way into the fort of Concordia in Campus Martius, whose towers throw magic"></a><br><sub>Fortuna fights its way into the fort of Concordia in Campus Martius, whose towers throw magic</sub></td>
+    <td width="50%" align="center"><a href="docs/screens/faction-battle.webp"><img src="docs/screens/faction-battle.webp" alt="Fortuna storms the fort of Concordia in Campus Martius, whose towers throw magic"></a><br><sub>Fortuna storms the fort of Concordia in Campus Martius, whose towers throw magic</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/screens/mammoth.webp"><img src="docs/screens/mammoth.webp" alt="A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows"></a><br><sub>A Woolly Mammoth and a Grove Stag beside Elaine, who carries a spear, in the Meadows</sub></td>
@@ -232,7 +232,7 @@ The game and the systems around it are open to read, from the messages a client 
 reasons behind each design choice.
 
 <p align="center">
-  <a href="docs/screens/architecture.webp"><img src="docs/screens/architecture.webp" alt="The architecture in columns. The desktop client, the bots and the browser client through its WebSocket gateway reach the login server, the worlds Ember and Frost and the Campus Martius of both over protobuf on TLS, TCP and UDP. The servers share Redis and Consul, pass their chat on through a stream in Redis, and keep players in MySQL, which the saver fills from Redis, while the recorder sends events to ClickHouse. Prometheus, Alloy, Pyroscope, Alertmanager, Loki and Tempo watch it all for Grafana's dashboards, beside mvGPT, which writes the stories, and smollerGraph, which checks the content"></a><br>
+  <a href="docs/screens/architecture.webp"><img src="docs/screens/architecture.webp" alt="The architecture in columns. The desktop client, the bots and the browser client through the WebSocket gateway reach the login server, the worlds Ember and Frost and the Campus Martius of both over protobuf on TLS, TCP and UDP. The servers share Redis and Consul, pass their chat on through a stream in Redis, and keep players in MySQL, which the saver fills from Redis, while the recorder sends events to ClickHouse. Prometheus, Alloy, Pyroscope, Alertmanager, Loki and Tempo watch it all for Grafana's dashboards, beside mvGPT, which writes the stories, and smollerGraph, which checks the content"></a><br>
   <sub>The clients, the servers and what runs beside them, as <code>compose.yaml</code> runs them</sub>
 </p>
 

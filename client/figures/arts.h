@@ -66,7 +66,7 @@ struct Moment {
   Color own = WHITE;
   /// In degrees, how wide the skill reaches, or 0 for all round.
   float arc = 0.0f;
-  /// In seconds into the cast, when its blows land.
+  /// In seconds into the cast, when the blows land.
   std::span<const float> blows;
   std::span<const BladeAt> blade;
   /// Of a skill with spots, those to come included.
@@ -81,7 +81,7 @@ struct Moment {
   float Gone() const;
   float Random(uint32_t i, uint32_t what) const;
   Color Main() const;
-  /// One of the shades by its number, or the main color without any.
+  /// One of the shades by number, or the main color without any.
   Color Shade(uint32_t i) const;
   uint32_t Seed() const { return seed * 31u + index; }
   int Count() const;
@@ -91,7 +91,7 @@ struct Moment {
 /// Fx sees to.
 void DrawArt(const Moment& moment, Canvas& canvas);
 
-/// The color of a piece by its number, from the ground at the art's place for
+/// The color of a piece by number, from the ground at the art's place for
 /// one that TakesLand().
 Color ShadeOn(const Moment& moment, const Canvas& canvas, uint32_t i);
 
@@ -114,7 +114,7 @@ Vector3 OnGround(const Terrain& terrain, Vector3 middle, Vector2 off,
 /// How a line of the brush is laid on.
 struct Paint {
   Strokes::Style style = Strokes::Style::kBrush;
-  /// In meters, at its widest.
+  /// In meters, at the widest.
   float wide = 0.2f;
   Color color = WHITE;
   float bright = 2.0f;
@@ -122,9 +122,9 @@ struct Paint {
   float seed = 0.0f;
   /// Where along it's the widest.
   float swell = 0.6f;
-  /// How soon it is: less fills it out to its ends.
+  /// How soon it is: less fills it out to both ends.
   float full = 0.7f;
-  /// The stretch of it that's there, as shares of its length.
+  /// The stretch of it that's there, as shares of the length.
   float from = 0.0f;
   float to = 1.0f;
   /// From 1 to 0 as it dries, the start of it first by `ahead`.

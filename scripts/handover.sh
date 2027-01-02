@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restarts a world from its newest image. Its players move to the next instance meanwhile.
+# Restarts a world from the newest image. The players move to the next instance meanwhile.
 set -eu
 
 world=$1

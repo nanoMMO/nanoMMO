@@ -37,16 +37,16 @@ namespace {
 // Seconds.
 constexpr float kOpens = 0.18f;
 constexpr float kTurns = 0.16f;
-// Seconds the health line stays up after a hit, and its fade-out.
+// Seconds the health line stays up after a hit, and the fade-out.
 constexpr float kTells = 4.0f;
 constexpr float kFades = 0.5f;
 
-// Of an icon, and of the gap to its name, in heights of the name.
+// Of an icon, and of the gap to the name, in heights of the name.
 constexpr float kIcon = 0.86f;
 constexpr float kIconGap = 0.36f;
 constexpr float kCross = 16.0f;
 
-// Points, from the edges of the screen or its safe area.
+// Points, from the edges of the screen or the safe area.
 struct Arrangement {
   float left;
   float top;

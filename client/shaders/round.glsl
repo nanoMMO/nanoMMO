@@ -1,4 +1,4 @@
-// A corner's rounded normal and its color among its neighbors', as
+// A corner's rounded normal and the color among the neighbors', as
 // PackRounded in triangles.cc packs them into the second texture coordinates,
 // for the looks of style.glsl. A mesh without them has 0 there.
 

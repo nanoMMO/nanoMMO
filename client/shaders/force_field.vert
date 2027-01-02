@@ -1,6 +1,6 @@
 #version 330
 // The tiles of a force field. ForceFields::Lay in force_fields.cc has the mesh,
-// around the middle of its foot. A tile moves and turns as a whole.
+// around the middle of the foot. A tile moves and turns as a whole.
 
 in vec3 vertexPosition;
 in vec3 vertexNormal;
@@ -14,7 +14,7 @@ uniform float height;
 uniform float risen;
 // Seconds since it broke, or 0.
 uniform float burst;
-// Where a hit landed, from the middle of the foot, and its age from 0 to 1.
+// Where a hit landed, from the middle of the foot, and the age from 0 to 1.
 uniform vec4 rings[4];
 out vec3 world;
 out vec3 normal;

@@ -233,7 +233,7 @@ float Obstacle::Away(float at_x, float at_z) const {
     if (turn <= sweep) {
       return off;
     }
-    // Distance to the nearer end of the arc. Sine by its Taylor series.
+    // Distance to the nearer end of the arc. Sine by Taylor series.
     const float left = std::min(turn - sweep, 1.0f - turn);
     const float arc = std::min(left, 0.25f) * 6.2831853f;
     const float sine =
@@ -522,7 +522,7 @@ const Doorway* Storeys::Site::Through(int cell, float x, float z, float height,
 
 std::optional<Room> Storeys::RoomAt(int storey, float level, float x, float z,
                                     float ground, bool swims) const {
-  // A level at a ceiling is off by the rounding of its height.
+  // A level at a ceiling is off by the rounding of the height.
   constexpr float kHair = 0.005f;
   Heights heights = At(x, z, swims);
   if (!std::isnan(heights[-kLowest])) {
@@ -701,7 +701,7 @@ bool Storeys::Crosses(const std::array<float, 3>& from,
     if (k == -kLowest || std::isnan(before[k]) || std::isnan(after[k])) {
       continue;
     }
-    // Crosses the floor or ends inside its slab.
+    // Crosses the floor or ends inside the slab.
     const float was = from[1] - before[k];
     const float is = to[1] - after[k];
     if ((was > 0.0f) != (is > 0.0f) || (is <= 0.0f && is > -kSlab)) {

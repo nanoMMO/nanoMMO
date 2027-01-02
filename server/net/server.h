@@ -54,7 +54,7 @@
 namespace nanommo {
 
 /// A world server. One thread runs the io_context with the sessions, the 20 Hz
-/// tick and its saves to Redis. StorageThread has the calls to MySQL.
+/// tick and the saves to Redis. StorageThread has the calls to MySQL.
 ///
 /// ```
 ///  client --Input, TCP--> Inputs::Take(), queued per player
@@ -122,7 +122,7 @@ class Server {
 
   void SetCampus(std::optional<CampusListing> campus);
 
-  /// Instance that Campus Martius sends its players back to.
+  /// Instance that Campus Martius sends the players back to.
   void SetHome(std::optional<protocol::WorldListing> home);
 
   /// Character names.

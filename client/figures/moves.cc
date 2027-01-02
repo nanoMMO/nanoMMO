@@ -205,7 +205,7 @@ void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
   const int count = static_cast<int>(skeleton.boneCount);
   std::array<Transform, kMostBones> clip;
   std::copy_n(pose, count, clip.begin());
-  // A parent comes before its bones, and is in place by then.
+  // A parent comes before the bones on it, and is in place by then.
   std::array<Quaternion, kMostBones> turned;
   for (int bone = 0; bone < count; ++bone) {
     const int parent = skeleton.bones[bone].parent;
@@ -322,7 +322,7 @@ void Reach(const ArmBones& arm, Vector3 held, Vector3 to,
   for (const int moved : {arm.upper, arm.lower, arm.hand}) {
     SkinBone(model, moved);
   }
-  // A parent comes before its bones.
+  // A parent comes before the bones on it.
   std::bitset<kMostBones> fingers;
   for (int bone = arm.hand + 1;
        bone < static_cast<int>(model.skeleton.boneCount); ++bone) {

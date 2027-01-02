@@ -514,7 +514,7 @@ void LandMap::BuildPage(const MenuPage& page,
                looks::kAsh, Tr("Nobody has drawn a map of this land."));
     return;
   }
-  // The text comes first, as the map goes by its size, and lies over the map.
+  // The text comes first, since the map is sized by it, and lies over the map.
   draw->ChannelsSplit(2);
   draw->ChannelsSetCurrent(1);
   const Written written = WritePage(page, figures);

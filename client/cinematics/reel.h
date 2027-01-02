@@ -37,7 +37,7 @@ class Reel {
 
   void Start(cinematics::Cinematic cinematic);
 
-  /// Shows a shot from its start, without the fades before the first one. For
+  /// Shows a shot from the start, without the fades before the first one. For
   /// --view.
   void JumpTo(int shot);
 

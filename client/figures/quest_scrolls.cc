@@ -30,7 +30,7 @@ constexpr float kScrollsFar = 80.0f;
 constexpr float kWhole = 2.6f;
 constexpr float kGone = 1.1f;
 
-// Of its light by day, which keeps it readable at night.
+// Of the light by day, which keeps it readable at night.
 constexpr float kOwnLight = 0.27f;
 
 }  // namespace

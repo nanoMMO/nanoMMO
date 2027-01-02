@@ -74,7 +74,7 @@ inline constexpr ImVec2 kHealthOnTouch{290.0f, 60.0f};
 inline constexpr float kCuts = 0.95f;
 
 /// One cut of a brush across the screen, from the top right to the bottom left,
-/// `seconds` after the blow. `share` of the health lost sets its breadth.
+/// `seconds` after the blow. `share` of the health lost sets the breadth.
 void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds);
 
 struct TargetFace {
@@ -85,10 +85,10 @@ struct TargetFace {
   /// Health shares at which the phase changes.
   std::vector<float> phases;
   int phase = 0;
-  /// The telegraphed attack and its progress, [0, 1].
+  /// The telegraphed attack and the progress, [0, 1].
   std::string cast;
   float wound = 0.0f;
-  /// Has its emblem before the name.
+  /// The emblem is before the name.
   const factions::Faction* faction = nullptr;
 };
 

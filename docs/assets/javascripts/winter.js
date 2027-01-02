@@ -83,7 +83,7 @@
     new MutationObserver(run).observe(document.body, { attributeFilter: ["data-md-color-scheme"] });
   };
 
-  // A face and its shade per bulb.
+  // A face and a shade per bulb.
   const bulbColors = [
     ["#e8323c", "#94121f"],
     ["#ffd34d", "#c98a12"],

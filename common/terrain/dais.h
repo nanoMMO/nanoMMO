@@ -40,7 +40,7 @@ struct Dais {
   bool empty() const { return half <= 0.0f; }
   /// From the middle to the foot of the stairs.
   float reach() const { return half + run; }
-  /// From the middle of a flight to the far side of its posts.
+  /// From the middle of a flight to the far side of the posts.
   float beside() const { return stairs / 2.0f + kCheek + post; }
   /// The middles of the four pillars.
   std::array<Place, 4> Pillars() const;

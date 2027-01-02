@@ -35,11 +35,11 @@ round, which makes items from nothing.
   doesn't have, or more of one than go in a slot, so that what it makes always fits in a slot that
   what it takes has emptied. Three recipes make two new items, the Bone Buckler and the Bone
   Sword, and the Ash Blade, from a Bone Sword.
-- A player crafts wherever they are. `World::Craft` starts a recipe if they're of its level, and
+- A player crafts wherever they are. `World::Craft` starts a recipe if they're of the recipe's level, and
   their bag has all it takes, and room for what it makes once that's gone, or says why not. It
   takes from the bag, from the first slot on, and never from what's worn, nor from a place offered
   in a trade (`Trades::Holds`).
-- A craft takes its recipe's seconds, while the player stands still. Moving, a walk they asked for,
+- A craft takes the recipe's seconds, while the player stands still. Moving, a walk they asked for,
   a swing or a skill, a blow, and so dying, a trade that opens, a duel they say yes to, and leaving
   stop it, and nothing's lost, as nothing's taken until it's made.
 - Once the time's up, `World::Made` checks the bag again, the same check as at the start, in a copy
@@ -48,7 +48,7 @@ round, which makes items from nothing.
   serial and all. The copy goes into the bag whole, as one change, which the tick saves once. Each
   thing made is an event for the analytics, `craft`.
 - The client sends `Input`'s `craft`, a `CraftAction`, to start or to stop, three at once and then
-  one a second, and nothing starts while a world hands its players over. Each world a player gets
+  one a second, and nothing starts while a world hands players over. Each world a player gets
   has what they're making, `World`'s `crafting`, the recipe and how long they've been at it, which
   the client's bar fills from. K opens the crafting window.
 - In the content graph, each recipe is a node, labelled `Recipe`. Each item it takes goes `INTO` it,
@@ -77,7 +77,7 @@ round, which makes items from nothing.
   episode). Nothing could move it meanwhile, but every way a craft stops would have to give it
   back, and a crash or a handover in between would lose it, as decision 28 found for a trade. Taking
   it at the end, against the bag as it is then, needs nothing given back.
-- Checking the bag only once the time's up. It's the check that counts, but a craft would run its
+- Checking the bag only once the time's up. It's the check that counts, but a craft would run the
   seconds and only then say what was missing, so the start checks too, the same way.
 - Each item a recipe takes as a way to it, as the graph had it in the episode's first step. It's OR,
   and the test with the ingot shows what it lets through.
@@ -94,7 +94,7 @@ round, which makes items from nothing.
 - Bones have a use. A skeleton drops 1.2 bones a kill on average, so the buckler's twelve take ten
   kills or so, and a Crypt Skeleton drops 2.4. Each recipe is fixed, so the same bones always make
   the same item, where a drop is a chance.
-- A craft holds a player still for its seconds, which a monster or an enemy at war can stop with one
+- A craft holds a player still for the seconds it takes, which a monster or an enemy at war can stop with one
   blow, so it's done somewhere safe, as players would.
 - What a recipe makes is at most a slot's worth, so no recipe makes two swords, or sixty bones, at
   once.

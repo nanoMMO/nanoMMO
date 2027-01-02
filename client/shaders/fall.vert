@@ -1,6 +1,6 @@
 #version 330
 // The water that Falls in falls.cc lays over a hill or an island and drops
-// off its edge.
+// off the edge.
 
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
@@ -12,11 +12,11 @@ uniform mat4 mvp;
 uniform mat4 matModel;
 uniform float seconds;
 // In meters down for all of `thinned`, which stretches the fall of an island
-// that has risen, and keeps its foot on the water.
+// that has risen, and keeps the foot on the water.
 uniform float settling;
 out vec3 world;
 out vec3 normal;
-// In seconds from the source, and in meters across the stream from its middle.
+// In seconds from the source, and in meters across the stream from the middle.
 out vec2 flow;
 // From 0 to 1, how fast it goes, at the edge, out of the ground, thinned out in
 // the air, and over the foot.

@@ -25,7 +25,7 @@ constexpr int kTriesEach = 50;
 constexpr float kLowestCamp = 1.0f;
 constexpr float kHighestCamp = 10.0f;
 
-// Meters from the middle of a camp to its homes, which lie 8.7 m apart. That is
+// Meters from the middle of a camp to the homes, which lie 8.7 m apart. That is
 // past the leash of most kinds, and one or two of them come for a player.
 constexpr std::array<std::pair<float, float>, 3> kCampLayout = {{
     {0.0f, -5.0f},
@@ -45,7 +45,7 @@ constexpr float kTurnReach = 0.35f;
 // Meters. Within this of a castle or a bridge a monster looks for a path.
 constexpr float kDetour = 40.0f;
 
-// Whether a home there is too close to the town wall or to one of its gates.
+// Whether a home there is too close to the town wall or to one of the gates.
 bool ByTheTown(const Terrain& terrain, float x, float z) {
   if (terrain.town() <= 0.0f) {
     return false;
@@ -380,7 +380,7 @@ bool TreadsOn(const Monster& monster, Position to, const IdMap<Player>& players,
 
 namespace {
 
-// Turns toward `yaw` at its rate, and returns whether it faces there.
+// Turns toward `yaw` at the monster's rate, and returns whether it faces there.
 bool TurnTo(Monster& monster, float yaw, float seconds) {
   const float most = monster.turn_rate * seconds;
   const float off =
@@ -438,7 +438,7 @@ void Wander(Monster& monster, const IdMap<Player>& players,
     at = from;
   }
   MoveTo(monster, at);
-  // One that is held up still turns to its way.
+  // One that is held up still turns to the way ahead.
   if (there || (at == from && faces)) {
     monster.motion = Motion::kIdle;
     monster.rest = RandomRest(monster, random);

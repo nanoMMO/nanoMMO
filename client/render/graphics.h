@@ -78,7 +78,7 @@ struct ScreenMotion {
   float blows = 1.0f;
   /// The camera's way in and out during a skill.
   float zoom = 1.0f;
-  /// The light of a storm. Its thunder and its rain stay.
+  /// The light of a storm. The thunder and the rain stay.
   float lightning = 1.0f;
 
   bool operator==(const ScreenMotion&) const = default;
@@ -102,7 +102,7 @@ ScreenMotion MotionOf(const GraphicsSettings& graphics, bool less);
 GraphicsSettings GraphicsFor(const Machine& machine);
 
 /// Settings of an earlier visit for the density of this one. The client picks
-/// again, and a choice of the player keeps its pixels per point.
+/// again, and a choice of the player keeps the pixels per point.
 GraphicsSettings AtDensityOf(const Machine& machine,
                              const GraphicsSettings& graphics);
 
@@ -110,7 +110,7 @@ GraphicsSettings AtDensityOf(const Machine& machine,
 /// the frame rate. nullopt at the lowest.
 std::optional<GraphicsSettings> Lower(const GraphicsSettings& graphics);
 
-/// Finds that a machine can't keep up with its settings.
+/// Finds that a machine can't keep up with the settings.
 class SlowFrames {
  public:
   /// Takes a frame and returns true at the end of a stretch that was slow as a

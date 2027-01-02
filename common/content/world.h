@@ -31,10 +31,10 @@ const world::Biome& BiomeOf(int land);
 /// Index into World.lands, or -1.
 int BattleLandOf(const world::World& world);
 
-/// The land merged over World.defaults, with its places as LocalPlace.
+/// The land merged over World.defaults, with the places as LocalPlace.
 world::Land LandOf(const world::World& world, int land);
 
-/// What LandOf() gave, with its places in the world around a Terrain::middle().
+/// What LandOf() gave, with the places in the world around a Terrain::middle().
 world::Land LandAt(world::Land land, Place middle);
 
 IslandShape ShapeOf(const world::World& world, int land);
@@ -63,7 +63,7 @@ WallRange WallToward(const world::Town& town, float x, float z);
 /// Meters from the middle out to the corners of the wall on any seed.
 float FarthestWall(const world::Town& town);
 
-/// The wild trees of what LandOf() gave, without its old wood.
+/// The wild trees of what LandOf() gave, without the old wood.
 Grove GroveOf(const world::Land& land);
 
 /// Round island without a lake, old wood or town, for tests.

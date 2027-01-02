@@ -83,7 +83,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
     case HelpPage::kFighting:
       if (touch) {
         add(Tr(
-            "Tap a monster to pick it. Its name and health show over it, and "
+            "Tap a monster to pick it. The name and health show over it, and "
             "in the frame at the top, which a tap lets go of."));
         add(
             Tr("The big button in the bottom right swings what you hold at the "
@@ -96,13 +96,13 @@ std::vector<std::string> HelpLines(HelpPage page) {
             Tr("The potion beyond them heals you. It's the one in your bag "
                "that fits the health you've lost."));
         add(Tr(
-            "A monster stands still and glows before its skill lands. Step out "
-            "of its reach in time, or jump over a sweep along the ground."));
+            "A monster stands still and glows before a skill lands. Step out "
+            "of reach in time, or jump over a sweep along the ground."));
         add(Tr("When you die, wait for the count, then tap Respawn."));
         break;
       }
       add_keyed(N_("Click a monster to pick it, or press $0 for the nearest "
-                   "and again for the next. Its name and health show over it, "
+                   "and again for the next. The name and health show over it, "
                    "and in the frame at the top."),
                 {Action::kNextTarget});
       add_keyed(N_("Strike, on $0 until you move it, swings what you hold at "
@@ -111,14 +111,14 @@ std::vector<std::string> HelpLines(HelpPage page) {
                    "swings too."),
                 {Action::kSlot1});
       add(
-          Tr("The keys on the hotbar use its skills, and with Shift, those on "
-             "its second row. Trainers teach you more of them."));
+          Tr("The keys on the hotbar use the skills there, and with Shift, "
+             "those on the second row. Trainers teach you more of them."));
       add_keyed(N_("$0 drinks a healing potion from your bag, the one that "
                    "fits the health you've lost. It's beside the hotbar."),
                 {Action::kDrink});
-      add(Tr(
-          "A monster stands still and glows before its skill lands. Step out "
-          "of its reach in time, or jump over a sweep along the ground."));
+      add(
+          Tr("A monster stands still and glows before a skill lands. Step out "
+             "of reach in time, or jump over a sweep along the ground."));
       add(Tr("When you die, wait for the count, then click Respawn."));
       break;
     case HelpPage::kItems:
@@ -127,7 +127,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
       if (touch) {
         add(
             Tr("Tap an item twice to use it, wear it, or take it off. Hold it "
-               "for its menu, where Split moves half a stack."));
+               "for a menu, where Split moves half a stack."));
       } else {
         add_keyed(N_("Double-click an item to use it, wear it, or take it off. "
                      "Or drag it onto your character ($0)."),
@@ -162,7 +162,7 @@ std::vector<std::string> HelpLines(HelpPage page) {
              "to meet them. Click them and hear them out."));
       add(Tr("The quests you're on show in the top right, under the minimap."));
       add_keyed(N_("$0 opens your quests: how far you've got with each, what "
-                   "it gives, and a way to give one up, which its giver then "
+                   "it gives, and a way to give one up, which the giver then "
                    "gives again."),
                 {Action::kQuests});
       break;
@@ -174,8 +174,8 @@ std::vector<std::string> HelpLines(HelpPage page) {
           "To ask someone to a duel, type /duel and their name in the chat."));
       add(Tr(
           "A guild's leader can type /war and another guild's name, to ask "
-          "it to war for 30 minutes. Its players' names are red, and you can "
-          "fight them anywhere."));
+          "it to war for 30 minutes. The other guild's players have red names, "
+          "and you can fight them anywhere."));
       break;
     case HelpPage::kChat:
       add(Tr("Enter opens the chat, and Enter again sends what you typed."));

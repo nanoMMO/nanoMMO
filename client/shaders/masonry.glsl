@@ -81,7 +81,7 @@ vec3 Bent(vec3 facing, vec3 across, vec3 up, vec2 lean) {
 }
 
 // The light of the torches on the stones of a room, from gold beside a flame to
-// embers at the end of its reach. It falls off steeply in between, since the
+// embers at the end of the reach. It falls off steeply in between, since the
 // torches on both walls of a hall add up to one even light.
 vec3 Firelight(float reaches) {
   float close = smoothstep(0.2, 0.85, reaches);
@@ -118,7 +118,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
   work.lanterns = baked.y / (baked.y + 0.75) * work.outdoors;
 
   if (Is(17.0)) {
-    // One stone of a mesh, whose joints and tones are in its corners.
+    // One stone of a mesh, whose joints and tones are in the corners.
     return work;
   }
   bool wall = Is(0.0);
@@ -144,7 +144,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     work.color = color.rgb * tone;
     work.color = mix(work.color, color.rgb * vec3(0.6, 0.57, 0.53), 0.85 * joint * seen);
     if (flags) {
-      // Paler where feet have worn it, by its tint, and dark at the joints.
+      // Paler where feet have worn it, by the tint, and dark at the joints.
       work.color *= 0.9 + 0.22 * broad.g;
       work.gloss = 0.05;
       float green = work.outdoors * smoothstep(0.55, 0.8, broad.b + 0.25 * joint - 0.12);
@@ -309,7 +309,7 @@ Stonework Lay(vec3 facing, vec3 world, vec3 eye, vec3 sun) {
     return work;
   }
   if (Is(12.0)) {
-    // Its uv goes up from 0 at the wick to 1 at the tip.
+    // The uv goes up from 0 at the wick to 1 at the tip.
     work.color = vec3(0.0);
     float heart = (1.0 - smoothstep(0.0, 0.42, abs(uv.x))) * (1.0 - smoothstep(0.25, 0.8, uv.y));
     work.glow = mix(color.rgb * vec3(1.0, 0.62, 0.4), vec3(1.0, 0.86, 0.52), heart) *
@@ -383,7 +383,7 @@ float Indoors(Stonework work, vec3 face, vec3 world, mat4 lightSpace,
   }
   vec4 seen = lightSpace * vec4(world, 1.0);
   vec2 edge = abs(seen.xy / seen.w);
-  // Short of where the map's shadows fade out into sunlight, at its edge
+  // Short of where the map's shadows fade out into sunlight, at the edge
   // and on faces edge-on to the sun.
   return strength * (1.0 - smoothstep(0.72, 0.88, max(edge.x, edge.y))) *
          smoothstep(0.25, 0.45, dot(face, shadowSun));

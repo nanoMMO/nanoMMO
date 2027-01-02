@@ -1,7 +1,7 @@
 #version 330
-// Places a blade of grass by its number, bends it in the wind and lights it.
+// Places a blade of grass by number, bends it in the wind and lights it.
 
-// Across the blade and up it, and which corner of its triangles it is.
+// Across the blade and up it, and which corner of the triangles it is.
 in vec3 vertexPosition;
 uniform mat4 mvp;
 uniform vec3 eye;
@@ -12,9 +12,9 @@ uniform vec3 right;
 uniform float pixel;
 uniform float clock;
 
-// A tile's low corner, its quarter turns and its dice.
+// A tile's low corner, quarter turns and dice.
 uniform vec4 tiles[48];
-// In meters, how far a tile is over its place, on an island that moves.
+// In meters, how far a tile is over the usual place, on an island that moves.
 uniform float lifts[48];
 uniform int perTile;
 uniform bool stalkless;
@@ -32,7 +32,7 @@ uniform float halfSize;
 uniform vec2 northwest;
 uniform vec2 middle;
 
-// The least height and its spread, of short grass and of tall. Then the width,
+// The least height and the spread, of short grass and of tall. Then the width,
 // the lean and the shine of a blade, and the share, the size and the glow of
 // the heads.
 #ifdef JOINED
@@ -42,7 +42,7 @@ uniform vec3 bothBlades[2];
 uniform vec3 bothTips[6];
 uniform vec3 bothHeads[6];
 uniform vec3 bothHead[2];
-// The z of the seam and 1 over the width of its band, then the shares of the
+// The z of the seam and 1 over the width of the band, then the shares of the
 // southern land at which each of the grounds is alone.
 uniform vec4 band;
 #else
@@ -78,7 +78,7 @@ uniform vec3 fogColor;
 uniform float fogNear;
 uniform float fogFar;
 uniform float wetness;
-// Corrupted ground, `cuts` of them. The low corner of a map, its squares per
+// Corrupted ground, `cuts` of them. The low corner of a map, the squares per
 // meter and the growth, 0 for none. The maps are one over the other. Red is the
 // height left and green the growth at which a square is cut.
 uniform int cuts;
@@ -96,7 +96,7 @@ out float fogged;
 out vec4 mass;
 out float lightly;
 out vec3 lamped;
-// The shade between the roots and the dry tips, which multiply its color.
+// The shade between the roots and the dry tips, which multiply the color.
 out vec3 rise;
 // How high over the sea it is and how far from the camera, in meters.
 out vec2 placed;
@@ -280,7 +280,7 @@ void main() {
   float across = vertexPosition.x * 0.5 * blade.x * mix(1.0, 1.35, tall) *
                  (0.75 + 0.5 * Dice(dice, 4.0)) * thins.w *
                  pow(max(1.0, apart / thins.y), 0.75);
-  // From afar a head stands without its stalk.
+  // From afar a head stands without a stalk.
   bool crown = headed && (t > 0.45 || stalkless);
   if (headed) {
     float wide = head.y * (1.0 + 0.015 * away);

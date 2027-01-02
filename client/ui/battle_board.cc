@@ -44,7 +44,7 @@ uint32_t CountOf(const google::protobuf::Map<uint32_t, uint32_t>& counts,
   return found != counts.end() ? found->second : 0;
 }
 
-// Text or an icon with the middle of its ink at `middle`. Returns the right
+// Text or an icon with the middle of the ink at `middle`. Returns the right
 // end.
 float WriteOnLine(ImDrawList* draw, ImFont* font, float size, float left,
                   float middle, ImU32 color, const std::string& text) {
@@ -148,7 +148,7 @@ void DrawColumn(ImDrawList* draw, float left, float right, float top,
   }
 }
 
-// Points of a row and what is in it, from its top.
+// Points of a row and what is in it, from the top.
 constexpr float kRow = 62.0f;
 constexpr float kRowName = 13.0f;
 constexpr float kRowBar = 31.0f;

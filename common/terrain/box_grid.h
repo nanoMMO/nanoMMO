@@ -7,7 +7,7 @@
 
 namespace nanommo {
 
-/// Rectangle along the axes, with its edges in it. Meters.
+/// Rectangle along the axes, with the edges in it. Meters.
 struct Bounds {
   float x0 = 0.0f;
   float z0 = 0.0f;
@@ -46,7 +46,7 @@ class BoxGrid {
 
   Bounds all_;
   int across_ = 0;
-  // By square, where its boxes start in overlapping_, and the end of the last.
+  // By square, where the boxes start in overlapping_, and the end of the last.
   std::vector<uint32_t> first_;
   std::vector<uint16_t> overlapping_;
 };

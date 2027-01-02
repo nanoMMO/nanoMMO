@@ -25,7 +25,7 @@ message Buy {
 message Design {
   repeated uint32 parts = 1;
   string name = 2;
-  // Beat ids of a made skill, in order. `parts` then has its element or
+  // Beat ids of a made skill, in order. `parts` then has the element or
   // nothing.
   repeated uint32 beats = 3;
 }
@@ -100,7 +100,7 @@ message Input {
   // attacks on players. The server clamps it to the last 200 ms.
   int64 drawn = 21;
   CraftAction craft = 22;
-  // Quest id. Resets its progress.
+  // Quest id. Resets the progress.
   uint32 give_up = 23;
   // NPC id of a faction's herald. Permanent.
   uint32 enlist = 24;
@@ -362,7 +362,7 @@ message Monster {
   float drawn_z = 17;
   repeated Affliction afflictions = 18;
   sint32 storey = 19;
-  // Set from its spawn to its death.
+  // Set from spawn to death.
   bool corrupted = 20;
   // Player id that a tower throws at, while it attacks.
   uint32 target = 21;
@@ -488,7 +488,7 @@ message Chat {
   bool refused = 11;
 }
 
-// land is the index in data/world.txtpb. x and z are meters from its center, in
+// land is the index in data/world.txtpb. x and z are meters from the center, in
 // a joined world too.
 message Mark {
   uint32 land = 1;
@@ -496,7 +496,7 @@ message Mark {
   float z = 3;
 }
 
-// Handover to another instance of the world. token is for its Hello.
+// Handover to another instance of the world. token is for the Hello there.
 message Move {
   string host = 1;
   uint32 port = 2;
@@ -599,9 +599,9 @@ message Harvesting {
   uint32 takes = 2;
 }
 
-// Patch of corrupted ground. A land has a few at most, sent to all its players.
+// Patch of corrupted ground. A land has a few at most, sent to everyone there.
 message Blight {
-  // Also the seed of its outline.
+  // Also the seed of the outline.
   uint32 id = 1;
   sint32 x_cm = 2;
   sint32 z_cm = 3;
@@ -670,7 +670,7 @@ message World {
   Sky sky = 28;
   Crafting crafting = 29;
   Battle battle = 30;
-  // Changed, but deferred by the bandwidth budget. The client keeps its state.
+  // Changed, but deferred by the bandwidth budget. Clients keep their state.
   repeated uint32 held_players = 31;
   repeated uint32 held_monsters = 32;
   // For clients without Hello.drops.
@@ -701,7 +701,7 @@ message World {
   // TLS, on change.
   Friends friends = 62;
   // Id of the Seat that the player sits on, sits down on or gets up from, in
-  // each datagram. The client leaves out its prediction meanwhile.
+  // each datagram. The client doesn't predict meanwhile.
   uint32 seat = 63;
 }
 
@@ -840,7 +840,7 @@ message Guild {
   repeated GuildMember members = 3;
   GuildWar war = 4;
   GuildBank bank = 5;
-  // The latest that is over, once all of its kills are counted.
+  // The latest that is over, once all the kills are counted.
   GuildWar last_war = 6;
 }
 
@@ -855,7 +855,7 @@ message BankEntry {
   string name = 1;
   // Above 0 into the bank, below 0 out of it.
   sint32 gold = 2;
-  // Seconds since the epoch. 0 for a deposit that is still on its way to the
+  // Seconds since the epoch. 0 for a deposit that is still on the way to the
   // bank, and not in GuildBank.gold.
   int64 at = 3;
 }

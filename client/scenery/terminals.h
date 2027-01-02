@@ -19,7 +19,7 @@ namespace nanommo {
 std::vector<Face> BuildTerminal(const Terrain& terrain,
                                 const world::Terminal& terminal);
 
-/// The pane from its middle. `right` and `up` are unit vectors.
+/// The pane from the middle. `right` and `up` are unit vectors.
 struct Pane {
   Vector3 middle{};
   Vector3 right{};

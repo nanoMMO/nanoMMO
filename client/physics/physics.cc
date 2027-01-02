@@ -48,15 +48,15 @@ constexpr float kLevel = 0.005f;
 // Radius for waking the neighbors of a removed body.
 constexpr float kTouching = 0.05f;
 
-// In kg, for all bodies. By their volumes, a tower's stones would press its
-// thin rods through the ground.
+// In kg, for all bodies. By their volumes, the stones of a tower would press
+// the thin rods through the ground.
 constexpr float kWeight = 10.0f;
 constexpr float kGrip = 0.9f;
 constexpr float kFriction = 0.7f;
 constexpr float kBounce = 0.25f;
 constexpr float kDrag = 0.15f;
 constexpr float kSpinDrag = 0.6f;
-// rad/s. A bone landing on its end would spin four times as fast and tunnel
+// rad/s. A bone landing on one end would spin four times as fast and tunnel
 // through the ground within a step.
 constexpr float kFastestSpin = 4.0f * JPH::JPH_PI;
 // Meters below the ground before a body counts as tunneled.

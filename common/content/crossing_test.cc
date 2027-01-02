@@ -206,10 +206,10 @@ TEST(Crossing, RefusesGatesThatDontFitIt) {
             "Meadows's gate at 88, 52.6 has a mark or an inlay, and is off the "
             "crossing");
   EXPECT_EQ(ashlands_at(58.0f, 46.0f),
-            "Meadows's gate at 58, 46 is 3 m from the center of its crossing, "
+            "Meadows's gate at 58, 46 is 3 m from the center of the crossing, "
             "which needs from 7.4 to 10");
   EXPECT_EQ(ashlands_at(53.0f, 49.0f),
             "Meadows's gate at 48.4, 43 is too close to the one at 53, 49");
   EXPECT_EQ(ashlands_at(58.0f, 33.4f),
-            "Meadows's gate at 58, 33.4 stands in the way in to its crossing");
+            "Meadows's gate at 58, 33.4 stands in the way in to the crossing");
 }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs on the server. Builds nanommo.next, renames it to nanommo if its tests pass, and starts it.
+# Runs on the server. Builds nanommo.next, renames it to nanommo if the tests pass, and starts it.
 set -eu
 
 cd "$(dirname "$0")/../.."

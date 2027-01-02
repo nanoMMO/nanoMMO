@@ -24,7 +24,7 @@ class Haunts {
  public:
   explicit Haunts(const Content& content) : content_(content) {}
 
-  /// In a land by its index into Lands(), whose homes it keeps until it is
+  /// In a land by index into Lands(). Keeps the homes there until it is
   /// asked for another terrain.
   const std::vector<looks::Haunt>& In(const Terrain& terrain, int land,
                                       const protocol::Quests& yours);

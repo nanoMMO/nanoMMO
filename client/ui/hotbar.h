@@ -85,7 +85,7 @@ class Hotbar {
 
   void Remove(int slot);
 
-  /// How the character holds its weapons, for the next Slots().
+  /// How the character holds the weapons, for the next Slots().
   void Hold(skills::Skill::Grip grip) { grip_ = grip; }
 
   /// All kMostSlots. A hostile player counts as a target.

@@ -106,7 +106,7 @@ class Triangles {
   /// rock.
   void Cover(const std::array<Color, 3>& turf);
 
-  /// Puts the last triangle's place on its limb into texcoords, which end with
+  /// Puts the last triangle's place on the limb into texcoords, which end with
   /// the last triangle that has one.
   void Grain(const std::array<Vector2, 3>& grain);
 
@@ -164,7 +164,7 @@ class Triangles {
   };
   PagedList<Facet> faces_;
   std::vector<float> extras_;
-  /// First vertex of the triangle, and its ball.
+  /// First vertex of the triangle, and the ball.
   PagedList<std::pair<int, Ball>> balls_;
   PagedList<std::pair<int, std::array<Ground, 3>>> grounds_;
   PagedList<std::pair<int, std::array<Color, 3>>> covers_;

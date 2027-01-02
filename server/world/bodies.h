@@ -43,7 +43,7 @@ struct Body {
 /// ```
 ///
 /// Someone who fights moves for newcomers as well, by a smaller share, or a
-/// circle round one target would press its first fighters together.
+/// circle round one target would press the first fighters together.
 ///
 /// The room shrinks with the overlap that a body already has with others, from
 /// 0.9 m for two players to 0.77 m in a crowd.
@@ -86,7 +86,7 @@ class Bodies {
 /// The body of a large monster. Players walk through it, and don't stay in it.
 struct LargeBody {
   Position at;
-  /// Meters from its middle to its side.
+  /// Meters from the middle to the side.
   float girth = 0.0f;
 };
 

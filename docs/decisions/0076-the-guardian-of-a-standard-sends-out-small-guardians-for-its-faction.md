@@ -1,4 +1,4 @@
-# 76. The guardian of a standard sends out small guardians for its faction
+# 76. The guardian of a standard sends out small guardians for the faction that holds it
 
 ## Status
 
@@ -6,10 +6,10 @@ Accepted
 
 ## Context
 
-In Campus Martius a faction takes a standard by beating its boss, and a guardian then holds it for them
+In Campus Martius a faction takes a standard by beating the boss, and a guardian then holds it for them
 ([0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md)). A guardian
 fights those who come to it. Away from the standards the canyons are empty unless players of two factions meet there,
-and a held standard does nothing for its faction besides the score.
+and a held standard does nothing for the faction that holds it besides the score.
 
 [0055](0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) turned down minions that
 march between the bases. Adrian has since asked for guardians that release smaller versions of themselves on a timer,
@@ -34,10 +34,10 @@ which attack the players of the other factions. This record takes the place of t
 
 - Damage to barriers and bosses. A standard would fall to a faction that nobody is fighting for, and the score would
   measure timers.
-- Groups from the bases, along fixed lanes. The field has no lanes, and its canyons join all standards. A group from a
+- Groups from the bases, along fixed lanes. The field has no lanes, and the canyons join all standards. A group from a
   standard rewards holding it.
 - The adds of a boss (`CallAdds`), which the raid bosses have. They are monsters of the world without a faction, stay
-  with their boss, and come from its phases instead of a timer.
+  with their boss, and come from the phases instead of a timer.
 - A score for killing one. Players would wait at a standard for the next group.
 
 ## Consequences

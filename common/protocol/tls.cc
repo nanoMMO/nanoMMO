@@ -76,12 +76,12 @@ std::optional<std::string> Explain(int64_t result, const std::string& host) {
   switch (result) {
     case X509_V_ERR_HOSTNAME_MISMATCH:
     case X509_V_ERR_IP_ADDRESS_MISMATCH:
-      return absl::StrCat("its certificate doesn't name ", host,
+      return absl::StrCat("the certificate doesn't name ", host,
                           ". On the server, make it again with "
                           "scripts/certificates.sh tls ",
                           host, ", and start the servers again");
     case X509_V_ERR_CERT_HAS_EXPIRED:
-      return "its certificate has expired. On the server, make new ones with "
+      return "the certificate has expired. On the server, make new ones with "
              "scripts/certificates.sh";
     default:
       return std::nullopt;
@@ -130,7 +130,7 @@ absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
   const int length = chain == nullptr ? 0 : sk_X509_num(chain);
   if (length < 2) {
     return absl::FailedPreconditionError(
-        "the server sends its certificate without its authority. On the "
+        "the server sends a certificate without the authority. On the "
         "server, run scripts/certificates.sh again, and start the servers "
         "again");
   }
@@ -167,8 +167,8 @@ absl::StatusOr<LearnedAuthority> AuthorityOf(STACK_OF(X509) * chain,
     return absl::FailedPreconditionError(
         Explain(result, host)
             .value_or(absl::StrCat(
-                "its certificate fails a check with the authority it "
-                "sends (",
+                "the certificate fails a check with the authority that "
+                "comes with it (",
                 X509_verify_cert_error_string(result), ")")));
   }
 
@@ -230,16 +230,16 @@ std::string HandshakeError(TlsStream& stream, const std::string& host,
 #ifdef NANOMMO_PACKAGE
     if (const std::optional<std::string> variable =
             CheckedWithVariable(stream)) {
-      return absl::StrCat("its certificate isn't from the authority in ",
+      return absl::StrCat("the certificate isn't from the authority in ",
                           *variable,
                           ", which NANOMMO_TLS_CA names. Ask the servers' "
-                          "owner whether its fingerprint changed");
+                          "owner whether the fingerprint changed");
     }
-    return "its certificate isn't from the authority trusted for these "
+    return "the certificate isn't from the authority trusted for these "
            "servers, which is in the authorities folder beside the settings. "
-           "Ask their owner whether its fingerprint changed";
+           "Ask their owner whether the fingerprint changed";
 #else
-    return "its certificate isn't from the authority we trust. Copy the "
+    return "the certificate isn't from the authority we trust. Copy the "
            "server's tls/ca.crt here, or set NANOMMO_TLS_CA to where it is";
 #endif
   }

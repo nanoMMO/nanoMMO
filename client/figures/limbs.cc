@@ -23,10 +23,10 @@ constexpr float kAside = 0.7f;
 constexpr float kSpin = 5.0f;
 // In m/s, the most of a monster's motion that a piece takes along.
 constexpr float kFastest = 8.0f;
-// Of its monster's height. A piece this far from the middle of its monster
+// Of the monster's height. A piece this far from the middle of the monster
 // goes outward as much as it goes away from the blow.
 constexpr float kOutward = 0.15f;
-// In radians a second, of a tower that topples, and in m/s, how its stones
+// In radians a second, of a tower that topples, and in m/s, how the stones
 // come apart.
 constexpr float kTopple = 0.8f;
 constexpr float kApart = 0.9f;
@@ -136,7 +136,7 @@ void Limbs::Drop(const Figure& figure, const Shaped& part, Vector3 velocity,
       Hash(figure.id, part.bone, static_cast<int32_t>(drops_ & 0xffffU));
   lost.where = placed(figure, part.bone);
   lost.dropped = ++drops_;
-  // One in front of its monster would go through it, and goes to its side.
+  // One in front of the monster would go through it, and goes to the side.
   Vector3 out{lost.where.at.x - figure.position.x, 0.0f,
               lost.where.at.z - figure.position.z};
   const float off = Vector3Length(out);
@@ -221,7 +221,7 @@ void Limbs::Update(std::vector<Figure>& figures, const Placer& placed,
     const std::vector<Shaped>& parts = kind->second.parts;
     const int64_t health = figure.health;
     const int64_t most = figure.max_health;
-    // One back at full health is a fresh one, with all its pieces.
+    // One back at full health is a fresh one, with all the pieces.
     const bool whole = most <= 0 || health >= most;
     const bool dead = figure.to == protocol::MOTION_DEAD || health <= 0;
     const bool topples = dead && kind->second.topples;
@@ -238,7 +238,7 @@ void Limbs::Update(std::vector<Figure>& figures, const Placer& placed,
         continue;
       }
       Lost lost{.part = i};
-      // One hurt before it came into sight lost its pieces there.
+      // One hurt before it came into sight lost the pieces there.
       if (!fresh && figure.dissolve < 1.0f) {
         Drop(figure, part, velocity, topples, placed, lost);
         fell = topples;

@@ -67,7 +67,7 @@ void Gather(std::span<const Mask> units, std::vector<uint32_t>& found) {
   found.resize(count);
 }
 
-// Units that the client lacks this part of. One in flight waits for its ack,
+// Units that the client lacks this part of. One in flight waits for the ack,
 // but for those in `now`.
 void FindLacking(const Remembered::Part& part, uint32_t coming,
                  std::span<const Mask> now, std::vector<Mask>& lacking) {

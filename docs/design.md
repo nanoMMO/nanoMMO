@@ -6,7 +6,7 @@ or a window. Each part links to the page that says how it works.
 ## Direction
 
 nanoMMO is an adventure in the style of a Japanese role-playing game, in a world that is a little dark and keeps some
-of its secrets. It is drawn as a woodblock print, and code makes the shapes from numbers in the repository
+secrets. It is drawn as a woodblock print, and code makes the shapes from numbers in the repository
 ([Drawn from code](graphics.md#drawn-from-code)).
 
 | Aim | What it means for a change |
@@ -20,7 +20,7 @@ of its secrets. It is drawn as a woodblock print, and code makes the shapes from
 
 ## What the eye finds first
 
-Brightness and strong color are limited, and go to what a player has to see. A new thing takes its place in this order
+Brightness and strong color are limited, and go to what a player has to see. A new thing takes a place in this order
 and stays below the row above it.
 
 | Order | What | How it stands out |
@@ -67,7 +67,7 @@ A land has one mood, one thing that lights it and one accent. The pictures are d
 
 - `hues` are the colors that a surface of the land is matched to, and `inks` what it is printed in at that hour
   ([A woodblock print](art-styles.md#a-woodblock-print)). A model is painted in the bright hue, and the hour darkens it.
-- A color for a new model starts from the ground or the hues of its land. A color outside of them is the accent of the
+- A color for a new model starts from the ground or the hues of the land. A color outside of them is the accent of the
   model, on a small part of it.
 - After a change to a color in `data/` or in the headers of the interface, `python3 scripts/palette.py update` draws the
   pictures again. The lint stage checks that they are current.
@@ -76,7 +76,7 @@ A land has one mood, one thing that lights it and one accent. The pictures are d
 
 ![The blue of Concordia, the yellow of Fortuna and the red of Victoria](screens/palette/factions.svg)
 
-The color of a [faction](factions.md) is on its cloth, its flags, its crystals and the names of its players. Other
+The color of a [faction](factions.md) is on the cloth, the flags, the crystals and the names of the players. Other
 clothes, monsters and buildings in Campus Martius stay clear of the three. A faction also has an emblem, which is an
 olive branch, a wheel or a laurel, since a color alone doesn't reach a player who sees two of them alike
 ([Accessibility](accessibility.md)).
@@ -132,8 +132,8 @@ each other look like two games.
 | At rest | One calm pose with weight on both feet |
 | Animals | They attack with their feet, their jaws or their horns, and step into the blow |
 
-A monster reads by its outline. It has one feature that no other creature has, such as the tusks of the Woolly Mammoth,
-and its size says how dangerous it is.
+A monster reads by the outline. It has one feature that no other creature has, such as the tusks of the Woolly Mammoth,
+and the size says how dangerous it is.
 
 ## Skills and hits
 
@@ -154,7 +154,7 @@ and its size says how dangerous it is.
 
 ## Sound
 
-- A sound comes from something in the world, at its place, and gets quieter and duller with the distance.
+- A sound comes from the place of something in the world, and gets quieter and duller with the distance.
 - Effects are made by code or were made for the game with open models ([Sound effects](sound.md#sound-effects)). They
   are short, dry and low. A chime or a whoosh on a menu, a drop or a camera move is left out.
 - The song of a land steps back for a musician whom the player walks up to ([Ducking](sound.md#ducking)).
@@ -166,7 +166,7 @@ and its size says how dangerous it is.
 |---|---|
 | All | In motion, from close up and from 30 m away, at noon and at night |
 | A land | Beside the Meadows, with a player in each faction's uniform in it |
-| A building or a prop | Beside a player, for its size, and from behind |
+| A building or a prop | Beside a player, for the size, and from behind |
 | A monster | As an outline in the fog, walking, attacking, struck and dead |
 | Clothes or a weapon | On two builds, from the front and the back, in the Crypt and in the Meadows |
 | A skill | With six players who use it at once, on grass, on stone and on snow |

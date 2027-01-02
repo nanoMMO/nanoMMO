@@ -55,7 +55,7 @@ absl::Status CheckShell(const figures::Part& part) {
   for (const figures::Strap& strap : shell.straps()) {
     if (std::min(strap.from_ring(), strap.to_ring()) < 0.0f ||
         std::max(strap.from_ring(), strap.to_ring()) > last) {
-      return wrong("has a strap past its rings");
+      return wrong("has a strap past the rings");
     }
     if (strap.width() <= 0.0f && strap.studs() == 0) {
       return wrong("has a strap without a width");
@@ -187,7 +187,7 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
         std::min(head.flat_top(), head.flat_face()) < 1.0f ||
         (head.flat_chin() > 0.0f && head.flat_chin() < 1.0f)) {
       return absl::InvalidArgumentError(
-          "the head needs each of its sizes, and exponents from 1");
+          "the head needs each of the sizes, and exponents from 1");
     }
   }
   for (const figures::Eyes& eyes : file.eyes()) {
@@ -216,7 +216,7 @@ absl::StatusOr<figures::Figures> ParseFigures(std::string_view text) {
         std::cmp_greater_equal(preset.hair_color(), file.hair_colors_size()) ||
         std::cmp_greater_equal(preset.hair(), file.hairs_size())) {
       return absl::InvalidArgumentError(
-          "a preset has a skin, a hair or a hair color past the end of its "
+          "a preset has a skin, a hair or a hair color past the end of the "
           "list");
     }
   }

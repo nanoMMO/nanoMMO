@@ -12,7 +12,7 @@ ground isn't walkable, which another world seed can cause.
 | 4 | Ash Warden | Ashlands | gives quests |
 | 5 | Storyteller | Meadows, by the bookshop, and Ashlands | tells stories ([The storyteller](ai/storyteller.md)), and in the Meadows gives the quest that characters start with |
 | 6 | Trainer | Meadows and Ashlands, a few steps from the start | teaches skills ([Learning skills](skills.md#learning-skills)) |
-| 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends its members to Campus Martius while it's open ([Factions](factions.md#factions)) |
+| 7–9 | Herald of Concordia, Fortuna, Victoria | Meadows, round the open watchtower at the north-west of the town | swears players to a faction and sends the members of that faction to Campus Martius while it's open ([Factions](factions.md#factions)) |
 | 10 | Gate Guard | Meadows, two just outside each of the town's four ways in | keeps the gate, with a line to say |
 | 11 | Librarian | Candlemere, in the library | gives a quest of the main story |
 | 13 | Marmalade | Meadows, round the square and the small one to the south-west | strolls, sits, washes and naps, as an orange cat, and takes [petting](#petting-an-animal) |
@@ -38,10 +38,10 @@ players to meet it is in the quest's `meet` ([People to meet](quests.md#people-t
 | `talks` | both | Whether it is a storyteller, which players can ask for a story on a server that [has them on](ai/storyteller.md#turning-it-on) |
 | `teaches` | both | The skills it teaches, by id, which makes it a trainer |
 | `sells` | both | The items it sells, by id, with the `price` of one in aurei, which makes it a merchant |
-| `lines` | client | What it says over its quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in its `needs` and none of those in its `unless` |
-| `look` | client | Skin, hair colour, hair by its place in the figures file, the item in its main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal or a clockwork figure has a `body` of the monsters file and a `height` in meters instead, with an optional `girth`. `build`, `eyes`, `eye_lines` and `mouth` pick a face and a build by their place in the rig and figures files, which otherwise follow from the NPC's id |
+| `lines` | client | What it says over the quests, a `text` per line, translated as `npc <id>`, which shows to a player with the flags in `needs` and none of those in `unless` |
+| `look` | client | Skin, hair colour, hair by the place in the figures file, the item in the main hand (`weapon`), the items it is `wearing`, and the `color` of what is dyed. An animal or a clockwork figure has a `body` of the monsters file and a `height` in meters instead, with an optional `girth`. `build`, `eyes`, `eye_lines` and `mouth` pick a face and a build by their place in the rig and figures files, which otherwise follow from the NPC's id |
 
-The file also holds `spawns`, each NPC by its kind and land, `x` metres east and `z` metres south of
+The file also holds `spawns`, each NPC by kind and land, `x` metres east and `z` metres south of
 the middle of the land, facing `yaw` radians, on a `storey` of the land's
 [castle](castles.md) if it isn't on the ground. A spawn's `where` names the landmark beside it for the
 quest tracker, such as "by the bookshop", and changes with the position when the NPC moves to
@@ -59,7 +59,7 @@ silhouette and two or three colors, in place of one shirt in different dyes.
 | Storyteller | Storyteller's Gown | An open purple gown with wide sleeves |
 | Librarian | Scholar's Gown and Cap | The same gown in blue, with a flat cap |
 | Steward | Steward's Doublet | A quilted wine-red doublet |
-| Heralds | The [uniform](factions.md#campus-martius) of their faction, with its cloak | The colors of the faction |
+| Heralds | The [uniform](factions.md#campus-martius) of their faction, with the cloak | The colors of the faction |
 | Trainer, Ash Warden | Riveted Jerkin over mail or leather | A fighter in leather, without a cloak or with one |
 | Farmer | Straw Hat, Linen Shirt | A yellow brim |
 | Villager | Wool Smock | A blue skirt with a pinafore |
@@ -69,7 +69,7 @@ silhouette and two or three colors, in place of one shirt in different dyes.
 - The long ones are shells whose rings follow the thighs and the shins (`with` and `split` of a `Ring`), which
   opens a robe with each step.
 - The centers of a shell's rings set the direction it stands in, and rings lie across it. A slant between two
-  that are close together tips the whole ring, which is why the crown of the cap has its slope from `tilt`.
+  that are close together tips the whole ring, which is why the crown of the cap has a slope from `tilt`.
 
 ## The Merchant
 
@@ -77,10 +77,10 @@ The Merchant sells all items of `data/items.txtpb`, in the Meadows and in the As
 players craft and what they fish or harvest can therefore be bought too, at a price that makes the shop the slow way to
 a good weapon. A Spider leaves 1 to 4 aurei, while a Greatsword costs 600.
 
-A ware is a line of its kind, such as `sells { item: 31 price: 150 }` for the Kitten. A new item needs one, and the
+A ware is a line in the kind of the NPC, such as `sells { item: 31 price: 150 }` for the Kitten. A new item needs one, and the
 test `Content.SellsEachItem` fails without it.
 
-![The Merchant behind the stall with a customer, and the window with its tabs, on the weapons](screens/merchant.webp)
+![The Merchant behind the stall with a customer, and the window with the tabs, on the weapons](screens/merchant.webp)
 
 | Tab | Items | Prices in aurei |
 |---|---|---|
@@ -91,14 +91,14 @@ test `Content.SellsEachItem` fails without it.
 | Supplies | with a `use`, a `rod` or a `tool` | 4 for a Minor Health Potion to 150 for the Quartz Pickaxe |
 | Materials | the rest, which are bones, crystals, plants and fish | 2 for a Bone to 60 for the Golden Eel |
 
-- `CounterOf` (`client/ui/merchant_window.cc`) sorts an item by its entry in the items file, which puts a new one in
-  its tab without a change to the code. A merchant with one kind of ware has no tabs.
+- `CounterOf` (`client/ui/merchant_window.cc`) sorts an item by the entry in the items file, which puts a new one in
+  the right tab without a change to the code. A merchant with one kind of ware has no tabs.
 - What stacks can be bought 1, 5 or 10 at a time. `Input.buy` has the NPC, the item and the `count`, and
   `Townsfolk::Buy` takes at most a stack of it for one.
 - The server looks up the price, and checks that the player is within talking reach, has the aurei and has room for all
   of it. It then changes a copy of the bag that replaces the old one, which gives a player all of a purchase or leaves
   the bag as it was. A refusal comes as a chat line.
-- The Buy button is gray when the aurei or the room are short, and its tooltip says which.
+- The Buy button is gray when the aurei or the room are short, and the tooltip says which.
 - `scripts/shop.py` holds the prices of the website shop to those of the Merchant.
 - The clothes of a faction dress a player in all lands. In Campus Martius the client shows each player in the uniform
   of the faction they swore to ([Factions](factions.md#campus-martius)).
@@ -112,15 +112,15 @@ and the Black Leather Boots (items 43, 44 and 42) with the Sword in hand.
 --8<-- "data/npcs.txtpb:trainer"
 ```
 
-In the Meadows, the NPCs stand round the square, up to 22 meters from the point south of its
-fountain where players start. The merchant stands behind the market stall, facing over its counter,
+In the Meadows, the NPCs stand round the square, up to 22 meters from the point south of the
+fountain where players start. The merchant stands behind the market stall, facing over the counter,
 the guard where the eastern street leaves the square, which is the way to the gates, the healer by
 the apothecary, the trainer by the armory, the storyteller by the bookshop and the heralds by their
 hall. The gate guards stand 1.5 m outside the wall, beside the posts 4 m either side of each way in,
 facing out along the road. A spawn with a `way` stands by where the wall crosses that way, which a
 world's seed moves, with `x` across the way to the right looking out, `z` out from the wall and a
 `yaw` of 0 facing out (`PlaceOf` in `server/world/npcs.cc`). The content check leaves those out of
-its check for buildings, and the server leaves one out where its ground isn't walkable, as it does
+the check for buildings, and the server leaves one out where the ground there isn't walkable, as it does
 other NPCs.
 
 ```protobuf
@@ -129,14 +129,14 @@ other NPCs.
 
 ## Rounds
 
-A spawn with a `route` walks from its place through the `stops` and back, again and again. Stops are in
-meters from the place of the NPC, along the same axes as its `x` and `z`, which keeps a route in shape
+A spawn with a `route` walks from the starting place through the `stops` and back, again and again. Stops are in
+meters from the place of the NPC, along the same axes as the `x` and `z`, which keeps a route in shape
 when the NPC moves to another place and turns it with the gate for a spawn with a `way`.
 
 | Field | Unit | Default | Sets |
 |---|---|---|---|
-| `route.rest_ms` | ms | 0 | How long the NPC stands at its place between two rounds |
-| `route.pace` | m/s | 1.4 | Its speed |
+| `route.rest_ms` | ms | 0 | How long the NPC stands at the starting place between two rounds |
+| `route.pace` | m/s | 1.4 | The speed |
 | `stops.rest_ms` | ms | 0 | How long it stands at the stop, where 0 makes the stop a turn on the way |
 | `stops.yaw` | rad | the way it came | Which way it looks while it stands there |
 
@@ -145,7 +145,7 @@ A rest lasts up to half as long again, by chance, which keeps the guards of two 
 with the same path finding as the monsters' ([Paths](algorithms.md)), and a tick then moves the NPC
 along straight legs. The world's seed places the trees and stones, which means that one can stand on a stop. The
 NPC then stops at the nearest free place that a path reaches, up to 2 m away. When there is none, as for a stop in deep
-water, the NPC stays at its place, and the server logs a warning.
+water, the NPC stays in place, and the server logs a warning.
 
 ```
          rest is over               corner with a rest
@@ -174,7 +174,7 @@ talking reach. The first of several players keeps it.
 The Bread Carrier has the body `bread carrier` in `data/monsters.txtpb`, which is on the players' rig and has separate
 `idles`. The one that is `first` plays at each stop and holds out the loaf in the right hand.
 
-![The bread carrier, a clockwork figure in a smock with a basket of bread on its back, holds out a loaf in a meadow by a wooden bridge](screens/story/bread-carrier.webp)
+![The bread carrier, a clockwork figure in a smock with a basket of bread on the back, holds out a loaf in a meadow by a wooden bridge](screens/story/bread-carrier.webp)
 
 ## Petting an animal
 
@@ -188,12 +188,12 @@ An NPC with a `body` on another rig than the players' is an animal, which player
   `Townsfolk::AnimalBeside`) before the player's worn pet, and takes it from a player without a pet too. It
   turns the player to the animal, and players nearby read "alice pets Marmalade."
 - Clients find the animal with the same reach (`PettedBy`, `client/figures/animator.cc`). It plays the
-  `PETTED` idle of its rig under the hand, with the hearts that [a pet](pets-and-mounts.md#pets) sends up, and
-  the player's pet keeps its place.
+  `PETTED` idle of the rig under the hand, with the hearts that [a pet](pets-and-mounts.md#pets) sends up, and
+  the player's pet stays in place.
 
 ![A player kneels beside Marmalade, a round orange cat, with hearts rising over it](screens/town-cat-petted.webp)
 
-`girth` widens the trunk of an animal, as a multiple of its body's from 1 to 2.5. `Fattened`
+`girth` widens the trunk of an animal, as a multiple of the body's from 1 to 2.5. `Fattened`
 (`client/figures/figures.cc`) scales the parts on the hips and the spine by it, the neck and the thighs by
 a share, and hangs half of the added radius under the belly. Marmalade has a girth of 1.55.
 
@@ -201,12 +201,12 @@ a share, and hangs half of the added radius under the belly. Marmalade has a gir
 
 A route has stops, each within 60 m of the place and outside the buildings (`CheckRoutes` in
 `common/content/content.cc`). The way between them depends on the seed of the world. The server finds
-it on spawn, and an NPC with a stop that no path reaches stays at its place, with a line in the log.
+it on spawn, and an NPC with a stop that no path reaches stays in place, with a line in the log.
 The test `RoundOf.ReachesTheStopsOfTheGamesRoutes` walks the routes of the content folder in worlds of
 three seeds.
 
 A kind has a skin (`the <name> has no skin`, `common/content/npcs.cc`), or a body with a height and
-a girth from 1 to 2.5, and each spawn names a kind and a land that exist. Across files, a kind's body is in the monsters file, its hair in the figures file, what it wears and holds in
+a girth from 1 to 2.5, and each spawn names a kind and a land that exist. Across files, a kind's body is in the monsters file, the hair in the figures file, what it wears and holds in
 the items file, what it teaches in the skills file, and what it sells in the items file at a price
 above 0 ([Content](content.md#reading-and-checking)).
 Kinds go into the content hash with their names, `talks`, looks, `teaches`, `sells` and `lines`, which makes
@@ -226,15 +226,15 @@ starts.
 - The entry of an NPC that walks has the corner it goes to, as an offset, and the milliseconds until it
   is there. `Strolls` (`client/net/strolls.h`) moves it along that line and eases out the gap to the
   next entry, and `Animator` gives it the walk at the speed of the leg.
-- An NPC stands with the idles of its kind ([Idles](characters.md#idles)), which fade out while it
-  listens to a player. Its head turns ahead of its body.
+- An NPC stands with the idles of the kind ([Idles](characters.md#idles)), which fade out while it
+  listens to a player. The head turns ahead of the body.
 - The client keeps an NPC for 3 s after the world it last came in (`kNpcTimeout`,
   `common/protocol/parts.h`), which covers one or two lost UDP datagrams. It drops NPCs gone for
   longer, such as when you walk away, and a new land starts empty.
 - The client draws NPCs as people, on the players' characters, in what their kind wears and with
   a separate skin and hair ([Characters](figures.md#characters)), and picks one by a box around
   where a person stands. An NPC with a `body` gets it from the monsters file, with the walk and the
-  idles of its rig (`Renderer::LooksFor`).
+  idles of the rig (`Renderer::LooksFor`).
 
 Sent by kind, the Meadows' four NPCs took 74 bytes per world message, half of what their names and
 looks took. An NPC that walks takes up to 10 bytes more, for the corner and the time.

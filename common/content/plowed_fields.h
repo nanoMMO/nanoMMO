@@ -31,7 +31,7 @@ class FieldPlan {
   /// The same for the plowed part alone.
   float FromFurrows(float x, float z) const;
 
-  /// From the middle of its furrow.
+  /// From the middle of the furrow.
   Spot plow() const { return plow_; }
   /// Radians, clockwise from north.
   float yaw() const { return yaw_; }

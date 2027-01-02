@@ -22,7 +22,7 @@ constexpr std::array<int, 3> kTall = {0x0E1B, 0x0E1D, 0x0E1F};
 constexpr std::array<int, 7> kUpperVowels = {0x0E31, 0x0E34, 0x0E35,   0x0E36,
                                              0x0E37, 0x0E47, kNikhahit};
 
-// The code points that scripts/thai_fonts.py adds, in its order.
+// The code points that scripts/thai_fonts.py adds, in the same order.
 constexpr int kRaisedTones = 0x0E5C;
 constexpr int kTallTones = 0x0E61;
 constexpr int kRaisedTallTones = 0x0E66;

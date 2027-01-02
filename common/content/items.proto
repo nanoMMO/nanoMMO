@@ -83,10 +83,10 @@ message Use {
   uint32 lasts_ms = 4;
 }
 
-// Blade of a sword as a cluster of faceted crystals. Its colors run from
+// Blade of a sword as a cluster of faceted crystals. The colors run from
 // Sword.steel at the guard to `tip`, with a core line in Sword.edge.
 message Crystal {
-  // Thickness of the blade as a fraction of its width.
+  // Thickness of the blade as a fraction of the width.
   optional float depth = 1;
   // Irregularity of the outline and the facets, [0, 1].
   optional float uneven = 2;
@@ -167,7 +167,7 @@ message Axe {
   optional float reach = 3;
   // Extension of the lower tip.
   optional float beard = 4;
-  // Bulge of the edge between its tips.
+  // Bulge of the edge between the tips.
   optional float curve = 5;
   // Length of a back spike on a single-bitted axe. 0 for none.
   optional float spike = 6;
@@ -272,18 +272,18 @@ message Pickaxe {
   optional uint32 band = 6;
 }
 
-// Meters, colors 0xRRGGBBAA. Look.length is its height, with the horns, and
+// Meters, colors 0xRRGGBBAA. Look.length is the height, with the horns, and
 // Look.grip where the arm is behind it.
 message Shield {
   enum Shape {
     // Pointed at the foot, with ears at the upper corners.
     SHAPE_KITE = 0;
-    // Broad down to its foot.
+    // Broad down to the foot.
     SHAPE_TOWER = 1;
   }
   Shape shape = 1;
   optional float width = 2;
-  // How far its middle is in front of its rim.
+  // How far the middle is in front of the rim.
   optional float bulge = 3;
   // Width of the rim.
   optional float rim = 4;
@@ -315,7 +315,7 @@ message Mount {
   float height = 2;
   float walk = 3;
   float run = 4;
-  // Height of its jump as a share of the rider's on foot. 0 for 1.
+  // Height of the jump as a share of the rider's on foot. 0 for 1.
   float jump = 5;
   // m/s in the air. Unset for a mount that stays on the ground.
   message Wings {
@@ -326,8 +326,8 @@ message Mount {
     float lasts = 4;
   }
   Wings wings = 6;
-  // Worn over the body, such as a saddle and its reins. A body with a `blend`
-  // takes limbs and balls into its skin, which leaves shells, sheets and
+  // Worn over the body, such as a saddle and reins. A body with a `blend`
+  // takes limbs and balls into the skin, which leaves shells, sheets and
   // plumes.
   repeated figures.Part tack = 7;
 }
@@ -385,7 +385,7 @@ message Look {
   // A hood that lies on the back, over a cloak.
   repeated figures.Part hood = 22;
   Pickaxe pickaxe = 24;
-  // What grows in the world, with the first of its colors. Look.length is its
+  // What grows in the world, with the first of the colors. Look.length is the
   // height.
   world.Plant plant = 25;
   // Id of an item whose parts and hood this one has too, before `parts`. The

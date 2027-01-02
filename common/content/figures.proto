@@ -9,7 +9,7 @@ message Offset {
   float z = 3;
 }
 
-// What a part is made of, by which wear.glsl draws its marks of use.
+// What a part is made of, by which wear.glsl draws the marks of use.
 enum Surface {
   // Skin, hide and bone.
   BARE = 0;
@@ -28,7 +28,7 @@ message Ring {
   float width = 3;
   // 0 for `width`.
   float depth = 4;
-  // Second joint, and its share of the motion in [0, 1].
+  // Second joint, and that joint's share of the motion in [0, 1].
   string with = 5;
   float share = 6;
   // Points on the right follow the right-hand joint of `with`, as the skirt of
@@ -98,7 +98,7 @@ message Shell {
   float rim = 13;
   uint32 rim_color = 14;
   // Inner color. 0 for a darker shade of the outer one, which a closed shell
-  // has near its ends alone.
+  // has near the ends alone.
   uint32 lining = 15;
   repeated Strap straps = 16;
 }
@@ -178,7 +178,7 @@ message Part {
     SHAPE_SHEET = 4;
     // Row of feathers, described by `plumes`.
     SHAPE_PLUMES = 5;
-    // Skull with its jaw. `size` is the half width of the cranium by axis, and
+    // Skull with the jaw. `size` is the half width of the cranium by axis, and
     // the joint is under it.
     SHAPE_SKULL = 6;
   }
@@ -208,7 +208,7 @@ message Part {
   Surface surface = 17;
 }
 
-// Heights around the head, in head radii from its middle, with 1 at the crown.
+// Heights around the head, in head radii from the middle, with 1 at the crown.
 message Heights {
   float front = 1;
   float temple = 2;
@@ -244,7 +244,7 @@ message Layer {
   float waves = 12;
   // Share of the way that the tips of neighbors come together, in pairs.
   float clump = 13;
-  // Where a lock begins to taper, from 0 at its root to 1 at its tip.
+  // Where a lock begins to taper, from 0 at the root to 1 at the tip.
   float taper = 14;
   // Most length of a lock. 0 for as far as `ends`.
   float length = 15;
@@ -278,7 +278,7 @@ message Tail {
 }
 
 message Beard {
-  // Heights of its upper end on the cheeks and at the chin.
+  // Heights of the upper end on the cheeks and at the chin.
   float cheek = 1;
   float chin = 2;
   float thickness = 3;
@@ -301,7 +301,7 @@ message Locks {
   repeated Layer layers = 5;
   Tail tail = 6;
   Beard beard = 7;
-  // Locks follow the scalp while the y of its normal is above this.
+  // Locks follow the scalp while the y of the normal is above this.
   float hug = 8;
 }
 
@@ -320,13 +320,13 @@ message Point {
   float y = 2;
 }
 
-// Shape of the left eye, flat on the face. The right one is its mirror image.
+// Shape of the left eye, flat on the face. The right one is a mirror image.
 message Eyes {
   // From the middle of the eye. Convex, and clockwise from the front.
   repeated Point outline = 1;
 }
 
-// Tapered line from its end by the nose to the one by the temple.
+// Tapered line from the end by the nose to the one by the temple.
 message EyeLine {
   Point from = 1;
   Point to = 2;
@@ -334,12 +334,12 @@ message EyeLine {
   float to_width = 4;
 }
 
-// Lines around an eye, which follow the height of its shape. Both unset for
+// Lines around an eye, which follow the height of the shape. Both unset for
 // none.
 message EyeLines {
   // From the middle of the eye's upper edge.
   EyeLine brow = 1;
-  // From the middle of its lower edge.
+  // From the middle of the lower edge.
   EyeLine under = 2;
 }
 
@@ -377,7 +377,7 @@ message Preset {
   uint32 mouth = 8;
 }
 
-// Outline of the head, in radii of its ball from the ball's middle. The
+// Outline of the head, in radii of the ball from the ball's middle. The
 // exponents flatten it, from 2 for round to 4 for nearly a box.
 message Head {
   // Half the width at the temples and at the jaw.
@@ -395,7 +395,7 @@ message Head {
   float flat_chin = 10;
   // Height of the edge down the middle of the face. 0 for none.
   float ridge = 11;
-  // Scales the head and what is on it, about its joint. 0 for 1.
+  // Scales the head and what is on it, about the joint. 0 for 1.
   float size = 12;
   // Moves them up, for a longer neck.
   float raise = 13;

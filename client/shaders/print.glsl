@@ -21,7 +21,7 @@ uniform vec3 styleStone;
 // the strokes at a shade's edge are, and whether the moon is up.
 uniform vec4 stylePrint;
 // The way the camera looks, and the way up the picture with how far the
-// picture's top is from its middle, as 1 over the tangent.
+// picture's top is from the middle, as 1 over the tangent.
 uniform vec3 styleAhead;
 uniform vec4 styleTop;
 
@@ -33,7 +33,7 @@ float PrintDice(float n) {
   return fract(sin(n * 91.345) * 47453.5453);
 }
 
-// The dark side of an ink. A squared color keeps its hue as it darkens,
+// The dark side of an ink. A squared color keeps the hue as it darkens,
 // where green mixed with the violet of the shadow's block would turn gray. The
 // block prints the shade of what has little hue, such as stone and snow.
 vec3 PrintShade(vec3 ink) {
@@ -60,7 +60,7 @@ void PrintInks(vec3 own, float to, out vec3 light, out vec3 shade) {
     float near = exp(-14.0 * dot(apart, apart) -
                      5.0 * (value - its) * (value - its));
     // The ink keeps some of how light the color is, and what's much darker
-    // than its ink has a little of the key printed over it.
+    // than the ink has a little of the key printed over it.
     float as_light = value / its;
     vec3 printed = styleInks[i] * clamp(as_light, 0.5, 1.22);
     ink += near * mix(printed, styleInks[kKey],
@@ -105,7 +105,7 @@ vec3 PrintHue(vec3 ink, vec3 own, int which, float by) {
 float PrintCut(float along, float gone) {
   float nth = floor(along);
   float across = abs(fract(along) - 0.5) * 2.0;
-  // A stroke takes from a third to two thirds of its place, and some places
+  // A stroke takes from a third to two thirds of the place, and some places
   // are left bare.
   float wide = mix(0.32, 0.66, PrintDice(nth));
   float reach = mix(0.45, 1.0, PrintDice(nth + 17.0)) *
@@ -128,15 +128,15 @@ float PrintGrain(vec2 at) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// The sky wiped by hand from its deep ink at the top of the picture to pale at
+// The sky wiped by hand from a deep ink at the top of the picture to pale at
 // the horizon, with a band of the accent along it while the sun is low and a
 // wide moon by night. `sky` is that of the game and `own` what it has without
-// its sun, moon and stars, which are kept.
+// the sun, moon and stars, which are kept.
 vec3 PrintSky(vec3 sky, vec3 own, vec3 look, float clear) {
   float up = max(look.y, 0.0);
   float around = atan(look.z, look.x);
   float grain = PrintGrain(vec2(around * 2.0, up)) - 0.5;
-  // From the picture's middle at 0 to its top at 1.
+  // From the picture's middle at 0 to the top at 1.
   float rise = dot(look, styleTop.xyz) / max(dot(look, styleAhead), 0.05) *
                styleTop.w;
   // The wipe's edge is as uneven as a wet block leaves it.

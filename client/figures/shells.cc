@@ -417,7 +417,7 @@ class Tailor {
           Vector3Subtract(at(row + 1, column + 1), at(row, column)),
           Vector3Subtract(at(row + 1, column), at(row, column + 1)));
     };
-    // One side for the whole plate. A cell on a narrow ridge can face its
+    // One side for the whole plate. A cell on a narrow ridge can face the
     // middle.
     float side = 0.0f;
     for (int row = 0; row + 1 < down; ++row) {

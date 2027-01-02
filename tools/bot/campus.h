@@ -42,7 +42,7 @@ inline constexpr float kRival = 25.0f;
 /// for the bosses.
 inline bool Defends(uint32_t number) { return number % 2 == 1; }
 
-/// Standards the faction has to hold before its bots attack the towers.
+/// Standards the faction has to hold before the bots attack the towers.
 inline constexpr uint32_t kStorm = 2;
 
 /// 0 without a faction, or until the world sends it, once per second.
@@ -52,7 +52,7 @@ uint32_t FactionOf(const protocol::World& seen);
 std::optional<Errand> March(const Content& content, const protocol::World& seen,
                             int land);
 
-/// Where a bot that a battle calls has to be brought, by its herald in the
+/// Where a bot that a battle calls has to be brought, by the herald in the
 /// first land that has one. nullopt within kNearTheHerald of it.
 std::optional<Place> Muster(const Content& content, const protocol::World& seen,
                             int land, float x, float z, int storey);
@@ -66,7 +66,7 @@ uint32_t NearestSmallGuardian(const Content& content, uint32_t faction,
                               const protocol::World& seen, float x, float z,
                               float within);
 
-/// Next stop on a walk around the lobby, inside of its columns. The numbers of
+/// Next stop on a walk around the lobby, inside of the columns. The numbers of
 /// the bots alternate between the two directions.
 Place AroundTheLobby(const campus::Room& room, uint32_t number, float x,
                      float z, std::mt19937& random);
@@ -86,7 +86,7 @@ struct Ground {
 };
 
 /// Where a bot of the faction goes: to the base with the fewest towers left
-/// from kStorm standards on, or by its number to one of the closest standards
+/// from kStorm standards on, or by number to one of the closest standards
 /// that others have. nullopt with all held.
 std::optional<Ground> NextGround(const Content& content, uint32_t faction,
                                  const protocol::World& seen, uint32_t number);

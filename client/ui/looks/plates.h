@@ -25,7 +25,7 @@ struct Plate {
   /// Screen position, and meters from the player.
   ImVec2 at;
   float away = 0.0f;
-  /// Under the mouse pointer, or of a kind that always shows its name.
+  /// Under the mouse pointer, or of a kind that always shows the name.
   bool asked = false;
   bool target = false;
   /// Size of the name in pixels, 0 for one without. named is set if it fits.

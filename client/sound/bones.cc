@@ -48,7 +48,7 @@ float Hollow(Noise& noise, float low, float high) {
   return low * std::pow(high / low, noise.Uniform());
 }
 
-// Clacks of a bone that lands at `at` from `high` meters, and of its bounces.
+// Clacks of a bone that lands at `at` from `high` meters, and of the bounces.
 void AddFall(Samples& mix, Noise& noise, float hollow, float high, float at,
              float gain) {
   // Seconds in the air, and the gain, below which it lies still.

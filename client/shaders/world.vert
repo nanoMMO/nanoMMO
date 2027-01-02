@@ -19,7 +19,7 @@ out vec3 world;
 // Where in the model, which is a unit across, and how big it's drawn.
 out vec3 local;
 out vec3 extent;
-// 1 at one corner of its triangle, for wires.glsl.
+// 1 at one corner of the triangle, for wires.glsl.
 out vec3 corner;
 out vec2 still;
 // Over the shape's faces, for the looks of style.glsl that light by it.
@@ -43,7 +43,7 @@ void main() {
   local = vertexPosition;
   extent = vec3(length(matModel[0].xyz), length(matModel[1].xyz),
                 length(matModel[2].xyz));
-  // A mesh that shares its corners says in its tangents which each is, with a
+  // A mesh with shared corners says in the tangents which each is, with a
   // 2 that raylib's tangents don't have.
   bool shares = vertexTangent.w > 1.5;
   still = shares ? vec2(0.0) : vertexTangent.xy;

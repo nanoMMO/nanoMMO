@@ -219,7 +219,7 @@ message Follow {
   float back = 5;
 }
 
-// The camera in front of a face, for someone who speaks. It keeps its angle and
+// The camera in front of a face, for someone who speaks. It keeps the angle and
 // goes along with the figure.
 message Portrait {
   // Id in the shot of a player, or the place in the list of NPCs, from 1.
@@ -229,7 +229,7 @@ message Portrait {
   float back = 3;
   // Meters that the camera comes closer during the shot.
   float drift = 4;
-  // Degrees around the figure, from in front of it toward its left.
+  // Degrees around the figure, from in front of it toward the left.
   float turn = 5;
   // Meters that the face is to the right of the middle of the picture.
   float side = 6;
@@ -289,7 +289,7 @@ message Firework {
 
 message Shot {
   string id = 1;
-  // Name in World.lands. A cinematic has it for all of its shots.
+  // Name in World.lands. A cinematic has it for all the shots.
   string land = 2;
   // Film time. Unset, until the last of the lines is over.
   float seconds = 3;

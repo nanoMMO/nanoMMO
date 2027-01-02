@@ -27,7 +27,7 @@ struct Knot {
   float hot = 0.0f;
   /// Radians. Turns with the pillars.
   float yaw = 0.0f;
-  /// Meters from `at` to where its bolts end, on each side, at a size of 1. A
+  /// Meters from `at` to where the bolts end, on each side, at a size of 1. A
   /// crystal over a pillar, or the paving of a crossing.
   Vector3 struck{};
   Color color = WHITE;
@@ -47,7 +47,7 @@ struct Knot {
   Vector3 from{};
 };
 
-/// The knots of a land's gates. One mesh, moved in its vertex shader, and one
+/// The knots of a land's gates. One mesh, moved in the vertex shader, and one
 /// draw call for each knot in view.
 class Knots {
  public:
@@ -85,7 +85,7 @@ class Knots {
   /// Position of a swallowed figure.
   static Vector3 Path(Vector3 knot, Vector3 from, float drawn);
 
-  /// Share of its size, [0, 1], at which a knot leaves the lens free, and the
+  /// Share of full size, [0, 1], at which a knot leaves the lens free, and the
   /// player at the camera's target as far as it `yields`, [0, 1].
   static float Fits(const Knot& knot, const Camera3D& camera, float yields);
 

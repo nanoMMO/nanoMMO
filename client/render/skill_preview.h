@@ -28,7 +28,7 @@ class SkillPreview {
 
   explicit SkillPreview(const Content& content);
 
-  /// Another skill starts from its beginning. Without one, 0, the two stand.
+  /// Another skill starts from the beginning. Without one, 0, the two stand.
   void Show(uint32_t skill);
 
   /// Seconds into the skill, or nullopt between two takes.
@@ -50,7 +50,7 @@ class SkillPreview {
   std::optional<Offscreen> sheet_;
   uint32_t skill_ = 0;
   std::optional<float> playing_;
-  /// Seconds since the skill and its effects were over.
+  /// Seconds since the skill and the effects were over.
   float rested_ = 0.0f;
 };
 

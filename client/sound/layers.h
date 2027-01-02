@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// Of a sample, from the start of its sound.
+/// Of a sample, from the start of the sound.
 constexpr float Seconds(std::size_t i) { return static_cast<float>(i) / kRate; }
 
 enum class Pass { kLow, kBand, kHigh };
@@ -35,7 +35,7 @@ Samples Whoosh(Noise& noise, float seconds, float from, float to, float peak);
 /// Duller too, as it comes back off walls.
 void Echo(Samples& sound, float after, float gain);
 
-/// A blade through the air, which rises to its peak, falls away faster, and
+/// A blade through the air, which rises to a peak, falls away faster, and
 /// drops in pitch once it's past.
 Samples Swish(Noise& noise, float seconds, float low, float high, float peak);
 
@@ -60,7 +60,7 @@ Samples Slice(Noise& noise, float seconds, float high, float low);
 /// `glide` seconds. More drive is a rougher one, which small speakers carry.
 Samples Thump(float from, float to, float glide, float decay, float drive);
 
-/// Air drawn in ahead of a blow, loudest at its end.
+/// Air drawn in ahead of a blow, loudest at the end.
 Samples Intake(Noise& noise, float seconds, float pitch);
 
 /// The reverb of a stone yard, which darkens over `seconds` as it dies away.

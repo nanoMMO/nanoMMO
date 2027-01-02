@@ -17,9 +17,9 @@ namespace nanommo {
 
 /// How a piece takes the light.
 struct Finish {
-  /// From 0 to 1, how much of its color is light it gives off.
+  /// From 0 to 1, how much of the color is light it gives off.
   float glow = 0.0f;
-  /// From 0 to 1, how much its edges and faces shine, as ice does.
+  /// From 0 to 1, how much the edges and faces shine, as ice does.
   float gloss = 0.0f;
   /// From 1 to 0 as it crumbles away.
   float left = 1.0f;
@@ -33,7 +33,7 @@ class Pieces {
   enum class Shape : uint8_t {
     kGem,
     /// A broken spike of ice from y = 0 to 1, a unit across, with splinters
-    /// off its foot, and a thin one without them.
+    /// off the foot, and a thin one without them.
     kCrystal,
     kIcicle,
     /// A sliver of ice from y = 0 to 1, pointed at both ends.
@@ -42,7 +42,7 @@ class Pieces {
     kPetal,
     kLeaf,
     kFeather,
-    /// A star with six points, and a snowflake with branches on its arms.
+    /// A star with six points, and a snowflake with branches on the arms.
     kStar,
     kFlake,
     kFoil,
@@ -129,7 +129,7 @@ class Pieces {
   VertexStream clear_stream_;
 };
 
-/// `along` is where the piece's z goes and `up` about where its y goes.
+/// `along` is where the piece's z goes and `up` about where the y goes.
 Matrix Laid(Vector3 at, Vector3 along, Vector3 up, Vector3 size);
 
 /// Turned any way, by three numbers from 0 to 1.

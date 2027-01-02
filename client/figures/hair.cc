@@ -20,7 +20,7 @@ namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// Places along a lock. One more than its pieces.
+// Places along a lock. One more than the pieces.
 constexpr int kPlaces = 8;
 
 // Head radii between two steps of a path.
@@ -171,7 +171,7 @@ class Barber {
 
   // What the middle of a lock of half this width doesn't go through.
   float Solid(Vector3 p, float width = 0.0f) const {
-    // The face and what is ahead of it, for hair to fall to its sides.
+    // The face and what is ahead of it, for hair to fall to both sides.
     const float face =
         p.z < 0.1f
             ? 9.0f
@@ -245,7 +245,7 @@ class Barber {
       heading =
           Vector3Normalize(Vector3Add(heading, {0.0f, -layer.gravity(), 0.0f}));
       Vector3 next = Vector3Add(p, Vector3Scale(heading, kStep));
-      // Off the scalp at the root, and up to its layer from there.
+      // Off the scalp at the root, and up to the layer from there.
       const float off = clearance * Smooth(0.05f, 0.7f, length);
       for (int push = 0; push < 3; ++push) {
         const float d = solid(next);
@@ -387,7 +387,7 @@ class Barber {
     return Along(Vector3Subtract(at, axis), along);
   }
 
-  // A lock of three edges on its outside and a flat inside, for the part that
+  // A lock of three edges on the outside and a flat inside, for the part that
   // hangs free.
   //
   //          ridge
@@ -417,7 +417,7 @@ class Barber {
       const float shade = shape.shade *
                           Lerp(0.74f, 1.0f, Smooth(0.0f, 0.4f, t)) *
                           Lerp(1.0f, 1.06f, Smooth(0.6f, 1.0f, t));
-      // Its edges reach down to what it lies on, and close the gap from the
+      // The edges reach down to what it lies on, and close the gap from the
       // side.
       hangs[i] = Scalp(path[i]) > 0.16f + shape.thickness || path[i].y < -0.45f;
       const float drop = hangs[i] ? 0.0f

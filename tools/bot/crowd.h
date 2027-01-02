@@ -32,7 +32,7 @@ inline constexpr float kElbows = 0.8f;
 ///
 /// ```
 ///        o o            o  alone         * followed player
-///         o   group                      o bot, facing its group or *
+///         o   group                      o bot, facing the group or *
 ///                  *        o o
 ///     o               o              s   at the edge, sits
 /// ```
@@ -113,7 +113,7 @@ class Follower {
     const WorldGround* ground = nullptr;
     std::span<const Place> fires = {};
     std::optional<Place> foe = std::nullopt;
-    /// The bot sits or strokes its pet, which a turn would end.
+    /// The bot sits or strokes the pet, which a turn would end.
     bool still = false;
   };
 
@@ -132,10 +132,10 @@ class Follower {
   /// Where the bot stands or heads to.
   Place place() const { return place_; }
 
-  /// Whether it stands at its place.
+  /// Whether it stands where it belongs.
   bool settled() const { return settled_; }
 
-  /// Whether keys alone don't get it closer to its place.
+  /// Whether keys alone don't get it closer to the place.
   bool stuck() const { return std::max(stuck_, blocked_) >= kStuckLooks; }
 
   /// Whether it sits at the edge of the crowd.
@@ -155,7 +155,7 @@ class Follower {
   uint32_t number_;
   KeepingUp keeping_up_;
   Turning turning_;
-  /// Where the followed player stood when the bot last took its place.
+  /// Where the followed player stood when the bot last took a place.
   std::optional<Place> anchor_;
   Place them_;
   bool they_move_ = false;

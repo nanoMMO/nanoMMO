@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// Of a piece that stands with the middle of its back at a WallSpot. Meters.
+/// Of a piece that stands with the middle of the back at a WallSpot. Meters.
 struct PieceSize {
   float half = 0.5f;
   float deep = 0.5f;
@@ -25,7 +25,7 @@ void AddWardrobe(const WallSpot& spot, std::vector<Face>& faces,
 void AddDresser(const WallSpot& spot, std::vector<Face>& faces,
                 const PieceSize& size, Color wood, Color paint);
 
-/// With what its owner writes, and a chair that takes the front of its depth.
+/// With what the owner writes, and a chair that takes the front of the depth.
 void AddDesk(const WallSpot& spot, std::vector<Face>& faces,
              const PieceSize& size, Color wood, Color cloth);
 

@@ -357,7 +357,7 @@ emotes {
   }
 }
 
-# On a seat, which the figure stands on. The legs go down over its edge.
+# On a seat, which the figure stands on. The legs go down over the edge.
 emotes {
   id: 7
   name: "bench"

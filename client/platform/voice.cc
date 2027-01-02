@@ -218,7 +218,7 @@ class LinuxVoice final : public Voice {
     if (!Speaking()) {
       return;
     }
-    // speech-dispatcher stops the line as its client goes away.
+    // speech-dispatcher stops the line as the client goes away.
     kill(reading_, SIGTERM);
     waitpid(reading_, nullptr, 0);
     reading_ = 0;

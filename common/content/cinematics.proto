@@ -14,7 +14,7 @@ message Cinematic {
   oneof starts {
     // A character of level 1 that hasn't finished a quest.
     bool new_character = 4;
-    // Quests.quests ids, for a quest that is taken from its giver, whose goal
+    // Quests.quests ids, for a quest that is taken from the giver, whose goal
     // is reached, or that is turned in.
     uint32 taken = 5;
     uint32 reached = 6;

@@ -43,7 +43,7 @@ struct PanelFace {
 };
 
 /// Window background and title, on kInk or kSlab. At alpha 0.5 and below, kInk
-/// has text alone, and its title shows again at 0.
+/// has text alone, and the title shows again at 0.
 void DrawGround(ImDrawList* draw, const PanelFace& face, Ground ground);
 
 void DrawCross(ImDrawList* draw, ImVec2 middle, float arm, bool hovered,

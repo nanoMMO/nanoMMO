@@ -64,7 +64,7 @@ constexpr Piece Bed() {
 constexpr Piece Rug(float wide, float deep) {
   return {Kind::kRug, Side::kBack, 0.0f, wide, deep, 0.0f};
 }
-// In a corner at the back of a side wall, whose window is in its middle.
+// In a corner at the back of a side wall, whose window is in the middle.
 constexpr Piece Hearth(Side side) {
   return {Kind::kHearth, side, -1.0f, 1.3f, 0.52f, 2.0f};
 }
@@ -375,7 +375,7 @@ class Furnisher {
     return (side == Side::kFar) == (far_ > 0.0f) ? Wall::kRight : Wall::kLeft;
   }
 
-  // Along its wall, out of the pieces that it overlaps.
+  // Along the wall, out of the pieces that it overlaps.
   void Slide(Furniture& item, float way) const {
     const bool across = item.wall == Wall::kBack || item.wall == Wall::kFront;
     for (const Furniture& other : placed_) {

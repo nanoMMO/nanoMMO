@@ -1,5 +1,5 @@
 #version 330
-// Timothy Lottes' FXAA, in its short form.
+// Timothy Lottes' FXAA, in the short form.
 
 in vec2 fragTexCoord;
 uniform sampler2D texture0;

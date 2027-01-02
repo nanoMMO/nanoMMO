@@ -24,7 +24,7 @@ struct KeyLine {
   constexpr KeyLine(const char* by_gesture, const char* what)
       : gesture(by_gesture), does(what) {}
 
-  /// Its key is the one in KeysInUse().
+  /// The key for it is the one in KeysInUse().
   std::optional<Action> action;
   /// nullptr with an action.
   const char* gesture = nullptr;

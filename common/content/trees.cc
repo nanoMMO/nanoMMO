@@ -104,7 +104,7 @@ void Over(world::Decoration& under, const world::Decoration& over) {
   }
 }
 
-// Precedence is the planted tree, then its species, then the defaults.
+// Precedence is the planted tree, then the species, then the defaults.
 template <typename Planted>
 void FillShape(Planted& planted, const world::Species* species) {
   if (species != nullptr && species->has_fir()) {
@@ -140,7 +140,7 @@ absl::Status CheckShape(const world::Fir& fir, std::string_view what) {
   if (fir.bare() < 0.0f || fir.bare() >= fir.height()) {
     return absl::InvalidArgumentError(
         absl::StrCat(what, " has a bare trunk of ", fir.bare(),
-                     " m, which needs to be from 0 to below its height, ",
+                     " m, which needs to be from 0 to below the height, ",
                      fir.height(), " m"));
   }
   return FirstWrong({Above(what, "height", fir.height()),
@@ -250,7 +250,7 @@ absl::Status CheckSpecies(const Names& names, const Planted& planted,
   if ((planted.has_fir() && !species->has_fir()) ||
       (planted.has_broadleaf() && !species->has_broadleaf())) {
     return absl::InvalidArgumentError(absl::StrCat(
-        what, " gives a shape of ", ShapeName(planted), ", where its species, ",
+        what, " gives a shape of ", ShapeName(planted), ", where the species, ",
         species->name(), ", is ", ShapeName(*species)));
   }
   return absl::OkStatus();

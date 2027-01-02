@@ -157,11 +157,11 @@ Vector3 Along(const std::vector<Vector3>& path, float share) {
   return Vector3Lerp(path[k], path[k + 1], at - static_cast<float>(k));
 }
 
-// Of a lump of leaves, as shares of its radius.
+// Of a lump of leaves, as shares of the radius.
 struct Build {
   float tall_least = 0.72f;
   float tall_most = 0.88f;
-  // Below its middle.
+  // Below the middle.
   float belly = 0.32f;
   // Along, for 1 across.
   float long_most = 1.4f;
@@ -337,7 +337,7 @@ Trunk GrowTrunk(uint32_t seed, Dice& dice, Habit habit, float big) {
       .path = std::move(path), .base = base, .turn = dice.Between(0.0f, kTurn)};
 }
 
-// Adds the limbs of a tree to its trunk, one after another round it, and keeps
+// Adds the limbs of a tree to the trunk, one after another round it, and keeps
 // where they end for the leaves.
 class Crown {
  public:
@@ -579,7 +579,7 @@ struct Standing {
   }
 };
 
-// Under `clear`, a tree grows up to twice its size, and then a bare trunk.
+// Under `clear`, a tree grows up to twice the size, and then a bare trunk.
 Standing StandUp(std::vector<Face>& faces, const Trunk& trunk, float metres,
                  float clear) {
   float lowest = 0.0f;
@@ -616,7 +616,7 @@ Standing StandUp(std::vector<Face>& faces, const Trunk& trunk, float metres,
   return tree;
 }
 
-// Puts the trunk and its roots before the other faces.
+// Puts the trunk and the roots before the other faces.
 Butt AddTrunk(std::vector<Face>& faces, uint32_t seed, const Trunk& trunk,
               const Standing& tree, Wood bark, float metres) {
   // The foot's sizes are in meters, and the model is a meter tall.
@@ -794,7 +794,7 @@ GrownTree GrowWildTree(const world::Wild& wild, const Tree& tree,
 
 Triangles::Ball CrownOf(const std::vector<Face>& faces, const Matrix& transform,
                         Color tint) {
-  // Its middle is a third of the way up.
+  // The middle of a crown is a third of the way up.
   Vector3 sum{};
   Vector3 paint{};
   float lowest = 1e9f;

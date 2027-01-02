@@ -13,14 +13,14 @@ message Joint {
   // Position in the bind pose, a T-pose. Meters in the figure's frame, not
   // relative to the parent.
   figures.Offset at = 3;
-  // Adds a mirrored joint, with Right for Left in its name.
+  // Adds a mirrored joint, with Right for Left in the name.
   bool mirrored = 4;
-  // Moves turn it about its axes in the standing pose, not the figure's. For
-  // the creases of a sheet that is folded there.
+  // Moves turn it about the joint's axes in the standing pose, not those of the
+  // figure. For the creases of a sheet that is folded there.
   bool hinge = 5;
 }
 
-// Offset of a joint and its subtree. The mirrored joint moves too.
+// Offset of a joint and the subtree under it. The mirrored joint moves too.
 message Shift {
   string joint = 1;
   figures.Offset by = 2;
@@ -109,7 +109,7 @@ message Idle {
   // Unique within the list.
   string name = 1;
   Kind kind = 2;
-  // Relative frequency among those of its kind.
+  // Relative frequency among those of the same kind.
   uint32 weight = 3;
   // Both hands have to be empty, with weapons and shield on the back.
   bool free_hands = 4;
@@ -233,7 +233,7 @@ message Rig {
   skills.Move tread = 14;
   // The slow stroke, the fast one at the surface, and the fast one under it.
   skills.Move swim = 15;
-  // Without them, a figure in the air has the pose of its motion.
+  // Without them, a figure in the air has the pose of the motion.
   Leaps leaps = 16;
   skills.Move crawl = 17;
   skills.Move dive = 18;
@@ -241,9 +241,9 @@ message Rig {
   Flight flight = 19;
   Wings wings = 20;
   // From the start of a dash, relative to the standing pose. The figure goes
-  // back to its motion over the time between the last two keys.
+  // back to the motion over the time between the last two keys.
   skills.Move dash = 60;
   // The walk backwards, described as a walk ahead and played in reverse. Without
-  // it, the figure plays its walk.
+  // it, the figure plays the walk.
   Gait back = 61;
 }

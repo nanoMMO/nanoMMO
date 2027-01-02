@@ -22,8 +22,8 @@ void Dress(Model& model, const std::vector<figures::Part>& parts, float metre,
            float blend = 0.0f, const HeadShape& head = {},
            std::optional<Color> half = std::nullopt);
 
-/// An animal's body with its trunk `girth` times as wide, and its neck and
-/// thighs less so. The belly hangs, which keeps the back at its height.
+/// An animal's body with the trunk `girth` times as wide, and the neck and
+/// thighs less so. The belly hangs, which keeps the back at the same height.
 monsters::Body Fattened(monsters::Body body, float girth);
 
 /// The parts' mesh, for what goes over that of the model.

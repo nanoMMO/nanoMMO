@@ -46,7 +46,7 @@ Sentence GripAsked(const skills::Skill& skill) {
              : Msg("$0 takes a weapon held in both hands.", Of(skill));
 }
 
-// The blows of a skill share its damage by their weights, or evenly, and the
+// The blows of a skill share the damage by their weights, or evenly, and the
 // last one takes the remainder.
 int DamageOf(const Player& player, const skills::Effect& effect,
              const skills::Blow& blow, int index, int blows) {
@@ -334,9 +334,9 @@ void World::LandOnMonsters(const Impact& impact) {
     }
     const RolledBlow rolled = RollFor(impact, monster.dodge);
     if (rolled.result != protocol::HIT_MISSED) {
-      // No crowd control on bosses, or a group could push one out of its leash.
+      // No crowd control on bosses, or a group could push one past the leash.
       if (!monster.boss()) {
-        // The target stands in the middle of its blast, and goes back.
+        // The target stands in the middle of the blast, and goes back.
         const bool aimed = id == impact.aimed;
         Push(aimed ? At(impact.player) : impact.middle, monster,
              impact.blow.push());
@@ -567,12 +567,12 @@ void World::Hurt(uint32_t id, Player& player, uint32_t monster_id,
                  again);
     }
     if (helped < 2) {
-      // Translators: $1 is who took the most of its health, and $2 how long
+      // Translators: $1 is who took the most health off it, and $2 how long
       // until it's back.
       return Msg("The $0 has fallen to $1. It rises again in $2.",
                  std::move(boss), Name(most->name), again);
     }
-    // Translators: $1 is who took the most of its health, $2 how many others
+    // Translators: $1 is who took the most health off it, $2 how many others
     // helped, and $3 how long until it's back.
     return MsgN("The $0 has fallen to $1 and $2 other. It rises again in $3.",
                 "The $0 has fallen to $1 and $2 others. It rises again in $3.",
@@ -587,10 +587,10 @@ void World::AnnounceLast(const Monster& boss, const Player* most, int helped) {
       return Msg("The $0 has fallen.", std::move(name));
     }
     if (helped < 2) {
-      // Translators: $1 is who took the most of its health.
+      // Translators: $1 is who took the most health off it.
       return Msg("The $0 has fallen to $1.", std::move(name), Name(most->name));
     }
-    // Translators: $1 is who took the most of its health, and $2 how many
+    // Translators: $1 is who took the most health off it, and $2 how many
     // others helped.
     return MsgN("The $0 has fallen to $1 and $2 other.",
                 "The $0 has fallen to $1 and $2 others.",

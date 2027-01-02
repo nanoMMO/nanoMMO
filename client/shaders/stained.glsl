@@ -17,7 +17,7 @@ struct Pane {
   float dice;
 };
 
-// Lays a piece over what is there. `inside` is in meters from its outline, and
+// Lays a piece over what is there. `inside` is in meters from the outline, and
 // under 0 out of it.
 void Cut(inout Pane pane, float inside, vec3 stain, float dice) {
   if (inside > 0.0) {
@@ -35,7 +35,7 @@ float InBox(vec2 p, vec2 middle, vec2 size) {
   return min(left.x, left.y);
 }
 
-// A drop that ends in a point at the top, `wide` at its belly.
+// A drop that ends in a point at the top, `wide` at the belly.
 float InDrop(vec2 p, float wide, float tall) {
   float up = clamp(p.y / tall, 0.0, 1.0);
   float half_ = wide * sqrt(up) * (1.0 - up) * 2.6;
@@ -101,7 +101,7 @@ void Lake(inout Pane pane, vec2 at, float level, float size) {
       mod(row, 2.0) < 0.5 ? kStraw : kAmber, dice);
 }
 
-// Candlemere's crescent as a boat on its lake, with a flame for a sail.
+// Candlemere's crescent as a boat on the lake, with a flame for a sail.
 Pane FlameOnTheLake(vec2 at, float size, float tall, bool night) {
   vec2 p = at - vec2(0.0, 0.56 * tall);
   Pane pane = Sky(p, 0.62 * size, night);
@@ -169,7 +169,7 @@ Pane RoseTree(vec2 at, float size, float tall, bool night) {
   float trunk = size * (0.09 + 0.5 * exp(-up / (0.2 * size)));
   Cut(pane, min(0.8 * (trunk - abs(at.x)), min(up, 0.58 * tall - at.y)),
       vec3(0.52, 0.24, 0.1), 0.5);
-  // Its crown in rings of leaves, with a rose on each second one.
+  // The crown in rings of leaves, with a rose on each second one.
   float far = length(p) / size;
   if (far < 0.88) {
     float ring = far < 0.3 ? 0.0 : far < 0.6 ? 1.0 : 2.0;
@@ -210,7 +210,7 @@ void Border(inout Pane pane, float in_, float along, float wide, vec3 one,
   }
 }
 
-// What goes in a round, in shares of its radius.
+// What goes in a round, in shares of the radius.
 void Motif(inout Pane pane, vec2 p, float size, float which, vec3 one) {
   float far = length(p);
   float angle = atan(p.x, p.y);
@@ -289,7 +289,7 @@ Pane Clear(vec2 at, float size, float tall, vec3 one, vec3 other) {
   return pane;
 }
 
-// By the rings and the spokes of its tracery.
+// By the rings and the spokes of the tracery.
 Pane Rose(vec2 p, float size) {
   float spokes = size > 2.2 ? 12.0 : 8.0;
   float far = length(p) / size;
@@ -338,8 +338,8 @@ Pane Rose(vec2 p, float size) {
   return pane;
 }
 
-// `coded` has a quarter of half its width and a sixteenth of its height, in
-// meters, and its kind with a dice. `Glazed` in openings.cc writes it.
+// `coded` has a quarter of half the width and a sixteenth of the height, in
+// meters, and the kind with a dice. `Glazed` in openings.cc writes it.
 Pane Glazing(vec2 at, vec3 coded, out vec3 far_off) {
   float size = 4.0 * coded.r;
   float tall = 16.0 * coded.g;

@@ -20,7 +20,7 @@ struct CastlePart {
   Mesh main{};
   /// Drawn from nearby, on top of main.
   Mesh fine{};
-  /// Drawn in its place from too far off to see in, over the doorways.
+  /// Drawn in place of fine from too far off to see in, over the doorways.
   Mesh shut{};
   BoundingBox box{};
   /// Drawn from this near alone, or 0 for a part seen from afar.
@@ -29,10 +29,10 @@ struct CastlePart {
   bool flat = false;
 };
 
-/// A castle's meshes and lights, made from the plan its walkers go by.
+/// A castle's meshes and lights, made from the plan that walkers go by.
 class Castle {
  public:
-  /// `castle` is as the content has it, around the middle of its land.
+  /// `castle` is as the content has it, around the middle of the land.
   Castle(ProgramPool& programs, const castle::Castle& castle, Place middle,
          const Look& look);
   /// `courts` is the height of the ground around it.
@@ -45,7 +45,7 @@ class Castle {
 
   /// That of the world with masonry.glsl, for the light and the fog.
   const Program& program() const { return program_; }
-  /// The color of its flagstones.
+  /// The color of the flagstones.
   Color floor() const { return floor_; }
   /// For pieces that move in it.
   const Material& material() const { return material_; }
@@ -65,7 +65,7 @@ class Castle {
   /// In the fireplaces, whose light the lamps have.
   const std::vector<Flame>& fires() const { return fires_; }
 
-  /// How brightly its torches light the place from all round, from 0 to 1.
+  /// How brightly the torches light the place from all round, from 0 to 1.
   float Torchlit(Vector3 at) const;
 
   /// From how low to how high the storey round the place goes, or the hall.

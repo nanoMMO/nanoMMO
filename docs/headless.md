@@ -1,7 +1,7 @@
 # Without a window
 
 The client always opens a window, since raylib draws through one. The bots, the cinema and the tests cover
-what a client without a window would be for, as they share its messages to the servers or its renderer.
+what a client without a window would be for, as they share the messages to the servers or the renderer with the client.
 
 | You want | Use | Window |
 |---|---|---|
@@ -19,7 +19,7 @@ what a client without a window would be for, as they share its messages to the s
 ./build/bin/nanommo_bot localhost localhost 50 5
 ```
 
-[Its README](../tools/bot/README.md) has the arguments, and [Monitoring](monitoring.md) what the bots do in each
+[The README of the bots](../tools/bot/README.md) has the arguments, and [Monitoring](monitoring.md) what the bots do in each
 mode.
 
 ## Pictures without a window
@@ -56,7 +56,7 @@ xvfb-run -a ./build/bin/nanommo_client_bench 40
 
 The Dockerfile runs the client's tests this way. The client starts under `xvfb-run` as well, which is how
 `compose.debug.yaml` runs it for gdb ([Debugging with gdb](debugging.md)), although nobody can see it or press
-its keys there.
+keys there.
 
 ## A client that plays by a script
 

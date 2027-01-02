@@ -25,7 +25,7 @@ class PartedTowers {
   void Clear();
 
   bool empty() const { return towers_.empty(); }
-  /// By its address.
+  /// By the address of the figure.
   bool Has(const Figure& figure) const;
 
   /// Draws the stones that still stand, with parting.frag in the light of the

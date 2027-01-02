@@ -12,7 +12,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | Direction, `x` and `z` | Scaled to unit length when longer, and ignored when a number isn't finite (`World::SetInput`) | [Movement](movement.md) |
 | Vertical part, `rise` | Clamped to [-1, 1], and ignored when it isn't finite | [Swimming](movement.md#swimming) |
 | Numbered inputs | Applied one a tick from a queue of five (`Inputs`, `server/world/inputs.h`) | [Your moves](networking.md#your-own-moves-before-the-server-answers) |
-| Skill | Starts if the player knows it and its cooldown is over on the server, and lands on targets in reach | [Skills](skills.md) |
+| Skill | Starts if the player knows it and the cooldown is over on the server, and lands on targets in reach | [Skills](skills.md) |
 | `target_player` | Kept for the opponent in a started duel or an enemy at war, and dropped otherwise | [Duels](duels.md) |
 | `drawn`, the time that a client says it was drawing | Clamped to the last 200 ms (`kMostRewind`) | [Lag compensation](networking.md#blows-where-the-attacker-saw-them) |
 | Item actions | Applied by the bag rules on the server (`server/world/inventory.h`), or refused | [Items](items.md#on-the-server) |
@@ -24,7 +24,7 @@ Anti-cheat software in the client was the alternative, which the player could pa
 | A seat to sit down on | Refused past 2 m or behind a wall, on a seat that somebody has, and for a player who rides, flies, swims or uses a skill | [Sitting down](movement.md#sitting-down) |
 | Chat line | Cleaned of control characters, which stops a line from faking another player's, and dropped over 200 bytes | [Chat](chat.md) |
 | Commands of a game master, such as `teleport`, `give` and `ban` | Dropped silently unless the character is one of the world's game masters (`GameMasters::Act`) | [Game masters](game-masters.md) |
-| Hello to Campus Martius with a token from the login server | Turned away with its lease released unless the character is sworn to a faction. A sworn one lands at its faction's base, as a march would put it, and is saved by its herald | [Campus Martius](networking.md#campus-martiuss-messages) |
+| Hello to Campus Martius with a token from the login server | Turned away with the lease released unless the character is sworn to a faction. A sworn one lands at the base of the faction, as a march would put it, and is saved beside the herald of that faction | [Campus Martius](networking.md#campus-martiuss-messages) |
 | `forwarded_for`, the address of a page behind the gateway | Taken from private addresses alone, and once | [Accounts](accounts.md) |
 | A message over 64 KiB | Closes the connection (`kMaxMessageSize`, `common/protocol/framing.h`) | |
 
@@ -67,32 +67,32 @@ trade, accepts in their client or runs `duel` for a duel, and runs `feed` for a 
 | none, a test | A dive of 1000, then a NaN | The dive speed, down to the bed, as the vertical input is clamped to [-1, 1] and a NaN is ignored (`Swimming.AModifiedClientDivesNoFasterAndNoDeeper`) |
 | none, a test | A walk backwards with the run key | 1.32 m/s, as the run is ignored, with the facing set by the server (`World.WalksBackwardsFacingAgainstTheWay`) |
 | reach | A swing at a monster 20 m away | No hit from there, as the server runs the player up to the monster first |
-| rapid | Its first skill ten times a tick | No more hits than at its cooldown, which the server keeps |
-| cancel | Its weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) |
-| swap | Its sword offered, then, with the partner ready, a move of the sword to another slot and its ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) |
-| run | Its sword offered, then, with the partner ready, its ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) |
-| twice | A hello to the world's second instance with its token, once a second for 20 s until let in, while it trades its sword away on the first and leaves. On the second, which loaded its bag before the trade, a move of the sword into the bag | A character plays on the instance holding its lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) |
-| stale | In a duel, a `drawn` a second before its newest world (a client says 60 to 150 ms), to hit its opponent where they were a second ago | Capped at 200 ms since lag compensation came in 0.82.0 (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints its claim, the opponent's distance then and now, and the blows that land. The gain over a client beside the server, which draws 60 ms in the past, is about 140 ms, or 0.65 m on a runner |
+| rapid | The first skill ten times a tick | No more hits than at the cooldown of the skill, which the server keeps |
+| cancel | The weapon into the bag as each blow lands, back two ticks later | No faster swings, as a skill keeps the timings of the weapon it started with and a landed swing plays out (`World.PuttingTheWeaponAwayAfterItsBlowDoesntSwingSooner`) |
+| swap | The sword offered, then, with the partner ready, a move of the sword to another slot and then a ready | An offered place is held until the trade ends, which refuses the move and gives the partner the sword (`Trades.WhatsOfferedStaysWhereItIsUntilTheTradesOver`). A trade completes when all places still hold what was offered (`Trades.AnItemMovedAfterItsOfferedIsntGivenTwice`) |
+| run | The sword offered, then, with the partner ready, a ready and an immediate logout | A trade saves both bags together as it completes, and a leaving player is saved as they go, which brings it back without the sword (`ServerTest.ATradeAndALeaveLeaveOneSword`) |
+| twice | A hello to the world's second instance with a token, once a second for 20 s until let in, while the bot trades the sword away on the first and leaves. On the second, which loaded the bag before the trade, a move of the sword into the bag | A character plays on the instance holding the lease, which makes the second turn it away and lets the trade stand (`ServerTest.ACharacterPlaysOnOneInstanceAtATime`). If the first stalls past a lease, the second can take the character and the first, unable to save it, drops it (`ServerTest.AnInstanceDropsAPlayerWhoseLeaseItsLost`) |
+| stale | In a duel, a `drawn` a second before the newest world it has (a client says 60 to 150 ms), to hit the opponent where they were a second ago | Capped at 200 ms since lag compensation came in 0.82.0 (`Inputs.AClaimFurtherBackThanTheMostIsTheMost`), and blows land within reach of where the opponent was then (`ServerTest.ADuelBlowLandsWhereTheClientDrewThemUpToTheMost`). It prints the claim, the distance to the opponent then and now, and the blows that land. The gain over a client beside the server, which draws 60 ms in the past, is about 140 ms, or 0.65 m on a runner |
 | farm | In a war with a friend in the other guild, who runs `feed` (stands still until killed, respawns at once and walks back), picks them and swings each tick | 2 kills of 17 scored in 6.5 minutes, as a victim scores for a war once per five minutes at most (`Wars.AVictimScoresOnceEveryFiveMinutes`). The kills still happen |
 
 `walk`, `fight`, `swing`, `take`, `duel` and `feed` keep the rules, for comparison.
 
-A cheat that is found to work gets its fix and its test in the same release. These cheats worked until
+A cheat that is found to work gets a fix and a test in the same release. These cheats worked until
 they were fixed.
 
 | Cheat | Fixed in | What it got before |
 |---|---|---|
 | cancel | 0.72.0 | The next swing started once the weapon was back, about twice as often |
 | swap | 0.75.0 | The partner got the copy made at the offer while the sword stayed, three swords from two |
-| run | 0.75.0 | It left before the tick that would have saved its bag and came back to the pre-trade bag in Redis, three swords from two |
-| twice | 0.79.0 | Both instances saved it, and the second wrote its pre-trade bag over the trade, three swords from two |
+| run | 0.75.0 | It left before the tick that would have saved the bag and came back to the pre-trade bag in Redis, three swords from two |
+| twice | 0.79.0 | Both instances saved it, and the second wrote the pre-trade bag over the trade, three swords from two |
 | farm | 0.92.0 | All scored, 15 to 0 in six minutes, 2.6 a minute, for as long as the war lasted |
 
 ## Copied items
 
 An item that doesn't stack carries a random 64-bit serial, which follows it through moves and trades
 ([Saving](saving.md)). After each flush the saver counts serials shared by more than one `player_items`
-row, as an item and its copy are the one way to share one. MySQL reads them from their index, a
+row, as an item and a copy of it are the one way to share one. MySQL reads them from their index, a
 [B-tree](https://algs4.cs.princeton.edu/62btree/BTree.java.html) with equal serials side by side.
 
 Prometheus gets the count as `nanommo_duplicate_items`, and `ItemsDuplicated` fires once it has been
@@ -106,13 +106,13 @@ character can copy an item, as `twice` did
 
 ## What a client is sent
 
-- A client gets the players and monsters in the 32 m cells around its player, two cells out in all
+- A client gets the players and monsters in the 32 m cells around the local player, two cells out in all
   directions ([What each player gets](networking.md#what-each-player-gets)), which bounds what a modified
   one can show on a map or through walls to that area.
-- The bag goes to its owner alone.
+- A bag goes to the owner alone.
 - What a blow was rolled with goes to the player who struck, for blows at monsters. Blows at players leave it out, since it
   has the dodge of the other player.
-- The random number of a roll stays on the server. The world draws its rolls and its loot from one `std::mt19937`, whose next
+- The random number of a roll stays on the server. The world draws the rolls and the loot from one `std::mt19937`, whose next
   numbers follow from enough of the earlier ones.
 - An invisible game master is left out of what other players get.
 

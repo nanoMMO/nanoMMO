@@ -26,7 +26,7 @@ class TowerMagic {
   static constexpr float kGathers = 0.45f;
   static constexpr float kBursts = 0.3f;
 
-  /// Calls `burst` with where a ball has just landed, and its color.
+  /// Calls `burst` with where a ball has just landed, and the color of it.
   void Update(const std::vector<Figure>& figures, float seconds,
               const std::function<void(Vector3, Color)>& burst = {});
 
@@ -46,7 +46,7 @@ class TowerMagic {
     bool seen = false;
   };
 
-  /// The ball on its way to `aim`, whose height is from the tower's foot.
+  /// The ball on the way to `aim`, whose height is from the tower's foot.
   void Throw(const Figure& figure, Vector3 aim, Tower& tower,
              const std::function<void(Vector3, Color)>& burst);
   float Held(float phase) const;
@@ -55,7 +55,7 @@ class TowerMagic {
   std::vector<Knot> knots_;
 };
 
-/// Middle of the vortex over a tower with its foot at `foot`.
+/// Middle of the vortex over a tower with the foot at `foot`.
 Vector3 VortexOver(Vector3 foot);
 
 }  // namespace nanommo

@@ -141,7 +141,7 @@ class InView {
 
 struct Spot {
   Vector3 at;
-  /// Of the drop before, until its splash and sparks are over.
+  /// Of the drop before, until the splash and sparks are over.
   Landing landed;
   float since;
   Landing lands;
@@ -306,7 +306,7 @@ void Facing(Vector3 at, float half, Vector3 right, Vector3 up, Color color,
        color, glow);
 }
 
-/// `along` and `across` reach from the middle to its ends and its sides.
+/// `along` and `across` reach from the middle to the ends and the sides.
 struct Flake {
   Vector3 at{};
   Vector3 along{};
@@ -314,7 +314,7 @@ struct Flake {
   uint32_t seed = 0;
 };
 
-// Of a ragged outline, with a fold along its middle that shades one side.
+// Of a ragged outline, with a fold along the middle that shades one side.
 void Torn(const Flake& flake, Color color, float glow) {
   const auto point = [&flake](float along, float across, uint32_t die) {
     const float ragged = 0.36f * (Unit(Hash(flake.seed, die)) - 0.5f);
@@ -781,7 +781,7 @@ void Weather::DrawFalling(const Camera3D& camera, const Atmosphere& atmosphere,
             Vector3Subtract(spot.at, Vector3Scale(down, look.length));
         const Color own = !carved ? drop : i % 3 == 0 ? pale : dark;
         const Color seen = Faded(own, AwayFromTheEye(spot.at, camera.position));
-        // A carved line keeps its weight on the screen from near to far.
+        // A carved line keeps the same weight on the screen from near to far.
         const float away = Vector3Distance(spot.at, camera.position);
         const float width =
             carved ? look.width * std::clamp(away / 14.0f, 0.3f, 1.6f)
@@ -861,7 +861,7 @@ void Weather::DrawSpouts(const Camera3D& camera,
                      spout.position.y - 0.5f * kGravity * t * t,
                      spout.position.z + kOut * t * spout.direction.z};
     };
-    // Whole at the mouth, and more and more broken on its way down.
+    // Whole at the mouth, and more and more broken on the way down.
     const auto water = [&](float share) {
       const float fresh =
           clock_ / kFall - share + 0.37f * static_cast<float>(s);
@@ -873,7 +873,7 @@ void Weather::DrawSpouts(const Camera3D& camera,
                    running * 0.55f * (1.0f - share) *
                        (1.0f - 0.8f * std::sqrt(share) * gaps));
     };
-    // Half its width across it, which two lengths share where they meet.
+    // Half the width across the water, which two lengths share where they meet.
     const auto side = [&](float share) {
       const float t = kFall * share;
       const Vector3 down{kOut * spout.direction.x, -kGravity * t,

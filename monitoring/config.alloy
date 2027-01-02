@@ -117,7 +117,7 @@ otelcol.receiver.otlp "servers" {
 otelcol.processor.tail_sampling "servers" {
   decision_wait = "10s"
 
-  // Applies the decision to late spans, such as a Hello long after its token
+  // Applies the decision to late spans, such as a Hello long after the token
   // was issued.
   decision_cache = {
     sampled_cache_size     = 100000,

@@ -43,7 +43,7 @@ class Rehearsal {
   /// The movement keys, which come before a walk or a run.
   void Steer(const protocol::Input& keys) { keys_ = keys; }
   void Ride();
-  /// An attack goes on with its combo while it repeats.
+  /// An attack goes on with the combo while it repeats.
   void Step(float seconds, bool repeats);
 
   /// The attack, the skill or the emote is over.

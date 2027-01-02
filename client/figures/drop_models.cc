@@ -294,7 +294,7 @@ void LayDown(const items::Item& item, Characters::ItemFaces& faces) {
   float longest = 0.0f;
   if (Forged(look)) {
     const float thicker = IsWeapon(item) ? kThicker : 1.0f;
-    // A shield lies on its back.
+    // A shield lies on the back.
     const float down = look.has_shield() ? -90.0f : 90.0f;
     Transform(faces, MatrixMultiply(MatrixScale(thicker, 1.0f, thicker),
                                     MatrixRotateX(down * DEG2RAD)));

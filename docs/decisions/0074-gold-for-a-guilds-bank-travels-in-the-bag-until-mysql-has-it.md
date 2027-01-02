@@ -32,7 +32,7 @@ together, that isn't good enough.
 
 ## Alternatives considered
 
-- A Redis stream for the deposits, as trades and war kills have. It works for gold on its way to MySQL. For a
+- A Redis stream for the deposits, as trades and war kills have. It works for gold on the way to MySQL. For a
   payout, a server that loads a player would have to look through the stream for what they were given and then
   into MySQL, in that order. With the moves in the bag, the bag alone answers that, and the lease
   that protects the bag protects them too ([0031](0031-a-character-is-leased-to-one-instance-at-a-time.md)).
@@ -47,9 +47,9 @@ together, that isn't good enough.
 
 - The sum of the gold in the bags, the banks and the payouts on their way is the same after each transaction in
   MySQL, which a query can check.
-- A deposit takes up to about five seconds to reach the bank, and the page says that it is on its way.
+- A deposit takes up to about five seconds to reach the bank, and the page says that it is on the way.
 - The world servers read the payouts that wait at ten-second intervals, and once a second while a player has a
   move to settle, on the storage thread ([0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)).
 - Redis writes to disk once a second. When Redis crashes, a bag can go back by a second, as before, and
-  its moves go back with it.
+  the moves in it go back with it.
 - A tax on the gold of members can use the same moves, with the ids and the saver as they are.

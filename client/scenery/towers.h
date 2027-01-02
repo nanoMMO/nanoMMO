@@ -14,9 +14,9 @@
 
 namespace nanommo {
 
-/// A stone that comes off a Campus Martius tower. `Loose::bone` is its index.
+/// A stone that comes off a Campus Martius tower. `Loose::bone` is the index.
 struct TowerStone {
-  /// Its place in the whole tower, from the middle of the foot.
+  /// The place in the whole tower, from the middle of the foot.
   Cube cube;
   /// In the faction's color.
   bool dyed = false;
@@ -27,7 +27,7 @@ struct TowerStone {
 /// The same stones in the same order for all colors.
 std::vector<TowerStone> TowerStones(Color faction, Color rock);
 
-/// A tower in its faction's colors without the stones it has lost, or its stump
+/// A tower in the faction's colors without the stones it has lost, or the stump
 /// once fallen. `Figure::loose` has the stones that are off.
 std::vector<Cube> TowerCubes(const Figure& figure, Color rock);
 

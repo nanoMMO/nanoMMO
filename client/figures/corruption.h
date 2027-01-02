@@ -29,16 +29,16 @@ struct Infested {
 
 /// Covers a part of a body in the bind pose, from one place on one side. The
 /// seed picks the head, a shoulder or a leg. The grid is the same in all
-/// directions. Reads the mesh on the CPU, with `pitch` in its units.
+/// directions. Reads the mesh on the CPU, with `pitch` in mesh units.
 ///
 /// ```
 ///   samples of --> region round one --> triangles cut along the grid, those in
-///   the surface    point                its cells just over the surface,
-///                                       with blocks on some of its squares
+///   the surface    point                the cells just over the surface,
+///                                       with blocks on some of the squares
 /// ```
 Infested Infest(const Mesh& mesh, float pitch, uint32_t seed);
 
-/// A mesh on the CPU, placed. Its scale can differ per axis.
+/// A mesh on the CPU, placed. The scale can differ per axis.
 struct RigidPart {
   const Mesh* mesh = nullptr;
   Matrix transform{};

@@ -52,7 +52,7 @@ class MerchantWindow {
     uint32_t item = 0;
     uint32_t had = 0;
     uint32_t gold = 0;
-    /// Seconds of ImGui::GetTime(), until which its row says "Bought".
+    /// Seconds of ImGui::GetTime(), until which the row says "Bought".
     double shown_until = 0.0;
   };
 

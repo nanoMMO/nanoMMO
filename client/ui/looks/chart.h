@@ -82,10 +82,10 @@ struct Comrade {
 struct ChartSite {
   int land = 0;
   Place middle;
-  /// Translated name of its town, empty for none, and the radius in meters.
+  /// Translated name of the town, empty for none, and the radius in meters.
   std::string town;
   float town_radius = 0.0f;
-  /// Translated name of its crossing, empty for none, and its place.
+  /// Translated name of the crossing, empty for none, and the place.
   std::string crossing;
   Crossing crossing_at;
 };
@@ -148,7 +148,7 @@ const Figure* NpcOnChart(const ChartView& view,
                          const ChartMarks& marks, ImVec2 point);
 
 /// bearing in radians, clockwise from up. `over` is how far past the edge of
-/// the map its middle is, in pixels.
+/// the map the middle is, in pixels.
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing,
                float over);
 

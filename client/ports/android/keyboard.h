@@ -23,7 +23,7 @@ void HideKeyboard();
 /// ```
 class Keyboard {
  public:
-  /// With the window open, since raylib installs its handler with it.
+  /// With the window open, since raylib installs a handler with it.
   Keyboard();
   ~Keyboard();
 

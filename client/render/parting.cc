@@ -40,7 +40,7 @@ constexpr float kBoughs = 4.0f;
 constexpr float kAmongLeaves = 9.0f;
 
 // Meters at the player from the middle of the body. A trunk that hides the body
-// up to kCovers on both sides fades, until its edge is kClears away. At rest it
+// up to kCovers on both sides fades, until the edge is kClears away. At rest it
 // fades from the middle on, where it hides half of the body.
 constexpr float kCovers = 0.2f;
 constexpr float kCoversAtRest = 0.0f;

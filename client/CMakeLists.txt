@@ -439,7 +439,7 @@ target_link_libraries(nanommo_client_core PRIVATE Jolt)
 if(EMSCRIPTEN)
   target_sources(nanommo_client_core PRIVATE net/servers_web.cc net/websocket_link.cc)
   set(NANOMMO_GATEWAY "wss://nanommo-live.nenuadrian.com" CACHE STRING
-    "The gateway a page logs in through, unless its URL has ?gateway=")
+    "The gateway a page logs in through, unless the URL has ?gateway=")
   set_source_files_properties(net/servers_web.cc
     PROPERTIES COMPILE_DEFINITIONS "NANOMMO_GATEWAY=\"${NANOMMO_GATEWAY}\"")
 else()
@@ -463,7 +463,7 @@ if(NOT EMSCRIPTEN AND NOT ANDROID)
   target_include_directories(nanommo_client_core SYSTEM PRIVATE
     $<TARGET_PROPERTY:raylib,SOURCE_DIR>/external/glfw/include)
 endif()
-# raylib compiles the native app glue. This adds its header from the NDK.
+# raylib compiles the native app glue. This adds the header from the NDK.
 if(ANDROID)
   target_sources(nanommo_client_core PRIVATE
     ports/android/activity.cc ports/android/insets.cc ports/android/intent.cc
@@ -517,7 +517,7 @@ option(NANOMMO_PACK_CONTENT "Ship the content sealed in content.pack"
   ${pack_content})
 set(content_pack ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/content.pack)
 set(shipped fonts images po sounds/skills)
-# A browser checks the gateway with its authorities.
+# Browsers check the gateway with their authorities.
 if(NOT EMSCRIPTEN)
   list(APPEND shipped authorities)
 endif()
@@ -526,7 +526,7 @@ if(NANOMMO_PACK_CONTENT)
     set(NANOMMO_HOST_PACKER "" CACHE FILEPATH
       "nanommo_pack, built for this machine")
     if(NOT EXISTS "${NANOMMO_HOST_PACKER}")
-      message(FATAL_ERROR "This build seals its content with "
+      message(FATAL_ERROR "This build seals the content with "
         "NANOMMO_HOST_PACKER, \"${NANOMMO_HOST_PACKER}\", so build "
         "nanommo_pack with the release preset first, or turn "
         "NANOMMO_PACK_CONTENT off")
@@ -560,7 +560,7 @@ add_library(nanommo_client_app
 )
 target_link_libraries(nanommo_client_app PUBLIC nanommo_client_core)
 
-# NativeActivity loads libmain.so. -u keeps its entry point,
+# NativeActivity loads libmain.so. -u keeps the entry point,
 # which nothing references.
 if(ANDROID)
   add_library(nanommo_client SHARED main.cc)
@@ -583,7 +583,7 @@ if(NANOMMO_PACK_CONTENT)
   add_dependencies(nanommo_client nanommo_client_pack)
 endif()
 
-# The page downloads its songs one by one from music/ beside it, since they
+# The page downloads the songs one by one from music/ beside it, since they
 # are larger than the game. SHELL: stops CMake from deduplicating
 # --preload-file.
 #

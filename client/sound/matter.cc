@@ -42,7 +42,7 @@ void AddBurst(Samples& mix, Noise& noise, float at, std::span<const Band> bands,
     Filter first;
     Filter second;
     constexpr float kQ = 1.1f;
-    // Normalizes the band power by its width.
+    // Normalizes the band power by the width.
     const float level =
         gain * Level(band.level) * 2.2f / std::sqrt(band.hertz / 1000.0f);
     const float fall = std::exp(-1.0f / (band.decay * kRate));

@@ -145,7 +145,7 @@ class Way {
   int side_;
 };
 
-// Rounds the corners of a way over squares, and keeps its ends.
+// Rounds the corners of a way over squares, and keeps the ends.
 std::vector<Vector2> Rounded(std::vector<Vector2> way) {
   constexpr int kPasses = 6;
   for (int pass = 0; pass < kPasses; ++pass) {
@@ -250,7 +250,7 @@ std::vector<Brook> BrooksOf(const Terrain& terrain, const Survey& survey) {
         bank = std::lerp(kNarrow, kWide, grown) +
                0.24f * Noise(terrain.seed() + 6102, along / 2.6f, ragged) +
                0.1f * Noise(terrain.seed() + 6105, along / 0.9f, ragged);
-        // Its mouth, where it leaves the pool.
+        // The mouth, where the brook leaves the pool.
         const float mouth =
             std::clamp(1.0f - (along - basin.radius) / 2.0f, 0.0f, 1.0f);
         bank += 0.7f * mouth * mouth;

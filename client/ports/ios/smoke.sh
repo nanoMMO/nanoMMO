@@ -18,7 +18,7 @@ fail() {
 }
 
 # start PATTERN SECONDS [ARG...]: launches the app and
-# waits for PATTERN in its log.
+# waits for PATTERN in the log.
 start() {
   words=$1
   seconds=$2
@@ -68,7 +68,7 @@ if ! kill -0 "$launch" 2> /dev/null; then
   fail "the client closed while it started towards $gateway"
 fi
 if grep -q "nanommo client: offline" "$console"; then
-  fail "the page played offline, so check the gateway in its address"
+  fail "the page played offline, so check the gateway in the address"
 fi
 xcrun simctl io "$device" screenshot "$out/online.png" > /dev/null 2>&1
 echo "ios-smoke: towards $gateway, it's at the login screen ($out/online.png)"

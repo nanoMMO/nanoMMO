@@ -30,7 +30,7 @@ bool IsPlace(const protocol::Place& place) {
   return false;
 }
 
-// Slot number within its map. The bag and the worn slots are separate maps.
+// Slot number within the map. The bag and the worn slots are separate maps.
 uint32_t Key(const protocol::Place& place) {
   return place.has_bag() ? place.bag() : static_cast<uint32_t>(place.worn());
 }

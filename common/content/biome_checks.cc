@@ -22,7 +22,7 @@ absl::Status CheckRgb(const google::protobuf::RepeatedField<float>& rgb,
   }
   return absl::InvalidArgumentError(
       absl::StrCat("the ", biome, " biome's ", part, " has ", rgb.size(),
-                   " numbers for its ", field, ", where a colour has three"));
+                   " numbers for the ", field, ", where a colour has three"));
 }
 
 absl::Status CheckInks(const world::Inks& inks, std::string_view biome,
@@ -91,7 +91,7 @@ absl::Status CheckColor(const google::protobuf::RepeatedField<float>& rgb,
   }
   return absl::InvalidArgumentError(
       absl::StrCat("the ", biome, " biome has ", rgb.size(),
-                   " numbers for its ", field, ", where a color has three"));
+                   " numbers for the ", field, ", where a color has three"));
 }
 
 // Checks the values used by rendering.
@@ -219,7 +219,7 @@ absl::Status CheckBiome(const world::Biome& biome) {
   if (times != 0 && times != 3) {
     return absl::InvalidArgumentError(absl::StrCat(
         "the ", name,
-        " biome needs a dawn, a dusk and a night for its day to turn, or "
+        " biome needs a dawn, a dusk and a night for the day to turn, or "
         "none of them"));
   }
   if (times == 3) {

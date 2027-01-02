@@ -7,7 +7,7 @@ namespace nanommo {
 
 /// A tower that fell.
 struct Topple {
-  /// Where its top lands, in meters from its foot, and in seconds after it
+  /// Where the top lands, in meters from the foot, and in seconds after it
   /// starts to fall.
   static constexpr float kOut = 3.5f;
   static constexpr float kDown = 1.1f;

@@ -163,7 +163,7 @@ kinds {
   loot { item: 45 chance: 0.05 }
   loot { item: 48 chance: 0.05 }
   gold { min: 40 max: 90 }
-  # Uses the first skill of its phase that is ready.
+  # Uses the first skill of the phase that is ready.
   skills {
     id: 1
     name: "Bone Storm"
@@ -240,7 +240,7 @@ kinds {
     reach: 4.4
     girth: 2.6
     sight: 11
-    # On its platform, which is 26 m wide.
+    # On the platform, which is 26 m wide.
     leash: 12
     wander: 1
   }
@@ -251,7 +251,7 @@ kinds {
     height: 2.8
     tint: 0xE2C08AFF
   }
-  # No storm, since its area would cover all players at a standard.
+  # No storm, since the area would cover all players at a standard.
   skills {
     id: 1
     name: "Colossal Slam"
@@ -424,7 +424,7 @@ kinds {
     spider: true
     height: 1.0
   }
-  # From the travelers in its webs, the starter gear of the Meadows.
+  # From the travelers in the webs, the starter gear of the Meadows.
   loot { item: 3 chance: 0.6 min: 1 max: 3 }
   loot { item: 14 chance: 0.3 }
   loot { item: 4 chance: 0.1 }
@@ -2300,7 +2300,7 @@ rigs {
     at { x: 0.07 z: 0.15 }
     mirrored: true
   }
-  # Same order as `lands` of the gaits. Each leg is followed by its mirrored right one.
+  # Same order as `lands` of the gaits. Each leg is followed by the mirrored right one.
   legs {
     hip: "LeftHindUpLeg"
     knee: "LeftHindLeg"
@@ -2407,7 +2407,7 @@ rigs {
       }
     }
   }
-  # It sits down on its haunches, sinks onto its belly and lays its chin down.
+  # It sits down on the haunches, sinks onto the belly and lays the chin down.
   death {
     keys { at_ms: 0 }
     keys {
@@ -3970,7 +3970,7 @@ rigs {
       }
     }
   }
-  # It sits down on its haunches, sinks onto its belly and lays its head down.
+  # It sits down on the haunches, sinks onto the belly and lays the head down.
   death {
     keys { at_ms: 0 }
     keys {
@@ -4516,7 +4516,7 @@ rigs {
       }
     }
   }
-  # It goes down on its knees, its rump follows, and it lays its neck down.
+  # It goes down on the knees, the rump follows, and it lays the neck down.
   death {
     keys { at_ms: 0 }
     keys {
@@ -4905,7 +4905,7 @@ rigs {
       }
     }
   }
-  # It goes down on its knees, its rump follows, and it lays its neck down.
+  # It goes down on the knees, the rump follows, and it lays the neck down.
   death {
     keys { at_ms: 0 }
     keys {
@@ -5453,7 +5453,7 @@ rigs {
       }
     }
   }
-  # Its front legs give way, its rump follows, and its snout lands last.
+  # The front legs give way, the rump follows, and the snout lands last.
   death {
     keys { at_ms: 0 }
     keys {
@@ -5801,7 +5801,7 @@ rigs {
     }
   }
   idles {
-    name: "pull in its head"
+    name: "pull in the head"
     weight: 5
     either_side: true
     move {
@@ -6133,7 +6133,7 @@ rigs {
     }
   }
   idles {
-    name: "tilt its head"
+    name: "tilt the head"
     weight: 4
     either_side: true
     move {
@@ -6500,7 +6500,7 @@ rigs {
     }
   }
   idles {
-    name: "shift its weight"
+    name: "shift the weight"
     weight: 4
     either_side: true
     move {
@@ -8656,7 +8656,7 @@ rigs {
       }
     }
   }
-  # It sits down on its haunches, sinks onto its belly and lays its chin down.
+  # It sits down on the haunches, sinks onto the belly and lays the chin down.
   death {
     keys { at_ms: 0 }
     keys {
@@ -8880,7 +8880,7 @@ rigs {
     }
   }
   idles {
-    name: "wash its face"
+    name: "wash the face"
     weight: 5
     move {
       keys {}
@@ -9731,7 +9731,7 @@ bodies {
     color: 0x2E2A2CFF
     mirrored: true
   }
-  # Basket with its straps, and the bread.
+  # Basket with straps, and the bread.
   parts {
     shape: SHAPE_LIMB
     bone: "Spine2"
@@ -10428,7 +10428,7 @@ rigs {
     }
   }
   idles {
-    name: "shift its weight"
+    name: "shift the weight"
     weight: 3
     either_side: true
     move {

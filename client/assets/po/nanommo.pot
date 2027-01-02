@@ -77,7 +77,7 @@ msgstr ""
 msgid "Brazier"
 msgstr ""
 
-#. The F key beside a cat or a dog, which its name follows.
+#. The F key beside a cat or a dog, with the pet's name after it.
 #: client/app/hud.cc
 msgid "Pet"
 msgstr ""
@@ -102,7 +102,7 @@ msgstr ""
 msgid "$0, level $1"
 msgstr ""
 
-#. Read aloud in a fight. $0 is the name of the target, $1 its health in percent.
+#. Read aloud in a fight. $0 is the name of the target, $1 the health in percent.
 #: client/app/reading.cc
 msgid "$0 is at $1%"
 msgstr ""
@@ -292,7 +292,7 @@ msgid "That's longer than a server's name can be."
 msgstr ""
 
 #: client/net/server_address.cc
-msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
+msgid "A server's address is letters, digits, dots and dashes, with a colon before the port."
 msgstr ""
 
 #: client/net/servers.cc
@@ -462,7 +462,7 @@ msgstr ""
 msgid "Cleared"
 msgstr ""
 
-#. Read aloud on a face that sets all looks at once. $0 is its place in the row.
+#. Read aloud on a face that sets all looks at once. $0 is the place in the row.
 #: client/ui/character_looks.cc
 msgid "Face $0"
 msgstr ""
@@ -1005,8 +1005,8 @@ msgid "Disband $0, for everyone in it, for good?"
 msgstr ""
 
 #: client/ui/guild_window.cc
-msgid "The $0 aureus in its bank goes to you."
-msgid_plural "The $0 aurei in its bank go to you."
+msgid "The $0 aureus in the bank goes to you."
+msgid_plural "The $0 aurei in the bank go to you."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1103,7 +1103,7 @@ msgid "The magic over a gate leads to another land. Press $0 beside it, or click
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
+msgid "Tap a monster to pick it. The name and health show over it, and in the frame at the top, which a tap lets go of."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1119,7 +1119,7 @@ msgid "The potion beyond them heals you. It's the one in your bag that fits the 
 msgstr ""
 
 #: client/ui/help.cc
-msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
+msgid "A monster stands still and glows before a skill lands. Step out of reach in time, or jump over a sweep along the ground."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1127,7 +1127,7 @@ msgid "When you die, wait for the count, then tap Respawn."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Click a monster to pick it, or press $0 for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
+msgid "Click a monster to pick it, or press $0 for the nearest and again for the next. The name and health show over it, and in the frame at the top."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1135,7 +1135,7 @@ msgid "Strike, on $0 until you move it, swings what you hold at the monster you 
 msgstr ""
 
 #: client/ui/help.cc
-msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
+msgid "The keys on the hotbar use the skills there, and with Shift, those on the second row. Trainers teach you more of them."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1151,7 +1151,7 @@ msgid "What a monster drops goes into your bag ($0)."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
+msgid "Tap an item twice to use it, wear it, or take it off. Hold it for a menu, where Split moves half a stack."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1195,7 +1195,7 @@ msgid "The quests you're on show in the top right, under the minimap."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "$0 opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
+msgid "$0 opens your quests: how far you've got with each, what it gives, and a way to give one up, which the giver then gives again."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1207,7 +1207,7 @@ msgid "To ask someone to a duel, type /duel and their name in the chat."
 msgstr ""
 
 #: client/ui/help.cc
-msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. Its players' names are red, and you can fight them anywhere."
+msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. The other guild's players have red names, and you can fight them anywhere."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1276,7 +1276,7 @@ msgid "You're sworn to $0 already."
 msgstr ""
 
 #: client/ui/herald_window.cc
-msgid "Swear to $0, and its color goes by your name, for everyone to see."
+msgid "Swear to $0, and the faction's color goes by your name, for everyone to see."
 msgstr ""
 
 #: client/ui/herald_window.cc
@@ -1384,11 +1384,11 @@ msgid "Pad"
 msgstr ""
 
 #: client/ui/keys_page.cc
-msgid "The left stick walks, and runs at its edge. The right one turns the camera, and with LT held it zooms. Up, Down, Left and Right are on the d-pad. In a window the d-pad goes to a button, A presses it and B closes the window. Start opens this menu, and LB and RB turn its pages."
+msgid "The left stick walks, and runs at the edge. The right one turns the camera, and with LT held it zooms. Up, Down, Left and Right are on the d-pad. In a window the d-pad goes to a button, A presses it and B closes the window. Start opens this menu, and LB and RB turn the pages."
 msgstr ""
 
 #: client/ui/keys_page.cc
-msgid "Click an action and press its new key. The action that had the key gets the old one in return."
+msgid "Click an action and press the new key. The action that had the key gets the old one in return."
 msgstr ""
 
 #: client/ui/keys_page.cc
@@ -1404,7 +1404,7 @@ msgid "Turn the phone"
 msgstr ""
 
 #: client/ui/layout.cc
-msgid "nanoMMO is played with the phone on its side."
+msgid "nanoMMO is played with the phone held sideways."
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1511,7 +1511,7 @@ msgid "Trusted"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "Its file holds no certificate."
+msgid "The saved file holds no certificate."
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1519,7 +1519,7 @@ msgid "Sent now"
 msgstr ""
 
 #: client/ui/login_screen.cc
-msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if its fingerprint is the one the server's owner gave you."
+msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if the fingerprint is the one the server's owner gave you."
 msgstr ""
 
 #: client/ui/login_screen.cc
@@ -1809,7 +1809,7 @@ msgid "Photo mode, the world without the interface"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Stats for nerds, and the world as its wires"
+msgid "Stats for nerds, and the world as wires"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1817,7 +1817,7 @@ msgid "Shift with a key of the hotbar"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "The skills of its second row"
+msgid "The skills of the second row"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -1885,7 +1885,7 @@ msgid "Cmd or Ctrl with 1 to 9, in the menu"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Its tabs, from the top"
+msgid "The tabs, from the top"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -2041,7 +2041,7 @@ msgid "Hold an item"
 msgstr ""
 
 #: client/ui/menu.cc
-msgid "Its menu, with Split for half a stack"
+msgid "A menu, with Split for half a stack"
 msgstr ""
 
 #: client/ui/merchant_window.cc
@@ -2249,11 +2249,11 @@ msgid "Show the world as"
 msgstr ""
 
 #: client/ui/nerd_window.cc
-msgid "Its picture"
+msgid "The picture"
 msgstr ""
 
 #: client/ui/nerd_window.cc
-msgid "Its picture with the wires"
+msgid "The picture with the wires"
 msgstr ""
 
 #: client/ui/nerd_window.cc
@@ -2717,7 +2717,7 @@ msgid "Modifier"
 msgstr ""
 
 #: client/ui/skill_creator.cc client/ui/social_page.cc
-msgid "Its name"
+msgid "A name for it"
 msgstr ""
 
 #: client/ui/skill_creator.cc
@@ -2847,7 +2847,7 @@ msgid "All members can put aurei in the bank, and the leader takes them out."
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "The leader can take the guild to war with another one, with /war and its name."
+msgid "The leader can take the guild to war with another one, with /war and that guild's name."
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2903,7 +2903,7 @@ msgid "Someone who is gone"
 msgstr ""
 
 #: client/ui/social_page.cc
-msgid "on its way"
+msgid "on the way"
 msgstr ""
 
 #: client/ui/social_page.cc
@@ -2956,7 +2956,7 @@ msgid "Hold $0 to jump higher, and let go early for a low jump."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "$0, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
+msgid "$0, or a key that walks tapped twice, dashes out of a monster's reach before the skill lands."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2964,7 +2964,7 @@ msgid "A sweep or a stomp along the ground misses whoever is in the air as it la
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "A monster stands still and glows before it uses its skill. Step away before it lands."
+msgid "A monster stands still and glows before it uses a skill. Step away before it lands."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -2980,7 +2980,7 @@ msgid "Going up a level fills your health, even in the middle of a fight."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "A second weapon in the off hand adds half its damage to your blows."
+msgid "Your blows gain half the damage of a second weapon in the off hand."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -3264,20 +3264,20 @@ msgid "The server couldn't list the worlds. Try again later."
 msgstr ""
 
 #: server/net/campus_martius.cc
-msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its people there."
-msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its people there."
+msgid "The lobbies of Campus Martius are open for $0 minute, and the fight starts after them. Each faction's herald in the Meadows sends people there."
+msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and the fight starts after them. Each faction's herald in the Meadows sends people there."
 msgstr[0] ""
 msgstr[1] ""
 
 #: server/net/campus_martius.cc
-msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its people there."
-msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its people there."
+msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends people there."
+msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends people there."
 msgstr[0] ""
 msgstr[1] ""
 
 #: server/net/campus_martius.cc
-msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
-msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
+msgid "Your faction gathers in the lobby, and the fight starts in $0 minute."
+msgid_plural "Your faction gathers in the lobby, and the fight starts in $0 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3312,7 +3312,7 @@ msgstr ""
 msgid "Campus Martius has closed, with the lead shared, on a score of $0."
 msgstr ""
 
-#. $0 is a faction, as "Concordia", and $1 its score.
+#. $0 is a faction, as "Concordia", and $1 the score.
 #: server/net/campus_martius.cc
 msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
 msgstr ""
@@ -3394,7 +3394,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: server/net/game_masters.cc
-msgid "You've called the lobbies of Campus Martius open for $0, and its fight for $1 after them."
+msgid "You've called the lobbies of Campus Martius open for $0, and the fight for $1 after them."
 msgstr ""
 
 #: server/net/game_masters.cc
@@ -3548,7 +3548,7 @@ msgid "Your guild is at war, and you've left your party for the guild's."
 msgstr ""
 
 #: server/net/party_service.cc
-msgid "Your guild is at war, and you're in its party."
+msgid "Your guild is at war, and you're in the war party."
 msgstr ""
 
 #: server/net/player_actions.cc
@@ -3586,7 +3586,7 @@ msgid "You're harvesting too fast."
 msgstr ""
 
 #: server/net/server.cc
-msgid "The duel's off, as the world moves to its next instance."
+msgid "The duel's off, as the world moves to the next instance."
 msgstr ""
 
 #: server/storage/friends.cc
@@ -4179,7 +4179,7 @@ msgstr ""
 msgid "Your bag is full. Make room for the prizes first."
 msgstr ""
 
-#. $0 is the quest, and $1 its prizes, as "100 experience and a Bone".
+#. $0 is the quest, and $1 the prizes, as "100 experience and a Bone".
 #: server/world/quests.cc
 msgid "You've done $0, for $1."
 msgstr ""
@@ -4268,7 +4268,7 @@ msgstr ""
 msgid "Nobody here sends players to Campus Martius."
 msgstr ""
 
-#. $0 is a faction, as "Concordia", and $1 its herald.
+#. $0 is a faction, as "Concordia", and $1 the herald.
 #: server/world/townsfolk.cc
 msgid "Only those sworn to $0 go to Campus Martius with the $1."
 msgstr ""
@@ -4407,12 +4407,12 @@ msgstr ""
 msgid "The $0 has fallen. It rises again in $1."
 msgstr ""
 
-#. $1 is who took the most of its health, and $2 how long until it's back.
+#. $1 is who took the most health off it, and $2 how long until it's back.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1. It rises again in $2."
 msgstr ""
 
-#. $1 is who took the most of its health, $2 how many others helped, and $3 how long until it's back.
+#. $1 is who took the most health off it, $2 how many others helped, and $3 how long until it's back.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1 and $2 other. It rises again in $3."
 msgid_plural "The $0 has fallen to $1 and $2 others. It rises again in $3."
@@ -4423,12 +4423,12 @@ msgstr[1] ""
 msgid "The $0 has fallen."
 msgstr ""
 
-#. $1 is who took the most of its health.
+#. $1 is who took the most health off it.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1."
 msgstr ""
 
-#. $1 is who took the most of its health, and $2 how many others helped.
+#. $1 is who took the most health off it, and $2 how many others helped.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1 and $2 other."
 msgid_plural "The $0 has fallen to $1 and $2 others."
@@ -4574,7 +4574,7 @@ msgctxt "town"
 msgid "Kindlewick"
 msgstr ""
 
-#. A stone circle with the gates to other lands. Its tall stones have fires on top, like candles.
+#. A stone circle with the gates to other lands. The tall stones have fires on top, like candles.
 #: data/world.txtpb
 msgctxt "crossing"
 msgid "The Tapers"
@@ -4806,13 +4806,13 @@ msgstr ""
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 3"
-msgid "The Ash Warden's reflection had raised its hand a moment after the Warden did."
+msgid "The Ash Warden's reflection had raised a hand a moment after the Warden did."
 msgstr ""
 
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 3"
-msgid "Yours raised its hand first."
+msgid "Yours raised a hand first."
 msgstr ""
 
 #. A line of a cinematic.
@@ -6765,13 +6765,13 @@ msgctxt "npc 1"
 msgid "Guard"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
 msgid "Spiders keep spinning their webs by the road, and the town doesn't sleep well while they do."
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
 msgid "The road's been quiet since you saw to those spiders, and the town sleeps better for it."
@@ -6801,7 +6801,7 @@ msgctxt "npc 5"
 msgid "Storyteller"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 5"
 msgid "The Librarian at Candlemere is expecting you. Take the gate at the Tapers, and ask about the two copies."
@@ -6837,7 +6837,7 @@ msgctxt "npc 10"
 msgid "Gate Guard"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 10"
 msgid "The road's yours, and the gate stays open for you, though the creatures out past it don't keep the same hours."
@@ -6849,13 +6849,13 @@ msgctxt "npc 11"
 msgid "Librarian"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 11"
 msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 11"
 msgid "The Ash Warden is waiting for you in the Ashlands. Go back to the Meadows, and take the gate to the Ashlands at the Tapers. Tell the Warden that I've kept all three copies open at the same page."
@@ -6867,7 +6867,7 @@ msgctxt "npc 12"
 msgid "Steward"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 12"
 msgid "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
@@ -6885,13 +6885,13 @@ msgctxt "npc 14"
 msgid "Farmer"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 14"
 msgid "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 14"
 msgid "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
@@ -6903,19 +6903,19 @@ msgctxt "npc 15"
 msgid "Villager"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "Good morning! I only went out for candles. Is this still the road to Wenfold? It used to be a lot longer."
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "Did you ask them? The Merchant is behind the counter at this hour, the Trainer is by the armory, and Osric will be on the way to the east gate, looking at his boots."
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my front step, after all."
@@ -6927,7 +6927,7 @@ msgctxt "npc 16"
 msgid "Bread Carrier"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 16"
 msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
@@ -6939,7 +6939,7 @@ msgctxt "npc 17"
 msgid "Sexton"
 msgstr ""
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 17"
 msgid "I shut the doors below, and I can tell you how they open. Light the four braziers in the maze and the gate to the bells goes up. Get past the Ringer, and then toll the bells from the smallest to the largest. I tried another order once, and the whole floor got up."
@@ -6990,7 +6990,7 @@ msgstr ""
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 3"
-msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
+msgid "Whoever was buried in the Crypt deserves to rest. Four of the skeletons, and I'll make sure you have something to drink on the way back."
 msgstr ""
 
 #. What a quest's giver says once it's done.
@@ -7044,7 +7044,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one does its work. If you do fall out there, you'll wake up back here in town."
+msgid "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one works. If you do fall out there, you'll wake up back here in town."
 msgstr ""
 
 #. What someone says once the quest's player comes to meet them.
@@ -7068,7 +7068,7 @@ msgstr ""
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry its dinner home."
+msgid "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry dinner home."
 msgstr ""
 
 #. What a quest's giver says once it's done.
@@ -7152,7 +7152,7 @@ msgstr ""
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 7"
-msgid "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on its hide, don't fight it alone."
+msgid "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on the hide, don't fight it alone."
 msgstr ""
 
 #. What a quest's giver says once it's done.
@@ -7350,7 +7350,7 @@ msgstr ""
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 14"
-msgid "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised its hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
+msgid "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised a hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
 msgstr ""
 
 #. A place that a quest asks to visit.
@@ -7374,7 +7374,7 @@ msgstr ""
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 15"
-msgid "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+msgid "The Warden's page came this morning with all the lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk the same round past the crossroads and see who's out there?"
 msgstr ""
 
 #. A place that a quest asks to visit.

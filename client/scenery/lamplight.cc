@@ -28,7 +28,7 @@ constexpr std::array<Vector3, 9> kWays = {
     {0.0f, 0.57f, 0.82f},      {0.0f, 0.57f, -0.82f},  {0.66f, 0.36f, 0.66f},
     {-0.66f, 0.36f, 0.66f},    {0.66f, 0.36f, -0.66f}, {-0.66f, 0.36f, -0.66f}};
 
-// In cubes, how far before a face its light is looked for.
+// In cubes, how far before a face the light is looked for.
 constexpr float kBefore = 1.3f;
 
 // In meters. A light's post and bracket don't count.
@@ -37,7 +37,7 @@ constexpr float kNear = 0.45f;
 // Less light than this doesn't show.
 constexpr float kFaint = 1.0f / 255.0f;
 
-// In meters. A bigger face is lit at each of its corners.
+// In meters. A bigger face is lit at all corners.
 constexpr float kSmall = 0.95f;
 // The cells of a rug or a quilt are bigger, and one light for each would show
 // as steps.

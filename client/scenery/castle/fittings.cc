@@ -45,7 +45,7 @@ void Candle(Works& works, const Quarry& quarry, Vector3 at, float tall) {
 
 void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
               float wide) {
-  // Its uv goes up from 0 at the wick to 1 at the tip.
+  // The uv goes up from 0 at the wick to 1 at the tip.
   const std::vector<Vector2> outline = {
       {0.26f, 0.0f}, {0.5f, 0.2f}, {0.44f, 0.42f}, {0.2f, 0.72f}, {0.0f, 1.0f}};
   for (int k = 0; k < 2; ++k) {
@@ -94,7 +94,7 @@ void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,
 
 namespace {
 
-// Builds one fitting in its frame, with x to its right, y up from its foot and
+// Builds one fitting in a frame, with x to the right, y up from the foot and
 // z ahead of it.
 class FittingBuilder {
  public:
@@ -311,7 +311,7 @@ class FittingBuilder {
                 0.015f, 0.015f, quarry_.iron);
       }
     }
-    // Its depth is how far down it hangs.
+    // The depth is how far down it hangs.
     AddBeam(main_, frame_.At(0, h_ + 0.55f, 0),
             frame_.At(0, std::max(h_ + 0.6f, fitting_.depth), 0), 0.02f, 0.02f,
             quarry_.iron);

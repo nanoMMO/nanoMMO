@@ -82,8 +82,8 @@ class Foliage {
   struct Instance {
     /// And the turn.
     Vector4 middle;
-    /// Half axes along x, up, along z and down. Of a fir's tier, its radius,
-    /// its height, its boughs and -1.
+    /// Half axes along x, up, along z and down. Of a fir's tier, the radius,
+    /// the height, the boughs and -1.
     Vector4 reach;
     /// The crown's middle, and the clump's color in one number.
     Vector4 crown;
@@ -91,7 +91,7 @@ class Foliage {
     Vector4 leaf;
   };
 
-  /// Where foliage.vert has a member of Instance, as its layout says. Asking
+  /// Where foliage.vert has a member of Instance, as the layout says. Asking
   /// the driver would wait for all shaders that it compiles.
   struct Attribute {
     int at = 0;

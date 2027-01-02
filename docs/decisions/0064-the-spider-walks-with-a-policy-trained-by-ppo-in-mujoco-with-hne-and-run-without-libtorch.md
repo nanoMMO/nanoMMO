@@ -9,7 +9,7 @@ Accepted
 Episode 117 gives the game a spider of eight legs, which should walk as a spider does, on whatever
 ground is under it, wherever the server sends it. The game's figures move by clips on a rig of a
 person's bones (`client/figures/characters.cc`), which has two legs, and a walk made by hand
-for eight legs slides its feet as soon as the speed or the ground differs from the one it was made
+for eight legs slides the feet as soon as the speed or the ground differs from the one it was made
 for.
 
 Before writing the episode, a proof outside the game trained a spider in MuJoCo with
@@ -22,7 +22,7 @@ half per spider. It fell in none of them.
 ## Decision
 
 The spider's body is simulated by MuJoCo 4.1.0 (`common/spider/body.cc`), and a policy chooses the
-angle each of its 24 joints pulls towards, 50 times a second, from 87 numbers about its body, the
+angle each of the 24 joints pulls towards, 50 times a second, from 87 numbers about the body, the
 command and the gait's clock (`common/spider/observation.cc`). The policy is trained by PPO with
 Hades Neural Engine (`tools/spider/train.cc`), on ten spiders at a time, and kept as HNE's JSON in
 `tools/spider/policy.json`. The game runs it with HNE's `PolicyNet`, in plain C++.
@@ -31,7 +31,7 @@ The reward follows the command, with the gait we want, an alternating tetrapod, 
 and worth more once the spider walks (`tools/spider/environment.cc`). Each change to the reward is
 one step, with the policy it trained.
 
-MuJoCo is a static library on each platform (`tools/patches/mujoco-static.patch`) and without its
+MuJoCo is a static library on each platform (`tools/patches/mujoco-static.patch`) and without the
 threads. HNE's training, which needs LibTorch, builds when `NANOMMO_SPIDER_TRAINING` is on.
 
 ## Alternatives considered
@@ -56,10 +56,10 @@ threads. HNE's training, which needs LibTorch, builds when `NANOMMO_SPIDER_TRAIN
 
 - The client links MuJoCo and HNE's core, about 3.7 MB of WebAssembly in the browser's build before
   compression.
-- The reward is the design. Each of its first three versions trained a spider that did what it was
+- The reward is the design. Each of the first three versions trained a spider that did what it was
   rewarded for and not what we meant, on four legs, stepping in place, or on four legs again, with a
   step of the episode for each version.
-- A policy belongs to its observation. A change to what the spider sees, or to the model, means
+- A policy belongs to one observation. A change to what the spider sees, or to the model, means
   training again, 21 minutes on an M4 Pro.
 - Two runs can find different shortcuts. The proof's first run, with the first reward, walked on
   three legs, and the episode's on four.

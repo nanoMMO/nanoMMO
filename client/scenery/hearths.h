@@ -22,15 +22,15 @@ struct HearthLook {
   Color wood{};
 };
 
-/// A fireplace of stones with a beam over its fire, and what stands on the
-/// beam. Adds the flame and its light as well.
+/// A fireplace of stones with a beam over the fire, and what stands on the
+/// beam. Adds the flame and the light of it as well.
 ///
 /// ```
 ///        |____|       chimney breast, up to the ceiling
 ///       /______\
 ///      |________|     beam
 ///      |#|    |#|
-///      |#| () |#|     fire on its logs
+///      |#| () |#|     fire on the logs
 ///    __|#|_\/_|#|__   hearthstone
 /// ```
 void AddFireplace(const WallSpot& spot, BuiltParts& parts,

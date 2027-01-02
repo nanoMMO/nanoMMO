@@ -23,8 +23,8 @@ it must reach over 30 days, and the remainder the error budget.
 | Logins | `nanommo_login_duration_seconds` | Login server, port 9467 |
 | Saves | `nanommo_saver_flushed_timestamp_seconds` | Saver |
 
-A world down, or gone from the targets after being there in the last day, misses all its ticks,
-and a missing saver counts as stale. A world more than a second behind drops its missed ticks
+A world down, or gone from the targets after being there in the last day, misses all the ticks,
+and a missing saver counts as stale. A world more than a second behind drops the missed ticks
 (`NextTick`, `server/world/tick.h`). Before episode 89 it replayed them back to back, which scored a
 twelve-second freeze as one missed tick.
 
@@ -33,7 +33,7 @@ twelve-second freeze as one missed tick.
 The `slos` group in `monitoring/alerts.yml` records the failure share of each indicator at a 30 s
 interval, per world for the ticks over the last minute, and from those over 5 min, 30 min, 1 h, 6 h
 and 3 d (`world:nanommo_tick_errors:ratio_rate5m` and so on), with the same windows for logins and
-saves. Since `rate()` divides by its whole window, a fresh Prometheus would read its first minutes
+saves. Since `rate()` divides by the whole window, a fresh Prometheus would read the first minutes
 as nearly all ticks missed, which is why a world's minute counts once it has a minute of samples and
 a longer window once Prometheus has watched half of it.
 
@@ -54,7 +54,7 @@ saves, the share over a longer window $w$ is the mean of those recorded in it. T
 
 ### Alerts on how fast a budget burns
 
-With an objective $O$, the budget is the share $1 - O$ of the events. The burn rate $b$ of a window compares its share of
+With an objective $O$, the budget is the share $1 - O$ of the events. The burn rate $b$ of a window compares the share of
 failures $\varepsilon$ with that, and a window of $w$ hours at that rate spends the share $m$ of a month of 720 hours.
 
 $$
@@ -82,7 +82,7 @@ $$
 - A freeze of 10 s is a burn rate of 33 over five minutes and of 2.8 over the hour, and pages nobody (one of six
   seconds is checked in `alerts_test.yml`).
 - The logins' alert needs ten logins in the hour, fewer being indistinguishable from bad luck.
-- An alert's value is its burn rate and its severity a label. Alertmanager mails all to one address
+- An alert's value is the burn rate, with the severity as a label. Alertmanager mails all to one address
   for now.
 
 The budget left of a month is $1 - \varepsilon_{30\text{ d}} / (1 - O)$, which is below 0 once it is overspent. For ticks and
@@ -104,7 +104,7 @@ The [Principles of Chaos Engineering](https://principlesofchaos.org/) define cha
 "the discipline of experimenting on a system in order to build confidence in the system's
 capability to withstand turbulent conditions in production". `tools/bench/chaos.sh` defines a steady
 state, puts one fault in at a time, in staging, while bots play, and observes
-([Benchmarking](benchmarking.md#chaos-experiments) covers running it and its report).
+([Benchmarking](benchmarking.md#chaos-experiments) covers running it and the report).
 
 The principles also call for experiments in production, like Netflix's Chaos Monkey killing instances
 behind balancers. nanoMMO runs one instance per world on one server, where a kill is an outage, which
@@ -119,7 +119,7 @@ ids.
 
 | Experiment | Before | After |
 |---|---|---|
-| Redis frozen 5 s (`redis-pause 5`) | Ember froze, its world 5.9 s old at worst. It replayed the 100 owed ticks and counted 1 missed | Timeouts alone (0.89.0 step 1): 3 ticks a second, world 0.7 s old, 88 ticks missed. With failing fast (step 2, measured with all fixes): 4 ticks missed, world 0.3 s old at worst, nobody dropped |
+| Redis frozen 5 s (`redis-pause 5`) | Ember froze, with the world 5.9 s old at worst. It replayed the 100 owed ticks and counted 1 missed | Timeouts alone (0.89.0 step 1): 3 ticks a second, world 0.7 s old, 88 ticks missed. With failing fast (step 2, measured with all fixes): 4 ticks missed, world 0.3 s old at worst, nobody dropped |
 | Redis frozen 12 s | Ember froze and dropped all 101 players when Redis returned, their leases expired. 1 tick missed by the count. Steady 38 s later. [The postmortem](postmortems/2026-11-18-a-redis-pause-dropped-everyone-in-ember.md) | Ember ticked on, 10 missed, world 0.5 s old at worst, and still dropped all 101, their leases having expired in Redis, as leases do when Redis is gone longer than they last. Open, in the postmortem |
 | Redis stopped 15 s (`redis-down 15`) | Worlds ticked on, calls failing at once. Ember dropped all 101 when Redis returned. 28 logins failed | The same, with 29 logins failed |
 | A trade while Redis is down, for 1.1 s | Giver and taker both kept the sword. One serial in two bags in MySQL, twice out of twice, `ItemsDuplicated` fired | Called off. The save failed, both were dropped unsaved and returned with their sword. No duplicate serial |
@@ -128,7 +128,7 @@ ids.
 | The saver killed mid-flush (`saver-kill 8`) | 88 bots' MySQL rows stayed behind Redis permanently, while the saver reported nobody waiting and fresh flushes | The restarted saver put the batch back and saved it. No row behind |
 | The login server frozen 20 s (`login-pause 20`) | Logins waited the 20 s, counted by the login server as answered in time | Logins gave up after 5 s, the bots counted 3 timeouts and logged in once it was back. The login server's metrics still saw no problem, which is why the bots count theirs |
 | Consul stopped 30 s (`consul-down 30`) | Play went on. Logins went through with an empty world list, and 54 error lines | Play the same. The login server gives the worlds it listed in the last half minute (unmeasured, the bots don't read the list) |
-| Alloy frozen 60 s (`telemetry-pause 60`) | Worlds unaffected, the tracer not waiting on its collector. 221 spans dropped | The same, 230 spans dropped |
+| Alloy frozen 60 s (`telemetry-pause 60`) | Worlds unaffected, the tracer not waiting on the collector. 221 spans dropped | The same, 230 spans dropped |
 
 Before the fixes, an hour of these left the ticks' budget at 100% to within a tenth of a percent,
 though one dropped all players in Ember, and spent the logins' budget three times over. The tick
@@ -159,7 +159,7 @@ Trade records had ids from the start ([Saving players](saving.md#guild-wars)).
 - Redis answers a call within 250 ms, and MySQL a read or write within 3 s, connecting within 1 s, or
   the call fails. After a timeout the store is skipped for a moment, 1 s for Redis and 5 s for MySQL,
   which limits a tick to one Redis timeout a second and MySQL work to one timeout per 5 s. A
-  connection that timed out is discarded, because its late reply could arrive as the answer to
+  connection that timed out is discarded, because the late reply could arrive as the answer to
   another command (`server/storage/redis.h`, `server/storage/database.h`).
 - A world more than a second behind drops the ticks it missed instead of replaying a stall back to
   back at many times the speed, which hid it from the indicator (`NextTick`, `server/world/tick.h`).
@@ -172,14 +172,14 @@ Trade records had ids from the start ([Saving players](saving.md#guild-wars)).
   answer.
 - From episode 92, a war kill has an id and is a row in MySQL, which a reread batch inserts
   once, as with trade records.
-- From 0.118.20, a session lets its client go once over a megabyte waits in its outbox, which had no
+- From 0.118.20, a session lets the client go once over a megabyte waits in the outbox, which had no
   bound before ([Networking](networking.md#a-client-that-stops-reading)).
 - From 0.118.64, a dedicated thread runs the calls to MySQL and the logins, which lets a world tick on while
   MySQL is slow or away ([Decision 71](decisions/0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)).
 
 ### Known, and not fixed yet
 
-- The tick waits on Redis for its saves, its leases and its events, up to 250 ms a second while Redis is
+- The tick waits on Redis for saves, leases and events, up to 250 ms a second while Redis is
   away.
 - An instance that stops in the middle of a login leaves the lease behind, which keeps that player out
   until it runs out after ten seconds.
@@ -191,4 +191,4 @@ Trade records had ids from the start ([Saving players](saving.md#guild-wars)).
   able to go down silently.
 - Backups are missing, which rules out a restore drill.
 
-The [postmortem](postmortems/2026-11-18-a-redis-pause-dropped-everyone-in-ember.md) has some of these as its open action items.
+The [postmortem](postmortems/2026-11-18-a-redis-pause-dropped-everyone-in-ember.md) has some of these as open action items.

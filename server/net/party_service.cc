@@ -203,7 +203,7 @@ void PartyService::MusterGuilds() {
       clients_.Notify(
           id, had ? Msg("Your guild is at war, and you've left your party for "
                         "the guild's.")
-                  : Msg("Your guild is at war, and you're in its party."));
+                  : Msg("Your guild is at war, and you're in the war party."));
     }
   }
 }

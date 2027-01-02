@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// Half the width of a feather as a share of its widest, by the share of its
+// Half the width of a feather as a share of the widest, by the share of the
 // length. The leading vane is the one toward the next feather.
 struct Station {
   float along = 0.0f;
@@ -39,7 +39,7 @@ constexpr std::array<Station, 5> kShort = {{{0.0f, 0.6f, 0.6f},
                                             {0.92f, 0.52f, 0.58f},
                                             {1.0f, 0.0f, 0.0f}}};
 
-// The share of its length over which a feather goes from the shade to its
+// The share of the length over which a feather goes from the shade to the
 // color.
 constexpr float kShaded = 0.5f;
 

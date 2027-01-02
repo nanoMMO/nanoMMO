@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// A regular hexagon around a middle, by the distance from there to its sides.
+/// A regular hexagon around a middle, by the distance from there to the sides.
 /// Two sides face along z.
 ///
 /// ```

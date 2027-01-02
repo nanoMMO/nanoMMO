@@ -1,6 +1,6 @@
 """gdb pretty printers for nanoMMO, loaded by .gdbinit.
 
-Player, Monster, World, Interpolation, its snapshots and Figure print as one line
+Player, Monster, World, Interpolation, the snapshots in it and Figure print as one line
 each, and print/r prints the struct. Protobuf messages print as their type name,
 and pb prints them as text. $monster and $player look up a unit by id. The
 printers don't call into the process, so they also work on core dumps.
@@ -12,7 +12,7 @@ import gdb.types
 
 
 def name_of(value):
-    """Enumerator without its scope, such as kWalk."""
+    """Enumerator without the scope, such as kWalk."""
     return str(value).rsplit("::", 1)[-1]
 
 
@@ -237,7 +237,7 @@ Pb()
 
 
 def find(owner, field, wanted):
-    """Unit with an id in an IdMap of a World or its Scene, as an lvalue."""
+    """Unit with an id in an IdMap of a World or a Scene, as an lvalue."""
     for id, unit in units(owner[field]):
         if id == wanted:
             return unit

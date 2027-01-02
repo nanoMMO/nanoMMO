@@ -6,7 +6,7 @@ For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from
 
 | Skill | From level | Cooldown | What it does |
 |---|---|---|---|
-| Strike | 1 | none | 0.55 of the weapon's damage to the target, within its reach |
+| Strike | 1 | none | 0.55 of the weapon's damage to the target, within reach |
 | Return Cut | 1 | none | The same, back the other way, after Strike |
 | Overhead Cut | 1 | none | 0.9 of the weapon's damage, and knocks it 0.3 m back, after Return Cut |
 | Thrust | 1 | 8 s | 35 damage to the target, within 2.4 m, with a 0.7 m lunge |
@@ -30,13 +30,13 @@ For now, while they're tried out, all twenty-two in `data/skills.txtpb` are from
 | Bamboo Grove | 1 | 18 s | 65 damage over five blows to each monster within 2.6 m of the target, which can be 5 m away. The player strikes from the tops of four stalks, and a last cut from above fells the grove |
 
 Each level after the first adds five to the damage of a skill, as it does to a weapon. There is no
-skill tree, and a trainer teaches its skills to players who have reached their level.
+skill tree, and a trainer teaches skills to players who have reached their level.
 
 The [catalogue](https://nanommo.github.io/catalogue/) has the skills in motion, drawn by the client.
 
 ## Strike
 
-Strike is the attack that all players have. It is a skill of the hotbar, on 1 until its player moves it,
+Strike is the attack that all players have. It is a skill of the hotbar, on 1 until the player moves it,
 and a click on a monster in reach uses it too. A key or a button held down goes on attacking. It turns the player to the target, and out of reach first
 runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that steps back within it. The
 reach of all skills is counted from the edge of a large monster ([Girth](monsters.md#girth)).
@@ -72,7 +72,7 @@ A press within 0.6 s of one ending (`next` and `window_ms`) uses the next in the
 after another skill, it uses Strike again. Holding the key cycles the three, which deal as much per
 second as the full swing. Strike needs a weapon in the main hand, and putting the weapon away ends a
 swing. The client sends that the key is down as `attack` in `Input`, and the server uses the skill the skills file
-names as its `attack`, or the next in its chain, as if its key had gone down.
+names as `attack`, or the next in the chain, as if the key for it had gone down.
 
 ## The hotbar
 
@@ -80,11 +80,11 @@ The hotbar has 20 slots on 1 to 9 and 0 and on the same keys with Shift, whose S
 the Skills tab of the menu (P), which marks one as new, as an announcement says too, and shows the key
 of the skill picked. A skill goes onto the bar by a drag from there, by a press of the number it
 should have, or by a double click or a tap, which takes the first empty slot. Slots are clicked to use, dragged onto another to swap, and
-dragged off the bar to empty them. The client keeps the slots in its settings, with the empty ones,
+dragged off the bar to empty them. The client keeps the slots in the settings, with the empty ones,
 and a slot kept for a skill the character has not learnt shows empty. Strike starts in the first slot
-(the chain swings share it) and moves like the others. A settings file from before that has its slots
+(the chain swings share it) and moves like the others. A settings file from before that has the slots
 in `hotbar`, for 1 to 9 beside a fixed Strike on Space, and the client puts Strike first and moves the
-skills on 1 to 9 one key along (`Hotbar::FromNine`), while the Shift row keeps its keys. Without saved slots, or after
+skills on 1 to 9 one key along (`Hotbar::FromNine`), while the Shift row keeps the same keys. Without saved slots, or after
 the Interface page puts the bar back in order, the bar fills with the learnt skills by level. A
 cooldown is a clockwise shade with the seconds left, computed from the milliseconds the server sends
 and the cooldown in the skills file.
@@ -93,17 +93,17 @@ and the cooldown in the skills file.
 
 <!-- diagram: skill -->
 
-- The client sends the id of a skill in `Input` once, as its key goes down. The world keeps it until
+- The client sends the id of a skill in `Input` once, as the key goes down. The world keeps it until
   the player is free, which starts a skill asked for during another as that one ends.
-- A skill starts if the player knows it and its cooldown is over, and is dropped otherwise.
+- A skill starts if the player knows it and the cooldown is over, and is dropped otherwise.
 - A single-target skill, Strike and the swings after it too, needs a living foe picked and is
-  dropped without one, keeping its cooldown and leaving a walk or a craft going, while the hotbar
+  dropped without one, keeping the cooldown and leaving a walk or a craft going, while the hotbar
   shows it red and the client doesn't send it.
 - Out of reach, a skill runs the player up to the monster, round what's in the way, and starts once
   they're there.
-- A skill holds the player for its cast time and lands partway through, or at each of its `blows`,
-  which share its damage, as Frost Nova does with the slam and with the sword coming out. It lands on the
-  picked monster if that is still in reach, or for an area skill on all in reach. Its cooldown starts
+- A skill holds the player for the cast time and lands partway through, or at each of the `blows`,
+  which share the damage, as Frost Nova does with the slam and with the sword coming out. It lands on the
+  picked monster if that is still in reach, or for an area skill on all in reach. The cooldown starts
   as it starts.
 - Each blow of a player rolls for a miss and for a critical hit ([Combat rolls](combat.md)).
 - A skill keeps the target that it started on (`World::Pick`). A monster picked during the cast is the
@@ -133,7 +133,7 @@ a fifth more damage. The other skills work with all weapons, and with bare hands
 
 ## Pushes and throws
 
-A blow knocks its target away from the player by its push, from 0.1 m for a swing to 1.5 m for Kick,
+A blow knocks the target away from the player by the push of the skill, from 0.1 m for a swing to 1.5 m for Kick,
 over 0.2 s (`kPushTime`), fast at first and slowing, as far as the sea or trees let it. A pushed
 monster stops acting, though a swing it started goes on, and a push during another starts again from
 where the monster is. In a flurry of blows, the last one alone has a push.
@@ -146,15 +146,15 @@ boss takes no pushes and no throws.
 
 A blow with a `lift` throws a monster up to that height in metres, and the server flies it under a
 gravity of 14 m/s² (`kGravity`), a bit above Earth's, which keeps it from floating. Thrown, a monster
-drops its swing and stops acting until it lands. A blow without a lift sends a monster
+drops the swing and stops acting until it lands. A blow without a lift sends a monster
 already in the air up at 2.5 m/s (`kPop`), and a negative lift dashes it down. A monster stays in the
 air for 2 s at most (`kMostInAir`), however many players take turns at it, and can't be thrown again
-for 2 s after it lands (`kSteady`), which gives it the chance to fight back. Its height goes to the
+for 2 s after it lands (`kSteady`), which gives it the chance to fight back. The height goes to the
 clients in `Monster.height` while it is in the air.
 
 ## Strides and arcs
 
-The `strides` of a skill carry the player along the way they faced at its start, which aiming at the
+The `strides` of a skill carry the player along the way they faced at the start, which aiming at the
 monster set. Each stride is a distance reached by a time into the skill, eased from the stride
 before as the movement keys are. The server walks the player there tick by tick, which shows the dash to
 everyone, and like a walk it slides along the sea or a tree, or stops. An effect with an `arc`, in
@@ -163,7 +163,7 @@ Arc does.
 
 ## Spots
 
-A skill with `spots` draws its player at several places around the target, one after the other, and
+A skill with `spots` draws the player at several places around the target, one after the other, and
 ends with them back where they started. The figure alone moves. The server keeps the player in place,
 which is where monsters hit them and where the camera, the name and the pet stay. A client places the
 spots by the drawn body of the target (`FitSpot` in `client/figures/flits.h`), which makes one skill
@@ -204,27 +204,27 @@ the blows go to it. In a duel they go to the other player.
 
 A player using a skill has the motion `MOTION_SKILL`, the skill id, the picked monster
 (`Player.target`) and a count of skills started (`Player.casts`), which lets all clients show the
-skill, land its fx on the same monster and restart the move for a swing straight after a swing. The
-look of a skill in the skills file has its move and its fx, which the client draws (see
+skill, land the fx on the same monster and restart the move for a swing straight after a swing. The
+look of a skill in the skills file has the move and the fx, which the client draws (see
 [Moves and fx](figures.md#moves-and-fx)). Cooldowns are private and go with the experience, after
 the world, as the milliseconds left for each skill that isn't ready, by id.
 
 ## Learning skills
 
-A trainer is an NPC whose kind has `teaches` in the content. `Townsfolk::Learn` teaches one of its skills
+A trainer is an NPC whose kind has `teaches` in the content. `Townsfolk::Learn` teaches one of those skills
 to a player who has reached the skill's level, stands within four metres (talking reach) and doesn't
 know it yet, or returns the reason as a sentence the server can send the player. The world gives all
 players the starting skills as they join, whatever was saved, which keeps that list out of the
 database.
 
-A click on a trainer opens its skills. The client sends `Input`'s `learn` with the trainer id and the skill id, and a
+A click on a trainer opens the list of skills. The client sends `Input`'s `learn` with the trainer id and the skill id, and a
 refusal comes back as a chat line from nobody. The skills a player knows go to them with their
 cooldowns, after the world, by id.
 
 ## Designed skills
 
 Players design skills from the file's `parts`. A designed skill is one shape, one
-element and at most one modifier, and it starts from its shape's effect and look. The parts'
+element and at most one modifier, and it starts from the effect and the look of the shape. The parts'
 `cooldown_ms`, `damage`, `reach`, `burn`, `burn_ms` and `chill_ms` add up, and the parts' `times`
 multiply the sums, with the damage's factor on the burn as well.
 
@@ -241,27 +241,27 @@ multiply the sums, with the damage's factor on the burn as well.
 | Reach | Modifier | The reach times 1.5 and the cooldown times 1.2 |
 
 A Fire Bolt with Reach does 30 × 0.8 = 24 damage, burns for 5 × 0.8 = 4 a second over 4 s, and
-reaches 10 × 1.5 = 15 m, ready again after 6 × 1.2 = 7.2 s. Its level is the highest of its parts'.
+reaches 10 × 1.5 = 15 m, ready again after 6 × 1.2 = 7.2 s. The level is the highest among the parts.
 The shape's fx and art take the element's color, those at the player's feet grow with the reach, and
-the element adds its art from the moment the shape lands. The element's art is written for one target,
-as the small snowflake under a Frost Bolt. For a shape that hits all in its reach, `Designed()` places
+the element adds art from the moment the shape lands. The element's art is written for one target,
+as the small snowflake under a Frost Bolt. For a shape that hits all in reach, `Designed()` places
 that art at `EACH`, which draws it at each monster that the shape hits ([Skill art](figures.md#skill-art)).
 
 ```protobuf
 --8<-- "data/skills.txtpb:fire"
 ```
 
-A designed skill's id holds its parts' ids, a byte each, above `kDesigned`, which is 1 << 24, as
+A designed skill's id holds the ids of the parts, a byte each, above `kDesigned`, which is 1 << 24, as
 `DesignedId` in `common/content/skills.h` makes it. `ParseSkills` makes all designed skills as it
-reads the file, 36 from nine parts, and the servers and the client find one by its id with
+reads the file, 36 from nine parts, and the servers and the client find one by id with
 `FindSkill` as they find a skill of the file's.
 
 A player sends a design as `Input.design`, the parts' ids and a name. `World::Design` refuses an
 unknown part or two of a kind, a player below the skill's level, a skill they've designed already, a
-fifth design, and a name that isn't 3 to 20 letters and spaces. It works the numbers out from its
-copy of the file, which keeps a client from forging them, and from then on the player knows the skill
+fifth design, and a name that isn't 3 to 20 letters and spaces. It works the numbers out from the
+server copy of the file, which keeps a client from forging them, and from then on the player knows the skill
 as one learnt from a trainer. The names come to their client once a second, in `World.designs`, in
-one part of the world alone. A designed skill is saved as a learnt one is, with its name in
+one part of the world alone. A designed skill is saved as a learnt one is, with the name in
 `player_skills.name` ([Saving](saving.md)), and stays with the player for good, as a learnt one
 does.
 
@@ -274,12 +274,12 @@ On the left, `SkillPreview` (`client/render/skill_preview.h`) plays the picked s
 skeleton. The two are in a `Rehearsal` like the one of `--view` ([Content](content.md)), which casts the skill by the
 rules of the game. The figures and the effects are drawn as in the land, into a texture for the page.
 
-Once the server agrees, the skill takes the next free slot on the hotbar under its name, and its
+Once the server agrees, the skill takes the next free slot on the hotbar under that name, and the
 tooltip says it's the player's design.
 
 ![The creator under Spell with a Fire Bolt of Reach, which has set the skeleton on fire](screens/skill-spell.webp)
 
-A burn hurts the monster once a second as a blow of the player's, with its threat, kill and
+A burn hurts the monster once a second as a blow of the player's, with the threat, kill and
 experience theirs, until the fire's out, the monster dies or heads home, or the player leaves. A
 chill halves the speed of the monster's steps and swings, and the rest of what it does but a push or
 a fall, and leaves a boss alone, as a push does. Neither touches another player in a duel or at war.
@@ -287,7 +287,7 @@ a fall, and leaves a boss alone, as a push does. Neither touches another player 
 ## Skills made of moves
 
 Under Moves, the creator joins two to five of the file's `beats` and at most one element into a skill. `Compose` in
-`common/content/made.h` builds its effect and its look on the servers and on the clients.
+`common/content/made.h` builds the effect and the look on the servers and on the clients.
 
 ![The creator with a Rising Cut, a Slash and a Slam of fire, which the player on the left tries on a skeleton](screens/skill-creator.webp)
 
@@ -300,19 +300,19 @@ Under Moves, the creator joins two to five of the file's `beats` and at most one
 | Leap | none | | Carries the player 1.3 m ahead in the air, and as far again until the next move lands |
 | Slam | 20 | 2.8 m | Hits all around the player and pulls down what is in the air |
 
-A move starts from the last key of the one before, and what the one before did changes its damage.
+A move starts from the last key of the one before, and what the one before did changes the damage.
 
 | The move | Damage times |
 |---|---|
 | is one of the two after a Rising Cut | 1.2, and 1.5 for a Slam |
 | follows a Leap | 1.3, and 1.5 for a Slam |
 | repeats the one before, except for a Slash | 0.7 |
-| is the last one that hits | 1.25, and its push times 1.8 |
+| is the last one that hits | 1.25, and the push times 1.8 |
 
 - The cooldown is 225 ms for each point of damage, with a quarter more for blows that hit all around, rounded to
   half a second and 4 s at the least. An element changes the damage and the cooldown as it does for a designed skill.
-- A cast ends 380 ms after the last move. With `closes`, its strides stop 1.2 m short of the edge of the target.
-- The skill has the highest level of its moves, and the icon of the last one that hits, with the icon of its
+- A cast ends 380 ms after the last move. With `closes`, the strides stop 1.2 m short of the edge of the target.
+- The skill has the highest level of the moves, and the icon of the last one that hits, with the icon of the
   element in the corner.
 
 The id is the whole recipe (`MadeId`), which lets a client draw the skills of the players around it without
@@ -331,7 +331,7 @@ counts both kinds. A design can't be deleted yet.
 ## The skills file
 
 A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schema is
-`common/content/skills.proto`. Its `effect` is the server's (what it does to whom, and when), and its
+`common/content/skills.proto`. The `effect` is the server's (what it does to whom, and when), and the
 `look` is the client's (the icon, the move and the effects drawn with it), while `level` and
 `cooldown_ms` are read by both.
 
@@ -348,7 +348,7 @@ A skill is an entry in `data/skills.txtpb`, in protobuf text format, whose schem
 | `cooldown_ms` | both | Counted from the start of the skill |
 | `grip` | both | The [weapons that the skill takes](#weapons-that-a-skill-takes). All, when left out |
 | `effect` | server | Timing, reach, damage, healing, pushes, blows and strides, below |
-| `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of its part, whose colour the trail of the weapon's tip glows in |
+| `look` | client | `icon` (a Font Awesome code point), `move`, `fx`, `art`, `stop_ms` and the `element`, by the id of the part, whose colour the trail of the weapon's tip glows in |
 | `next`, `window_ms` | both | The skill that a second press within the window chains into, as Strike goes into Return Cut |
 | `replaces` | both | Ids of skills that were removed. A player who knew one has this skill from their next login, in the same slot of the hotbar, as Severing Moon has replaced Whirlwind (4) and Cyclone (13), and Omega Cut has replaced Sigma Cut (21). The ids are not used again |
 
@@ -356,7 +356,7 @@ The file also lists `starting`, the skills all players know from their first log
 the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
 fishing takes the poses of ([Fishing](crafting.md#fishing)). Those four are poses alone, which the
 world starts as fishing goes on, and the hotbar leaves them out. `new_level` and `quest_done` have the
-arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the ids its
+arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the ids that
 `teaches` lists ([Learning skills](#learning-skills)).
 
 ### The effect
@@ -364,13 +364,13 @@ arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the i
 | Field | Meaning |
 |---|---|
 | `cast_ms`, `hit_ms` | How long the skill holds the player, and when within that it lands |
-| `reach`, `damage`, `heal` | How far it reaches in metres, its damage, and what it heals the player |
+| `reach`, `damage`, `heal` | How far it reaches in metres, the damage, and what it heals the player |
 | `all`, `arc` | Whether it lands on each monster in reach or the nearest, and the width of the slice in front of the player, in degrees, which is a full circle when unset |
 | `blast` | Lands on each monster within this many metres of the target, in place of the target alone. The middle is where the target stands at the first blow, and the later blows land there too, also once the target has died. It pushes them away from the middle, and the target away from the player |
 | `hops` | Each blow lands on one monster in reach, the target first and then the others in turn ([Spots](#spots)) |
-| `weapon`, `pace` | A swing of the weapon held, with its reach, damage and timing in place of the skill's, and `pace`, the share of the weapon's swing it takes in time and damage, which makes a chain of quick swings hurt as much a second as one slow one |
+| `weapon`, `pace` | A swing of the weapon held, with the weapon's reach, damage and timing in place of the skill's, and `pace`, the share of the weapon's swing it takes in time and damage, which makes a chain of quick swings hurt as much a second as one slow one |
 | `push` | How far each target is knocked away from the player, in metres |
-| `blows` | Several landings, each with its `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
+| `blows` | Several landings, each with an `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
 | `strides` | Where the skill takes the player, `ahead` metres by `at_ms` with an `ease`, and they stay where the last one leaves them |
 | `burn`, `burn_ms`, `chill_ms` | Fire, which hurts the monsters hit by `burn` a second for `burn_ms`, and frost, which slows them to half speed for `chill_ms`, bosses aside |
 
@@ -378,21 +378,21 @@ arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the i
 
 | Field | Meaning |
 |---|---|
-| `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for its feet as well ([Swings](monsters.md#swings)), and in a skill of the players, `tracks` for a hand, such as the left one on the grip of a sword held in both |
+| `move` | Keys of the rig, each at `at_ms` with an `ease` (`SMOOTH`, `SNAP`, `GATHER`, `SETTLE` or `LINEAR`), turns of joints in degrees, and the body's `lift`, `ahead` and `aside`. In the swing of a monster, `tracks` for the feet as well ([Swings](monsters.md#swings)), and in a skill of the players, `tracks` for a hand, such as the left one on the grip of a sword held in both |
 | `spots` | Places around the target that the player strikes from ([Spots](#spots)) |
 | `variants` | Other moves of a monster's swing |
 | `casts` | Moves for the skills of the monsters that swing with this one, by the `name` of the skill ([The blade of a skeleton](monsters.md#the-blade-of-a-skeleton)) |
 | `fx` | What the skill sounds like and how it moves the camera. Each has a `kind` (`TRAIL`, `GLOW`, `RING`, `SPARKS`, `SHAKE`, `ZOOM`, `GLYPH` and others), at the player or the target, from `from_ms` for `for_ms`, with a color that sets the pitch and tints the hotbar |
-| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, `drawn_ms`, the time in which its outline is drawn first, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes that of the player. The client hash leaves it out |
-| `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow its weight |
-| `element` | The element of the skill, by the id of its part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes its element's. The client hash leaves it out |
+| `art` | What the skill looks like, in the same message as `fx` with other kinds (`BRUSH`, `SNOWFLAKE`, `RIFT`, `LETTER` and others). An art also has `stay_ms`, the time it takes to settle and dissolve after `for_ms`, `drawn_ms`, the time in which the outline is drawn first, a list of `shades`, the `piece` it throws how far `ahead` it is, and how `high` as a share of the height of the target. An art without a color takes that of the player. The client hash leaves it out |
+| `stop_ms` | How long the move holds still at the moment of the hit, which gives a blow weight |
+| `element` | The element of the skill, by the id of the part, such as Fire (4), whose colour the ribbon behind the weapon's tip glows in. A skill without one leaves a faint white ribbon, and a designed skill takes that of the element. The client hash leaves it out |
 
 [Graphics](figures.md#skill-art) describes how the art is drawn, and [the sounds](sound.md#sound-effects) come from the fx.
 
 ### An example
 
 Thrust is a starting skill that lunges into a stab 2.4 m long, landing 490 ms into a 1.38 s cast for
-35 damage and a 0.25 m push. Its move has five keys, and its five fx are what it sounds like. Its art is
+35 damage and a 0.25 m push. The move has five keys, and the five fx are what it sounds like. The art is
 a needle of light through three rings of air, with a star of spikes, splinters, a shock and a short light
 where it lands.
 
@@ -402,10 +402,10 @@ where it lands.
 
 ### Adding a skill
 
-1. Add a `skills` entry with the next free id, its `level`, `cooldown_ms`, `effect` and `look`.
-2. Have a trainer teach it, by adding its id to the `teaches` of a kind of NPC in `npcs.txtpb`, or
+1. Add a `skills` entry with the next free id, a `level`, `cooldown_ms`, `effect` and `look`.
+2. Have a trainer teach it, by adding the id to the `teaches` of a kind of NPC in `npcs.txtpb`, or
    list it in `starting`.
-3. Run `scripts/po.py` for its name, and translate it in `client/assets/po/ro.po`.
+3. Run `scripts/po.py` for the name, and translate it in `client/assets/po/ro.po`.
 
 The servers and the client refuse a file whose skills break these rules (`common/content/skills.cc`).
 
@@ -422,11 +422,11 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `starting`, `attack`, each `next` and the `fishing` poses name skills that exist | |
 | A `GLYPH` fx cuts a letter of `common/content/glyphs.cc` | The client couldn't draw another, and would leave it out of the skill |
 | An `art` lasts longer than 0 ms, and a `LETTER` is one of the same glyphs | It would be over before a frame showed it |
-| A part's `id` is from 1 to 255 | A designed skill's id holds its parts' ids, a byte each |
-| A beat's `id` is from 1 to 31, and its keys, blows and strides go forward in time and end within its `ms` | The id of a skill made of moves has five bits for each |
+| A part's `id` is from 1 to 255 | A designed skill's id holds the ids of the parts, a byte each |
+| A beat's `id` is from 1 to 31, and the keys, blows and strides go forward in time and end within the `ms` | The id of a skill made of moves has five bits for each |
 | A beat's blow has `damage` and `reach` | The effect of the made skill adds them up |
 
-A skill without its `effect`, its `move`, its `variants`, its `casts`, its `spots` and its `art` goes into the content hash, which
+A skill without the `effect`, `move`, `variants`, `casts`, `spots` and `art` goes into the content hash, which
 makes a new name or icon a client rebuild, while damage, reach and timing change with a restart of
 the world servers ([Content](content.md#client-hash)). A server takes a client whose moves or art
 differ from those on the server, since they change the picture alone. The parts go into it the same way. The

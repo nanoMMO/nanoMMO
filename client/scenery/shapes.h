@@ -49,7 +49,7 @@ void AddBox(std::vector<Face>& faces, const Frame& frame, Vector3 low,
 void AddBox(std::vector<Face>& faces, const Frame& frame, Vector3 low,
             Vector3 high, Color sides, Color top);
 
-/// The half is half its width.
+/// The half is half the width.
 void AddBar(std::vector<Face>& faces, Vector3 from, Vector3 to, float half,
             Color color);
 

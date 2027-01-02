@@ -46,7 +46,7 @@ std::vector<std::string> Songs() {
 
 SongFile Fetch(const std::string& song) {
   using File = std::pair<const std::string, SongFile>;
-  // Its elements stay in place, since the callbacks point to them.
+  // The elements stay in place, since the callbacks point to them.
   static absl::NoDestructor<std::map<std::string, SongFile>> files;
   const auto [file, first] = files->try_emplace(song, SongFile::kComing);
   if (first) {

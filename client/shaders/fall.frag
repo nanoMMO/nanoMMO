@@ -1,5 +1,5 @@
 #version 330
-// Water that runs, from a stream over its edge and down to where it lands, in
+// Water that runs, from a stream over an edge and down to where it lands, in
 // the inks of the river. It carries strokes of bare paper, few and thin where it
 // runs level, which widen and join the faster it goes. Lava and ooze are in the
 // tones of their melt, under scabs of crust.
@@ -50,7 +50,7 @@ out vec4 pixel;
 
 // Light left in a shadow on the water, as in sea.frag.
 const float kShaded = 0.55;
-// The frame's alpha, for an outline round the water and none in its folds.
+// The frame's alpha, for an outline round the water and none in the folds.
 const float kMark = 0.96;
 // The two parts overlap from here to 1, where the blended one takes the mark
 // off. A break in the depth would draw a line round the opening otherwise.
@@ -100,7 +100,7 @@ void main() {
   float falls = smoothstep(0.1, 0.4, fast);
 
   // The sides of a sheet are ragged, more so where it's fast. A cut through a
-  // closed body would leave its front and its back as two sheets. It parts as it
+  // closed body would leave a front and a back as two sheets. It parts as it
   // thins out.
   float ragged = mix(0.85, 0.93, falls) -
                  0.3 * falls * Noise(vec2(carried * 2.6, 5.0 * sign(flow.y)));
@@ -111,7 +111,7 @@ void main() {
   // The foot frays into tongues.
   body *= 1.0 - Cut(1.0 - 0.45 * Noise(vec2(flow.y * 4.5, carried * 3.0)),
                     foot);
-  // Not a stream, which would show its bed before the player's feet.
+  // Not a stream, which would show the bed before the player's feet.
   float left =
       drawn == 0 || closed < 0.5 ? 1.0 : LeftBy(world, leavesGive);
   bool other = drawn == 1 ? left < kRim

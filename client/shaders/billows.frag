@@ -66,7 +66,7 @@ void main() {
   Bulge(toward, lobe.z, own);
   vec3 view = normalize(eye - world);
   vec3 ball = Turned(turning, toward);
-  // The tones follow the lobe more than its bumps, which keeps them broad.
+  // The tones follow the lobe more than the bumps, which keeps them broad.
   vec3 normal = normalize(mix(ball, Turned(turning, own), 0.6));
   float inner = dot(normal, normalize(fire.xyz - world + 1e-4));
   float hem = 0.0;
@@ -113,7 +113,7 @@ void main() {
   color = mix(color, ink, line * (1.0 - 0.75 * Over(0.95, hot)));
 
   float fog = clamp((depth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
-  // The styles draw a line at the breaks of the depth and none at its folds.
+  // The styles draw a line at the breaks of the depth and none at the folds.
   pixel = vec4(mix(color, fogColor, fog), 0.96);
 #endif
 }

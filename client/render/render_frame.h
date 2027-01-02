@@ -62,8 +62,8 @@ struct SharedShading {
   const Sky* sky = nullptr;
 };
 
-/// What the passes of a Renderer::Draw() share. A land gets a copy with its
-/// air, see Renderer::Over().
+/// What the passes of a Renderer::Draw() share. A land gets a copy with the
+/// air over it, see Renderer::Over().
 struct RenderFrame {
   /// With the zoom and the shake of heavy blows.
   Camera3D camera{};
@@ -112,7 +112,7 @@ Atmosphere AboveLand(Atmosphere atmosphere);
 /// array enabled leaves it undefined.
 void ResetExtras();
 
-/// Disables blending in its scope, which allows early depth rejection.
+/// Disables blending in a scope, which allows early depth rejection.
 class Unblended {
  public:
   Unblended();
@@ -122,7 +122,7 @@ class Unblended {
   Unblended& operator=(const Unblended&) = delete;
 };
 
-/// Whether draws in its scope write the alpha channel, a mask that marks grass
+/// Whether draws in a scope write the alpha channel, a mask that marks grass
 /// for the outlines. Transparent draws keep it. The sea writes it, which
 /// removes outlines below water.
 class AlphaMask {

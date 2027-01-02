@@ -296,9 +296,9 @@ void NerdWindow::Build(const combat::Combat& rules) {
 
   ImGui::SeparatorText(Tr("Show the world as"));
   int look = static_cast<int>(look_);
-  ImGui::RadioButton(TrLabel("Its picture"), &look,
+  ImGui::RadioButton(TrLabel("The picture"), &look,
                      static_cast<int>(WireLook::kPicture));
-  ImGui::RadioButton(TrLabel("Its picture with the wires"), &look,
+  ImGui::RadioButton(TrLabel("The picture with the wires"), &look,
                      static_cast<int>(WireLook::kOver));
   ImGui::RadioButton(TrLabel("The wires alone"), &look,
                      static_cast<int>(WireLook::kAlone));

@@ -41,7 +41,7 @@ std::vector<WallPiece> StoneWall(const Terrain& terrain,
 std::vector<WallPiece> TakeFaces(std::vector<WallPiece>& pieces,
                                  const world::StoneWall& wall);
 
-/// Whether the wall hides a face that TakeFaces() took, by its `at` and `out`.
+/// Whether the wall hides a face that TakeFaces() took, by `at` and `out`.
 /// `eye` is a place with a w of 1, or the direction to the sun with a w of 0.
 ///
 /// ```

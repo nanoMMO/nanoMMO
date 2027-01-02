@@ -136,8 +136,8 @@ float SizeOf(const Popup& popup) {
   return kYourSizes[static_cast<size_t>(std::lround(popup.heavy * last))];
 }
 
-// Scales what was drawn since the vertex `from`, with the middle of its bounds
-// on `middle`. The line of a font has more room over its digits than under
+// Scales what was drawn since the vertex `from`, with the middle of the bounds
+// on `middle`. The line of a font has more room over the digits than under
 // them, and text at a size of each frame would be rasterized anew for each.
 void Center(ImDrawList* draw, int from, ImVec2 middle, float scale) {
   ImRect bounds(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
@@ -374,7 +374,7 @@ void DrawPopup(ImDrawList* draw, const Popup& popup,
   if (pose.shown <= 0.0f) {
     return;
   }
-  // They're beside a monster, clear of its frame at the top.
+  // They're beside a monster, clear of the frame at the top.
   const bool yours = popup.hit;
   const float tall = Above(*figure);
   const float up = yours             ? kYoursFrom * tall

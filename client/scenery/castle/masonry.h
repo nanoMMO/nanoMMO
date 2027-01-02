@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// What masonry.glsl makes a face look like, by its color's alpha.
+/// What masonry.glsl makes a face look like, by the alpha of the color.
 enum class Stuff {
   kAshlar,
   kFlags,
@@ -30,9 +30,9 @@ enum class Stuff {
   kLawn,
   kBooks,
   kDark,
-  /// One stone of a mesh that has its joints as geometry, in one color.
+  /// One stone of a mesh that has joints as geometry, in one color.
   kStone,
-  /// A window of colored glass from outside and from inside, whose tint has its
+  /// A window of colored glass from outside and from inside, whose tint has the
   /// size and design for stained.glsl.
   kStained,
   kStainedPane,
@@ -58,7 +58,7 @@ class Masonry {
     Color tint;
   };
 
-  /// Turned to face the way its normals point.
+  /// Turned to face the way the normals point.
   void Add(const Corner& a, const Corner& b, const Corner& c, Stuff stuff);
   void Add(const Corner& a, const Corner& b, const Corner& c, const Corner& d,
            Stuff stuff);
@@ -127,16 +127,16 @@ struct Gap {
   float middle = 0.0f;
   float half = 0.0f;
   float sill = 0.0f;
-  /// Where its arch starts, or the top for a flat one.
+  /// Where the arch starts, or the top for a flat one.
   float spring = 0.0f;
   float top = 0.0f;
   bool round = false;
 
   float Low(float u) const;
   float High(float u) const;
-  /// Half of its width at the height `v`, and 0 over and under it.
+  /// Half of the width at the height `v`, and 0 over and under it.
   float Reach(float v) const;
-  /// Along it, for its curve to look like one.
+  /// Along it, for the curve to look like one.
   std::vector<float> Stops() const;
   /// From the left foot over the top to the right foot, or all round.
   std::vector<Vector2> Outline() const;
@@ -152,7 +152,7 @@ struct FaceShape {
   std::vector<Gap> gaps;
   /// The top's line from u0 to u1 in place of v1, for a gable.
   std::vector<Vector2> crest;
-  /// In meters, how far apart its corners are at most.
+  /// In meters, how far apart the corners are at most.
   float step_u = 3.0f;
   float step_v = 100.0f;
 };
@@ -206,12 +206,12 @@ struct Dressed {
 };
 
 /// A round shaft in courses of beveled stones on a core of mortar, with the
-/// profile from its foot up, by radius and height.
+/// profile from the foot up, by radius and height.
 void AddShaft(Masonry& masonry, Vector3 axis, std::span<const Vector2> profile,
               const Dressed& stones, uint32_t seed);
 
 /// A face in courses of beveled stones on a bed of mortar, as the wall of the
-/// town has them, which leave its gaps open. `shade` has the shade at its foot
+/// town has them, which leave the gaps open. `shade` has the shade at the foot
 /// and head.
 void AddStones(Masonry& masonry, const WallFrame& frame, const FaceShape& shape,
                const Dressed& stones, const Skin& shade, uint32_t seed);
@@ -222,7 +222,7 @@ struct Ring {
   float half_up;
 };
 
-/// A body through rings that each stand across its way, flat-shaded.
+/// A body through rings that each stand across the way, flat-shaded.
 void AddLoft(Masonry& masonry, std::span<const Ring> rings, int sides,
              const Skin& skin);
 

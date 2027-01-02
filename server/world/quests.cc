@@ -232,7 +232,7 @@ absl::Status Quests::TurnIn(uint32_t id, uint32_t npc, uint32_t quest) {
   player->second.flags.insert(done.sets().begin(), done.sets().end());
   const std::vector<uint32_t> closed = Close(player->second);
   ++player->second.quests_revision;
-  // Translators: $0 is the quest, and $1 its prizes, as "100 experience and a
+  // Translators: $0 is the quest, and $1 the prizes, as "100 experience and a
   // Bone".
   scene_.Tell(
       id, Msg("You've done $0, for $1.", Of(done), List(std::move(prizes))));

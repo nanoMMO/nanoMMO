@@ -1,4 +1,4 @@
-# A header, by its path without the .h, goes in one area, or the docs' build fails.
+# A header, by the path without the .h, goes in one area, or the docs' build fails.
 
 sections:
   - title: Common
@@ -26,12 +26,12 @@ sections:
       - page: world
         title: The world
         guide: gameplay.md
-        intro: A land as a world server runs it, tick after tick, with its players, monsters and NPCs, and the fights, trades, duels and wars between them.
+        intro: A land as a world server runs it, tick after tick, with the players, monsters and NPCs, and the fights, trades, duels and wars between them.
         headers: [server/world/*]
       - page: world-server
         title: The world server
         guide: networking.md
-        intro: The world server around its worlds, which takes the players' messages and sends each of them what's near them, within a budget.
+        intro: The world server around the worlds, which takes the players' messages and sends each of them what's near them, within a budget.
         headers: [server/net/*]
       - page: login
         title: Logins and accounts
@@ -105,7 +105,7 @@ sections:
       - page: platform
         title: Windows, browsers and phones
         guide: phones.md
-        intro: What the client needs from where it runs, from its window, its files and its arguments to touch screens, keyboards and Android.
+        intro: What the client needs from where it runs, from the window, the files and the arguments to touch screens, keyboards and Android.
         headers: [client/platform/*, client/ports/android/*]
 
   - title: Tools

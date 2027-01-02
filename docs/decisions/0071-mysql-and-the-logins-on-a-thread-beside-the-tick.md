@@ -11,8 +11,8 @@ waited for MySQL. A login read the player and the guild in four statements, a gu
 transaction, and the wars were read again at five-second intervals. The rosters, the reports, the bans and the
 whispers to players who are offline went to MySQL as well.
 
-MySQL usually answers in a fraction of a millisecond. With its replies 100 ms late, one login held a
-world for 414 to 417 ms, which is eight ticks for all of its players. With replies 2 ms late, the longest
+MySQL usually answers in a fraction of a millisecond. With the replies 100 ms late, one login held a
+world for 414 to 417 ms, which is eight ticks for all of the players there. With replies 2 ms late, the longest
 gap while 100 players logged in at once was between 39 and 43 ms, against a tick of 50. The timeouts of
 [the reliability work](../reliability.md) put a bound of 3 s on a statement, which a world can't afford
 either.
@@ -20,7 +20,7 @@ either.
 ## Decision
 
 - **One thread runs the calls to MySQL and the logins.** `StorageThread` (`server/storage/storage_thread.h`)
-  takes a function for the query and another for the answer, runs the first on its thread and posts the
+  takes a function for the query and another for the answer, runs the first on that thread and posts the
   second to the `io_context`. It has a connection to MySQL and one to Redis that it alone uses, since
   neither client library shares a connection between threads.
 - **Jobs run in the order they were asked for.** A player who founds a guild and logs out and in again
@@ -29,10 +29,10 @@ either.
   on their way in, and the thread takes the lease and loads the player and their guild
   (`Server::HandleHello`, `Admit`, `Join`). The session reads no further messages until the player is in
   (`Session::Pause`), which keeps what a client sends early for the player it belongs to.
-- **An answer looks its player up again.** They may have left while MySQL worked. A guild change then
+- **An answer looks the player up again.** They may have left while MySQL worked. A guild change then
   stands in MySQL and reaches the members who are here, and the lease of a login whose client is gone is
   released.
-- **The tick keeps its calls to Redis.** The saves, the leases, the events and the chat log stay on the
+- **The tick keeps the calls to Redis.** The saves, the leases, the events and the chat log stay on the
   world's thread, with a timeout of 250 ms. `PlayerCache` (`server/storage/players.h`) is the part of
   `Players` the tick uses, and it has no connection to MySQL.
 
@@ -45,7 +45,7 @@ either.
 - Several threads. Two changes by one player could then run in either order, and the logins of a handover
   would finish sooner. A queue per player would keep the order, and can come if logins ever wait long.
 - An asynchronous client for MySQL on the world's thread. Asio has one in Boost.MySQL, which would replace
-  the client library, its prepared statements and the transactions built on them.
+  the client library, the prepared statements and the transactions built on them.
 
 ## Consequences
 

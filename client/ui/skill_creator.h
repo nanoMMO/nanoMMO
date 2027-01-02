@@ -83,7 +83,7 @@ class SkillCreator {
 
   const SkillTable* skills_;
   bool open_ = false;
-  /// Its element is that of the spell as well.
+  /// Has the element of the spell as well.
   MadeRecipe recipe_;
   bool spell_ = false;
   uint32_t shape_ = 0;

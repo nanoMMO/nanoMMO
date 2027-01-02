@@ -23,7 +23,7 @@ class StandingGlass {
   void Touch(int terminal, Vector2 at);
 
   /// Sets the look of the wires. `own` is the look that the player chose, which
-  /// stays when the time is up. Its waves start at `here`.
+  /// stays when the time is up. The waves start at `here`.
   void Update(float seconds, WireLook own, Vector2 here, Wires& wires);
 
   /// Until the wave is back.
@@ -32,14 +32,14 @@ class StandingGlass {
   /// The terminal in use, or 0.
   int terminal() const { return terminal_.value_or(0); }
 
-  /// How far its pane is lit, from 0 to 1. Fades in and out over 0.8 s.
+  /// How far the pane is lit, from 0 to 1. Fades in and out over 0.8 s.
   float lit() const;
 
  private:
   std::optional<int> terminal_;
   Vector2 at_{0.0f, 0.0f};
   float since_ = 0.0f;
-  /// Set once the wave is on its way back, or left to the player's look.
+  /// Set once the wave is on the way back, or left to the player's look.
   std::optional<float> over_;
 };
 

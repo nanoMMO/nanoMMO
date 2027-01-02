@@ -60,13 +60,13 @@ const std::vector<Gate>& Gates();
 void SetLands(LandTable apart, LandTable joined);
 
 /// Picks the table of Lands() and Gates() for the process. A server decides it
-/// once and tells its clients in World.joined. Each table stays where it is,
+/// once and tells the clients in World.joined. Each table stays where it is,
 /// for the threads that build a land meanwhile.
 void JoinLands(bool joined);
 
 bool LandsAreJoined();
 
-/// A position in the world from one around the middle of its land, as saves and
+/// A position in the world from one around the middle of the land, as saves and
 /// chat marks have it, and back. Exact, and the same for a separate land.
 Position InWorld(int land, Position local);
 Position InLand(int land, Position at);

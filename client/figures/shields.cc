@@ -334,7 +334,7 @@ class Forge {
   }
 
   static constexpr uint32_t kSeed = 5;
-  // Of its height, where the arm is behind it.
+  // Of the height, where the arm is behind it.
   static constexpr float kMiddle = 0.6f;
 
   items::Shield shield_;

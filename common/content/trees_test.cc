@@ -102,7 +102,7 @@ TEST(Trees, RefusesNamesThatArentInTheFile) {
                    "}");
             }),
             "Meadows's building at 5, 5 gives a shape of a broad-leaved "
-            "tree, where its species, fir, is a fir");
+            "tree, where the species, fir, is a fir");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 5 z: 5 well {} decorations { name: \"tinsel\" }");
             }),
@@ -160,12 +160,12 @@ TEST(Trees, RefusesSpeciesAndDecorationsThatCantGrow) {
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_species(kFir)->mutable_fir()->set_tiers(13);
             }),
-            "the species fir has 13 tiers, where its kind has 2 to 12");
+            "the species fir has 13 tiers, where the kind has 2 to 12");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_species(kFir)->mutable_fir()->set_bare(7.0f);
             }),
             "the species fir has a bare trunk of 7 m, which needs to be from "
-            "0 to below its height, 6.5 m");
+            "0 to below the height, 6.5 m");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_species(kFir)->set_name("broadleaf");
             }),
@@ -178,7 +178,7 @@ TEST(Trees, RefusesSpeciesAndDecorationsThatCantGrow) {
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_decorations(1)->mutable_lights()->set_bulbs(5);
             }),
-            "the decoration fairy lights has 5 bulbs, where its kind has 1 "
+            "the decoration fairy lights has 5 bulbs, where the kind has 1 "
             "to 4");
   EXPECT_EQ(Refusal([](auto& world) {
               world.mutable_lands(0)->mutable_wild(kFir)->set_weight(0);
@@ -189,5 +189,5 @@ TEST(Trees, RefusesSpeciesAndDecorationsThatCantGrow) {
         world.mutable_lands(0)->mutable_wild(kFir)->mutable_fir()->set_boughs(
             3);
       }),
-      "Meadows's wild fir has 3 boughs, where its kind has 4 to 16");
+      "Meadows's wild fir has 3 boughs, where the kind has 4 to 16");
 }

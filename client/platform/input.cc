@@ -34,7 +34,7 @@ constexpr float kDragsFrom = 5.0f;
 
 // Fraction of the distance per notch.
 constexpr float kZoomStep = 0.1f;
-// Notches a second of a gamepad's stick at its edge.
+// Notches a second of a gamepad's stick at the edge.
 constexpr float kPadZoom = 9.0f;
 
 // Points in a frame. A knock on the desk moves a mouse as well.

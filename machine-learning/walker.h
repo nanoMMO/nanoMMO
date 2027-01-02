@@ -22,7 +22,7 @@ class CreatureWalker {
 
   void Reset(double x, double y, double yaw);
   void Step(const WalkCommand& command);
-  /// Moves it back to the center of the ground plane without changing its pose.
+  /// Moves it back to the center of the ground plane without changing the pose.
   void Recentre();
 
   const CreatureBody& body() const { return body_; }

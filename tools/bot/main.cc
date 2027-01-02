@@ -72,13 +72,13 @@ constexpr std::chrono::seconds kGrace(5);
 // LogIn blocks the thread of all bots.
 constexpr int kRejoinsPerSecond = 5;
 
-// Default delay between logins in a town, and seconds between reads of its
-// file.
+// Default delay between logins in a town, and seconds between reads of the
+// town's file.
 constexpr std::chrono::milliseconds kTownGap(2000);
 constexpr int kTownRead = 10;
 
 constexpr auto kHuntFor = std::chrono::minutes(2);
-// Time beside the followed player before a bot takes its turns.
+// Time beside the followed player before a bot takes turns.
 constexpr auto kStayFor = std::chrono::minutes(4);
 constexpr auto kChallengeFor = std::chrono::seconds(60);
 
@@ -433,7 +433,7 @@ class Swarm {
       bots_[i]->set_share(share_);
       if (Out(i) && bots_[i]->connected()) {
         bots_[i]->Leave();
-        // Logs in again as soon as its name is back.
+        // Logs in again as soon as the name is back.
         retries_[i] = {.next = std::chrono::steady_clock::now()};
         std::cout << "nanommo bot: " << named_[i] << " leaves town"
                   << std::endl;
@@ -770,7 +770,7 @@ class Swarm {
   // it is to go about. One at a time.
   //
   //   keeper  creates one ------> drops it ----.
-  //   bot     is summoned to the keeper --> takes it, puts it in its slot
+  //   bot     is summoned to the keeper --> takes it, puts it in the slot
   void Saddle() {
     if (town_.empty() || keeper_.empty() || streamer_.empty() || flyers_ == 0 ||
         mount_ == 0 || bots_.empty() || !bots_[0]->connected() ||
@@ -886,7 +886,7 @@ class Swarm {
     }
   }
 
-  // By name hash, so a bot keeps its guild. The keeper is in the first.
+  // By name hash, so a bot keeps the same guild. The keeper is in the first.
   std::size_t GuildOf(std::size_t bot) const {
     return bot == 0 ? 0 : Hash(named_[bot]) % guilds_.size();
   }

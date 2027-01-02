@@ -171,7 +171,7 @@ void Strokes::DrawBends(unsigned int framebuffer) {
   rlEnableFramebuffer(framebuffer);
   rlDisableBackfaceCulling();
   rlDisableDepthMask();
-  // Written whole, as its alpha says what kind of bend it is.
+  // Written whole, as the alpha says what kind of bend it is.
   rlDisableColorBlend();
   bent_.Send(bends_.data(), static_cast<int>(bends_.size()));
   DrawAll(bent_);

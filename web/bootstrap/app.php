@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // The proxy with HTTPS is on Docker's network. Without its headers all
+        // The proxy with HTTPS is on Docker's network. Without the headers all
         // visitors would share one address, and with it the limit on logins.
         $middleware->trustProxies(at: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
     })

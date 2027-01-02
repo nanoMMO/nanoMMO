@@ -48,7 +48,7 @@ class StoreyPaths {
     Position at;
     float height = 0.0f;
   };
-  /// Grid of one storey. x0 and z0 are its corner from the lattice's middle,
+  /// Grid of one storey. x0 and z0 are the corner from the lattice's middle,
   /// along the rows and across them.
   struct Layer {
     int storey = 0;

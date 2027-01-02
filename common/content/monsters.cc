@@ -41,7 +41,7 @@ absl::Status CheckSkill(const monsters::Kind& kind,
   if (skill.range() > skill.size()) {
     return absl::InvalidArgumentError(
         absl::StrCat(name, " starts from ", skill.range(),
-                     " metres, outside its ", skill.size()));
+                     " metres, outside the size of ", skill.size()));
   }
   if (std::chrono::milliseconds(skill.telegraph_ms()) < kShortestTelegraph) {
     return absl::InvalidArgumentError(
@@ -66,7 +66,7 @@ absl::Status CheckPhases(const monsters::Kind& kind,
         absl::StrCat("the ", kind.name(), "'s phase ", i + 1);
     if (i == 0 && phase.health() != 100) {
       return absl::InvalidArgumentError(absl::StrCat(
-          name, " starts at ", phase.health(), "% of its health, not at 100%"));
+          name, " starts at ", phase.health(), "% health, not at 100%"));
     }
     if (i > 0 && phase.health() == 0) {
       return absl::InvalidArgumentError(
@@ -189,7 +189,7 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
          kind.fight().girth() >= kind.fight().reach())) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", kind.name(), " has a girth of ",
-                       kind.fight().girth(), " m, past its reach"));
+                       kind.fight().girth(), " m, past the reach"));
     }
     for (const monsters::Skill& skill : kind.skills()) {
       if (const absl::Status checked = CheckSkill(kind, skill); !checked.ok()) {
@@ -248,7 +248,7 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text) {
     }
     if (kind.look().hunch() < 0.0f || kind.look().hunch() > 60.0f) {
       return absl::InvalidArgumentError(
-          absl::StrCat("the ", kind.name(), " has its back bent by ",
+          absl::StrCat("the ", kind.name(), " has a back bent by ",
                        kind.look().hunch(), " degrees, not from 0 to 60"));
     }
   }
@@ -265,7 +265,7 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
   // A blended skin has vertices weighted to several bones and can't be split.
   if (body.blend() > 0.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
-        name, " has one skin over its parts, which no piece comes off"));
+        name, " has one skin over the parts, which no piece comes off"));
   }
   std::map<std::string, std::string> parents;
   for (const rig::Joint& joint : Skeleton(rig, -1)) {
@@ -291,7 +291,7 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
     const auto parent = parents.find(piece.bone());
     if (parent == parents.end()) {
       return absl::InvalidArgumentError(
-          absl::StrCat(which, " is on a joint its rig doesn't have"));
+          absl::StrCat(which, " is on a joint the rig doesn't have"));
     }
     if (parent->second.empty()) {
       return absl::InvalidArgumentError(
@@ -306,14 +306,14 @@ absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig) {
     if (piece.health() < 1 || piece.health() > 99) {
       return absl::InvalidArgumentError(
           absl::StrCat(which, " comes off at ", piece.health(),
-                       "% of its health, which has to be from 1 to 99"));
+                       "% health, which has to be from 1 to 99"));
     }
     if (!healths.emplace(piece.bone(), piece.health()).second) {
       return absl::InvalidArgumentError(
           absl::StrCat(name, " has two pieces on \"", piece.bone(), "\""));
     }
   }
-  // A piece takes its child joints along, which have to come off earlier.
+  // A piece takes the child joints along, which have to come off earlier.
   for (const auto& [bone, health] : healths) {
     for (std::string above = parents.at(bone); !above.empty();
          above = parents.at(above)) {

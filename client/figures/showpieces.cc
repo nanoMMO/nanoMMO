@@ -34,7 +34,7 @@ Vector3 OnScreen(const Canvas& canvas, Vector3 middle, float x, float y) {
   return Along(Along(middle, canvas.right, x), canvas.up, y);
 }
 
-/// A piece of ground that has broken loose, as a corner of its rim has it.
+/// A piece of ground that has broken loose, as a corner of the rim has it.
 struct Slab {
   std::array<Vector3, 4> top;
   float thick = 0.2f;
@@ -113,7 +113,7 @@ float PenAt(const Moment& m, float quick) {
   return pen;
 }
 
-/// How the two ends of a twig meet its neighbors.
+/// How the two ends of a twig meet the neighbors.
 struct Joint {
   Vector2 side_from;
   Vector2 side_to;
@@ -157,8 +157,8 @@ std::vector<Joint> JoinTwigs(const Moment& m, std::span<const Twig> twigs) {
 
 }  // namespace
 
-/// Raised earth on both sides of a crack, which is `wide` from its middle to
-/// its side at most.
+/// Raised earth on both sides of a crack, which is `wide` from the middle to
+/// the side at most.
 void AddLips(const Moment& m, Canvas& canvas, std::span<const Vector3> line,
              float wide, float grown, float left) {
   std::vector<Station> stations;
@@ -305,7 +305,7 @@ void DrawFracture(const Moment& m, Canvas& canvas) {
   }
 }
 
-/// A ridge of ice, its crest a little off the middle.
+/// A ridge of ice, the crest a little off the middle.
 std::array<Edge, 4> IceSection(Color pale, Color deep) {
   return {Edge{1.0f, 0.0f, ColorLerp(deep, pale, 0.85f)},
           {0.25f, 1.0f, pale},
@@ -470,7 +470,7 @@ class Frost {
     float there = 0.0f;
   };
 
-  // A corner of the plates of a sector, `a` steps along its first arm and `b`
+  // A corner of the plates of a sector, `a` steps along the first arm and `b`
   // along the next. The outer ones between the arms jut out and fall back by
   // turns.
   Vector2 Off(int k, int a, int b) const {
@@ -566,7 +566,7 @@ std::optional<float> PassedAt(const Moment& m, float turn) {
   return std::nullopt;
 }
 
-/// How far the lines of a snowflake have got, as shares of its reach. They go
+/// How far the lines of a snowflake have got, as shares of the reach. They go
 /// on to 1.8 for the rime between them.
 std::array<float, Frost::kArms> GrownArms(const Moment& m) {
   constexpr float kGrow = 0.26f;
@@ -593,7 +593,7 @@ std::array<float, Frost::kArms> GrownArms(const Moment& m) {
 /// A crystal as it stands on the ground.
 struct Standing {
   Vector3 foot;
-  /// Its tip's way, and the way across it.
+  /// The way of the tip, and the way across it.
   Vector3 up;
   Vector3 across;
   float tall = 1.0f;
@@ -772,7 +772,7 @@ Vector2 Through(std::span<const Vector2> knots, float share) {
       knots[std::min(k + 2, knots.size() - 1)], at - static_cast<float>(k));
 }
 
-/// The bird that the blade draws in the air, 1 from its middle to where a wing
+/// The bird that the blade draws in the air, 1 from the middle to where a wing
 /// bends down.
 struct DrawnBird {
   static constexpr int kFeathers = 6;
@@ -909,13 +909,13 @@ void DrawFirebird(const Moment& cast, Canvas& canvas) {
   const Vector3 ahead = AheadOf(m.yaw);
   const Vector3 right = RightOf(m.yaw);
   const float open = Smooth(u / 0.5f);
-  // Half as wide as the skill reaches to its sides.
+  // Half as wide as the skill reaches to the sides.
   const float span = m.fx.size() * 0.5f * (0.16f + 0.84f * open);
   Vector3 body = OnGround(canvas.terrain, m.at,
                           {ahead.x * (0.7f + m.fx.size() * flown),
                            ahead.z * (0.7f + m.fx.size() * flown)},
                           1.15f + 0.35f * std::sin(PI * u) + 0.9f * gone);
-  // It rears up, which shows its wings to who's behind it.
+  // It rears up, which shows the wings to who's behind it.
   constexpr float kRears = 38.0f * DEG2RAD;
   const Vector3 nose = Vector3Add(Vector3Scale(ahead, std::cos(kRears)),
                                   Vector3Scale(kUp, std::sin(kRears)));
@@ -977,7 +977,7 @@ void DrawFirebird(const Moment& cast, Canvas& canvas) {
       }
       canvas.strokes.Strip(ribs);
     }
-    // The arm of the wing, over the roots of its feathers.
+    // The arm of the wing, over the roots of the feathers.
     std::array<Vector3, 9> arm;
     for (std::size_t j = 0; j < arm.size(); ++j) {
       arm[j] = wing(side, static_cast<float>(j) / 8.0f);
@@ -992,7 +992,7 @@ void DrawFirebird(const Moment& cast, Canvas& canvas) {
                .left = left,
                .flow = -2.0f * m.age});
   }
-  // From the beak down to the streamers of its tail.
+  // From the beak down to the streamers of the tail.
   std::array<Vector3, 8> trunk;
   for (std::size_t j = 0; j < trunk.size(); ++j) {
     const float along = static_cast<float>(j) / 7.0f;
@@ -1185,10 +1185,10 @@ void DrawRift(const Moment& m, Canvas& canvas) {
         0.045f * length * std::sin(PI * u) *
             std::sin(7.0f * u + 6.0f * m.Random(0, 0)) +
         0.012f * length * (m.Random(static_cast<uint32_t>(i), 3) - 0.5f);
-    // It closes from its top down, as if zipped.
+    // It closes from the top down, as if zipped.
     const float zipped = std::clamp(
         1.0f - 2.2f * std::max(u - 1.0f + 1.4f * gone, 0.0f), 0.0f, 1.0f);
-    // Its lips are torn, and not cut.
+    // The lips are torn, and not cut.
     const auto tooth = static_cast<uint32_t>(i);
     const float full =
         std::pow(std::sin(PI * u), 1.1f) * (0.72f + 0.5f * m.Random(tooth, 1));
@@ -1443,7 +1443,7 @@ void DrawPolygon(const Moment& m, Canvas& canvas) {
     const Vector2 off = Vector2Scale(out, flung);
     std::array<Vector3, 7> line;
     for (std::size_t j = 0; j < line.size(); ++j) {
-      // Each cut runs on past its corners.
+      // Each cut runs on past the corners.
       const float u = -0.1f + 1.2f * static_cast<float>(j) / 6.0f;
       const Vector2 at = Vector2Add(Vector2Lerp(a, b, u), off);
       line[j] = OnScreen(canvas, m.at, at.x,
@@ -1516,7 +1516,7 @@ void DrawConstellation(const Moment& m, Canvas& canvas) {
   for (std::size_t i = 0; i < stars.size(); ++i) {
     const auto k = static_cast<uint32_t>(i);
     if (i > 0) {
-      // As on a chart, a line stops short of its stars.
+      // As on a chart, a line stops short of the stars.
       const Vector3 way = Vector3Subtract(stars[i], stars[i - 1]);
       const float length = Vector3Length(way);
       const float gap = std::min(0.75f * size, 0.3f * length);

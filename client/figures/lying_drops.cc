@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// Seconds. The monster has begun to fall, and its drops leave one by one.
+// Seconds. The monster has begun to fall, and the drops leave one by one.
 constexpr float kFirst = 0.12f;
 constexpr float kEach = 0.07f;
 constexpr float kBetweenFlights = 0.06f;

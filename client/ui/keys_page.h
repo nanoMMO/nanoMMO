@@ -26,7 +26,7 @@ class KeysPage {
   /// Of the last Build().
   void Listen(KeyTable& keys);
 
-  /// The action that waits for its key, while each frame builds the page.
+  /// The action that waits for a key, while each frame builds the page.
   std::optional<Action> waits_;
   int built_ = 0;
 };

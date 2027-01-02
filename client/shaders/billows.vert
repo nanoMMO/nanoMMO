@@ -7,7 +7,7 @@ layout(location = 10) in vec4 place;
 layout(location = 11) in vec4 turn;
 // Heat, what's left, the height of the bumps and the seed.
 layout(location = 12) in vec4 state;
-// Middle of the fire, and its light on the smoke.
+// Middle of the fire, and the firelight on the smoke.
 layout(location = 13) in vec4 core;
 layout(location = 14) in vec4 smoke;
 uniform mat4 mvp;

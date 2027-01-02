@@ -33,7 +33,7 @@ double SecondsOf(const TuneNote& note);
 double SecondsOf(std::span<const TuneNote> tune);
 
 /// 32 bars of 3/4 in D minor, 88.69 s long. The violinist's moves in
-/// data/automatons.txtpb follow its notes.
+/// data/automatons.txtpb follow the notes.
 std::span<const TuneNote> Waltz();
 
 /// Seconds, at 62.5 dotted quarters a minute.
@@ -47,7 +47,7 @@ struct LuteBar {
 };
 
 /// 24 bars in D Dorian, 46.08 s long. The bard's moves in data/automatons.txtpb
-/// follow its notes.
+/// follow the notes.
 std::span<const LuteBar> Lullaby();
 
 }  // namespace nanommo

@@ -18,10 +18,10 @@ Ashlands have 7,509 fire lilies. A handful of them are harvested at a time.
 
 - The rule that places a plant is in `common/content/scatter.h`, and the server and the client run the same
   code over the seed of the land and the plants of `data/world.txtpb`. `ResourceNodes` gives each plant of
-  a resource an id from its square of the land and its number among those of all lands, which
+  a resource an id from the square it stands on and the number of that plant among those of all lands, which
   [joined lands](../worlds.md#joined-lands) need in one world.
 - The server sends the ids of the nodes that were harvested and of those that grew back, for the whole land
-  and over TLS (`World.harvests`). The client draws the others where its copy has them.
+  and over TLS (`World.harvests`). The client draws the others where the copy it holds has them.
 - The plants that a resource names are in the content hash, which stops a client with other places for them
   from logging in to a world.
 - The client hides the nodes that a building, a road or a rock covers and those that thin out towards a

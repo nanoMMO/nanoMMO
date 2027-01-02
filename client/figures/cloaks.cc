@@ -86,7 +86,7 @@ constexpr float kRoomDrops = 0.8f;
 constexpr float kLoose = 0.025f;
 // Half the width of the cloth under the mantle.
 constexpr float kShoulders = 0.26f;
-// Share of a point's room that its neighbors take.
+// Share of a point's room that the neighbors take.
 constexpr float kSpread = 0.7f;
 // Meters under and beside a weapon on the back, and the slope from there out.
 constexpr float kUnder = 0.012f;
@@ -107,11 +107,11 @@ constexpr float kThick = 0.008f;
 constexpr float kFoldWide = 0.13f;
 constexpr float kFoldDeep = 0.05f;
 constexpr float kTrim = 0.035f;
-// Height in meters over the feet at which the hem takes its mud.
+// Height in meters over the feet at which the hem takes the mud.
 constexpr float kHem = 0.18f;
 constexpr float kMantled = static_cast<float>(Cloth::kMantle - 1) / (kDown - 1);
 
-// An emblem's half size, and how far its middle is below the neck. A piece of
+// An emblem's half size, and how far the middle is below the neck. A piece of
 // it is about as wide as the cloth's quads and lies this far off them.
 constexpr float kEmblem = 0.21f;
 constexpr float kEmblemDown = 0.66f;
@@ -225,7 +225,7 @@ class Back {
   /// In meters, how far in a point has to go to be under what's slung over it.
   /// Beside that it stays off the limbs, which an elbow in a run needs. On a
   /// mount there's no room below, and the cloth that hangs lower in still air,
-  /// by its height over the neck, streams out from under it.
+  /// by the height over the neck, streams out from under it.
   float Pull(Vector3 point, float hangs) const;
 
  private:
@@ -633,7 +633,7 @@ Vector3 OnShoulders(const Torso& torso, int row, float across) {
          Vector3CrossProduct(up, left) * at.z;
 }
 
-// Moves a step that would enter the mount along its back.
+// Moves a step that would enter the mount along the animal's back.
 Vector3 OverMount(const Limb& mount, Vector3 from, Vector3 to, Vector3 rear) {
   const Vector3 along = mount.to - mount.from;
   const float share = std::clamp(
@@ -760,7 +760,7 @@ void Cloth::Update(const Torso& torso, Vector3 air, float turn, float seconds) {
 
 namespace {
 
-// Held out by its hem, for its picture.
+// Held out by the hem, for the picture.
 std::vector<Vector3> Spread(std::vector<Vector3> points) {
   const float half = std::abs(points.back().x);
   for (std::size_t i = 0; i < points.size(); ++i) {

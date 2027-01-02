@@ -23,7 +23,7 @@ class RoundTrip {
   float milliseconds_ = 0.0f;
 };
 
-/// Draws the RTT as text and returns its height in pixels.
+/// Draws the RTT as text and returns the height in pixels.
 float DrawRoundTrip(float milliseconds, float top, float right);
 
 }  // namespace nanommo

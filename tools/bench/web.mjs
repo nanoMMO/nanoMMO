@@ -52,12 +52,12 @@ const server = createServer((request, response) => {
 });
 await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
 
-// Runs in the page before its scripts.
+// Runs in the page before the scripts.
 function prepare({ key, quality, salt }) {
   const graphics = `quality: QUALITY_${quality} resolution: 1 frame_rate: 60 picked: true density: 1`;
   localStorage.setItem(key, `graphics { ${graphics} }\nprologue_seen: true\n`);
 
-  // The start of each frame and its time on the main thread, in ms. The game asks for the next frame once it has
+  // The start of each frame and the time on the main thread, in ms. The game asks for the next frame once it has
   // drawn one.
   window.frames = [];
   const ask = window.requestAnimationFrame.bind(window);
@@ -75,7 +75,7 @@ function prepare({ key, quality, salt }) {
     });
   };
 
-  // The loading screen takes a few draws and a land hundreds. Reading its pixels instead would wait for the GPU.
+  // The loading screen takes a few draws and a land hundreds. Reading the pixels instead would wait for the GPU.
   const LAND = 60;
   let draws = 0;
   for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
@@ -94,8 +94,8 @@ function prepare({ key, quality, salt }) {
     draws = 0;
   };
 
-  // GPU drivers keep the compiled form of shaders between runs of a browser, and know a text by its bytes.
-  // Asking a shader for its kind would wait for the ones before it.
+  // GPU drivers keep the compiled form of shaders between runs of a browser, and know a text by the bytes.
+  // Asking a shader for the kind would wait for the ones before it.
   if (salt > 0) {
     const gl = WebGL2RenderingContext.prototype;
     const { createShader, shaderSource: give } = gl;

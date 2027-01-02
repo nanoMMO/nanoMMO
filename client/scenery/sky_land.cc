@@ -27,7 +27,7 @@ namespace nanommo {
 
 namespace {
 
-// Point on the edge, with its position along it in [0, 1).
+// Point on the edge, with the position along it in [0, 1).
 struct Knot {
   Vector3 at{};
   float along = 0.0f;
@@ -119,7 +119,7 @@ void Join(std::vector<Face>& faces, const std::vector<Knot>& above,
   }
 }
 
-// Tapered, leaning rock with its top inside the island.
+// Tapered, leaning rock with the top inside the island.
 void AddCrag(std::vector<Face>& faces, Vector3 top, Vector3 tip, float radius,
              uint32_t seed, const auto& paint) {
   constexpr int kSides = 7;
@@ -151,7 +151,7 @@ void AddCrag(std::vector<Face>& faces, Vector3 top, Vector3 tip, float radius,
   }
 }
 
-// Hangs from the earth below the turf, thinner towards its end.
+// Hangs from the earth below the turf, thinner towards the end.
 void AddRoot(std::vector<Face>& faces, Vector3 from, Vector2 outward,
              float length, float half, uint32_t seed, Color color) {
   constexpr int kJoints = 6;

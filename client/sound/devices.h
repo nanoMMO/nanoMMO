@@ -7,7 +7,7 @@
 
 namespace nanommo {
 
-/// A portcullis on its way up, with a blow at `seconds` as it stops.
+/// A portcullis on the way up, with a blow at `seconds` as it stops.
 ///
 ///   0..seconds  links of the chain, 6 a second, over iron that scrapes
 ///   seconds     a blow of iron on stone

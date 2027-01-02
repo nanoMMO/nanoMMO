@@ -1,6 +1,6 @@
 #version 330
 // A figure for the interface, with the lines and the paper that the world has.
-// The frame is twice as large as the picture, which smooths its edges. A light
+// The frame is twice as large as the picture, which smooths the edges. A light
 // contour parts it from the dark page, as print.frag does for the items.
 
 in vec2 fragTexCoord;

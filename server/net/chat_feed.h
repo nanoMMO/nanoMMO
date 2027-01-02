@@ -55,7 +55,7 @@ class ChatFeed {
   ChatNewsReader reader_;
   Hear hear_;
   std::atomic<bool> stopping_ = false;
-  /// Last, so its thread ends before the data it uses.
+  /// Last, so the thread ends before the data it uses.
   asio::thread_pool thread_{1};
 };
 

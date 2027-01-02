@@ -39,7 +39,7 @@ float ToesOut(const LegBones& leg);
 Quaternion FootTurn(const LegBones& leg, float pitch, float yaw);
 
 /// `ground` is the point below the ankle of a flat foot. The foot pitches
-/// about the tip of its toes, or about the heel for a negative pitch.
+/// about the tip of the toes, or about the heel for a negative pitch.
 Step PlaceFoot(const LegBones& leg, const Transform* bind, Vector3 ground,
                float pitch, float yaw = 0.0f);
 

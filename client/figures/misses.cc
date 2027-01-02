@@ -7,7 +7,7 @@ namespace nanommo {
 
 namespace {
 
-// Seconds that a miss waits for the hit frame of its blow.
+// Seconds that a miss waits for the hit frame of the blow.
 constexpr float kWaits = 0.5f;
 
 }  // namespace

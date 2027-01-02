@@ -55,7 +55,7 @@ class WallLine {
   std::vector<Run> runs_;
 };
 
-/// The faces of a wall without its relief.
+/// The faces of a wall without the relief.
 class WallShape {
  public:
   /// Thicker part of the outer face, up to `tall` and `half` to either side.

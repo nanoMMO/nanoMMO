@@ -14,7 +14,7 @@ namespace nanommo {
 
 namespace {
 
-// By its id in monsters.txtpb.
+// By id in monsters.txtpb.
 constexpr uint32_t kSkeleton = 1;
 
 // Meters between the two, at most.

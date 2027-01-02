@@ -21,8 +21,8 @@ namespace nanommo {
 
 /// The parts that come off monsters and towers as they're hurt and fall as
 /// rigid bodies.
-/// A monster's share of its health says which are off, and the server knows
-/// of none of it.
+/// The share of health left to a monster says which are off, and the server
+/// knows of none of it.
 class Limbs {
  public:
   /// In seconds, from when a piece comes off to when it crumbles as the dead
@@ -40,11 +40,11 @@ class Limbs {
     /// In meters from the bone's joint, unturned.
     std::vector<Vector3> corners;
     Color color = WHITE;
-    /// In the color of its figure.
+    /// In the color of the figure.
     bool dyed = true;
   };
 
-  /// Where a piece started to crumble, for its flakes.
+  /// Where a piece started to crumble, for the flakes.
   struct Crumb {
     Vector3 at{0.0f, 0.0f, 0.0f};
     /// In meters.
@@ -63,7 +63,7 @@ class Limbs {
   void Learn(uint32_t kind, const std::vector<Part>& parts, bool falls_apart);
 
   /// The stones of a tower topple as one away from the last blow. `stump` has
-  /// the corners of the convex shapes that stay, in meters from its foot.
+  /// the corners of the convex shapes that stay, in meters from the foot.
   void LearnTower(uint32_t kind, const std::vector<Part>& stones,
                   const std::vector<std::vector<Vector3>>& stump);
 
@@ -90,7 +90,7 @@ class Limbs {
     Color color = WHITE;
     bool dyed = true;
     int shape = 0;
-    /// In meters from its joint.
+    /// In meters from the joint.
     float reach = 0.0f;
   };
   struct Kind {
@@ -102,7 +102,7 @@ class Limbs {
     std::vector<int> stump;
   };
   struct Lost {
-    /// Its place among the kind's parts.
+    /// The place among the kind's parts.
     int part = 0;
     /// None for one that's gone, or was before the monster came into sight.
     std::optional<Physics::Id> body;
@@ -135,7 +135,7 @@ class Limbs {
   uint64_t drops_ = 0;
 };
 
-/// A body's pieces as its kind's looks have them.
+/// A body's pieces as the looks of the kind have them.
 std::vector<Limbs::Part> LimbsOf(const monsters::Body& body,
                                  const Characters& looks);
 

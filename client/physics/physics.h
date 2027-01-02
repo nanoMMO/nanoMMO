@@ -27,7 +27,7 @@ class Physics {
   /// Limit on bodies. Dropping another one removes the oldest.
   static constexpr int kMost = 128;
   /// Limit on drops between two updates, since the broad phase of Jolt frees
-  /// its nodes in an update alone and aborts when they run out.
+  /// nodes in an update alone and aborts when they run out.
   static constexpr int kAtOnce = 2 * kMost;
   /// Limit on static bodies, apart from the lands.
   static constexpr int kStands = 48;
@@ -39,7 +39,7 @@ class Physics {
   Physics& operator=(const Physics&) = delete;
 
   /// Uses the terrains as the static ground. The bodies stay as long as one of
-  /// the terrains does, by its seed and its middle. Returns whether they did.
+  /// the terrains does, by the seed and the middle. Returns whether they did.
   bool set_lands(std::span<const Terrain* const> terrains);
 
   /// Convex hull of points in body space, in meters. nullopt if degenerate.
@@ -83,7 +83,7 @@ class Physics {
   struct World;
   struct Land {
     Terrain terrain;
-    /// Its static body.
+    /// Static body of the terrain.
     Id ground = 0;
   };
 

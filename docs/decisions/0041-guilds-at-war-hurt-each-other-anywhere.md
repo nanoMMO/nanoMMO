@@ -21,15 +21,15 @@ counted.
 
 ## Decision
 
-- A guild's leader asks another guild in the world to war, with `/war` and its name. The ask is a
+- A guild's leader asks another guild in the world to war, with `/war` and the name. The ask is a
   key in Redis, `war_ask:<world>:<guild>:<enemy>`, set with `SET ... NX EX 60`, as an invitation
   is. The other guild's leader asking back is the yes, as in a duel.
 - A war is a row in `guild_wars`, from V14, with both guilds, when it started, when it ends, half an
   hour on (`Guilds::kWarLength`), and how many of the other side's players each side has killed.
   A guild is in one war at a time. The yes is a transaction that locks both guilds' rows, the lower
   id first, before that of the leader, and checks that neither is at war (`Guilds::StartWar`), so a
-  change to a guild still locks its row before any member's, in one order.
-- A war ends when its time is up. There's no surrender.
+  change to a guild still locks the guild's row before any member's, in one order.
+- A war ends when the time is up. There's no surrender.
 - Members of the two guilds can hurt each other anywhere, in any land, without asking, and nobody
   else can hurt a player, but a duel opponent. The server tells each World each player's guild and
   the world's wars (`World::SetGuild`, `World::SetWars`), and `World::Hostile` says who may hurt
@@ -77,7 +77,7 @@ counted.
 - Nobody outside a war or a duel can hurt a player, nor a guildmate, even with a skill that hits all
   around (`Wars.NobodyElseCanHurtAPlayer`).
 - A war starts at once on the instance where it's accepted, and on the other within five seconds.
-  It ends up to five seconds after its half hour, and if MySQL can't be read, once it can.
+  It ends up to five seconds after the half hour, and if MySQL can't be read, once it can.
 - A death in a war is a death in the analytics, with no monster.
 - The score is a few seconds behind the game, as the roster's levels are, with up to five seconds
   for the saver's flush, and up to five more for the world to read it. A kill whose save Redis

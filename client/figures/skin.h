@@ -42,7 +42,7 @@ class Flesh {
   };
   struct Reading {
     float density = 0.0f;
-    /// Slope of the distance to the skin. Its length is 1 or less.
+    /// Slope of the distance to the skin, with a length of 1 or less.
     Vector3 outward{};
   };
 

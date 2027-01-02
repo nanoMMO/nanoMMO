@@ -24,12 +24,12 @@ class Flocks {
     Vector3 at{};
     /// In m/s, or 0 on the ground.
     Vector3 way{};
-    /// Where it sits, or the middle of its circle on the ground.
+    /// Where it sits, or the middle of the circle on the ground.
     Vector3 perch{};
     float yaw = 0.0f;
     float phase = 0.0f;
     float beat = 0.0f;
-    /// Seconds until it takes off after the first of its flock.
+    /// Seconds until it takes off after the first of the flock.
     float late = 0.0f;
     float size = 1.0f;
     Color color{};

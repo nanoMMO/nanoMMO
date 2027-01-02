@@ -19,7 +19,7 @@ constexpr float kRailHalf = 0.05f;
 constexpr float kPastRail = 0.1f;
 // Headroom under the deck, below which the ground is closed.
 constexpr float kHeadroom = Storeys::kHead + 0.1f;
-// Keeps the deck above the ground at its ends.
+// Keeps the deck above the ground at the ends.
 constexpr float kPlank = 0.02f;
 constexpr float kPilesApart = 3.5f;
 constexpr float kLeastPile = 0.9f;

@@ -66,8 +66,8 @@ namespace nanommo {
 
 class Movers;
 
-/// Meshes, textures and state of one land at its Terrain::middle(). Renderer
-/// has one for each land that it draws, and shares its shaders, maps, sky and
+/// Meshes, textures and state of one land at the Terrain::middle(). Renderer
+/// has one for each land that it draws, and shares the shaders, maps, sky and
 /// weather with them.
 ///
 /// ```
@@ -79,14 +79,14 @@ class Movers;
 ///        |
 ///   Part(), Draw...(frame)       once per pass, in the order of Renderer
 ///        |
-///   ~LandScene()                 frees all of its GPU memory
+///   ~LandScene()                 frees all of the GPU memory
 /// ```
 ///
-/// The constructor reads its arguments alone. A scene can be built while the
+/// The constructor reads the arguments alone. A scene can be built while the
 /// renderer draws others.
 class LandScene {
  public:
-  /// Called after each part of the build, with its name.
+  /// Called after each part of the build, with the name of the part.
   using Progress = std::function<void(std::string_view part)>;
 
   /// Content of all lands.
@@ -96,7 +96,7 @@ class LandScene {
     const rig::Rig& rig;
     const std::map<std::string, monsters::Body>& bodies;
     const ResourceTable& resources;
-    /// For its shaders. Has to outlive the scene.
+    /// For the shaders. Has to outlive the scene.
     ProgramPool& programs;
   };
 
@@ -115,7 +115,7 @@ class LandScene {
   const Terrain& terrain() const { return terrain_; }
   const Look& look() const { return look_; }
   /// Of the ground under a place, for the skills that break it. Between that of
-  /// the land and those of its neighbors, see Borderland, or of the cobbles and
+  /// the land and those of the neighbors, see Borderland, or of the cobbles and
   /// flagstones on it.
   Look LookAt(Vector3 at) const;
   const SeaMix& water() const { return water_; }
@@ -129,20 +129,20 @@ class LandScene {
   void set_territory(const Territory& territory, bool wide);
   bool Has(Vector3 at) const { return territory_.Has(at.x, at.z); }
 
-  /// Visibility tables of its static lights, and how many are before them in
+  /// Visibility tables of the static lights, and how many are before them in
   /// the GlowMap.
   const std::vector<Sight>& sights() const { return sights_; }
   void set_first_sight(int before) { first_sight_ = before; }
 
-  /// Stands a room in the land in place of its castle, or removes it.
+  /// Stands a room in the land in place of the castle, or removes it.
   void set_hall(std::unique_ptr<Castle> hall, std::vector<Bulk> bulks);
   bool has_hall() const { return hall_; }
   /// Whether the land is a castle without an outside, which hides the sky, the
   /// ground and the sea.
   bool buried() const { return buried_; }
-  /// The state of its stages. The first one shows without motion.
+  /// The state of the stages. The first one shows without motion.
   void set_dungeon(const protocol::Dungeon& dungeon);
-  /// What Animate() started in a dungeon, for its sounds.
+  /// What Animate() started in a dungeon, for the sounds.
   std::span<const Mechanisms::Heard> heard() const;
   /// Lights the pane of a terminal. The share goes from 0 to 1.
   void set_lit_pane(int terminal, float share);
@@ -151,10 +151,10 @@ class LandScene {
   const Sea& sea() const { return *sea_; }
   /// Null without a castle or a hall.
   const Castle* castle() const { return castle_.get(); }
-  /// Its castle or hall, and its forts.
+  /// The castle or hall, and the forts.
   std::vector<const Castle*> Stonework() const;
   const std::vector<Plunge>& plunges() const { return falls_->plunges(); }
-  /// Where water leaves the roofs of its castle in the rain, and which way.
+  /// Where water leaves the roofs of the castle in the rain, and which way.
   std::vector<Ray> spouts() const;
   const std::vector<Vector3>& campfires() const { return campfires_; }
   const std::vector<Bulk>& bulks() const { return bulks_; }
@@ -216,13 +216,13 @@ class LandScene {
   void AnimateFlocks(float seconds, Vector3 eye, float dark,
                      const std::vector<Figure>& figures);
 
-  /// See Undergrowth. Corrupted ground hides its nodes.
+  /// See Undergrowth. Corrupted ground hides the nodes on it.
   void set_harvested(const std::set<uint32_t>& gone, bool at_once);
   std::optional<Harvestable> PickNode(Ray ray, Vector3 from, float far) const;
   std::optional<Harvestable> NearestNode(Vector3 from, float reach) const;
   std::optional<Harvestable> NodeOf(uint32_t id) const;
 
-  // The steps of Renderer::Draw(), in its order.
+  // The steps of Renderer::Draw(), in the same order.
 
   /// Collects what Parting, HouseCut and RockCut change in this frame.
   void Part(const RenderFrame& frame);
@@ -258,7 +258,7 @@ class LandScene {
   void DrawVegetation(const RenderFrame& frame);
   /// Floating islands, chunks, castle and low clouds.
   void DrawLand(const RenderFrame& frame);
-  /// What DrawLand() left out for its dots, since `discard` turns off early
+  /// What DrawLand() left out for the dots, since `discard` turns off early
   /// depth tests.
   void DrawParted(const RenderFrame& frame);
   /// Decals, which can overlap, without depth writes.
@@ -282,7 +282,7 @@ class LandScene {
   /// Blends the trunks that cover the player over what's behind them, without
   /// a trace in the depth buffer.
   void DrawFaded(const RenderFrame& frame, DepthLayer& layer);
-  /// Fires of the land and of the figures that burn in its territory.
+  /// Fires of the land and of the figures that burn in the territory.
   void DrawFires(const RenderFrame& frame, const protocol::Sky& sky,
                  float wetness, const std::vector<Figure>& figures,
                  Fires& fires) const;
@@ -383,7 +383,7 @@ class LandScene {
 
   /// nullptr if the land has no floating islands.
   std::unique_ptr<SkyLand> sky_land_;
-  /// Of a land with floating islands, and of its neighbors.
+  /// Of a land with floating islands, and of the neighbors.
   std::unique_ptr<FarLand> far_land_;
   std::unique_ptr<LowClouds> low_clouds_;
 

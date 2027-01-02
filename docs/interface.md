@@ -43,7 +43,7 @@ land mid-frame.
   covering to covered and from there to lifting. An enum and a switch on it are what the
   [State](https://gameprogrammingpatterns.com/state.html) chapter of Game Programming Patterns starts
   from, before it gives each state a class.
-- `Loading` is kept apart from raylib and ImGui, which lets its tests run without a window.
+- `Loading` is kept apart from raylib and ImGui, which lets the tests run without a window.
   `DrawLoadingScreen` draws on ImGui's foreground list, over the interface.
 
 ## The logo
@@ -55,7 +55,7 @@ writes the picture that the client shows over the login and on the loading scree
 `client/assets/images/logo.png` (`DrawLogo` in `client/ui/logo.h`), and the one on the docs home,
 `docs/assets/logo-letters.svg`.
 
-- The edge lies outside the letters at 4% of their size, with mitered joins that keep its corners
+- The edge lies outside the letters at 4% of their size, with mitered joins that keep the corners
   pointed. Where two letters stand close, their edges meet.
 - The client's picture has letters 2000 pixels wide, sharp up to a 4K screen, and is drawn from
   mipmaps with trilinear filtering. `--hd` writes one 3200 pixels wide for videos, and `--plain` an
@@ -65,7 +65,7 @@ writes the picture that the client shows over the login and on the loading scree
   `--icon` writes it for the docs, `docs/assets/logo.svg`, and for the web app,
   `web/public/favicon.ico`.
 - Over the login and on the loading screen the letters are in the middle of the window and take 46% of
-  its width, or 84% over the login in a window that is taller than wide. A low window makes the logo
+  the width, or 84% over the login in a window that is taller than wide. A low window makes the logo
   over the login smaller, and leaves it out below a height of 22 points.
 
 ![The icon at 16, 32 and 200 pixels, on a light and on a dark tab](screens/icon.webp)
@@ -99,7 +99,7 @@ needs the room.
 
 ## The login scene
 
-Behind the login screens is the Meadows in the evening, seen from the road outside its town
+Behind the login screens is the Meadows in the evening, seen from the road outside the town
 (`LoginScene` in `client/render/login_scene.h`). The land is the one that the player enters, drawn by
 the world's `Renderer` with the graphics settings of the game.
 
@@ -121,7 +121,7 @@ the world's `Renderer` with the graphics settings of the game.
 
 - `LoginStageOf` works out where the characters stand from the terrain, 24 m before the north gate,
   which `Terrain::WayIn` gives, on the road that leads to it. The clock tower is over the lane behind
-  that gate. The place moves with the wall of the town when its size changes in `world.txtpb`.
+  that gate. The place moves with the wall when the size of the town changes in `world.txtpb`.
 - `LoginStage::CameraAt` has the camera between two places, one with the town in the picture and one
   close to the characters. It eases from the first to the second once the player picks or makes a
   character, and back after logging out, and drifts by up to 35 cm to the side. In a window that is
@@ -131,14 +131,14 @@ the world's `Renderer` with the graphics settings of the game.
   and breathe.
 - The characters appear by dissolving in the way of [Crumbling away](figures.md#crumbling-away). The picked one
   walks to the front and trades places with the one there. A drag turns it, and an owner of a mount
-  sits in its saddle.
+  sits in the saddle.
 - `LoginScreen` (`client/ui/login_screen.h`) has the steps, the lists and the text, and gives the
   scene a `LoginView` of them once a frame. The scene answers with where the characters are in the
   window (`LoginSpots`), where the screen takes the clicks on them.
 - `Sounds::HearLogin` plays what the place sounds like in the game, such as the wind and the birds.
 - The first start of the client shows [the prologue](cinematics.md#the-prologue) over this land before the
   login.
-- The first frame has the form on a dark ground. The terrain and its models are built in the frame
+- The first frame has the form on a dark ground. The terrain and the models on it are built in the frame
   after it, and the scene then fades in over 1.2 s.
 - `App::Settle` builds a terrain, unless the renderer has it already. A player who enters the Meadows
   arrives in the terrain of the login, and one who logs out from there sees the login over the terrain
@@ -170,7 +170,7 @@ are in `client/assets/fonts` with their licenses, and the build copies them next
 
 ### The menu
 
-`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with a column of nine tabs at its
+`GameMenu` (`client/ui/game_menu.h`) is one menu over the whole screen, with a column of nine tabs at the
 left.
 
 ![The column of tabs beside the map of the Meadows](screens/menu.webp)
@@ -180,23 +180,23 @@ left.
 | Tab | Key | What it shows |
 |---|---|---|
 | Character | C | Your character, whom a drag turns, with what you wear, what your bag has to wear, and what you're worth in a fight (`WorthOf`, by the server's sums) |
-| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab with its empty slots as hollows in the wood |
+| Skills | P | The skills in a grid by school, with the one picked in large. A press of a number, or a drag, puts it on the hotbar, which stays up under the tab with empty slots as hollows in the wood |
 | Quests | T | The quests you're on, with a picture for the one picked, and those done, with their [cinematics](cinematics.md) to watch again |
 | Map | M, or Tab while held | The land from above |
 | Crafting | K | The recipes, with what each takes and what you have of it |
 | Party | Y | The players of your [party](parties.md) with their levels and health, with a second column once the first is full, and a field to ask someone. Beside them are the [players nearby](#players-nearby) |
-| Guild | G | The roster of your [guild](guilds.md) or its bank, what your rank can do, and the players nearby without a guild |
+| Guild | G | The roster of your [guild](guilds.md) or the guild bank, what your rank can do, and the players nearby without a guild |
 | Friends | L | Your [friends](friends.md), those who play first with the land they are in, a field to add someone, and the players nearby |
 | Settings | O, or H for the help | The settings, the help, Log out and Quit |
 
-- The column is as wide as its longest name (`StackTabs`), each with an icon. A screen that is too low for nine
+- The column is as wide as the longest name (`StackTabs`), each with an icon. A screen that is too low for nine
   tabs makes them smaller. One that would leave the page less than 960 points, or 760 on a touch screen, has the
   icons alone, with the names in tooltips.
 - Escape opens the menu at the tab it was closed on, and closes it. The key of the tab in front closes
   it too, and another tab's key goes there. Q and E, or the arrows, turn the tabs and go round at the
   ends. W, A, S and D close it at once, since they walk.
 - Cmd or Ctrl with a number goes to that tab from the top (`PressedCommandNumber`). Both keys do it on all systems, also while a field is typed in. A number with one of them
-  held leaves the hotbar alone. A page in a browser gets these keys in full screen, as the browser has them for its
+  held leaves the hotbar alone. A page in a browser gets these keys in full screen, as they switch the browser
   tabs otherwise.
 - It lies on the charred wood of the [other windows](#windows-over-the-world) (`GameMenu::DrawBoard`). The world
   goes on behind the wood, and the client leaves out drawing it (`GameMenu::covers`). The HUD, the chat and the
@@ -233,9 +233,9 @@ players in view on the right half of three tabs, where a click on a row asks tha
 
 - The nearest player comes first as the tab opens. The rows keep their places from then on, since they would swap
   under the pointer while people walk, and those who come into view go to the end.
-- A row says that its player was asked for 8 s (`kAsked`), and takes no click in that time.
+- A row says that the player was asked for 8 s (`kAsked`), and takes no click in that time.
 - Players of another faction are left out in Campus Martius, where they are enemies.
-- A party or a guild that needs the second column for its members takes it back, and a phone has one column.
+- A party or a guild that needs the second column for the members takes it back, and a phone has one column.
 
 ![The Party tab of a player without a party, with eight players nearby at the right](screens/players-nearby.webp)
 
@@ -245,10 +245,10 @@ The bag, on I, is a separate window, from which items are dragged onto another s
 onto the ground. Talking, teachers, merchants, quest givers, heralds, trades, duels, the chat and the
 events have windows over the world as well.
 
-- `BeginPanel` draws a window on a slab of charred wood. A window is dragged by its title, and one without a
-  title, such as the bag, by its upper edge. `looks::Reink` goes over the vertices of a window once it's built
-  and turns the colors of `theme.h` into the inks of its ground, which covers ImGui's widgets. What `AsDrawn`
-  or `OnSheet` drew, such as an item's place or the picture of a quest, keeps its colors.
+- `BeginPanel` draws a window on a slab of charred wood. A window is dragged by the title, and one without a
+  title, such as the bag, by the upper edge. `looks::Reink` goes over the vertices of a window once it's built
+  and turns the colors of `theme.h` into the inks of the ground behind them, which covers ImGui's widgets. What `AsDrawn`
+  or `OnSheet` drew, such as an item's place or the picture of a quest, keeps the original colors.
 - What a merchant sells and a trainer teaches is in rows that scroll under the title, in two columns from six
   on (`Shelf`, `client/ui/shelf.h`). [The Merchant](npcs.md#the-merchant) has a tab per kind of item, and the shelf
   takes the size of the longest one in all of them, which keeps the window in place. A row says what the item
@@ -258,17 +258,17 @@ events have windows over the world as well.
   `ChangesWith` (`client/ui/gear_change.h`) takes `WorthOf` of the gear with the item on and subtracts `WorthOf` of the
   gear as it is. It follows the server in where an item goes, which puts a second weapon into a free off hand and takes
   both hands for a two-handed one. Gains are green and losses red, and a green arrow in the corner of a slot marks an
-  item that makes something better and nothing worse. An item for an empty slot leaves the changes out where its lines
+  item that makes something better and nothing worse. An item for an empty slot leaves the changes out where the lines of the item
   already say the same. A bag of 36 such items takes about 15 µs a frame on an M4 Pro.
 - A row of the Merchant begins with what the player has of the item, "In use" for a worn one and the count of those in
   the bag. Once a purchase has arrived in the bag, the row says "Bought" in place of the price for 1.6 s, the count goes
   up, and the [sound of loot](sound.md#sound-effects) plays (`MerchantWindow::Receive`). Online that is a round trip after the click.
-- `client/shaders/slab.frag` shades the wood in the shape that `looks::Slab` cuts. Its grain is the contours of
+- `client/shaders/slab.frag` shades the wood in the shape that `looks::Slab` cuts. The grain is the contours of
   noise stretched along the window, faint in the middle where the words are and stronger toward the edges, and
   a warm light falls on the corner of the title. A window without a title has 35 percent of that light and a
   tooltip 40.
-- An item lies in a dark hollow with a pool of light in its middle (`looks::Hollow`), which sets off dark items.
-  Its edge is mustard for the item under the mouse, and green or red for a dragged item that fits there or
+- An item lies in a dark hollow with a pool of light in the middle (`looks::Hollow`), which sets off dark items.
+  The edge is mustard for the item under the mouse, and green or red for a dragged item that fits there or
   doesn't.
 - The window of an NPC opens to the right of the player and the NPC as the camera shows them, or to their left when
   the right side has less room (`BeginMeeting`, `client/ui/meeting.h`). On a screen that is taller than wide it opens
@@ -282,15 +282,15 @@ events have windows over the world as well.
 - A tooltip is on the same wood, 16 points right of the mouse and 10 below, times the interface scale, at 1.5
   times the least (`MouseCursorScale`), which keeps it clear of the pointer. ImGui's `ScaleAllSizes`
   rounds that multiple down, which under a scale of one put tooltips under the pointer.
-- What is longer than its window has an arrow at the edge with more beyond it, in place of a scroll bar
+- What is longer than the window has an arrow at the edge with more beyond it, in place of a scroll bar
   (`ShowMore`, in `dark.cc`). A click on the arrow scrolls four fifths of the window that way and holding it goes
   on, as the mouse wheel does. The click doesn't reach what is scrolled under the arrow.
 - Text fields are a `TextBox` (`client/ui/text_box.h`), a dark block cut by hand like the buttons, with 18 points
-  at the sides of the text and 12 over and under it. The ridge along its foot turns ochre while someone types in
+  at the sides of the text and 12 over and under it. The ridge along the foot turns ochre while someone types in
   it, and red where the login found a mistake. The chat and a small screen have less over and under the text.
 - Escape closes one thing at a time, which is the menu, then the window of whoever you're talking to,
   then the bag. After that it drops the picked target, and then it opens the menu.
-- A target goes by 50 m away, where its name ends too (`InSight`, `client/render/picking.h`). Its frame would
+- A target goes by 50 m away, where the name over it ends too (`InSight`, `client/render/picking.h`). The target frame would
   otherwise stay over the town that the player has gone back to, and the bars wouldn't draw back.
 
 ### The HUD
@@ -318,22 +318,22 @@ events have windows over the world as well.
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
   (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
   of an NPC is open, and as long as drops are in reach.
-- In a talk and in the window of a quest giver, F presses the main button, which has the key on its corner
+- In a talk and in the window of a quest giver, F presses the main button, which has the key on a corner
   (`AnswerButton`, `client/ui/meeting.h`). It turns the pages, takes a quest or turns it in, and closes
   the window where nothing else waits for an answer. Gates, seats and drops get the key back once it is closed.
-- Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
+- Your health is over the hotbar, with the number large at the left, and your experience is a bar along the foot
   of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
-  skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar of
+  skull beside the bar, with marks where the phases change. The party's rows have the names, with a bar of
   health under those who are alive. A phone shows up to four hoods with bars, in the colors of the members' cloaks.
 - A thin chalk line under your health fills up over the cooldown of a dash and fades within a quarter of a
   second once it is full (`DrawDash` in `client/ui/looks/fight.cc`). On a mount with wings, whose rider can't
   dash, the line is the flight time that is left.
 - Your health, your experience and the hotbar are hidden while you're dead, and the touch controls with them.
 - The bars and the hotbar draw back while you're well, out of a fight and have no target (`looks::Stir`),
-  and come up again at once. A slot with a skill keeps 88% of its strength at rest and an empty one 25%.
+  and come up again at once. A slot with a skill keeps 88% of full strength at rest and an empty one 25%.
 - The end of a bar's fill runs out in splinters, and the health lost in the last moment is in bone. Health is in
   two tones of blood, the lighter one along the upper part (`looks::BloodMeter`).
-- A skill that can be used has an ember light at the foot of its slot, or of its round button on a phone
+- A skill that can be used has an ember light at the foot of the slot, or of the round button on a phone
   (`looks::FootLight`). It is gone while the skill is on cooldown or lacks a target. The labels of the keys are chalk
   on a dark chip.
 - Names go to those the player asked for in the settings, then the party, then up to six enemies within
@@ -359,9 +359,9 @@ events have windows over the world as well.
 - The compass (`client/ui/compass.h`) is at the top in all lands, on the same smoke and with a larger N.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
   the places that quests ask to visit, the closest haunt of their monsters, gates and the walk target, and
-  the distance to the one nearest the middle. Markers behind you wait at its ends. "Compass" on the
-  Interface page of the settings turns it off, and the frame of the target moves up into its place. On a
-  phone, the board of Campus Martius takes its place.
+  the distance to the one nearest the middle. Markers behind you wait at the ends. "Compass" on the
+  Interface page of the settings turns it off, and the frame of the target moves up into the free space. On a
+  phone, the board of Campus Martius is there instead of the compass.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements. On a computer, the smoke of the
   minimap, the quests and the events ends at the same distance from the right edge, and the slots of
@@ -373,7 +373,7 @@ events have windows over the world as well.
 - The board at the top left (`client/ui/battle_board.cc`) has a countdown and a title in ochre. A phone
   shows the board of Campus Martius alone. `LayOut` keeps 76 points of height free for that one there and 230 on a
   computer, 150 for a guild war and 232 for a dungeon, whose goal can take two lines, and moves the
-  announcements and the party under it. With a party, its list comes right below the board on a computer, and the
+  announcements and the party under it. With a party, the list of members comes right below the board on a computer, and the
   announcements are at the right of the list.
 - The list of the party (`client/ui/party_window.cc`) shows up to ten members (`kShown`), and fewer where less room
   is left above the chat (`Layout::party_foot`). It scrolls when there are more, as in the party of a whole guild
@@ -381,8 +381,8 @@ events have windows over the world as well.
 
   | Where | Title | Under it |
   |---|---|---|
-  | Campus Martius | Its name and the time to the end of the battle, or of the lobby | A row per faction by rank, with its score, a bar of it as a share of the highest, kills, towers and standards. A phone has them side by side, without the bar |
-  | A dungeon that closes | Its name | The time until it does as 00:18:42, in large numbers, and the goal of its [stage](dungeons.md#stages) with how much of it is done |
+  | Campus Martius | The name and the time to the end of the battle, or of the lobby | A row per faction by rank, with the score, a bar of it as a share of the highest, kills, towers and standards. A phone has them side by side, without the bar |
+  | A dungeon that closes | The name | The time until it does as 00:18:42, in large numbers, and the goal of the [stage](dungeons.md#stages) with how much of it is done |
   | Elsewhere, during a guild war | The two guilds with "vs" between them, yours in blue at the left and the enemy in red | The kills of both, a bar that their shares of all kills divide, and the time to the end |
 
 - Announcements (`client/ui/announcements.cc`) are written in chalk on dark smoke at the top left, which
@@ -392,24 +392,24 @@ events have windows over the world as well.
   result of one that ended while they played (`WarNews`). One comes in over 0.9 s (`kComes`), stays for 3.2 s (`kHold`), or 1.3 s with another
   waiting (`kHoldBusy`), and blows away over 1.4 s (`kGoes`), after which the next one comes.
   - The words end 34 points before the frame of the target (`kSaidBeside`, `client/ui/layout.cc`), whose smoke
-    reaches 24 points out. A line that is too long for that shrinks to as little as 70% of its size
+    reaches 24 points out. A line that is too long for that shrinks to as little as 70% of the usual size
     (`kLeastShare`) and wraps from there.
   - `client/shaders/chalk.frag` draws both the smoke and the words. The smoke is noise that drifts and
     that is bent by more noise, thickest behind the words, with slanted strokes where it thins out.
     The strokes keep to the screen and are drawn anew seven times a second, as a hand-drawn film is.
-  - A letter is its outline, found where the font's texture falls off beside it, filled with two
+  - A letter is an outline, found where the font's texture falls off beside it, filled with two
     layers of strokes and thinned by a noise that stands for the tooth of a blackboard. A line runs
     across from the left at 620 points a second (`kHand`), behind which first the outlines and then
     the strokes appear.
-  - ImGui draws the words as usual between two callbacks of its draw list, which turn the shader on
+  - ImGui draws the words as usual between two callbacks of the draw list, which turn the shader on
     and off. The smoke has the soot of the windows and the HUD, and the chalk their light lettering.
 - A proclamation (`client/ui/proclamation.cc`) is a title across the screen in Grenze
-  Gotisch, "carpe diem" on dying, held while the player is dead. Its letters rise in 0.055 s apart
+  Gotisch, "carpe diem" on dying, held while the player is dead. The letters rise in 0.055 s apart
   (`kStagger`) over 0.5 s each (`kRise`) above a dark band. Once the letters are in, a gleam whitens
   them in a slanted band that crosses left to right in 1.1 s. It fades over 0.9 s (`kFade`) once the
   player is back.
 - The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
-  world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The numbers of the last
+  world over the three seconds of the [slow motion](networking.md#slow-motion-on-a-death). The numbers of the last
   hits and the names of drops fade in half a second, before they'd lie across the title. The Respawn button and a
   tip show at the end of the slow motion, and the key that answers people presses the button once the wait is
   over. The tips take turns (`kDeath`, `client/ui/tips.cc`). A player who dies with a healing potion in the bag
@@ -439,7 +439,7 @@ events have windows over the world as well.
 A trackpad that taps to click presses and releases the button within a millisecond. raylib compares the buttons at
 the ends of two frames, which misses it, and ImGui reads raylib. `MouseButtons` (`client/platform/mouse_buttons.h`)
 stands between GLFW and raylib and passes on one change of a button per frame, which gives the release of a tap to
-the frame after its press. The world, the menu and the windows see a tap as a short click in this way, on a
+the frame after the press. The world, the menu and the windows see a tap as a short click in this way, on a
 computer and in a browser.
 
 ### How it's drawn
@@ -463,21 +463,21 @@ computer and in a browser.
 
 ![Carpe diem and what killed the player over their body, which crumbles between three Ash Skeletons](screens/carpe-diem.webp)
 
-- An edge takes its cuts from a seed, which differs from one shape to the next and stays the same from
+- An edge takes the cuts from a seed, which differs from one shape to the next and stays the same from
   frame to frame. A shape is cut once and kept as vertices, by kind, seed, size and color (`Stamped`),
   and moved to where it's drawn. Text is laid out per frame.
-- The picture over a quest (`DrawScene`) is worked out from the quest, with its land, its monster, how
-  many of them it asks for and its id as the seed.
+- The picture over a quest (`DrawScene`) is worked out from the land and the monster of the quest, how
+  many of them it asks for and the quest id as the seed.
 - A skill's icon is one of the drawings in `icons.cc`, found by the Font Awesome code point of the
-  skill's `icon`, or that glyph where there's no drawing for it. A skill that the player made has the icon of its
-  shape or its last move, with the icon of its element in the corner (`mark` and `mark_color` of its `Look`).
+  skill's `icon`, or that glyph where there's no drawing for it. A skill that the player made has the icon of the
+  shape or the last move, with the icon of the element in the corner (`mark` and `mark_color` of the `Look`).
 
   ![Bolt, Nova and Cone in fire, frost and lightning, and three skills made of moves](screens/skill-icons.webp)
 - All fonts get the pixels per point of the screen at the start of a frame (`ShareDensity`). ImGui sets
   them on a font as it's pushed, while `ImDrawList::AddText` also takes a font that hasn't been pushed,
   whose letters would come out at one pixel per point, as on the left of the picture.
 - `GuiRenderer` (`client/ui/gui_renderer.h`) uploads what ImGui laid out once per frame, in one vertex
-  and one index buffer, then draws its commands from them. rlImGui, which still loads the fonts,
+  and one index buffer, then draws the commands of ImGui from them. rlImGui, which still loads the fonts,
   sent off raylib's batch at each change of texture or clip instead, and an open bag changes texture
   once per item. Lists longer than 65,536 vertices work, since the renderer takes ImGui's `VtxOffset`,
   and what's between two callbacks goes through raylib's batch with the shader they put on.
@@ -486,20 +486,20 @@ computer and in a browser.
 
 ## The map and the minimap
 
-`CutLand` (`client/ui/looks/chart.cc`) draws a land's map once, as the land is built, from its terrain.
+`CutLand` (`client/ui/looks/chart.cc`) draws a land's map once, as the land is built, from the terrain.
 The coast, the hills, the trees and the roads are cut in ink on a texture of 6 pixels a meter for a land
 512 m across, or 4 on a phone, which both maps turn into chalk on a dark ground (`LandMap`,
 `client/ui/map.h`, and `chalked.frag`). Under the ink goes a wash for the water, blue or dark red for lava, on a
 texture of a pixel a meter (`WashOf`). It is strongest at the shore, thins out by 45% down to 6 m of depth, and
-tells the sea and the rivers from the land, whose lines look alike. A town comes from its entry in the world file (`CutTown` in `town_print.cc`), with its
-streets and squares as one shape, its wall as stakes or stones, and a small shape to a building, which goes
-by the building's kind. Lamps, flags and props are left out. A bridge is drawn over the river with its
+tells the sea and the rivers from the land, whose lines look alike. A town comes from the entry in the world file (`CutTown` in `town_print.cc`), with the
+streets and squares as one shape, the wall as stakes or stones, and a small shape to a building, which goes
+by the building's kind. Lamps, flags and props are left out. A bridge is drawn over the river with the
 planks and rails, a little wider than it is (`CutBridges`).
 
 A castle is on a second texture over the land's (`CutCastle` in `castle_print.cc`), at 6 pixels a
 meter, and it comes from the floors, walls and roofs that players walk in
 ([Storeys](castles.md#storeys)). In the open it shows the roofs and the towers from the south. Under a
-roof it shows the storey you're on, cut at 1.4 m over the floor, with its walls, doorways, stairs and
+roof it shows the storey you're on, cut at 1.4 m over the floor, with the walls, doorways, stairs and
 furniture (`LevelAt`). The map keeps the last five it cut. The maps then leave out the NPCs on other
 storeys, apart from those with a quest, and a click on the Map walks to the storey it shows.
 
@@ -509,14 +509,14 @@ party are those of all sheets. A drag goes from one land into the next, and the 
 three fit, with the names of the lands in place of the towns.
 
 The Map takes the whole screen under the tabs and opens around you, with your land from one side of the screen
-to the other. It fades out under the tabs and around the name and the coordinates at its top left (`ChartFade`
-in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over its last 44 m at the sides where
+to the other. It fades out under the tabs and around the name and the coordinates at the top left (`ChartFade`
+in `client/ui/looks/chart.h`, drawn by `chalked.frag`), and a sheet fades over the last 44 m at the sides where
 no other land goes on (`LandMap::DrawSheet`). Zooming out makes the lines of a sheet thinner than a pixel, and
 the shader raises their strength by as much as the texture shrinks. The marks that wait on the rim stay inside
 the fade and beside the name (`OnRim`).
 
 While the pointer is over the Map, the coordinates of the place under it follow those of the player at the top
-left, in whole meters from the middle of its land (`SpotAt` in `client/ui/map.h`). They are of the place that a
+left, in whole meters from the middle of the land there (`SpotAt` in `client/ui/map.h`). They are of the place that a
 click walks to, and have the name of the land in front when it's another one than the player's. They are left
 out past the edges of the lands, over the tabs and on a touch screen.
 
@@ -544,11 +544,11 @@ disc, which lies under the marks of the people who stand there (`Roundel` in `cl
 
 ![The Map of Kindlewick with a quest to turn in to the Storyteller and two to take](screens/map-marks.webp)
 
-![The minimap in Kindlewick, with the N on its rim](screens/minimap.webp)
+![The minimap in Kindlewick, with the N on the rim](screens/minimap.webp)
 
 - "Minimap" on the Interface page turns with the camera, stays with north up or hides it, moving the quests up into the corner.
 - A land whose entry in the world file says `minimap: false` hides both maps, as Campus Martius does in
-  its lobbies and on its field, where they would give away the other side
+  the lobbies and on the field, where they would give away the other side
   ([Lands and gates](world.md#lands-and-gates)). The Map tab says there that nobody has drawn a map of
   the land, and the quests move up into the corner. A phone's battle board takes the minimap's room this
   way (`HudParts::minimap` in `client/ui/layout.h`).
@@ -556,9 +556,9 @@ disc, which lies under the marks of the people who stand there (`Roundel` in `cl
   [joined land](worlds.md#joined-lands) too (see [Walking by yourself](worlds.md#walking-by-yourself)). On a bridge
   the walk ends on the deck, for as wide as the map draws it, and on a house or a statue beside it, up to 8 m
   away (`StandingOnMap`).
-- An NPC is a dot on both maps, with a coin in its place for one who sells and a book for one who teaches skills
+- An NPC is a dot on both maps, with a coin in place of the dot for one who sells and a book for one who teaches skills
   (`SignOf`, `client/ui/looks/chart.cc`). A mark of a quest takes the place of both. The Map has the names of NPCs with a
-  quest, and from 5 points a meter those of the others. A name is under its mark, or over it where another name or mark
+  quest, and from 5 points a meter those of the others. A name is under the mark, or over it where another name or mark
   is below, and is left out where neither place has room (`LabelsOn`).
 - The mouse over the mark or the dot of an NPC shows their name (`NpcOnChart`, `client/ui/looks/chart.h`). A click
   walks there, and the map makes room for the talk once the player is beside them. The name of a mark takes the

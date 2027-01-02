@@ -16,7 +16,7 @@ constexpr std::string_view kEye = R"(rgba=".28 .9 1 1")";
 /// Without contacts and without mass.
 constexpr std::string_view kLook = R"(contype="0" conaffinity="0" mass="0")";
 
-/// Points of a leg in its plane, forward and up from the body's origin, in
+/// Points in the plane of a leg, forward and up from the body's origin, in
 /// the pose of the game's rig ("hound-rig" in data/monsters.txtpb).
 struct Side {
   std::array<double, 2> hip;

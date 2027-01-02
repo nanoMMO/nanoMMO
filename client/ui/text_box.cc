@@ -22,7 +22,7 @@ constexpr float kSides = 18.0f;
 constexpr float kRidge = 3.0f;
 constexpr float kLitRidge = 4.5f;
 
-// A block with a ridge along its foot, both cut by hand.
+// A block with a ridge along the foot, both cut by hand.
 void DrawBlock(ImVec2 min, ImVec2 max, const TextBoxLook& look, bool lit,
                bool hovered) {
   const ImU32 ground = look.ground != 0 ? look.ground : looks::kPeat;

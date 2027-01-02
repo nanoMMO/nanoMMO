@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// Of the girth of a barrier, clear of the corners of its hexagon.
+// Of the girth of a barrier, clear of the corners of the hexagon.
 constexpr float kRing = 1.35f;
 
 // Radians between two on the ring.

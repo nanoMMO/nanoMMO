@@ -56,16 +56,16 @@ class Viewer final : public Link {
   Viewer(const Content& content, std::string_view name);
 
   void Pick(uint32_t kind);
-  /// Brings the character on, with the creature as its target.
+  /// Brings the character on, with the creature as the target.
   void Enter();
   /// Puts the item on the character, or takes it off.
   void Wear(items::Slot slot, uint32_t item);
   void Go(int land);
   /// `which` is the id of a skill, or the number of a swing from 1. An attack
-  /// without one draws its swings by lot, as in the game. The skills of the
+  /// without one draws the swings by lot, as in the game. The skills of the
   /// character include each EmoteSkill().
   void Play(protocol::Motion motion, uint32_t which = 0);
-  /// Plays a cinematic from one of its shots, until something else is picked.
+  /// Plays a cinematic from one of the shots, until something else is picked.
   void Watch(uint32_t cinematic, int shot = 0);
   const Screening& screening() const { return screening_; }
   /// The shot that is on now, where Reload() starts again.
@@ -131,7 +131,7 @@ class Viewer final : public Link {
   /// Makes the character for the content and the land, as it was dressed.
   /// Play() brings it on.
   void Cast();
-  /// Makes the spot that the character has walked to its place.
+  /// Makes the spot that the character has walked to the new place.
   void Stay();
   /// Starts a take of the character.
   void Begin();
@@ -140,7 +140,7 @@ class Viewer final : public Link {
   /// Seconds that the motion takes, or infinity for one that goes on.
   float Length() const;
   void Step(float seconds);
-  /// Walks the creature by the keys, or on its round.
+  /// Walks the creature by the keys, or on a round.
   void Walk(float seconds);
   void Show();
   void ShowCreature();
@@ -155,7 +155,7 @@ class Viewer final : public Link {
   std::unique_ptr<Rehearsal> rehearsal_;
   bool acts_ = false;
   protocol::Input keys_;
-  /// The character has left its place.
+  /// The character has walked away from where it was put.
   bool strayed_ = false;
   protocol::Motion motion_ = protocol::MOTION_IDLE;
   uint32_t which_ = 0;

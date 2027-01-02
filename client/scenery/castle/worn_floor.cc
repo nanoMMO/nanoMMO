@@ -143,7 +143,7 @@ class FloorLayer {
     const bool north = in.height >= in.width;
     const float across = north ? in.width : in.height;
     const float length = (north ? in.height : in.width) + 2.0f * kPast;
-    // A wide row turns less, for its ends to stay as far apart.
+    // A wide row turns less, for the ends to stay as far apart.
     const float sways = std::min(0.4f, 2.2f / across);
     world::Paving paving;
     paving.set_cobble(kFlag);

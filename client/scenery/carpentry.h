@@ -32,7 +32,7 @@ struct StillLight {
   bool walls_alone = false;
 };
 
-/// A sign or a lamp, its hook, and the level way that it doesn't swing.
+/// A sign or a lamp, the hook, and the level way that it doesn't swing.
 struct Hung {
   Vector3 at{};
   Vector3 along{};
@@ -45,7 +45,7 @@ struct Hung {
 struct HungLine {
   Vector3 from{};
   Vector3 to{};
-  /// Meters that a light wind moves its middle.
+  /// Meters that a light wind moves the middle.
   float slack = 0.22f;
   std::vector<Face> faces;
 };
@@ -67,7 +67,7 @@ inline constexpr int kHouseParts = 7;
 /// A door as it hangs when closed.
 struct HungDoor {
   std::vector<Face> faces;
-  /// The ends of its hinge line.
+  /// The ends of the hinge line.
   Vector3 foot{};
   Vector3 head{};
   /// Unit vectors on the plan, from the hinge to the latch and into the house.
@@ -113,12 +113,12 @@ struct BuiltParts {
   /// The tops of the chimneys that smoke.
   std::vector<Vector3> smoke;
   std::vector<StillLight> lights;
-  /// Of the fires in its rooms.
+  /// Of the fires in the rooms.
   std::vector<Flame> flames;
   std::vector<Hung> signs;
   std::vector<Hung> lamps;
   std::vector<HungLine> lines;
-  /// Radius of the trunk, of a tree, and its leaves.
+  /// Radius of the trunk, of a tree, and the leaves.
   float girth = 0.0f;
   Leafage leafage;
   /// The top of the rod on a spire, which leans away from the middle.
@@ -137,16 +137,16 @@ struct Raised {
   int room = -1;
 };
 
-/// A wall's face. Its quarter counts from the front, 0, by way of the right, 1.
+/// A wall's face. The quarter counts from the front, 0, by way of the right, 1.
 struct Side {
   int quarter = 0;
-  /// In meters, half its length, and from the building's middle out to it.
+  /// In meters, half the length, and from the building's middle out.
   float half = 0.0f;
   float out = 0.0f;
 };
 
-/// Builds in a building's meters, x to the right of its front, y up from
-/// its floor and z out of its front, and bends what it builds as the building
+/// Builds in a building's meters, x to the right of the front, y up from
+/// the floor and z out of the front, and bends what it builds as the building
 /// leans. What touches the ground stays where it is, for the footprint to fit.
 class Carpenter {
  public:
@@ -196,7 +196,7 @@ class Carpenter {
   void Pattern(const Side& side, const Hole& panel, int pattern, bool mirrored,
                Color color);
 
-  /// Courses of stones over a wall but for its openings.
+  /// Courses of stones over a wall but for the openings.
   void Stones(const Side& side, const Hole& wall,
               const std::vector<Hole>& leave, Color stone, float tall);
 
@@ -224,11 +224,11 @@ class Carpenter {
   /// The wall has to leave the opening out.
   Glazed Window(const Side& side, const Glazing& glazing);
 
-  /// A side as a wall `thick` meters deep, for its shell and the room behind.
+  /// A side as a wall `thick` meters deep, for the shell and the room behind.
   RoomWall WallOf(const Side& side, float thick,
                   std::vector<WallOpening> openings) const;
 
-  /// A stack of `rings`, each its radius and height, closed at both ends.
+  /// A stack of `rings`, each a radius and a height, closed at both ends.
   void Turned(std::vector<Face>& faces, float x, float z,
               const std::vector<Vector2>& rings, int sides, Color color,
               Color top) const;
@@ -236,7 +236,7 @@ class Carpenter {
   /// Snow in a round-edged heap, where there is snow.
   void SnowOn(Vector3 low, Vector3 high);
 
-  /// A lantern, and its light when it's lit. It hangs `drop` meters under a
+  /// A lantern, and the light when it's lit. It hangs `drop` meters under a
   /// hook, or stands when that's 0.
   void Lantern(Vector3 at, float size, Color iron, Color glass, float reach,
                float strength, float drop = 0.0f);
@@ -288,7 +288,7 @@ struct RoofShape {
   float Height(float r, float t) const;
   float ridge() const { return top + Drop(across) + 0.03f; }
 
-  /// Its slopes, 2 with gables and 4 when hipped, each from 0 to 1 along its
+  /// The slopes, 2 with gables and 4 when hipped, each from 0 to 1 along the
   /// eaves and from 0 to 1 up to the ridge.
   int slopes() const { return hipped ? 4 : 2; }
   Vector2 Plan(int slope, float along_eaves, float up) const;
@@ -297,12 +297,12 @@ struct RoofShape {
 /// As thick as tiles and the boards under them.
 inline constexpr float kRoofThick = 0.12f;
 
-/// A roof with its courses of tiles, its ridge, its boards along the gables,
-/// its snow and its icicles.
+/// A roof with courses of tiles, the ridge, boards along the gables,
+/// snow and icicles.
 void AddRoof(Carpenter& carpenter, const RoofShape& roof, Color tiles,
              Color boards);
 
-/// The wall under a roof's gables, closed under its tiles but for the openings,
+/// The wall under a roof's gables, closed under the tiles but for the openings,
 /// which are the same in both and in their middle.
 void AddGables(Carpenter& carpenter, const RoofShape& roof, Color walls,
                const std::vector<WallOpening>& openings);
@@ -332,7 +332,7 @@ struct Bay {
   Color tiles{};
   bool dark = false;
 };
-/// Returns the opening behind its glass.
+/// Returns the opening behind the glass.
 WallOpening AddBay(Carpenter& carpenter, const Side& side, const Bay& bay);
 
 /// A bracket that carries a floor, curved like a ship's knee.

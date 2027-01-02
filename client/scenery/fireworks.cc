@@ -130,7 +130,7 @@ std::vector<Vector3> WaysOf(const fireworks::Layer& layer, uint32_t seed) {
       break;
     }
     default: {
-      // A spiral over the ball, or over its upper part.
+      // A spiral over the ball, or over the upper part.
       const float lowest =
           layer.shape() == fireworks::Layer::PALM ? -0.1f : -1.0f;
       const float turned = 2.0f * PI * dice(0, 3);
@@ -231,8 +231,8 @@ class Fireworks::Brush {
     }
   }
 
-  /// A stroke along `path`, from its thin end to its round one, with a
-  /// lighter one within its front part.
+  /// A stroke along `path`, from the thin end to the round one, with a
+  /// lighter one within the front part.
   void Stroke(std::span<const Vector3> path, float wide, Color tail, Color head,
               float bright, float left) {
     // Radians. A pixel at 1080p is about 0.0008.

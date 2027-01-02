@@ -70,7 +70,7 @@ def short(version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update", action="store_true",
-                        help="move each library to its newest version")
+                        help="move each library to the newest version")
     update = parser.parse_args().update
     with open(CMAKELISTS) as file:
         text = file.read()

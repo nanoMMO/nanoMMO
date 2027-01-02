@@ -56,7 +56,7 @@ std::vector<rig::Leg> Legs(const rig::Rig& rig);
 /// Includes the right-hand copies.
 std::vector<skills::Track> Tracks(const skills::Move& move);
 
-/// Milliseconds to the last key of the move and of its tracks.
+/// Milliseconds to the last key of the move and of the tracks in it.
 uint32_t LengthOf(const skills::Move& move);
 
 /// Meters.

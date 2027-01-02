@@ -1,4 +1,4 @@
-# 52. Each client's world takes its nearest first, under a budget of bytes a tick
+# 52. Each client's world takes the nearest first, under a budget of bytes a tick
 
 ## Status
 
@@ -19,8 +19,8 @@ the server sent 186 MB a second. With 500, each client got 195 KB a second, over
 second decision 17 measured at 500 in episode 20, before clients had separate worlds.
 
 Ryzom Core's frontend works to a budget instead. Each cycle, the priority of each thing a player can
-see grows by ten thousand over its distance in millimetres, and the client's datagram is filled in
-order of priority until its bytes run out, 332 a cycle at 10 cycles a second, and what's sent starts
+see grows by ten thousand over the distance in millimetres, and the client's datagram is filled in
+order of priority until the bytes run out, 332 a cycle at 10 cycles a second, and what's sent starts
 again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updatePrio`, and
 `fe_send_sub.cpp`, at 7cd2275d). Olivier Cado wrote it at Nevrax in 2002. Episode 103 took it.
 
@@ -29,32 +29,32 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
 - Each client's world takes at most 2,400 bytes a tick of players and monsters whole (`kBudget`, in
   `server/net/budget.h`), two datagrams' worth, 48 KB a second. The ids, the client's part in each
   datagram and the NPCs, once a second, don't count.
-- Each tick a piece waits, one the client doesn't have as it is or whose name is due, its priority
-  grows by ten thousand over its distance from the player in millimetres, from a tenth of a metre
+- Each tick a piece waits, one the client doesn't have as it is or whose name is due, the priority
+  grows by ten thousand over the distance from the player in millimetres, from a tenth of a metre
   (`Growth`). A piece that goes whole, or that the client has as it is, starts again from nothing.
   The most owed go first, until the budget's spent, and the last can take it over, so that no piece
   is too big to ever go. With room for all, they all go, in no order.
 - What's in the player's fight goes whatever the budget, and counts against it first. That's their
   unit, the monster and the player they've picked, a monster whose prey they are and a player
-  who's picked them, and a monster using a skill whose shape, its size from it, reaches them.
-- What the budget holds back goes by its id, in `World.held_players` and `World.held_monsters`, which
+  who's picked them, and a monster using a skill whose shape, by the size of it, reaches them.
+- What the budget holds back goes by id, in `World.held_players` and `World.held_monsters`, which
   the client keeps as it has them, as it does `still_players` and `still_monsters`, so nobody's
   taken for gone. It isn't counted as sent. `Remembered` marks it held, and the client doesn't have
   it until it next goes whole. The ids go first in the world, in pieces of 128 at most
   (`kMostIds`), so that each fits a datagram.
-- A piece goes with its name, level and looks, or its kind, the first time it goes whole after each
+- A piece goes with the name, level and looks, or the kind, the first time it goes whole after each
   full world, once a second (`kFullEvery`), and the first time it goes to a client at all. Each
-  player and monster is serialized with its name and without, and hashed without.
+  player and monster is serialized with the name and without, and hashed without.
 - The client draws each player and monster between the last world it came in at or before the
   moment it draws, and the first after, and leaves those held back out of each world's snapshot. One
-  held back is carried on the way it was going for up to half a second past its last world
+  held back is carried on the way it was going for up to half a second past the last world
   (`Interpolation::kMostHeld`).
 
 ## Alternatives considered
 
 - Every changed piece whole, however many datagrams, as before.
-- Ryzom's client's way of drawing what's sent less often. Each thing walks to its newest place over
-  the time it expects until the next, the 80th percentile of its last 25 (`network_connection.cpp`),
+- Ryzom's client's way of drawing what's sent less often. Each thing walks to the newest place over
+  the time it expects until the next, the 80th percentile of the last 25 (`network_connection.cpp`),
   so far things are drawn further in the past, smoothly and without going past where they turned.
   That changes [decision 23](0023-draw-everyone-else-in-the-past.md) for some units, a unit's delay
   shrinks as it comes nearer, so it would speed up to catch up, and each unit needs a history.
@@ -62,7 +62,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
 - Putting what's held back in the still lists. The client keeps both alike, but it has to tell one
   that stands where it is from one that's moved and not been sent, to draw it.
 - Names with every twentieth world, as before. Most pieces in that world would be held back, and a
-  unit new to the client could wait seconds for its name, its looks or its kind.
+  unit new to the client could wait seconds for the name, the looks or the kind.
 - 1,200 bytes, and 3,600. From a model of the rule, with 420 units in view, about 1,200 spread bots,
   1,200 bytes gives those within 10 metres 11 worlds a second and those at 35 to 50 metres 2, and
   3,600 bytes saves too little at 400 bots, where a client got 8.5 KB a tick.
@@ -77,7 +77,7 @@ again from nothing (`ryzom/server/src/frontend_service/vision_array.h`, `updateP
   15.6 ticks a second where it kept 12.4, the tick's p99 75 ms where it was 192
   ([Measurements](../measurements.md#what-the-budget-saves)).
 - The choice costs about what the datagrams it saves did. Finding what each client has, with the
-  budget's choice in it, takes 22 ms of the tick at 1,200, where it took 6.5, and the server keeps its
+  budget's choice in it, takes 22 ms of the tick at 1,200, where it took 6.5, and the server keeps
   20 ticks a second up to 900 bots, as before. With 100 bots, where it holds back little, the tick
   is 0.6 ms higher. Making the choice cheaper is the next thing for the tick.
 - Those in the player's fight go every tick, as they did. By the model of the rule, with 420 units

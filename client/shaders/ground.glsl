@@ -1,11 +1,11 @@
 // The map of a land's ground (ground_map.cc). Each place has how covered it is,
-// how soon it has puddles, its height and how deep in a hollow it is.
+// how soon it has puddles, the height and how deep in a hollow it is.
 uniform highp sampler2D groundMap;
 // 0 without a land.
 uniform float landHalf;
 uniform vec2 landMiddle;
 
-// In meters, from a place to the heights that give the slope of its hill.
+// In meters, from a place to the heights that give the slope of the hill.
 const float kHillReach = 2.5;
 
 vec2 OnGroundMap(vec2 at) {
@@ -38,7 +38,7 @@ float MeetsHill(vec3 at, float height, vec3 light) {
 }
 
 // What a hillside leaves of the sun, which is as dark turned from it as the
-// shadow at its foot.
+// shadow at the foot.
 float HillLeaves(float met, float strength) {
   return mix(1.0, smoothstep(0.02, 0.15, met), strength);
 }

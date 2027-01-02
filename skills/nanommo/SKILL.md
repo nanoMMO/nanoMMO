@@ -28,7 +28,7 @@ the code, which is why this guide links to them in place of a copy.
 - When a step fails, look the message up in the table of
   [frequently encountered problems](../../docs/getting-started.md#frequently-encountered-problems) before you try
   something else.
-- Report what you saw a command print. A build that ran without its tests is a build, and you say that the tests
+- Report what you saw a command print. A build that ran without the tests is a build, and you say that the tests
   are still to run.
 
 ## Play
@@ -81,7 +81,7 @@ has the certificate, the address and the ports. Opening a port on a router or a 
 ## Contribute
 
 1. Clone the repository, and read [AGENTS.md](../../AGENTS.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md).
-   `AGENTS.md` has the commands, the rules of the code and its known pitfalls.
+   `AGENTS.md` has the commands, the rules of the code and the known pitfalls.
 2. Ask what they would like to change. Without an idea, list
    [the open tasks for a start](https://github.com/nanoMMO/nanoMMO/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22),
    also in `gh issue list -R nanoMMO/nanoMMO -l "good first issue"` once `gh` is logged in. Read the comments and the
@@ -90,9 +90,9 @@ has the certificate, the address and the ports. Opening a port on a router or a 
 4. Make the change, in one of two ways.
    - A monster, an item, a quest or a recipe is text in `data/`, and needs the download, a text editor and Python 3.
      [Add a monster with the game open](../../CONTRIBUTING.md#add-a-monster-with-the-game-open) goes through one, on
-     the tag of the client they downloaded. Copy the new entries out of the clone before its `git restore data`, which
+     the tag of the client they downloaded. Copy the new entries out of the clone before the `git restore data` there, which
      discards them, and add them again on a branch from `main`.
-   - A change to the code needs the build from [Run a server](#run-a-server), up to its tests. It goes on a branch from
+   - A change to the code needs the build from [Run a server](#run-a-server), up to the tests. It goes on a branch from
      `main`, with one change in it.
 5. Have the person try the change in the game, which lets them answer questions about it in the review. A change that
    players can see requires a screenshot from the game in the pull request, and one of before when it changes what was

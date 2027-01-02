@@ -22,7 +22,7 @@ constexpr float kSeatRoom = 0.72f;
 // Meters from the edge of a bench to a table that it belongs to.
 constexpr float kAtTable = 0.7f;
 
-// Meters over the floor of a throne's cushion, and from the seat to its edge.
+// Meters over the floor of a throne's cushion, and from the seat to the edge.
 constexpr float kCushion = 0.5f;
 constexpr float kToEdge = 0.3f;
 
@@ -38,7 +38,7 @@ int SeatsAlong(float length) {
   return std::max(static_cast<int>(length / kSeatRoom), 1);
 }
 
-// Meters from the middle of a bench to the k-th of its seats.
+// Meters from the middle of a bench to the k-th seat on it.
 float Along(int k, int seats) {
   return (static_cast<float>(k) - static_cast<float>(seats - 1) / 2.0f) *
          kSeatRoom;
@@ -87,7 +87,7 @@ class SeatList {
     if (fitting.kind != castle::Fitting::BENCH) {
       return;
     }
-    // Its length is the depth of the fitting, and its sides are the long ones.
+    // The length is the depth of the fitting, and the sides are the long ones.
     const Place side{.x = -ahead.z, .z = ahead.x};
     const Place other{.x = ahead.z, .z = -ahead.x};
     const bool here = TableBeside(fitting, side, around);

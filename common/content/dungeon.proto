@@ -9,8 +9,8 @@ message Place {
   float z = 2;
 }
 
-// Something that the players inside use with F. It works while its stage is
-// the current one.
+// Something that the players inside use with F. It works during
+// the stage that lists it.
 message Device {
   enum Kind {
     BRAZIER = 0;

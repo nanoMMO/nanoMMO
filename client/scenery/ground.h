@@ -34,17 +34,17 @@ float SnowShare(float height, const Belts& belts = {});
 float GrassShare(float height, float up, const Belts& belts = {},
                  Layer layer = Layer::kMixed);
 
-/// How much of the ground is bare rock, from 0 to 1, by its height and by how
+/// How much of the ground is bare rock, from 0 to 1, by the height and by how
 /// steep it is.
 float BareShare(float height, float up, const Belts& belts);
 
-/// The share of the corners' normals in a face's, which softens its facets.
+/// The share of the corners' normals in a face's, which softens the facets.
 inline constexpr float kGroundSmooth = 0.4f;
 
 /// At a corner of the terrain's cells.
 Vector3 GroundNormal(const Terrain& terrain, int i, int j);
 
-/// As a corner of the ground's mesh has it, a little lighter or darker by its
+/// As a corner of the ground's mesh has it, a little lighter or darker by
 /// place.
 Color PatchyGroundColor(const Terrain& terrain, const Look& look, Vector3 at,
                         float up);
@@ -53,13 +53,13 @@ Color PatchyGroundColor(const Terrain& terrain, const NoiseOrigin& origin,
                         const Look& look, Vector3 at, float up,
                         Layer layer = Layer::kMixed);
 
-/// An oval that fades out to its rim, along and across in meters.
+/// An oval that fades out to the rim, along and across in meters.
 void AddMark(Triangles& triangles, const Terrain& terrain, Vector2 at,
              Vector2 way, float along, float across, Color earth, float share);
 
 Color EarthOf(const Look& look);
 
-/// The look of a land where cobbles or flagstones cover its ground, for what a
+/// The look of a land where cobbles or flagstones cover the ground, for what a
 /// skill breaks out of it.
 Look UnderStones(Look look, Color stone);
 
@@ -72,7 +72,7 @@ Color DustOn(const Terrain& terrain, const Look& look, Vector3 at,
 /// by `i`, with some of the ground's color on them.
 Color StoneOn(const Terrain& terrain, const Look& look, Vector3 at, uint32_t i);
 
-/// The ground as it's drawn, at its corners and between them, for what stands
+/// The ground as it's drawn, at the corners and between them, for what stands
 /// in it to blend into.
 class Soil {
  public:

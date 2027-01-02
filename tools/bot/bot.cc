@@ -1031,7 +1031,7 @@ void Bot::TakeWhatLies() {
                  fetched_, {.x = x_, .z = z_, .storey = storey_});
              drop != 0) {
     if (bag_.bag_size() >= static_cast<int>(kBagSlots) && !made_room_) {
-      // Picked up again once the mount is in its slot.
+      // Picked up again once the mount is in the mount slot.
       *input.mutable_item()->mutable_drop() = InBag(kBagSlots - 1);
       made_room_ = true;
     } else {

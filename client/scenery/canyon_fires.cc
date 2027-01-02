@@ -23,14 +23,14 @@ constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 constexpr float kFromWall = 1.5f;
 // Meters to the nearest wall, which is closer in a tight corner.
 constexpr float kClear = 0.8f;
-// Meters from the top of a post to the rim of its bowl.
+// Meters from the top of a post to the rim of the bowl.
 constexpr float kOverPost = 0.5f;
 
 }  // namespace
 
 std::vector<Frame> FiresOf(const Terrain& terrain,
                            const world::Canyons& canyons) {
-  // Meters past the edge of a way or a court, to look for its wall.
+  // Meters past the edge of a way or a court, to look for the wall.
   constexpr float kWander = 5.0f;
   constexpr float kStep = 0.1f;
   const float apart = canyons.fires().apart();

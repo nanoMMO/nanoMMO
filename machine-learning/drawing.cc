@@ -116,7 +116,7 @@ void DrawCreature(Painter& painter, const CreatureBody& body) {
         painter.Ellipsoid(p, r, size, color);
         break;
       case mjGEOM_CAPSULE: {
-        // A capsule's axis is its local z. size[1] is the half length.
+        // A capsule's axis is the local z. size[1] is the half length.
         const std::array<double, 3> a = {p[0] - r[2] * size[1],
                                          p[1] - r[5] * size[1],
                                          p[2] - r[8] * size[1]};

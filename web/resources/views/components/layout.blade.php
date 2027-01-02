@@ -48,7 +48,7 @@
     </main>
     <footer>
         <small>
-            nanoMMO is an open-source MMORPG built from scratch in C++. Its code is on
+            nanoMMO is an open-source MMORPG built from scratch in C++. The code is on
             <a href="https://github.com/nanoMMO/nanoMMO">GitHub</a>, and
             <a href="https://nanommo.github.io/">the docs</a> explain how it works.
         </small>

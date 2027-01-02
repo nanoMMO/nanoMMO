@@ -27,9 +27,9 @@ struct WallOpening {
   int segments = 1;
   Color lining{};
 
-  /// Height of its upper edge, which is straight between Lines().
+  /// Height of the upper edge, which is straight between Lines().
   float Top(float u) const;
-  /// Places along the wall where its outline has corners, at most a meter
+  /// Places along the wall where the outline has corners, at most a meter
   /// apart.
   std::vector<float> Lines() const;
 };
@@ -52,10 +52,10 @@ struct RoomWall {
   std::vector<WallOpening> openings;
 };
 
-/// Color of a panel by its left end and the middle height of a triangle on it.
+/// Color of a panel by the left end and the middle height of a triangle on it.
 using PanelPaint = std::function<Color(float u, float y)>;
 
-/// A wall's surface between two heights, less its openings. The openings that
+/// A wall's surface between two heights, less the openings. Openings that
 /// aren't between the heights belong to another storey.
 class WallSheet {
  public:
@@ -92,7 +92,7 @@ class RoomShell {
   RoomShell(std::span<const RoomWall> walls, bool inside, float low,
             float high);
 
-  /// With the linings of its openings for a shell seen from within.
+  /// With the linings of the openings for a shell seen from within.
   void AddWall(std::vector<Face>& faces, int wall,
                const PanelPaint& paint) const;
   void AddFloor(std::vector<Face>& faces, Color color) const;

@@ -16,22 +16,22 @@ void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
 /// From y = 0 at the pommel to y = 1 at the point, flat along z.
 std::vector<Face> ForgeSword(const items::Sword& sword);
 
-/// From y = 0 to its cork, round y.
+/// From y = 0 to the cork, round y.
 std::vector<Face> ForgeFlask(const items::Flask& flask);
 
 /// From y = 0 to y = 1, flat along z.
 std::vector<Face> ForgeBone(const items::Bone& bone);
 
-/// From y = 0 at its grip to y = 1 at its tip.
+/// From y = 0 at the grip to y = 1 at the tip.
 std::vector<Face> ForgePole(const items::Pole& pole);
 
-/// Thicker, with its line and a float hanging from its tip, for its picture.
+/// Thicker, with the line and a float hanging from the tip, for the picture.
 std::vector<Face> ForgeRodAndLine(const items::Pole& pole);
 
-/// From y = 0 at its tail to y = 1 at its nose, flat along z.
+/// From y = 0 at the tail to y = 1 at the nose, flat along z.
 std::vector<Face> ForgeFish(const items::Fish& fish);
 
-/// From y = 0 at its foot to about y = 1, in the first of its colors.
+/// From y = 0 at the foot to about y = 1, in the plant's first color.
 std::vector<Face> ForgePlant(const world::Plant& plant);
 
 /// Leaves out what glows, which ForgeGlow makes. Another look gives no faces.

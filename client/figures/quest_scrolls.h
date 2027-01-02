@@ -18,14 +18,14 @@ namespace nanommo {
 /// The mark over an NPC with a quest, in the world. It keeps the direction that
 /// the NPC stands in, as Figure::bearing has it.
 struct QuestScroll {
-  /// The middle of its foot.
+  /// The middle of the foot.
   Vector3 at{};
   float yaw = 0.0f;
   /// For a quest to turn in. One to take is rolled up.
   bool open = false;
   /// Progress of the glint over it, [0, 1], or below 0 without one.
   float glint = -1.0f;
-  /// Of its full size, [0, 1].
+  /// Of the full size, [0, 1].
   float size = 1.0f;
 };
 

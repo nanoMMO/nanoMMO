@@ -20,7 +20,7 @@ struct CastleModel {
     /// Drawn from this near alone, or 0 for a part seen from afar.
     float near = 0.0f;
     bool inside = false;
-    /// Lies on the ground, where its shadows are too short to draw.
+    /// Lies on the ground, where shadows are too short to draw.
     bool flat = false;
   };
 
@@ -37,11 +37,11 @@ struct CastleModel {
 /// For a finished part, whose lists give back the room they kept to grow in.
 void AddPart(CastleModel& model, CastleModel::Part part);
 
-/// The castle and its storeys are around the middle of their land.
+/// The castle and the storeys are around the middle of their land.
 CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
                     const Look& look);
 
-/// To where the middle of its land is in the world.
+/// To where the middle of the land is in the world.
 void Move(CastleModel& model, Place middle);
 
 }  // namespace nanommo

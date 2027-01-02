@@ -135,7 +135,7 @@ class GuildService {
   std::set<uint32_t> news_;
   std::vector<War> wars_;
   std::chrono::steady_clock::time_point wars_read_;
-  /// When all kills of its last war are counted, by guild.
+  /// When all kills of the last war are counted, by guild.
   std::map<uint32_t, std::chrono::steady_clock::time_point> counted_at_;
   /// While the storage thread reads them, one read at a time.
   bool reading_wars_ = false;

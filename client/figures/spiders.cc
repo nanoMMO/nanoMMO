@@ -93,7 +93,7 @@ constexpr std::array<Eye, 4> kEyes = {{{{0.108f, 0.015f, 0.02f}, 0.0135f},
                                        {{0.098f, 0.034f, 0.022f}, 0.009f},
                                        {{0.094f, 0.012f, 0.043f}, 0.0075f},
                                        {{0.08f, 0.03f, 0.041f}, 0.007f}}};
-// The left jaw and its fang, then the left feeler from its root to its tip.
+// The left jaw and the fang, then the left feeler from root to tip.
 constexpr Vector3 kJawAt = {0.114f, 0.02f, -0.012f};
 constexpr Vector3 kJaw = {0.024f, 0.019f, 0.036f};
 constexpr Vector3 kFangFrom = {0.124f, 0.021f, -0.03f};
@@ -127,7 +127,7 @@ constexpr float kSettle = 0.2f;
 // In meters and radians, how far ahead a foot is aimed.
 constexpr float kMostLead = 0.8f;
 constexpr float kMostLeadTurn = 0.6f;
-// The share of a swing in which its foot is aimed afresh.
+// The share of a swing in which the foot is aimed afresh.
 constexpr float kAiming = 0.7f;
 // In meters.
 constexpr float kSwingHeight = 0.22f;
@@ -140,7 +140,7 @@ constexpr float kJump = 3.0f;
 constexpr float kRising = 12.0f;
 constexpr float kTilting = 8.0f;
 constexpr float kMostTilt = 0.5f;
-// In meters, up from the figure to the floors that its feet find, such as a
+// In meters, up from the figure to the floors that the feet find, such as a
 // platform from the stairs to it.
 constexpr float kClimb = 0.8f;
 // In meters, how far the ground under the body may be over the plane of the
@@ -204,7 +204,7 @@ struct Frame {
   float scale = kScale;
 };
 
-// A figure's yaw turns it from z, which puts its left along x.
+// A figure's yaw turns it from z, which puts the left side along x.
 Vector3 AheadOf(float yaw) { return {std::sin(yaw), 0.0f, std::cos(yaw)}; }
 Vector3 LeftOf(float yaw) { return {std::cos(yaw), 0.0f, -std::sin(yaw)}; }
 
@@ -243,7 +243,7 @@ std::span<const Mount> MountsOf(const WalkingSpider& s) {
   return kMounts;
 }
 
-// lead is in seconds along the body's way and its turn.
+// lead is in seconds along the way and the turn of the body.
 Vector3 Aim(const WalkingSpider& s, int leg, float lead, const Ground& ground) {
   Vector3 ahead = Vector3Scale(s.velocity, lead);
   const float far = Vector3Length(ahead);
@@ -420,7 +420,7 @@ Strike StrikeAt(const Figure& figure) {
   return {.rear = 0.3f * (1.0f - t), .stab = 1.0f - t};
 }
 
-// A skill's body over its planted feet.
+// A skill's body over the planted feet.
 //
 //   rear     __.-----.          slow up, held, and down with the blow
 //        _.-'         \_
@@ -547,12 +547,12 @@ Vector3 Stabbed(int leg) {
           -0.14f};
 }
 
-// Seconds of an idle, and of its start and its end.
+// Seconds of an idle, and of the start and the end.
 constexpr float kFuss = 3.2f;
 constexpr float kFussEases = 0.4f;
 constexpr uint32_t kFussDie = 200;
 
-// What a standing spider does, by its id and the time. `share` is in [0, 1].
+// What a standing spider does, by the id and the time. `share` is in [0, 1].
 struct Fuss {
   enum class What { kClean, kChew };
   What what = What::kClean;
@@ -684,7 +684,7 @@ void AddSpindle(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
   parts.back().shape = SpiderPart::Shape::kBall;
 }
 
-// As AddLimb, but narrower to its far end and without balls.
+// As AddLimb, but narrower to the far end and without balls.
 void AddTaper(std::vector<SpiderPart>& parts, Vector3 from, Vector3 to,
               float radius, Color color) {
   AddLimb(parts, from, to, radius, color);
@@ -743,7 +743,7 @@ void AddSkeleton(std::vector<SpiderPart>& parts, const Frame& f, Color bone,
       AddLimb(parts, Into(f, kSpine[k]), Into(f, kSpine[k + 1]), 0.006f * scale,
               bone);
     }
-    // The spines on its back lean to the rear.
+    // The spines on the back lean to the rear.
     const float tall = k < 2 ? 0.02f : 0.042f;
     AddLimb(parts, Into(f, kSpine[k]),
             Into(f, Vector3Add(kSpine[k], {-0.5f * tall, 0.0f, tall})),
@@ -879,7 +879,7 @@ void AddBoneLeg(std::vector<SpiderPart>& parts, const Frame& f, Vector3 hip,
   limb(ankle, foot, 0.01f, 0.005f, kClaw);
 }
 
-// How wide a taper is at its far end, next to 1 at its near end.
+// How wide a taper is at the far end, next to 1 at the near end.
 constexpr float kNarrow = 0.62f;
 
 }  // namespace

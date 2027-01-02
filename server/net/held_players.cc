@@ -221,7 +221,7 @@ absl::StatusOr<std::set<uint32_t>> HeldPlayers::SaveIf(
     if (progress == saved || (waits && OnlyMoved(progress, saved))) {
       continue;
     }
-    // Skip the bag unless its revision changed.
+    // Skip the bag unless the revision changed.
     if (progress.items_revision != saved.items_revision) {
       bags[id] = player.inventory.items();
     }

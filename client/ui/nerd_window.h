@@ -34,7 +34,7 @@ struct NerdFrame {
   int width = 0;
   int height = 0;
   bool online = false;
-  /// Contents of the latest snapshot, and its server time in microseconds.
+  /// Contents of the latest snapshot, and the server time in microseconds.
   int players = 0;
   int monsters = 0;
   int held = 0;

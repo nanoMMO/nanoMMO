@@ -25,7 +25,7 @@ Skin BoneOf(uint32_t seed, int k) {
   return {.stuff = Stuff::kStone, .tint = Shade({196, 184, 154, 255}, shade)};
 }
 
-// About 0.24 m across, on its jaw.
+// About 0.24 m across, on the jaw.
 void AddSkull(Masonry& masonry, const Quarry& quarry, Vector3 foot, float yaw,
               const Skin& bone) {
   const FittingFrame frame = FittingFrame::At(foot, yaw);
@@ -56,7 +56,7 @@ void AddLongBone(Masonry& masonry, Vector3 from, Vector3 to, const Skin& bone) {
           5, bone);
 }
 
-// On its back along the shelf, with its head to the left or to the right.
+// On the back along the shelf, with the head to the left or to the right.
 void AddLaid(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,
              const Gap& gap, uint32_t seed) {
   const Skin bone = BoneOf(seed, 0);

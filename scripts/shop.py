@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the website shop's items against the game and its prices against the Merchant."""
+"""Check the website shop's items against the game and the prices against the Merchant."""
 
 import re
 import sys

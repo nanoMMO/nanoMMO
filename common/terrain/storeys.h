@@ -110,7 +110,7 @@ struct Cover {
   float half_z = 0.0f;
   float eaves = 0.0f;
   float ridge = 0.0f;
-  /// Unit vector of its x axis.
+  /// Unit vector of the roof's x axis.
   std::array<float, 2> along = {1.0f, 0.0f};
 
   std::optional<float> Height(float at_x, float at_z) const;
@@ -123,7 +123,7 @@ struct Cover {
 struct Lattice {
   float x = 0.0f;
   float z = 0.0f;
-  /// Unit vector of its rows.
+  /// Unit vector of the rows.
   std::array<float, 2> along = {1.0f, 0.0f};
 };
 
@@ -134,11 +134,11 @@ struct StoreyPlan {
   std::vector<Doorway> doorways;
   std::vector<Cover> covers;
   /// Entrances at ground level, used by Paths::Route(). Paths also cross a
-  /// structure with several. Empty if the ground doesn't lead to its floors.
+  /// structure with several. Empty if the ground doesn't lead to the floors.
   std::vector<std::array<float, 2>> ways_in;
   /// For paths through a narrow door at an angle. Along x and z without it.
   std::optional<Lattice> lattice;
-  /// The client cuts it open around a player inside. Its walls and roof don't
+  /// The client cuts it open around a player inside. The walls and roof don't
   /// stop the camera.
   bool cutaway = false;
 };
@@ -165,7 +165,7 @@ struct Room {
   /// Whether a body can stand at `under`.
   bool carries = true;
   /// Unit vector off the solid at `under`, if it doesn't carry or the middle of
-  /// the body is past its edge. Else 0.
+  /// the body is past the edge. Else 0.
   float off_x = 0.0f;
   float off_z = 0.0f;
 };
@@ -195,7 +195,7 @@ class Storeys {
   /// A roof or a floor further than this above a position doesn't shelter it.
   /// More than a storey and less than the height of a floating island. Meters.
   static constexpr float kShelter = 30.0f;
-  /// A body in the air lands on a top this far above its soles. Meters.
+  /// A body in the air lands on a top this far above the soles. Meters.
   static constexpr float kLip = 0.1f;
   /// Part of a body's radius that can hang over an edge. Meters.
   static constexpr float kPerch = 0.12f;

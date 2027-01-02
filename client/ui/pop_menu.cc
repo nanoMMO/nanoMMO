@@ -32,7 +32,7 @@ PopMenu::PopMenu(const char* id) {
   if (!open_) {
     return;
   }
-  // Uses the size of the last frame. ImGui hides a popup in its first one.
+  // Uses the size of the last frame. ImGui hides a popup in the first one.
   const ImVec2 min = ImGui::GetWindowPos();
   const ImVec2 size = ImGui::GetWindowSize();
   ImDrawList* draw = ImGui::GetWindowDrawList();

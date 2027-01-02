@@ -14,7 +14,7 @@ from PIL import Image
 FOLDER = pathlib.Path(__file__).resolve().parent.parent / "docs/assets/edges"
 # Name, width, height and seed. The wide ones are for the home page.
 MASKS = (("1", 480, 270, 3), ("2", 480, 270, 14), ("3", 480, 270, 27), ("wide", 720, 300, 8), ("tall", 360, 300, 5))
-FADE = 0.15  # How far the edge reaches into the picture, as a fraction of its height.
+FADE = 0.15  # How far the edge reaches into the picture, as a fraction of the height.
 
 
 def smooth(x):

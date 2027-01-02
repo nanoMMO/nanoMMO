@@ -16,7 +16,7 @@ the numbers and [Measurements behind decisions](measurements.md) has what single
 | System | macOS 27.0.1 | Ubuntu 24.04.5 |
 | Compiler | Apple clang 21 | GCC 15.2 in Docker |
 
-The server hosts the public game. Its two vCPUs run four worlds, the login server, the gateway, the saver, MySQL,
+The server hosts the public game. The two vCPUs run four worlds, the login server, the gateway, the saver, MySQL,
 Redis, Consul, the website, and the bots that live in the town.
 
 ## A hosted world
@@ -86,7 +86,7 @@ others, and does the work of a tick for them on one thread. Sockets, saving and 
   of the 13.4.
 - The budget of 2,400 bytes a tick for whole players and monsters
   ([Networking](networking.md#a-budget-for-each-client)) flattens what a player gets from 400 players on.
-- The server ran the bench beside the live game, on a vCPU that shares its core with the other one. Its p99 has the
+- The server ran the bench beside the live game, on a vCPU that shares a core with the other one. The p99 has the
   interruptions by the game in it, and a row is the better one of two runs.
 
 ## Players with connections
@@ -116,7 +116,7 @@ hunting, the quests and the town of the Meadows. They were measured for three mi
 | Campus Martius, with the battle | 346 | 0 | 20.0 | 9.5 ms | 19.8 ms | 33.6 KB | 27% | 158 MB |
 | Ember, with the war and the others | 654 | 824 | 20.0 | 25.0 ms | 29.9 ms | 53.9 KB | 57% | 274 MB |
 
-- Ember keeps 20 ticks a second with 1,000 players. A tick then takes 37.3 of its 50 ms, which leaves little room for
+- Ember keeps 20 ticks a second with 1,000 players. A tick then takes 37.3 of the 50 ms, which leaves little room for
   more.
 - The worlds of the clients are 70% of the tick at 1,000 players, and saving to Redis takes 1.5 ms of it.
 - From 500 players on, the budget holds back players and monsters that are far from a client, and sends them in a later
@@ -149,7 +149,7 @@ These are frames of the town on High with other players who run in circles aroun
 
 - A row is the fastest of seven runs. The bench draws into a hidden window, and macOS lowered the clocks of the
   processor and the GPU for stretches of some runs, in which both took two to four times as long.
-- The Crypt needs so little that the clocks often stay low. Its median on High was between 1.4 and 5.7 ms in the seven
+- The Crypt needs so little that the clocks often stay low. The median on High was between 1.4 and 5.7 ms in the seven
   runs.
 - Another player adds 26 µs to a frame, 14 µs of them on the main thread.
 - Walls, leaves and street furniture between the camera and the player thin out, as they do in the game. That is part
@@ -162,7 +162,7 @@ desktop, the fastest of five runs.
 
 | | Meadows | Ashlands | Crypt | Campus Martius | Candlemere |
 |---|---|---|---|---|---|
-| The terrain from its seed | 22 ms | 13 ms | 7 ms | 21 ms | 15 ms |
+| The terrain from the seed | 22 ms | 13 ms | 7 ms | 21 ms | 15 ms |
 | The scene, up to the buffers on the GPU | 808 ms | 143 ms | 322 ms | 133 ms | 863 ms |
 | Vertices on the GPU | 326 MB | 51 MB | 175 MB | 72 MB | 422 MB |
 | The most in RAM while it's built | 334 MB | 70 MB | 157 MB | 54 MB | 329 MB |
@@ -185,7 +185,7 @@ Safari, are the builds that Playwright tests with.
 | WebKit 27.2 | 0.75 s | 5.00 s | 0.32 s | 2.83 s |
 
 On a first visit the GPU driver has yet to compile the shaders, and on later ones it knows them. The town counts from
-its first frame, with which the loading screen begins to clear.
+the first frame, with which the loading screen begins to clear.
 
 These are the frames of ten seconds in the town at 1920×1080, with the camera turning.
 

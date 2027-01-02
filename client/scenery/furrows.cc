@@ -22,7 +22,7 @@ constexpr Color kEdge{150, 152, 158, 255};
 // Meters from the ground up to the floor of the line.
 constexpr float kFloor = 0.03f;
 
-/// Shapes the earth of one field in the coordinates of its plan.
+/// Shapes the earth of one field in the coordinates of the field's plan.
 class Earth {
  public:
   Earth(const Terrain& terrain, const world::PlowedField& field,
@@ -42,7 +42,7 @@ class Earth {
     }
   }
 
-  /// Dark and level, without a wave in its edges.
+  /// Dark and level, without a wave in the edges.
   void DrawLine() {
     constexpr float kStep = 1.0f;
     const float half = 0.5f * field_.across();
@@ -156,7 +156,7 @@ class Earth {
   std::vector<Face>& faces_;
 };
 
-/// Stuck in the ground where it hit the line, leaning to its right.
+/// Stuck in the ground where it hit the line, leaning to the right.
 void AddPlow(const Terrain& terrain, const world::PlowedField& field,
              BuiltParts& parts) {
   const FieldPlan plan(field);
@@ -165,7 +165,7 @@ void AddPlow(const Terrain& terrain, const world::PlowedField& field,
       FrameAt({foot.x, terrain.Height(foot.x, foot.z), foot.z}, plan.yaw());
   constexpr float kLean = 9.0f * DEG2RAD;
   constexpr float kUp = 0.05f;
-  // Of a light plow, which is 2.5 m from its hands to its bar.
+  // Of a light plow, which is 2.5 m from the hands to the bar.
   constexpr float kSize = 1.2f;
   const auto at = [&](float x, float y, float z) {
     return frame.At(kSize * (x * std::cos(kLean) + y * std::sin(kLean)),

@@ -118,17 +118,17 @@ class App {
     Place stood;
   };
 
-  // State of the current frame, set by its early steps for the later ones.
+  // State of the current frame, set by the early steps for the later ones.
   struct Now {
     Layout layout;
     Board board = Board::kNone;
     bool escape = false;
-    // The client's player has arrived and the terrain matches its world.
+    // The client's player has arrived and the terrain matches the world.
     bool in_world = false;
     bool dead = false;
     Vector3 here{0.0f, 0.0f, 0.0f};
     Pointing pointing = Pointing::kNothing;
-    // Who() of the figure under the pointer, for its nameplate.
+    // Who() of the figure under the pointer, for the nameplate.
     std::optional<uint64_t> pointed;
     // Index of the terminal under the pointer.
     int terminal = 0;
@@ -165,7 +165,7 @@ class App {
   bool LessMotion() const;
   // A phone has room for the board of Campus Martius alone.
   Board ShownBoard() const;
-  // Builds the terrain and its models, unless they're of this seed and land
+  // Builds the terrain and the models, unless they're of this seed and land
   // already. Blocks for tenths of a second.
   const Terrain& Settle(uint32_t seed, int land, bool joined);
   void Draw();
@@ -188,7 +188,7 @@ class App {
   // Clears the movement and the attack of the next input.
   void StandStill();
   void Arrive(Link& connection);
-  /// Those of a dungeon, by its cleared stages.
+  /// Those of a dungeon, by the stages that are cleared.
   void OpenDoors(const protocol::Dungeon& dungeon);
   void UpdateWorld(Link& connection, const Terrain& terrain);
   /// Draws the land that the player is in and lists the others in coming_.
@@ -210,7 +210,7 @@ class App {
   void FollowWithCamera(const Figure& you);
   // Turns the camera to show the player and an NPC they start to talk to.
   void ShowBoth(const Figure& npc);
-  /// Ends the walk to destination_ on arrival, and goes through a gate at its
+  /// Ends the walk to destination_ on arrival, and goes through a gate at the
   /// end. `you` is nullptr before the first snapshot with the player.
   void KeepWalking(Link& connection, const Figure* you);
   /// On the figures.
@@ -316,7 +316,7 @@ class App {
   /// with drops in reach.
   const Figure* NpcBeside() const;
   /// The progress of a harvest, or the name of the nearest plant or crystal
-  /// with the F key. Returns its ResourceNode id, 0 if none.
+  /// with the F key. Returns the ResourceNode id, 0 if none.
   uint32_t OfferHarvest(Link& connection, bool pressed);
   /// Of the current stage, from 1, or 0.
   uint32_t DeviceNear(const protocol::World& world) const;
@@ -330,7 +330,7 @@ class App {
   void DrawFrames(Link& connection);
   /// Sends the skill or emote that was used.
   void BuildHotbar(Link& connection);
-  /// Shows the healing potion at hand, and drinks it with its key.
+  /// Shows the healing potion at hand, and drinks it with the key.
   void OfferPotion(const Link& connection);
   /// Whether a potion in the bag heals.
   bool HasPotion() const;
@@ -412,7 +412,7 @@ class App {
   // The land of the world, or of the login before the player arrives. All tiles
   // of a joined world.
   std::vector<Terrain> tiles_;
-  // Stages of a dungeon that are cleared in its terrain.
+  // Stages of a dungeon that are cleared in the terrain.
   int opened_ = 0;
   std::unique_ptr<const WorldGround> ground_;
   // Among tiles_, nullptr without them.
@@ -420,7 +420,7 @@ class App {
   // Among tiles_ as well, still to be drawn.
   std::vector<const Terrain*> coming_;
   int land_ = 0;
-  // Its content, around the middle of terrain_.
+  // Content of the land, around the middle of terrain_.
   world::Land own_land_;
   std::vector<Seat> seats_;
   // The client's player has arrived in terrain_.
@@ -456,7 +456,7 @@ class App {
   // Seconds of the frame for the scene, which --view slows down and stops, and
   // slow_time_ slows down.
   float step_ = 0.0f;
-  // Who() of the figure of --view that the camera has framed by its height, and
+  // Who() of the figure of --view that the camera has framed by the height, and
   // the zoom still due for it.
   std::optional<uint64_t> framed_;
   float framing_ = 0.0f;

@@ -378,7 +378,7 @@ cinematics {
       gestures { at: 1.6 emote: 1 }
     }
     lines {
-      text: "The Ash Warden's reflection had raised its hand a moment after the Warden did."
+      text: "The Ash Warden's reflection had raised a hand a moment after the Warden did."
     }
   }
   shots {
@@ -392,7 +392,7 @@ cinematics {
       you: true
       gestures { at: 0.5 emote: 1 }
     }
-    lines { text: "Yours raised its hand first." }
+    lines { text: "Yours raised a hand first." }
   }
   shots {
     id: "lines"

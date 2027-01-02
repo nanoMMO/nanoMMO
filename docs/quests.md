@@ -55,7 +55,7 @@ All three give 700 experience and 150 aurei.
 
 ## Taking and turning in
 
-An NPC with a quest for the player has a scroll over its head, of parchment on gilt rods, which glows.
+An NPC with a quest for the player has a scroll over the head, of parchment on gilt rods, which glows.
 
 | Quest | Scroll | On the maps and the compass |
 |---|---|---|
@@ -64,32 +64,32 @@ An NPC with a quest for the player has a scroll over its head, of parchment on g
 
 - The scrolls are two meshes in the world (`QuestScrolls`, `client/figures/quest_scrolls.h`), which houses hide and
   which cast a shadow. They are drawn up to 80 m away (`kScrollsFar`), with light of 0.27 (`kOwnLight`) that keeps
-  them readable at night. One that is less than 2.6 m from the camera shrinks with its glow, and is gone at 1.1 m
+  them readable at night. One that is less than 2.6 m from the camera shrinks with the glow, and is gone at 1.1 m
   (`ScrollsInView`), which keeps it from filling the picture.
 - Their shapes come from code (`client/figures/scroll_models.cc`). A rolled up scroll is a sheet that winds 2.6 times
-  around its rod, drawn in by 30% under the ribbon. The gold, the parchment and the wax have their light in their
+  around the rod, drawn in by 30% under the ribbon. The gold, the parchment and the wax have their light in their
   colors, by how far a surface faces up.
-- The glow is a `Halo` (`client/scenery/flames.h`), two soft sheets behind the scroll that follow its length to 0.5 m
-  past it, with seven motes that rise out of it. Its strength changes by 12% over 3.7 s.
-- A scroll keeps the direction its NPC stands in. The NPC turns to a player it talks to, and the scroll stays
+- The glow is a `Halo` (`client/scenery/flames.h`), two soft sheets behind the scroll that follow the length to 0.5 m
+  past it, with seven motes that rise out of it. The strength changes by 12% over 3.7 s.
+- A scroll keeps the direction the NPC stands in. The NPC turns to a player it talks to, and the scroll stays
   (`Figure::bearing`).
 - It hangs 0.78 m over the head (`kOverHead`), which leaves room for the name, and moves up and down by 2 cm. A star
   runs along it once in 4.2 s.
 
-A click on the NPC opens its quests. An NPC left to meet has a speech bubble in place of the scroll, over its head, on
-the minimap, on the map with its name, and on the compass. Quests in progress are tracked under the minimap, with kill
+A click on the NPC opens the quests. An NPC left to meet has a speech bubble in place of the scroll, over the head, on
+the minimap, on the map with the name, and on the compass. Quests in progress are tracked under the minimap, with kill
 counts, with the people left to meet and where they stand, or with the places left to visit, and T opens the Quests tab
 of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
 ![Two townspeople in Kindlewick with a scroll over each of them, one rolled up under a wax seal and one open with a question mark, both in a golden glow](screens/quest-scrolls.webp)
 
-![The guard offers a quest, with its goal, its experience and its prize](screens/quest-offer.webp)
+![The guard offers a quest, with the goal, the experience and the prize](screens/quest-offer.webp)
 
 - The window of an NPC lists the quests to turn in first, then the ones to take and those in progress
   (`QuestsInOrder`, `client/ui/quest_window.h`). Quests that the player can't take yet are left out, and the finished
   ones are on the Quests page of the menu. Once all quests of an NPC without `lines` are done, they repeat the
   `thanks` of the last one.
-- With a quest to turn in, the window starts with its `thanks`, and the `lines` of the NPC wait until it is turned in
+- With a quest to turn in, the window starts with the `thanks`, and the `lines` of the NPC wait until it is turned in
   (`SaidFirst`).
 - The window closes after the player has taken a quest or turned one in, unless another quest waits for an answer or the
   NPC has new `lines` to say.
@@ -97,34 +97,34 @@ of the menu (`QuestLog`, `client/ui/quest_window.h`).
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
   that the quest can be taken or turned in, or says why not in a chat line from nobody.
 - A click on an NPC left to meet opens `TalkWindow` (`client/ui/talk_window.h`) on what it says, a
-  page at a time, turned with its button or F. The client sends `Input`'s `hear` once, with the NPC id
+  page at a time, turned with the button or F. The client sends `Input`'s `hear` once, with the NPC id
   and the quest id, as the last page shows. `Quests::Hear` checks reach, that the player is on the quest and that the person is
   in the current stage, counts each person once, and sends a chat line of progress. The last page
   also leads to the quests, wares or stories of the NPC.
-- A character has the quests with `starts` from its first login, or from the next one if it is older
+- A character has the quests with `starts` from the first login, or from the next one if it is older
   than the quest ([Starting quests](#starting-quests)).
 - Giving up sends `Input`'s `give_up` with the quest id, once, and needs no NPC near. The world
-  removes the quest and its progress (`Quests::GiveUp`), and its giver shows a `!` again. Taking it again
+  removes the quest and the progress in it (`Quests::GiveUp`), and the giver shows a `!` again. Taking it again
   starts from zero. A quest the player isn't on is refused, and one turned in stays done.
-- A kill counts for each quest in progress that asks for its kind, up to the count, with a chat line
+- A kill counts for each quest in progress that asks for that kind, up to the count, with a chat line
   of progress, the last naming who to go back to. The killing blow counts, as for experience and
   loot.
 - Turning in gives the experience, which heals at a new level as a kill does, and the aurei and prizes
   into the bag, rolled as loot is. They go into a copy of the bag first, which means a bag without room for
   all of them gets none and the quest waits. A quest turned in is done and can't be taken again, and a wave of gold
   goes out [around the NPC](figures.md#celebrations).
-- A flag is a short name set on a player. Turning a quest in sets the flags in its `sets`, and a
-  giver gives a quest to a player with the flags in its `needs` and none of those in its `unless`,
+- A flag is a short name set on a player. Turning a quest in sets the flags in `sets`, and a
+  giver gives a quest to a player with the flags in `needs` and none of those in `unless`,
   which `Quests::Take` checks, while the client follows the same rule for the `!` and the quest
-  window. An NPC's `lines` show over its quests by that rule too (`Meets`,
+  window. An NPC's `lines` show over the quests by that rule too (`Meets`,
   `common/content/quests.h`).
-- Turning a quest in also closes the quests in progress that have one of its flags in their `unless`
+- Turning a quest in also closes the quests in progress that have one of those flags in their `unless`
   (`Quests::Close`). The world removes them with their progress, and a chat line names each of them.
 - Quests go to their player alone, over TCP, as `World`'s `quests`, those in progress with their
   progress, those done and the player's flags, on joining and when they change, which moves them to
   their next revision.
 - They are saved with the rest of the player (see [Saving players](saving.md)).
-- A quest can start a scene in place of the game as it is taken, as its goal is reached or as it is turned
+- A quest can start a scene in place of the game as it is taken, as the goal is reached or as it is turned
   in ([Cinematics](cinematics.md)).
 
 ## People to meet
@@ -136,7 +136,7 @@ of the menu (`QuestLog`, `client/ui/quest_window.h`).
 | `stage` | From 0. The people of a stage can be met in either order, once all those of the lower stages have been met |
 
 The tracker shows a person with the place they stand at, as in "Guard, by the road to the gate". The
-place is the `where` of the NPC's spawn ([NPCs](npcs.md#the-schema)), beside its position, which
+place is the `where` of the NPC's spawn ([NPCs](npcs.md#the-schema)), beside the position, which
 keeps the two together when an NPC moves. The marks in the world, on the maps and on the compass
 follow the NPCs that the server sends.
 
@@ -165,11 +165,11 @@ the monsters in them. A fixed home near one fails the test `Monsters.LeavePlayer
 A folded map marks the places left in the player's land on the minimap, on the map and on the compass
 (`PlacesToVisit`, `client/ui/quest_window.h`). The tracker names a place in another land with that land.
 
-![The page of a quest with one of its two places ticked, beside the map with a folded map at the other one](screens/visit-quest.webp)
+![The page of a quest with one of the two places ticked, beside the map with a folded map at the other one](screens/visit-quest.webp)
 
 ## Monsters to kill
 
-The Map shows where the monsters of a quest live as rings in ochre with claws in them, until the quest has its kills.
+The Map shows where the monsters of a quest live as rings in ochre with claws in them, until the quest has all the kills.
 The compass and the rim of the minimap point at the closest ring, and leave it out while the player is in one. In a land
 where the monster doesn't live, the tracker names the one where it does.
 
@@ -181,14 +181,14 @@ With the kills done, the tracker says who to go back to, and in which land from 
   seed of the terrain, which the client has as well, and need no message from the server. It takes about a millisecond
   on an Apple M4 Pro.
 - `Haunts` (`client/ui/haunts.h`) keeps the homes of the land that the player is in, and puts those of a kind within 12 m
-  of one another into one ring. Its radius reaches the farthest home and the `wander` of the kind past it.
+  of one another into one ring. The radius reaches the farthest home and the `wander` of the kind past it.
 - `ClosestHaunt` (`client/ui/looks/chart.h`) goes by the distance to the edge of a ring.
 
 ## Starting quests
 
 A character gets a quest with `starts` as it enters the world (`Quests::GiveStarting`), whether it is
 new or was made before the quest existed. The world then sets the flag `offered_<id>` on the player.
-A player who gives the quest up keeps the flag, and gets the quest again from its giver when they
+A player who gives the quest up keeps the flag, and gets the quest again from the giver when they
 ask. Flags are saved with the quests, and a server from before this feature saves flags it doesn't
 know as they came, along with the progress, which spares the database a migration.
 
@@ -226,9 +226,9 @@ The quests are in `data/quests.txtpb`.
 ### Checks
 
 A quest has a giver, asks for one of kills, people and places, and gives a positive count of each prize
-(`common/content/quests.cc`). It asks for each person once, with at least one page of text, and its places have a land and
-a `where`. Across files, its giver and people are in the NPCs file and stand in its land, the spawns of its
-people have a `where`, its places are in lands of the world file, its monster is in the monsters file and its prizes are in the items file. The
+(`common/content/quests.cc`). It asks for each person once, with at least one page of text, and the places have a land and
+a `where`. Across files, the giver and the people are in the NPCs file and stand in the quest's land, the spawns of the
+people have a `where`, the places are in lands of the world file, the monster is in the monsters file and the prizes are in the items file. The
 content graph also reports a quest with a person or a land out of reach of a new player
 ([Content](content.md)).
 

@@ -15,11 +15,11 @@
 
 namespace nanommo {
 
-/// How far a light gets before a wall, as a share of its reach, on ways that
+/// How far a light gets before a wall, as a share of the reach, on ways that
 /// turn from +x to +z.
 using Sight = std::array<float, 48>;
 
-/// Works out the light of a town's lanterns and windows, and how shut in its
+/// Works out the light of a town's lanterns and windows, and how shut in the
 /// corners are, once as the land loads.
 class Lamplight {
  public:

@@ -13,7 +13,7 @@ namespace nanommo {
 /// storey of either can have a floor overhead.
 class Footing {
  public:
-  /// In seconds, how long a figure stays by its last height when the server
+  /// In seconds, how long a figure stays by the last height when the server
   /// has it on a floor far from there, as after a teleport up a tower.
   static constexpr float kDoubt = 0.3f;
 

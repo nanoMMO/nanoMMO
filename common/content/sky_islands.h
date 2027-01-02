@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// The floating islands of a land, for its terrain.
+/// The floating islands of a land, for the terrain.
 std::vector<SkyIsland> SkyIslandsOf(const world::Land& land);
 
 absl::Status CheckSkyIslands(const world::Land& land);

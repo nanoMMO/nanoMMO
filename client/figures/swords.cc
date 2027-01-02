@@ -24,22 +24,22 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// As shares of its length, measured on Quaternius's model.
+// As shares of the sword length, measured on Quaternius's model.
 constexpr float kPommel = 0.03f;
 constexpr float kPommelWide = 0.027f;
 constexpr float kPommelDeep = 0.018f;
-constexpr float kCore = 0.012f;  // How thick the grip is, from its middle.
+constexpr float kCore = 0.012f;  // How thick the grip is, from the middle.
 constexpr float kWrapped = 0.016f;
 constexpr float kGuardTall = 0.027f;
 constexpr float kGuardDeep = 0.0127f;
 constexpr float kPeak = 0.011f;
 constexpr float kShoulder = 1.2f;  // How much wider the blade's foot is.
-constexpr float kTaper = 0.82f;    // How narrow it is where its point starts.
+constexpr float kTaper = 0.82f;    // How narrow it is where the point starts.
 constexpr float kThick = 0.0053f;
 constexpr float kFlat = 0.76f;  // How much of the blade's width is flat.
 constexpr int kRound = 6;
 
-// The corners of a square bar's side are this much further out than its middle.
+// The corners of a square bar's side are this much further out than the middle.
 constexpr float kCorner = std::numbers::sqrt2_v<float>;
 
 Color Darker(Color color) {
@@ -104,7 +104,7 @@ void AddBar(std::vector<Face>& faces, const std::vector<Vector3>& path,
 
 namespace {
 
-// The profile is its half-width at shares of its length.
+// The profile is the half-width at shares of the length.
 void AddBlade(std::vector<Face>& faces, float from, float length,
               const std::vector<std::pair<float, float>>& profile, Color steel,
               Color edge, float curve) {
@@ -384,7 +384,7 @@ std::vector<Face> ForgeRod(const items::Pole& pole, float thick) {
   return faces;
 }
 
-// Seen from both of its sides.
+// Seen from both sides.
 void AddFin(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
             Color color) {
   faces.push_back({a, b, c, color});
@@ -432,7 +432,7 @@ std::vector<Face> ForgeFish(const items::Fish& fish) {
   const float deep = fish.has_depth() ? fish.depth() : 0.3f;
   const float winds = fish.winds();
   constexpr float kTail = 0.2f;
-  // Half of how deep it is at each share of the way to its nose.
+  // Half of how deep it is at each share of the way to the nose.
   constexpr std::array<std::pair<float, float>, 10> kProfile = {{
       {0.0f, 0.16f},
       {0.1f, 0.24f},

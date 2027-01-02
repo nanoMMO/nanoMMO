@@ -17,13 +17,13 @@
 
 namespace nanommo {
 
-/// Keeps an instance of a world in Consul, and tells its server where to send
+/// Keeps an instance of a world in Consul, and tells the server where to send
 /// players for Campus Martius, or home from there. The calls run on a thread
 /// beside the game's, since they wait for Consul.
 ///
 /// ```
 ///  thread of the game             thread of Consul               Consul
-///  Beat(), every 2 s ---post----> Report() ---Register, Pass---> its check
+///  Beat(), every 2 s ---post----> Report() ---Register, Pass---> the check
 ///          |        ----post----> Look() <----Worlds, Campus---- the others
 ///          v                        |
 ///        Server <--------post-------+  SetHome, SetCampus
@@ -58,7 +58,7 @@ class Heartbeat {
   /// Consul's thread alone uses these two.
   std::optional<std::tuple<int, int64_t, int64_t>> listed_;
   std::string said_;
-  /// Last, so its thread ends before the data it uses.
+  /// Last, so the thread ends before the data it uses.
   asio::thread_pool thread_{1};
 };
 

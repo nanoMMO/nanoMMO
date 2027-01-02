@@ -83,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      # The images copy their binaries from the test stage, so its tests have to pass. The labels
+      # The images copy their binaries from the test stage, so the tests have to pass. The labels
       # link the images to the repository.
       - name: Build and push the servers' images
         run: |
@@ -304,7 +304,7 @@ jobs:
             dist/compose.yaml
             dist/env.example
 
-      # A manual run drafts a release of its commit, even without a changelog entry.
+      # A manual run drafts a release of the commit, even without a changelog entry.
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -315,7 +315,7 @@ jobs:
           else
             how=(--draft --target "$GITHUB_SHA")
             scripts/release-notes.sh "$VERSION" > notes.md ||
-              echo "A draft of $VERSION from $GITHUB_REF_NAME, before its changelog." > notes.md
+              echo "A draft of $VERSION from $GITHUB_REF_NAME, before the changelog." > notes.md
           fi
           gh release create "v$VERSION" "${how[@]}" \
             --title "nanoMMO $VERSION" --notes-file notes.md dist/*

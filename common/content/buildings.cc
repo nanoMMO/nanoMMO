@@ -376,7 +376,7 @@ constexpr float kPier = 0.6f;
 absl::Status CheckPassage(std::string_view what, float passage, float width) {
   if (passage > 0.0f && width - passage < 2.0f * kPier) {
     return absl::InvalidArgumentError(
-        absl::StrCat(what, " has a passage of ", passage, " m through its ",
+        absl::StrCat(what, " has a passage of ", passage, " m in a width of ",
                      width, " m, where each side needs ", kPier, " m"));
   }
   return absl::OkStatus();
@@ -485,7 +485,7 @@ absl::Status CheckShape(const world::Building& filled, std::string_view what) {
       if (gatehouse.arch() >= gatehouse.height()) {
         return absl::InvalidArgumentError(
             absl::StrCat(what, " has an arch of ", gatehouse.arch(),
-                         " m, which needs to be lower than its towers, of ",
+                         " m, which needs to be lower than the towers, of ",
                          gatehouse.height(), " m"));
       }
       break;
@@ -1153,7 +1153,7 @@ absl::Status CheckStoneWall(const world::StoneWall& wall,
   if (!(wall.batter() >= 0.0f && wall.batter() < wall.thickness())) {
     return absl::InvalidArgumentError(
         absl::StrCat(what, " has a batter of ", wall.batter(),
-                     " m, which needs to be from 0 to its thickness of ",
+                     " m, which needs to be from 0 to the thickness of ",
                      wall.thickness(), " m"));
   }
   if (wall.has_creeper()) {
@@ -1164,7 +1164,7 @@ absl::Status CheckStoneWall(const world::StoneWall& wall,
 
 std::string Described(const world::Building& building) {
   if (WayOf(building) >= 0) {
-    return absl::StrCat(KindOf(building), " at its ",
+    return absl::StrCat(KindOf(building), " at the ",
                         WayName(building.gatehouse().way()), " way in");
   }
   return absl::StrCat(KindOf(building), " at ", building.x(), ", ",
@@ -1231,7 +1231,7 @@ absl::Status CheckBuildings(const world::Land& land) {
         if (const float inside = WallToward(town, corner.x, corner.z).inside;
             std::hypot(corner.x, corner.z) >= inside) {
           return absl::InvalidArgumentError(absl::StrCat(
-              what, " reaches past its town's wall at its nearest, ", inside,
+              what, " reaches past the town wall where it's nearest, ", inside,
               " m out"));
         }
       }

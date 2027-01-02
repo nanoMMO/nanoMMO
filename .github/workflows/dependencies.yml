@@ -26,7 +26,7 @@ jobs:
       - name: Open the pull request, or bring it up to date
         run: |
           if git diff --quiet; then
-            echo "Each library is at its newest."
+            echo "Each library is at the newest version."
             exit 0
           fi
           git config user.name "github-actions[bot]"

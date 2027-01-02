@@ -9,7 +9,7 @@ namespace nanommo {
 /// target.
 ///
 /// ```
-///   grows, before its spot    sways, once left     cut, over stay_ms
+///   grows, before the spot    sways, once left     cut, over stay_ms
 ///         o                        )                    __--
 ///         |                       (                    /
 ///   ______|______          ________)_____         ____|_______

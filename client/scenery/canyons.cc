@@ -23,7 +23,7 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// In meters, from a column's middle to its corners, and half way to a
+// In meters, from a column's middle to the corners, and half way to a
 // neighbor's middle over the cosine of 30 degrees.
 constexpr float kColumn = 1.12f;
 constexpr float kApart = 1.08f;
@@ -31,12 +31,12 @@ constexpr float kApart = 1.08f;
 constexpr float kDeep = 7.5f;
 constexpr float kStubs = -0.35f;
 constexpr float kFront = 0.15f;
-// Up to here a column has its whole sides, for a view with its neighbors cut.
+// Up to here a column has whole sides, for a view with the neighbors cut.
 constexpr float kWhole = 2.4f;
 // How far down a gap between two columns shows.
 constexpr float kGap = 0.4f;
 
-// The steps to a column's neighbors, in the order of its sides.
+// The steps to a column's neighbors, in the order of the sides.
 constexpr std::array<std::pair<int, int>, 6> kNeighbours = {
     {{1, 0}, {0, 1}, {-1, 1}, {-1, 0}, {0, -1}, {1, -1}}};
 
@@ -60,7 +60,7 @@ Vector2 Middle(const Terrain& terrain, int q, int r) {
   return {x, z};
 }
 
-// Of a column, from its middle.
+// Of a column, from the middle.
 std::array<Vector2, 6> Corners(float reach) {
   std::array<Vector2, 6> corners;
   for (int k = 0; k < 6; ++k) {
@@ -255,7 +255,7 @@ float UnderColumns(const Terrain& terrain, float x, float z, float height) {
   // in a notch between two of them unless it's behind the second row.
   constexpr float kSlope = -1.0f;
   constexpr float kHides = 5.0f;
-  // Of a yard and the front wall of its fort, under the bed of their cobbles.
+  // Of a yard and the front wall of the fort, under the bed of their cobbles.
   constexpr float kPaved = 3.5f;
   constexpr float kUnderBed = 0.12f;
   const Canyons& canyons = terrain.shape().canyons;

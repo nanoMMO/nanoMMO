@@ -111,7 +111,7 @@ bool World::Cast(uint32_t id, Player& player, std::chrono::nanoseconds time) {
     }
     landed = landed && player.cast >= hit;
   }
-  // A dash cuts what a normal swing has left after its blow.
+  // A dash cuts what a normal swing has left after the blow.
   const bool cut = landed && effect.weapon() && WantsDash(player);
   if (player.cast < std::chrono::milliseconds(effect.cast_ms()) && !cut) {
     Drift(player, time);

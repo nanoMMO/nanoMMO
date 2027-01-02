@@ -26,7 +26,7 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr float kDegree = kPi / 180.0f;
 
-// Heights of what the house stands on and of its floor over the ground.
+// Heights of what the house stands on and of the floor over the ground.
 constexpr float kPlinth = HouseFront::kPlinth;
 constexpr float kFloor = HouseFront::kFloor;
 constexpr Color kFootings = {122, 115, 106, 255};
@@ -43,7 +43,7 @@ struct Floor {
   float yaw = 0.0f;
 };
 
-// The mean of what leans between its low and its high end.
+// The mean of what leans between a low and a high end.
 Bulk BulkAt(const Carpenter& carpenter, float half_x, float half_z, float low,
             float high) {
   const float middle = (low + high) / 2.0f;
@@ -69,7 +69,7 @@ Color Within(Color walls) {
   return plaster;
 }
 
-// A lantern on an arm from both walls of a passage, `half` from its middle,
+// A lantern on an arm from both walls of a passage, `half` from the middle,
 // which leaves the middle to the camera behind a player.
 void LightPassage(Carpenter& carpenter, std::vector<Face>& arms, float half,
                   float y, float size, float reach) {
@@ -83,7 +83,7 @@ void LightPassage(Carpenter& carpenter, std::vector<Face>& arms, float half,
   }
 }
 
-// Of a clock tower, whose shaft ends at this share of the height to its eaves.
+// Of a clock tower, whose shaft ends at this share of the height to the eaves.
 constexpr float kShaft = 0.62f;
 constexpr float kJut = 0.38f;
 constexpr float kSpireOut = 0.42f;
@@ -509,7 +509,7 @@ class HouseBuilder {
       }
     }
     constexpr int kArch = 7;
-    // Up to just within the jambs, which hide its edge from outside.
+    // Up to just within the jambs, which hide the edge from outside.
     constexpr float kWithin = 0.006f;
     const WallOpening doorway = {
         .hole = {.left = front_.door - kHalf + kWithin,
@@ -603,7 +603,7 @@ class HouseBuilder {
       const Color own = Shade(paint_, 0.86f + 0.26f * carpenter_.Dice(k, 35));
       AddSolid(door.faces, ring(kInner), ring(kOuter), own, own);
     }
-    // Bands, a pane and its bars go through the leaf, to show on both sides.
+    // Bands, a pane and the bars go through the leaf, to show on both sides.
     const auto through = [&](float left, float low, float right, float top,
                              float proud, Color color) {
       const auto ring = [&](float off) {
@@ -710,7 +710,7 @@ class HouseBuilder {
       const float mid = hand * (half + w) / 2.0f;
       const float wide = (w - half) / 2.0f;
       for (const int quarter : {0, 2}) {
-        // Its u runs the other way behind.
+        // The u runs the other way behind.
         const float u = quarter == 0 ? mid : -mid;
         const Side side = {.quarter = quarter, .half = wide, .out = d};
         carpenter_.Stones(side,
@@ -732,7 +732,7 @@ class HouseBuilder {
                           {}, stone, 0.3f);
       }
     }
-    // The vault between them, and its ring of stones on each face.
+    // The vault between them, and the ring of stones on each face.
     constexpr int kSegments = 8;
     const auto arch = [&](int k, float grow) {
       const float turn = kPi * static_cast<float>(k) / kSegments;
@@ -1182,7 +1182,7 @@ class HouseBuilder {
       room.AddFloor(parts_.inside, Shade(beams_, 1.2f));
       room.AddCeiling(parts_.inside, Shade(plaster, 0.9f));
       const bool dark = storeys_[level].dark;
-      // In front of the corner of the house, which is in its middle.
+      // In front of the house corner in the middle of the room.
       carpenter_.Lamp({x + 0.36f * hand, ceiling, z + 0.36f}, 0.08f, 0.15f,
                       kIron, Lit(dark),
                       {.reach = 3.0f,
@@ -1199,7 +1199,7 @@ class HouseBuilder {
     }
   }
 
-  // The shell of a storey and the room in it, once its windows are known.
+  // The shell of a storey and the room in it, once the windows are known.
   void Room(int level) {
     const Floor& floor = floors_[level];
     const bool ground = level == 0;
@@ -1305,7 +1305,7 @@ class HouseBuilder {
     return room;
   }
 
-  // The plate on a wall and the posts at its ends, which are its edges once the
+  // The plate on a wall and the posts at the ends, which are the edges once the
   // house is cut open. Two walls share a post.
   void WallTimbers(const Floor& floor, int quarter, float low, float high) {
     constexpr float kIn = 0.012f;
@@ -1321,7 +1321,7 @@ class HouseBuilder {
                       floor.high - (quarter % 2 == 0 ? 0.02f : 0.024f),
                       -HouseRoom::kWall - 0.05f, -kIn, Shade(beams_, 1.05f));
     }
-    // Along x at both ends of a wall, and along z by its quarter turn.
+    // Along x at both ends of a wall, and along z by the quarter turn.
     const auto span = [&](float half, float hand) {
       const float outer = half - 1.5f * kIn;
       const float inner = half - kPost;
@@ -1436,14 +1436,14 @@ class ClockTowerBuilder {
   }
 
  private:
-  // A square of the spire, by its half sizes and its height.
+  // A square of the spire, by the half sizes and the height.
   struct Ring {
     float x = 0.0f;
     float z = 0.0f;
     float y = 0.0f;
   };
 
-  // One of the four faces between two rings, from its lower left corner around.
+  // One of the four faces between two rings, from the lower left corner around.
   struct SpireFace {
     Vector3 a;
     Vector3 b;
@@ -1735,7 +1735,7 @@ class ClockTowerBuilder {
                       beams_);
   }
 
-  // Sweeps in from square eaves, with a kink near its tip.
+  // Sweeps in from square eaves, with a kink near the tip.
   void Spire() {
     const float reach_x = w_ + kJut + kSpireOut;
     const float reach_z = d_ + kJut + kSpireOut;
@@ -1864,7 +1864,7 @@ class ClockTowerBuilder {
   Color walls_;
   Color beams_;
   Color tiles_;
-  // Half sizes of the shaft and of its passage.
+  // Half sizes of the shaft and of the passage.
   float w_;
   float d_;
   float half_;
@@ -1875,7 +1875,7 @@ class ClockTowerBuilder {
   float middle_;
   // Of the passage, or 0 without one.
   float arch_top_ = 0.0f;
-  // Of the shaft over its passage.
+  // Of the shaft over the passage.
   float foot_ = 0.0f;
   std::vector<RoomWall> shaft_walls_;
   float bent_ = 0.0f;
@@ -1902,7 +1902,7 @@ std::vector<Bulk> BulksOfClockTower(const Placed& placed) {
   std::vector<Bulk> bulks;
   float over = placed.foot;
   if (tower.passage() > 0.0f) {
-    // To where its arch starts to round in.
+    // To where the arch starts to round in.
     over = 3.4f;
     for (const float hand : {-1.0f, 1.0f}) {
       Bulk pier = BulkAt(carpenter, (w - tower.passage() / 2.0f) / 2.0f, d,

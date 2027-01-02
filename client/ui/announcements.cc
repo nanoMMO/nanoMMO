@@ -25,7 +25,7 @@ namespace {
 constexpr float kTitleSize = 62.0f;
 constexpr float kUnderSize = 36.0f;
 constexpr ImVec2 kInset{52.0f, 46.0f};
-// Fraction of its size that a line shrinks to before it wraps.
+// Fraction of the size that a line shrinks to before it wraps.
 constexpr float kLeastShare = 0.7f;
 constexpr float kLeastWide = 760.0f;
 constexpr float kTall = 320.0f;

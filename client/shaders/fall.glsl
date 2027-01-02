@@ -1,4 +1,4 @@
-// The noise that frays falling water, and the clumps that fall.vert moves its
+// The noise that frays falling water, and the clumps that fall.vert moves the
 // body by.
 
 // sea.frag's hash.

@@ -20,7 +20,7 @@
 namespace nanommo {
 
 /// The sky, the light and the weather around the camera, from those of the
-/// lands there. A land has its weather, which clears up to the seam with
+/// lands there. A land has separate weather, which clears up to the seam with
 /// the next one (WeatherShare()). The wind and the time of day are those of all
 /// lands.
 ///
@@ -74,14 +74,14 @@ class Skies {
   /// 1, and `sight` how far the settings let the player see, in meters.
   Atmosphere Air(float wetness, float sight) const;
 
-  /// The part of a land in it, under as much of its weather as is out.
+  /// The part of a land in it, under as much of the land's weather as is out.
   Atmosphere AirOver(int land, float wetness, float sight) const;
 
  private:
   std::optional<protocol::Sky> sent_;
   Showing showing_;
   std::function<void(Atmosphere&)> adjust_;
-  /// Its wind and its time of day are those of all lands.
+  /// The wind and the time of day in it are those of all lands.
   SkyBlend blend_;
   AirShares shares_;
   /// The weather of the lands in shares_, by land. That of a land stays as it

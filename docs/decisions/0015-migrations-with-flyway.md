@@ -14,8 +14,8 @@ and not something we can do to players.
 ## Decision
 
 - The tables are made and changed by migrations, SQL files in `db/`, named
-  `V<version>__<description>.sql`, which Flyway runs from its official image, as the `flyway`
-  service. It records each version it ran, with a checksum of its file, in
+  `V<version>__<description>.sql`, which Flyway runs from the official image, as the `flyway`
+  service. It records each version it ran, with a checksum of the file, in
   `flyway_schema_history`.
 - It runs before anything else uses MySQL, as the servers, the saver, the website and the tests wait
   for it, and don't start if it fails.

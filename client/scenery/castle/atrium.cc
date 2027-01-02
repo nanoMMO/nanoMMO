@@ -92,7 +92,7 @@ struct Plan {
   float oculus;
 };
 
-// A profile led round the room along its walls, by the distance from the middle
+// A profile led round the room along the walls, by the distance from the middle
 // to a side and the height, in pieces of up to kPiece for the light on them.
 void AddRound(Masonry& masonry, const Plan& plan, float from,
               const std::vector<Vector2>& profile, const Skin& skin) {
@@ -135,7 +135,7 @@ void AddRound(Masonry& masonry, const Plan& plan, float from,
   }
 }
 
-// The middles of windows along a side, over the bays, clear of its corners.
+// The middles of windows along a side, over the bays, clear of the corners.
 std::vector<float> Bays(const Plan& plan, float half) {
   constexpr float kClear = 2.8f;
   std::vector<float> bays;
@@ -340,7 +340,7 @@ void AddFloor(CastleModel& model, Works& works, const Quarry& quarry,
 
 using Glaze = std::function<void(const WallFrame&, const Gap&)>;
 
-// The faces of a room's sides towards its middle, with a window over each bay.
+// The faces of a room's sides towards the middle, with a window over each bay.
 void AddSides(Works& works, const Quarry& quarry, const Plan& plan, float reach,
               float low, float high, const Gap& window, const Glaze& glaze) {
   const float half = reach * std::tan(plan.half_side);

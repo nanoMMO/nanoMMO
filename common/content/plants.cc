@@ -193,7 +193,7 @@ absl::Status CheckFlyers(const world::Flyers& flyers,
   for (const std::string& plant : flyers.among()) {
     if (!plants.contains(plant)) {
       return refuse("gather round \"", plant,
-                    "\", which is none of its plants");
+                    "\", which is none of the land's plants");
     }
   }
   if (flyers.among().empty() && !(flyers.highest() > flyers.lowest())) {
@@ -284,7 +284,7 @@ absl::Status CheckPlants(const world::World& world) {
       if (road.lanterns() != 0.0f && road.lanterns() < road.width()) {
         return absl::InvalidArgumentError(absl::StrCat(
             land.name(), " has a road with a lantern each ", road.lanterns(),
-            " m, which needs to be its width or more"));
+            " m, which needs to be the width or more"));
       }
     }
     for (const world::Landmark& landmark : land.landmarks()) {

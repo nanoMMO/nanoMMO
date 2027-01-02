@@ -12,9 +12,9 @@ namespace nanommo {
 /// A place along something low that lies on the ground.
 struct Station {
   Vector3 at;
-  /// Level, a unit long, to the left of its way.
+  /// Level, a unit long, to the left of the way.
   Vector3 side;
-  /// Half its width and its height, in meters. A width of 0 ends in a point.
+  /// Half the width, and the height, in meters. A width of 0 ends in a point.
   float wide = 0.1f;
   float tall = 0.05f;
 };

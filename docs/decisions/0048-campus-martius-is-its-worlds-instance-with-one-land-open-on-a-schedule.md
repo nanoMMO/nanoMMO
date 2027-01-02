@@ -1,4 +1,4 @@
-# 48. Campus Martius is its world's instance, with one land, open on a schedule
+# 48. Campus Martius is an instance of the world, with one land, open on a schedule
 
 ## Status
 
@@ -11,7 +11,7 @@ meant nothing in a fight, as there was nowhere yet for them to fight
 ([0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md)).
 Episode 98 adds that place, Campus Martius, a field for the factions, for half an hour a day. It
 had to settle where it runs, as a battle of hundreds in one place is the heaviest load a world can
-get and its players are the world's characters, along with when it's open and who can open it. How
+get and the players are the world's characters, along with when it's open and who can open it. How
 players go in and come out, and what's saved of them while they're there, wait for the episode
 that sends them, and who may hurt whom there for the one in which the factions fight.
 
@@ -26,22 +26,22 @@ world's name, so a server with another name holds other characters.
 - Campus Martius is a fourth land in `terrain/lands.h`, with `battle` set, which makes it a field
   from the world's seed and 3000, with a clearing of 56 metres (`Land`'s `clearing`, which the `Terrain` takes), no
   gates, and a base for each faction forty metres out, a third of the way round from each other.
-- It runs on a separate server, which is another instance of its world, running the world's
-  `nanommo_server` with its `NANOMMO_WORLD` and seed, on a port two above the world's, and
+- It runs on a separate server, which is another instance of the world, running the world's
+  `nanommo_server` with the same `NANOMMO_WORLD` and seed, on a port two above the world's, and
   `NANOMMO_CAMPUS=1`, which runs the battle land alone (`Copies`' `battle`), while the world's
   instances run every other land. Compose has `campus`, on 7779, and `frost-campus`, on 7789.
-- It registers with Consul as an instance of its world, `Ember-7779`, with `campus` and `closes` in
-  its Meta. `Consul::Worlds` leaves it out, so the login server, and a world that's handing its
-  players over, find the world's newest instance. `Consul::Campus` finds it by its world's
+- It registers with Consul as an instance of the world, `Ember-7779`, with `campus` and `closes` in
+  the Meta. `Consul::Worlds` leaves it out, so the login server, and a world that's handing
+  players over, find the world's newest instance. `Consul::Campus` finds it by the world's
   name, for the world's instances, and the gateway's instances keep it.
-- It's open on its hours, in the content, `content/campus.txtpb`, which are each day at 19:00 UTC,
+- It's open on the hours, in the content, `content/campus.txtpb`, which are each day at 19:00 UTC,
   for 30 minutes. An admin opens it out of them, until a time, with a key in Redis, `campus:<world>`, set
   with `EXAT`, so that it expires (`server/storage/battles.h`, `scripts/campus.sh`). It reads both
-  once a second, in its tick (`ClosesAt`), and Consul carries when it closes to its world.
+  once a second, in the tick (`ClosesAt`), and Consul carries when it closes to the world.
 - Stopping it hands anyone in it over to the world's newest instance, as any instance's stopping
   does.
-- Prometheus labels its metrics `campus`, and the alerts and the ticks' error budget keep it apart
-  from its world.
+- Prometheus labels the metrics `campus`, and the alerts and the ticks' error budget keep it apart
+  from the world.
 
 ## Alternatives considered
 
@@ -51,24 +51,24 @@ world's name, so a server with another name holds other characters.
   ([0008](0008-one-thread-for-the-world.md)), so a battle would slow the Meadows and the Ashlands
   for everyone not in it, and a battle's load test would be the world's. A server for each land was
   the road not taken for every land; Campus Martius is the one land where it pays.
-- A new world under another name, as Frost is. Characters belong to one world, by its name,
+- A new world under another name, as Frost is. Characters belong to one world, by name,
   in the rows, the hashes and the leases, so a player would arrive there as a character
   they don't have, and taking theirs across would be a transfer between worlds, which nothing does.
   Another instance of the world is a handover, which the servers, the client and the bots already
   do.
-- Its hours in an environment setting, or in code. They're the game's design, as the content is
+- The hours in an environment setting, or in code. They're the game's design, as the content is
   ([0019](0019-content-as-data.md)), and the content is checked as it's read, with the bases.
 - An admin's command in the game, or an HTTP endpoint on the servers, to call it open. Nothing has
   admins or roles yet, and the servers listen to nothing but players and Prometheus. A key in Redis
   that runs out is what a guild war's ask is already, and whoever can reach the servers' Redis is an
   admin there anyway. A call can open it or keep it open for longer, and the hours can't be cut short.
-- Prometheus labelling it as its world alone. Its ticks would add up with Ember's, as a handover's
-  two instances' do, so Ember falling behind, with its Campus Martius ticking 20 times a second
+- Prometheus labelling it as the world alone. The ticks there would add up with Ember's, as a handover's
+  two instances' do, so Ember falling behind, with a Campus Martius ticking 20 times a second
   beside it, would still be 20 or more, and `WorldFallingBehind` wouldn't fire.
 
 ## Consequences
 
-- Its load is on a separate server, and everyone on the field is in one interest neighbourhood, so the
+- The load is on a separate server, and everyone on the field is in one interest neighbourhood, so the
   field sends each player everyone there. Hundreds there is a load test's question.
 - A deploy of Campus Martius hands anyone in it over to their world, and a world's deploy
   leaves it alone.
@@ -76,5 +76,5 @@ world's name, so a server with another name holds other characters.
   as during a handover.
 - The hours are the servers' clock's, in UTC, and an admin's call is the clock of the machine that
   makes it, so the two have to agree.
-- The dashboards add its players to its world's, which is where they are.
+- The dashboards add the players there to the world's, which is where they are.
 - Another battle land, or a second field, is another `battle` land and a server that runs it.

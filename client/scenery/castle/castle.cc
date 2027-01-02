@@ -127,7 +127,7 @@ Castle::~Castle() {
     Free(part.shut);
   }
   UnloadTexture(noise_);
-  // The material's texture and shader aren't its to unload.
+  // The texture and the shader aren't the material's to unload.
   MemFree(material_.maps);
 }
 

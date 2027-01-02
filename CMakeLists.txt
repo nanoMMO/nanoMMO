@@ -241,7 +241,7 @@ endif()
 
 # Rigid bodies for monster debris in the client. RTTI is on because our classes derive from Jolt's.
 # Jolt's -m flags reach the files that include it, and with SSE4.2 absl::Hash
-# differs from the one in protobuf's library, which loses the keys of its maps.
+# differs from the one in protobuf's library, which loses the keys of the maps.
 set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
 set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
 foreach(option
@@ -369,7 +369,7 @@ else()
     target_link_libraries(nanommo_sodium INTERFACE PkgConfig::sodium)
   endif()
 endif()
-# macOS has no OpenSSL, so its app links it statically.
+# macOS has no OpenSSL, so the Mac app links it statically.
 if(NANOMMO_PACKAGE AND APPLE)
   set(OPENSSL_USE_STATIC_LIBS ON)
 endif()

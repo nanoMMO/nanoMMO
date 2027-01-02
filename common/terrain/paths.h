@@ -33,14 +33,14 @@ struct Shunned {
 /// ```
 ///
 /// On a land with storeys, Route() joins such a path on the ground with those
-/// of StoreyPaths on the floors. The ways in of a site are linked by its
+/// of StoreyPaths on the floors. The ways in of a site are linked by the
 /// floors, which leads a path over a bridge. Joined tiles have one grid, and
 /// their seams are open where a body gets over them.
 ///
 /// ```
 ///   ground squares          site of a bridge          ground squares
 ///   F o o o o o way in ==== StoreyPaths ==== way in o o o o T
-///               (Link, its length is the cost)
+///               (Link, the length is the cost)
 /// ```
 class Paths {
  public:
@@ -159,7 +159,7 @@ class Paths {
   /// Empty if none is near.
   std::vector<Place> OutOf(Place from) const;
   /// Moves a goal in such a gap out to the open square, with the steps back as
-  /// its way.
+  /// the way.
   void LeadInto(End& goal) const;
   Place Point(int point) const;
   bool Burns(int square) const { return lava_[square / across_]; }
@@ -172,7 +172,7 @@ class Paths {
   std::vector<bool> open_;
   /// Squares that aren't open_ and can be swum.
   std::vector<bool> water_;
-  /// By row, whether its liquid is lava.
+  /// By row, whether the liquid is lava.
   std::vector<bool> lava_;
   /// Walkable points half a square apart, points_across_ to a row.
   int points_across_ = 0;

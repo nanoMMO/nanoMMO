@@ -162,7 +162,7 @@ std::vector<Vector3> Zigzag(const Moment& m, const Canvas& canvas, Vector3 from,
   return joints;
 }
 
-/// The look of a bolt from above to its point.
+/// The look of a bolt from above to the point.
 struct Bolt {
   float top = 1.0f;
   float bottom = 0.2f;
@@ -171,7 +171,7 @@ struct Bolt {
   float left = 1.0f;
 };
 
-// Its sides are level across the screen, which makes the corners sharp.
+// The sides are level across the screen, which makes the corners sharp.
 void DrawBolt(const Moment& m, Canvas& canvas,
               const std::vector<Vector3>& joints, const Bolt& bolt) {
   const auto last = static_cast<float>(joints.size() - 1);

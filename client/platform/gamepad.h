@@ -44,7 +44,7 @@ std::optional<PadButton> PadButtonOf(Action action);
 ///                                          LB, RB  Page up and down
 /// ```
 ///
-/// A button does the same from its press to its release. One that closes a
+/// A button does the same from press to release. One that closes a
 /// window doesn't jump, and a slot stays held as the trigger goes up.
 class Gamepad {
  public:
@@ -72,23 +72,23 @@ class Gamepad {
   bool KeyPressed(int key) const;
   bool KeyDown(int key) const;
 
-  /// Unit vector of the left stick, y down, or zero near its middle.
+  /// Unit vector of the left stick, y down, or zero near the middle.
   Vector2 Walk() const;
-  /// The left stick is close to its edge.
+  /// The left stick is close to the edge.
   bool Runs() const { return runs_; }
 
-  /// The right stick, finer near its middle.
+  /// The right stick, finer near the middle.
   Vector2 Look() const;
   /// The right stick up or down with the left trigger held, 1 is closer.
   float Zoom() const;
 
-  /// The last input came from a gamepad, and the texts name its buttons.
+  /// The last input came from a gamepad, and the texts name gamepad buttons.
   bool in_use() const { return in_use_; }
   /// The keyboard, the mouse or a finger was used.
   void GiveWay() { in_use_ = false; }
 
  private:
-  /// Of a button from its press to its release.
+  /// Of a button from press to release.
   struct Role {
     std::optional<Action> action;
     int key = KEY_NULL;

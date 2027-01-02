@@ -22,7 +22,7 @@ std::vector<Tile> TilesOf(const world::World& world);
 /// nullopt for a land outside of the continent.
 std::optional<Tile> TileOf(const world::World& world, int land);
 
-/// LandOf() with its part of the roads over the necks, and without the
+/// LandOf() with the land's part of the roads over the necks, and without the
 /// landmarks in the sea where a neck comes up. The same as LandOf() outside of
 /// the continent.
 world::Land JoinedLandOf(const world::World& world, int land);
@@ -38,7 +38,7 @@ std::vector<Terrain> JoinedTerrainsOf(const world::World& world, uint32_t seed);
 /// Tree::wild, which goes on with them after those of the land.
 struct GroveWild {
   world::Wild wild;
-  /// Index of its seam in TileJoin::seams, and of its grove in Seam::groves.
+  /// Index of the seam in TileJoin::seams, and of the grove in Seam::groves.
   int seam = 0;
   int grove = 0;
 };

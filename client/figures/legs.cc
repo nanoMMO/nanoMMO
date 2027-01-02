@@ -19,10 +19,10 @@ constexpr float kHeel = 0.04f;
 
 constexpr float kToesOut = 6.0f * DEG2RAD;
 
-// Share of its length past which a leg straightens more slowly.
+// Share of the length past which a leg straightens more slowly.
 constexpr float kStraight = 0.97f;
 
-// Cosines between a leg and the direction of its knee over which the knee comes
+// Cosines between a leg and the direction of the knee over which the knee comes
 // to turn with the leg, since no direction beside the leg is left at 1.
 constexpr float kSwings = 0.6f;
 constexpr float kSwung = 0.9f;

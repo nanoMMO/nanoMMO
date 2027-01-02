@@ -217,7 +217,7 @@ face {
   half_color: 0xE2CDC8FF
 }
 
-# An olive on its side, a rectangle and almost round. All rise away from the
+# An olive lying down, a rectangle and almost round. All rise away from the
 # nose.
 eyes {
   outline { x: -0.058 y: 0.071 } outline { x: 0.03 y: 0.087 }
@@ -297,7 +297,7 @@ presets { build: 1 skin: 5 hair_color: 1 hair: 1 eyes: 2 eye_lines: 0 mouth: 3 }
 presets { build: 2 skin: 9 hair_color: 0 hair: 5 eyes: 1 eye_lines: 1 mouth: 1 }
 presets { build: 3 skin: 3 hair_color: 4 hair: 4 eyes: 2 eye_lines: 1 mouth: 0 }
 
-# Heights and lengths in head radii, with 1 at the crown and 0 at its middle.
+# Heights and lengths in head radii, with 1 at the crown and 0 in the middle.
 
 # --8<-- [start:short]
 hairs {

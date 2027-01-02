@@ -189,7 +189,7 @@ int StoreyPaths::SpotNear(const Terrain& terrain, Position at) const {
     for (int di = -kNear; di <= kNear; ++di) {
       const float x = at.x.metres() + static_cast<float>(di) * kSquare;
       const float z = at.z.metres() + static_cast<float>(dj) * kSquare;
-      // A stair counts as the storey above, down to its foot.
+      // A stair counts as the storey above, down to the foot.
       for (int storey = at.storey - 1; storey <= at.storey + 1; ++storey) {
         const int spot = SpotIn(storey, x, z);
         if (spot < 0) {

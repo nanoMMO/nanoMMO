@@ -23,7 +23,7 @@ constexpr int kCells = 256;
 constexpr float kHalf = kCells * Terrain::kCell / 2.0f;
 constexpr float kSquare = Terrain::kTreeSpacing;
 
-// Depth of a stream, and of its surface below the top.
+// Depth of a stream, and of the surface below the top.
 constexpr float kBed = 0.6f;
 constexpr float kBelow = 0.3f;
 // From the water to the undisturbed ground.

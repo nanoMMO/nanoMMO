@@ -10,7 +10,7 @@ namespace nanommo {
 /// Over a plant or a crystal that can be harvested, in the letters of
 /// DrawDropNames().
 struct NodeName {
-  /// Its top in the world.
+  /// Top of the node in the world.
   Vector3 top{};
   std::string name;
   /// A smaller line under the name, such as "Mining, level 1". May be empty.

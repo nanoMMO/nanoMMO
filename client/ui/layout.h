@@ -14,7 +14,7 @@ enum class Board { kNone, kBattle, kGuildWar, kDungeon };
 /// What the HUD has to find room for.
 struct HudParts {
   Board board = Board::kNone;
-  /// Of the land. Its room stays free when the player turns it off.
+  /// Of the land. The room for it stays free when the player turns it off.
   bool minimap = true;
   bool compass = true;
   /// Whether there are others to list.
@@ -65,7 +65,7 @@ struct Layout {
   bool compass_shown = true;
   Box compass;
   Box target_frame;
-  /// With room for the tallest board of its kind.
+  /// With room for the tallest board of that kind.
   Box board;
   Box boss_bar;
   /// minimap_radius is in points at scale 1.

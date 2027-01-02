@@ -37,7 +37,7 @@ struct MadeRecipe {
 /// 0 for a recipe that doesn't fit, such as one of six beats.
 uint32_t MadeId(const MadeRecipe& recipe);
 
-/// nullopt for an id with a gap between its beats, or without beats.
+/// nullopt for an id with a gap between the beats, or without beats.
 std::optional<MadeRecipe> RecipeOf(uint32_t id);
 
 /// What the beat before does for a beat.

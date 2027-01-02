@@ -97,7 +97,7 @@ void AppendVarint(std::string& bytes, uint64_t value) {
 // Room for the tag and the length of a packed field.
 constexpr std::size_t kMostHeader = 2 * kMostVarint32;
 
-// Puts the tag and the length of a packed field in front of its numbers, which
+// Puts the tag and the length of a packed field in front of the numbers, which
 // take `size` bytes from kMostHeader on.
 std::string PackedField(uint32_t field, std::string bytes, std::size_t size) {
   std::array<char, kMostHeader> header;

@@ -318,7 +318,7 @@ std::vector<Idles::Playing> Idles::At(uint32_t id, float seconds,
   }
   const int slot = FidgetSlot(id, seconds, longest);
   // The stance decides which fidgets there are, and a fidget whether it fits
-  // into the time of its stance.
+  // into the time of the stance.
   const auto fits = [&](int index) {
     const float length = idles_[index].moves[0].ms / 1000.0f;
     const float start = FidgetStart(id, slot, length, longest);
