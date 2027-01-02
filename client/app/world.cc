@@ -989,7 +989,6 @@ const Figure* App::FarNpc(const Ray& ray, const Terrain& terrain) const {
 }
 
 void App::Greet(Link& connection, const Figure& npc) {
-  constexpr float kBeside = 2.0f;
   if (npc.animal) {
     WalkBeside(connection, npc, kPetInReach);
     petting_ = npc.id;
@@ -999,9 +998,15 @@ void App::Greet(Link& connection, const Figure& npc) {
     windows_.game_menu.Close();
     windows_.Open(npc, connection.quests());
   } else {
-    WalkBeside(connection, npc, kBeside);
-    greeting_ = npc.id;
+    Approach(connection, npc);
   }
+}
+
+void App::Approach(Link& connection, const Figure& npc) {
+  constexpr float kBeside = 2.0f;
+  WalkBeside(connection, npc, kBeside);
+  greeting_ = {.npc = npc.id,
+               .stood = {.x = npc.position.x, .z = npc.position.z}};
 }
 
 void App::WalkBeside(Link& connection, const Figure& npc, float away) {
@@ -1018,12 +1023,14 @@ void App::WalkBeside(Link& connection, const Figure& npc, float away) {
 }
 
 void App::ReachForNpc(Link& connection) {
-  if (greeting_ == 0) {
+  // Meters that an NPC on a round gets ahead before the walk turns after them.
+  constexpr float kStrolledOn = 1.0f;
+  if (greeting_.npc == 0) {
     return;
   }
-  const Figure* npc = NpcIn(renderer_.figures(), greeting_);
+  const Figure* npc = NpcIn(renderer_.figures(), greeting_.npc);
   if (now_.dead || npc == nullptr) {
-    greeting_ = 0;
+    greeting_ = {};
     return;
   }
   const float away =
@@ -1031,9 +1038,12 @@ void App::ReachForNpc(Link& connection) {
   const bool stopped = !destination_;
   if (away <= kGreetReach || (stopped && away <= kTalkReach)) {
     Greet(connection, *npc);
-    greeting_ = 0;
+    greeting_ = {};
   } else if (stopped) {
-    greeting_ = 0;
+    greeting_ = {};
+  } else if (std::hypot(npc->position.x - greeting_.stood.x,
+                        npc->position.z - greeting_.stood.z) > kStrolledOn) {
+    Approach(connection, *npc);
   }
 }
 
@@ -1099,7 +1109,7 @@ void App::WalkTo(Link& connection, Position to) {
               to.storey == 0 ? std::max(height, Terrain::kSeaLevel) : height,
               to.z.metres()};
   walking_for_ = 0.0f;
-  greeting_ = 0;
+  greeting_ = {};
   petting_ = 0;
   threshold_.Cancel();
 }
@@ -1108,7 +1118,7 @@ void App::EndWalk() {
   destination_.reset();
   fetching_ = 0;
   gathering_ = 0;
-  greeting_ = 0;
+  greeting_ = {};
   petting_ = 0;
 }
 

@@ -67,6 +67,7 @@
 #include "common/content/world.pb.h"
 #include "common/protocol/nanommo.pb.h"
 #include "common/terrain/ground.h"
+#include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
 
 namespace nanommo {
@@ -108,6 +109,14 @@ class App {
   void Frame();
 
  private:
+  /// An NPC that the player walks to, to talk to them.
+  struct Greeting {
+    /// Id, or 0 for nobody.
+    uint32_t npc = 0;
+    /// Where they stood as the walk set off.
+    Place stood;
+  };
+
   // State of the current frame, set by its early steps for the later ones.
   struct Now {
     Layout layout;
@@ -258,8 +267,12 @@ class App {
   /// Opens the window of an NPC, or walks to one out of reach first. Walks to
   /// an animal to pet it.
   void Greet(Link& connection, const Figure& npc);
+  /// Walks to an NPC, to talk to them on arrival.
+  void Approach(Link& connection, const Figure& npc);
   /// To `away` meters from an NPC, on the side of the player.
   void WalkBeside(Link& connection, const Figure& npc, float away);
+  /// Opens the window of the one in greeting_ on arrival, and turns the walk
+  /// after one who strolls on.
   void ReachForNpc(Link& connection);
   void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
@@ -464,8 +477,7 @@ class App {
   std::optional<Vector3> destination_;
   // A drop that the player walks to, to pick it up. 0 if none.
   uint32_t fetching_ = 0;
-  // NPC id that the player walks to, to talk to them. 0 if none.
-  uint32_t greeting_ = 0;
+  Greeting greeting_;
   // NPC id of an animal that the player walks to, to pet it. 0 if none.
   uint32_t petting_ = 0;
   // Seconds since it set off to it.
