@@ -90,8 +90,12 @@ std::vector<uint32_t> QuestsInOrder(const Content& content,
 /// Text of what a quest asks for, such as "Kill 3 Skeletons".
 std::string GoalText(const Content& content, const quests::Quest& quest);
 
-/// "2 of 3 killed", with `saved` as in ReachedOf().
+/// "2 of 3 met", for a quest with people or places, with `saved` as in
+/// ReachedOf().
 std::string ProgressText(const quests::Quest& quest, uint32_t saved);
+
+/// "Go back to the Guard".
+std::string GoBackText(const Content& content, const quests::Quest& quest);
 
 /// The cinematic of a quest that the player has watched and can watch again in
 /// this land, or 0. `land` indexes Lands().
@@ -110,7 +114,8 @@ struct TrackerLine {
 /// people to meet lists those left in its current stage, or its land from
 /// another one, and one with places to visit those left, with their land from
 /// another one. One with monsters to kill names their land where they don't
-/// live in this one. `land` indexes Lands().
+/// live in this one. A finished one names its giver, and their land from
+/// another one. `land` indexes Lands().
 std::vector<TrackerLine> TrackerLines(const Content& content,
                                       const protocol::Quests& yours, int land,
                                       bool single);

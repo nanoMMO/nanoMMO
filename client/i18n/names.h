@@ -41,6 +41,8 @@ const char* ThanksOf(const quests::Quest& quest);
 const char* PageOf(const quests::Quest& quest, const quests::Meet& meet,
                    int page);
 
+const char* GiverOf(const Content& content, const quests::Quest& quest);
+
 /// "Guard, by the road to the gate", with the place from the NPC's spawn.
 std::string PersonOf(const Content& content, const quests::Quest& quest,
                      const quests::Meet& meet);

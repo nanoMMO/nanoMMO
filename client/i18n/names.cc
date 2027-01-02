@@ -86,6 +86,12 @@ const char* PageOf(const quests::Quest& quest, const quests::Meet& meet,
   return Tr(absl::StrCat("quest ", quest.id()), meet.text(page).c_str());
 }
 
+const char* GiverOf(const Content& content, const quests::Quest& quest) {
+  const auto giver = content.npcs.kinds.find(quest.giver());
+  return giver != content.npcs.kinds.end() ? NameOf(giver->second)
+                                           : Tr("someone");
+}
+
 std::string PersonOf(const Content& content, const quests::Quest& quest,
                      const quests::Meet& meet) {
   const auto kind = content.npcs.kinds.find(meet.npc());
