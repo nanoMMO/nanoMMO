@@ -33,7 +33,7 @@ class CubeBatch {
   CubeBatch(const CubeBatch&) = delete;
   CubeBatch& operator=(const CubeBatch&) = delete;
 
-  /// world.frag, for DrawAlone(). It stays the caller's.
+  /// world.frag, for the textured ones. It stays the caller's.
   void set_surface(const Uniforms& surface);
 
   /// Adds one that belongs to a figure.
@@ -49,8 +49,9 @@ class CubeBatch {
   int Draw(Shader shader,
            const std::function<bool(Vector3 at, float reach)>& shown) const;
 
-  /// Without instances.
-  void DrawAlone(const Cube& cube, float seconds) const;
+  /// Without instances, by a shader with the uniforms of world.frag.
+  void DrawAlone(const Uniforms& surface, const Cube& cube,
+                 float seconds) const;
 
  private:
   const Model& ModelOf(const Cube& cube) const;

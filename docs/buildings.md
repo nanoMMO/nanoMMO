@@ -519,6 +519,9 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 - Street furniture loses up to 70% of its dots in the same part. That covers stalls, wells, lamp posts, flags,
   props, fountains with their water, the lanterns along the roads, and the tapers, the ruin and the signposts of a
   crossing. The camera doesn't move in front of these, since it would jump with each post that a player runs past.
+- A tower of Campus Martius goes by the rule of street furniture until it falls (`PartedTowers` in
+  `client/scenery/parted_towers.h`). Its vortex shrinks between the lens and the player, as the magic of a gate does,
+  while a ball that it throws keeps its size.
 - A trunk that hides the player fades as a whole, with its boughs and roots, to a third of its strength
   (`TrunkFades` in `parting.h`). A hole in it that followed the camera would draw more attention than the player.
 - The water of a fall, from a hill or a floating island, thins out by the rule of the leaves. A stream on the ground

@@ -40,6 +40,8 @@ struct Knot {
   float shown = 0.0f;
   /// Asleep if not, small and calm.
   bool opens = true;
+  /// Whether it shrinks between the camera and the player.
+  bool gives_way = true;
   /// Seconds since it took a player in, and where from.
   std::optional<float> swallowed;
   Vector3 from{};

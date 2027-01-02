@@ -930,7 +930,8 @@ std::vector<const Program*> Renderer::SharedPrograms() const {
   if (!lands_.empty()) {
     programs.push_back(&programs_.bark);
   }
-  if (std::ranges::any_of(lands_.all(), &LandScene::parts)) {
+  if (!parted_towers_.empty() ||
+      std::ranges::any_of(lands_.all(), &LandScene::parts)) {
     programs.push_back(&programs_.parting);
   }
   return programs;
@@ -1448,6 +1449,10 @@ RenderFrame Renderer::StartFrame() const {
   for (LandScene& scene : lands_.all()) {
     scene.Part(frame);
   }
+  parted_towers_.Clear();
+  if (frame.follows && parts_.figures) {
+    parted_towers_.Pick(frame.camera, figures_);
+  }
   Gather();
   return frame;
 }
@@ -1571,9 +1576,13 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
   ShadeByClouds(frame, world);
 }
 
+void Renderer::LightAs(const Program& program, const Atmosphere& atmosphere) {
+  SetAtmosphere(program, atmosphere);
+  LightStyle(program, atmosphere);
+}
+
 void Renderer::LightFigures(const Atmosphere& atmosphere) const {
-  SetAtmosphere(programs_.instanced, atmosphere);
-  LightStyle(programs_.instanced, atmosphere);
+  LightAs(programs_.instanced, atmosphere);
 }
 
 void Renderer::CastLights(const RenderFrame& frame) const {
@@ -1620,7 +1629,7 @@ void Renderer::DrawProps(const RenderFrame& frame) const {
   };
   const int knots = knots_->Draw(camera_, frame.seen, follows_, magic_in_view) +
                     knots_->Draw(tower_magic_.knots(), camera_, frame.seen,
-                                 false, magic_in_view);
+                                 follows_, magic_in_view);
   frame.Count(knots, knots * knots_->triangles());
   ForLands(frame, [&](const LandScene& land, const RenderFrame&) {
     const Instances::Drawn figures = land.DrawAutomatons(
@@ -1634,6 +1643,7 @@ void Renderer::DrawProps(const RenderFrame& frame) const {
       Enter(*land, frame);
     }
     cubes_drawn_.DrawAlone(
+        programs_.surface,
         {.position = {flag_->x, flag_->y + kPole.y / 2.0f, flag_->z},
          .size = kPole,
          .color = kFlag,
@@ -1647,7 +1657,10 @@ void Renderer::DrawFigures(const RenderFrame& frame) const {
   const bool head_shown =
       Vector3Distance(camera_.target, camera_.position) > kOutOfYourHead;
   ForPlaces(frame, [&](const LandScene* land, const RenderFrame& over) {
-    LightFigures(land != nullptr ? land->OnFigures(over.seen) : over.seen);
+    const Atmosphere light =
+        land != nullptr ? land->OnFigures(over.seen) : over.seen;
+    LightFigures(light);
+    DrawPartedTowers(land, over.seen, light);
     work_.draws += bodies_drawn_.Draw(
         programs_.instanced.shader(), programs_.instanced_cells.shader(),
         BodyBatch::Pass::kColor, [&](const Figure& figure) {
@@ -1659,6 +1672,21 @@ void Renderer::DrawFigures(const RenderFrame& frame) const {
                               std::max(kFigureReach, 1.5f * figure.height));
         });
   });
+}
+
+void Renderer::DrawPartedTowers(const LandScene* land, const Atmosphere& seen,
+                                const Atmosphere& light) const {
+  if (parted_towers_.empty()) {
+    return;
+  }
+  const Unblended solid;
+  LightAs(programs_.parting, light);
+  work_.draws += parted_towers_.Draw(
+      programs_.parting, cubes_drawn_,
+      [&](const Figure& tower) { return Stands(land, tower.position); },
+      [this](const Figure& tower) { return TowerRock(tower); });
+  // The land draws flags and furniture with the same program.
+  LightAs(programs_.parting, seen);
 }
 
 void Renderer::DrawDrops(const RenderFrame& frame) const {
@@ -2123,28 +2151,8 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
     return;
   }
   if (figure.tower) {
-    const Color rock =
-        TowerRock(lands_.At(figure.position.x, figure.position.z));
-    for (const Cube& cube : TowerCubes(figure, rock)) {
-      cubes_drawn_.Add(cube, PlaceOf(cube, clock_), figure.dissolve, into);
-    }
-    if (figure.loose.empty()) {
-      return;
-    }
-    const std::vector<TowerStone> stones = TowerStones(figure.color, rock);
-    for (const Loose& loose : figure.loose) {
-      const float dissolve = std::max(figure.dissolve, loose.dissolve);
-      if (dissolve >= 1.0f) {
-        continue;
-      }
-      const Cube& cube = stones[loose.bone].cube;
-      const Vector3& at = loose.where.at;
-      cubes_drawn_.Add(cube,
-                       MatrixScale(cube.size.x, cube.size.y, cube.size.z) *
-                           QuaternionToMatrix(loose.where.turn) *
-                           MatrixTranslate(at.x, at.y, at.z),
-                       dissolve, into);
-    }
+    AddTower(figure, into);
+    AddLooseStones(figure, into);
     return;
   }
   if (figure.spider) {
@@ -2165,6 +2173,58 @@ void Renderer::AddFigure(const Figure& figure, Instances& into,
   cubes_drawn_.Add(block, PlaceOf(block, clock_), figure.dissolve, into);
 }
 
+Color Renderer::TowerRock(const Figure& tower) const {
+  return TowerRock(lands_.At(tower.position.x, tower.position.z));
+}
+
+void Renderer::AddTower(const Figure& tower, Instances& into) const {
+  for (const Cube& cube : TowerCubes(tower, TowerRock(tower))) {
+    cubes_drawn_.Add(cube, PlaceOf(cube, clock_), tower.dissolve, into);
+  }
+}
+
+void Renderer::AddLooseStones(const Figure& tower, Instances& into) const {
+  if (tower.loose.empty()) {
+    return;
+  }
+  const std::vector<TowerStone> stones =
+      TowerStones(tower.color, TowerRock(tower));
+  for (const Loose& loose : tower.loose) {
+    const float dissolve = std::max(tower.dissolve, loose.dissolve);
+    if (dissolve >= 1.0f) {
+      continue;
+    }
+    const Cube& cube = stones[loose.bone].cube;
+    const Vector3& at = loose.where.at;
+    cubes_drawn_.Add(cube,
+                     MatrixScale(cube.size.x, cube.size.y, cube.size.z) *
+                         QuaternionToMatrix(loose.where.turn) *
+                         MatrixTranslate(at.x, at.y, at.z),
+                     dissolve, into);
+  }
+}
+
+void Renderer::GatherFigure(const Figure& figure) const {
+  constexpr BodyBatch::Kind kKind = BodyBatch::Kind::kFigure;
+  if (!parted_towers_.Has(figure)) {
+    bodies_drawn_.Add(
+        figure, kKind,
+        [this](const Figure& posed, Instances& bodies, Instances& cells) {
+          AddFigure(posed, bodies, &cells);
+        });
+    return;
+  }
+  // DrawFigures() has the stones that still stand.
+  bodies_drawn_.AddShadow(
+      figure, kKind, [this](const Figure& tower, Instances& into, Instances&) {
+        AddTower(tower, into);
+      });
+  bodies_drawn_.Add(figure, kKind,
+                    [this](const Figure& tower, Instances& into, Instances&) {
+                      AddLooseStones(tower, into);
+                    });
+}
+
 void Renderer::Gather() const {
   std::vector<const std::vector<Cube>*> cubes = {&cubes_};
   for (const LandScene& scene : lands_.all()) {
@@ -2178,11 +2238,7 @@ void Renderer::Gather() const {
   }
   for (const std::vector<Figure>* figures : {&figures_, &transits_.leaving()}) {
     for (const Figure& figure : *figures) {
-      bodies_drawn_.Add(
-          figure, BodyBatch::Kind::kFigure,
-          [this](const Figure& posed, Instances& bodies, Instances& cells) {
-            AddFigure(posed, bodies, &cells);
-          });
+      GatherFigure(figure);
     }
   }
   const auto add_pet = [this](const Characters* looks, const Figure& pet) {
