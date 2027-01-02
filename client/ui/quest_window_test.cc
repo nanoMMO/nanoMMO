@@ -48,7 +48,8 @@ nanommo::Figure Giver(uint32_t id, std::vector<uint32_t> quests) {
 }
 
 std::vector<nanommo::protocol::Input> Press(
-    nanommo::QuestWindow& window, const nanommo::protocol::Quests& yours) {
+    nanommo::QuestWindow& window, const nanommo::protocol::Quests& yours,
+    const std::vector<bool>& frames = {false, true, false}) {
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize = {1280.0f, 720.0f};
@@ -58,7 +59,7 @@ std::vector<nanommo::protocol::Input> Press(
   nanommo::LoadFonts(nanommo::FontFolder());
   const std::vector<nanommo::Figure> figures = {Giver(9, {})};
   std::vector<nanommo::protocol::Input> asked;
-  for (const bool answers : {false, true, false}) {
+  for (const bool answers : frames) {
     ImGui::NewFrame();
     if (const std::optional<nanommo::protocol::Input> ask =
             window.Build({.figures = figures, .answers = answers}, yours)) {
@@ -273,6 +274,46 @@ TEST(QuestWindow, TakesTheFirstQuestWithTheKeyAndThenCloses) {
   EXPECT_TRUE(window.open());
 
   (*yours.mutable_on())[kWebs] = 0;
+  window.Open(9, 1, "Guard", {kWebs}, false);
+  EXPECT_TRUE(Press(window, yours).empty());
+  EXPECT_FALSE(window.open());
+}
+
+TEST(QuestWindow, ClosesOnceTheLastQuestIsTurnedIn) {
+  const nanommo::Content content = GamesContent();
+  nanommo::QuestWindow window(content);
+  window.Open(9, 1, "Guard", {kWebs, kFirst}, true);
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kWebs] = content.quests.at(kWebs).kill().count();
+  std::vector<nanommo::protocol::Input> asked = Press(window, yours);
+  ASSERT_EQ(asked.size(), 1u);
+  EXPECT_EQ(asked[0].turn_in().quest(), kWebs);
+
+  yours.mutable_on()->clear();
+  yours.add_done(kWebs);
+  asked = Press(window, yours);
+  ASSERT_EQ(asked.size(), 1u);
+  EXPECT_EQ(asked[0].take().quest(), kFirst);
+
+  (*yours.mutable_on())[kFirst] = 0;
+  EXPECT_TRUE(Press(window, yours).empty());
+  EXPECT_FALSE(window.open());
+  EXPECT_FALSE(window.TakeMore());
+}
+
+TEST(QuestWindow, StaysForWhatTheNpcSaysNext) {
+  const nanommo::Content content = GamesContent();
+  nanommo::QuestWindow window(content);
+  window.Open(9, 1, "Guard", {kWebs}, false);
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kWebs] = content.quests.at(kWebs).kill().count();
+  EXPECT_EQ(Press(window, yours).size(), 1u);
+
+  yours.mutable_on()->clear();
+  yours.add_done(kWebs);
+  *yours.mutable_flags() = content.quests.at(kWebs).sets();
+  EXPECT_TRUE(Press(window, yours, {false}).empty());
+  EXPECT_TRUE(window.open());
   EXPECT_TRUE(Press(window, yours).empty());
   EXPECT_FALSE(window.open());
 }

@@ -120,6 +120,20 @@ void QuestWindow::Open(uint32_t npc, uint32_t kind, std::string name,
   name_ = std::move(name);
   quests_ = std::move(quests);
   trades_ = trades;
+  answered_to_.reset();
+}
+
+std::vector<std::string> QuestWindow::LinesNow(
+    const protocol::Quests& yours) const {
+  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
+  const npcs::Kind& kind = content_.npcs.kinds.at(kind_);
+  std::vector<std::string> lines;
+  for (const npcs::Line& line : kind.lines()) {
+    if (Meets(flags, line.needs(), line.unless())) {
+      lines.emplace_back(TextOf(kind, line));
+    }
+  }
+  return lines;
 }
 
 std::optional<protocol::Input> QuestWindow::Build(
@@ -131,21 +145,32 @@ std::optional<protocol::Input> QuestWindow::Build(
     npc_.reset();
     return std::nullopt;
   }
-  bool open = true;
-  BeginMeeting(company, *npc_, name_, Ui(400.0f), &open);
-  std::optional<protocol::Input> ask;
-  const std::set<std::string> flags(yours.flags().begin(), yours.flags().end());
-  const npcs::Kind& kind = content_.npcs.kinds.at(kind_);
-  for (const npcs::Line& line : kind.lines()) {
-    if (Meets(flags, line.needs(), line.unless())) {
-      SpokenText(TextOf(kind, line));
-      ImGui::Spacing();
-    }
-  }
+  const std::vector<std::string> lines = LinesNow(yours);
   const std::vector<uint32_t> quests = QuestsInOrder(content_, quests_, yours);
   const auto done = std::ranges::find_if(quests, [&](uint32_t id) {
     return std::ranges::contains(yours.done(), id);
   });
+  const std::ranges::subrange asked(quests.begin(), done);
+  const auto waits = [&](uint32_t id) {
+    const auto on = yours.on().find(id);
+    return on == yours.on().end() ||
+           Finished(content_.quests.at(id), on->second);
+  };
+  if (answered_to_ == lines && std::ranges::none_of(asked, waits)) {
+    npc_.reset();
+    return std::nullopt;
+  }
+  bool open = true;
+  BeginMeeting(company, *npc_, name_, Ui(400.0f), &open);
+  std::optional<protocol::Input> ask;
+  for (const std::string& line : lines) {
+    SpokenText(line);
+    ImGui::Spacing();
+  }
+  if (lines.empty() && asked.empty() && done != quests.end()) {
+    SpokenText(ThanksOf(content_.quests.at(quests.back())));
+    ImGui::Spacing();
+  }
   // The first button takes the key.
   bool keyed = false;
   const auto answer = [&](const char* label) {
@@ -153,7 +178,7 @@ std::optional<protocol::Input> QuestWindow::Build(
                                       : AnswerButton(company, label);
   };
   bool button = false;
-  for (const uint32_t id : std::ranges::subrange(quests.begin(), done)) {
+  for (const uint32_t id : asked) {
     const quests::Quest& quest = content_.quests.at(id);
     const auto on = yours.on().find(id);
     if (id != quests.front()) {
@@ -177,7 +202,7 @@ std::optional<protocol::Input> QuestWindow::Build(
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
     }
-    button = on == yours.on().end() || Finished(quest, on->second);
+    button = waits(id);
     ImGui::PopID();
   }
   if (trades_) {
@@ -189,15 +214,11 @@ std::optional<protocol::Input> QuestWindow::Build(
       open = false;
     }
   }
-  if (!keyed && company.answers) {
+  if (!keyed && answer(N_("Thank you"))) {
     open = false;
   }
-  if (done != quests.end()) {
-    ImGui::Spacing();
-    ImGui::TextDisabled("%s", Tr("Done"));
-    for (const uint32_t id : std::ranges::subrange(done, quests.end())) {
-      ImGui::TextDisabled("%s", NameOf(content_.quests.at(id)));
-    }
+  if (ask) {
+    answered_to_ = lines;
   }
   EndPanel();
   if (!open) {

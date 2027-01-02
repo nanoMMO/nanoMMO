@@ -2385,7 +2385,7 @@ msgstr "Înapoi la $0"
 msgid "None yet."
 msgstr "Niciuna încă."
 
-#: client/ui/quest_page.cc client/ui/quest_window.cc
+#: client/ui/quest_page.cc
 msgid "Done"
 msgstr "Gata"
 
@@ -2437,6 +2437,10 @@ msgstr "Predau misiunea"
 #: client/ui/quest_window.cc client/ui/talk_window.cc
 msgid "What else?"
 msgstr "Altceva?"
+
+#: client/ui/quest_window.cc client/ui/talk_window.cc
+msgid "Thank you"
+msgstr "Mulțumesc"
 
 #: client/ui/quest_window.cc
 msgid "Kill $0"
@@ -2929,10 +2933,6 @@ msgstr "Excludere din breaslă"
 #: client/ui/talk_window.cc
 msgid "Go on"
 msgstr "Mai departe"
-
-#: client/ui/talk_window.cc
-msgid "Thank you"
-msgstr "Mulțumesc"
 
 #: client/ui/talk_window.cc
 msgid "Give me a few words, and I'll tell you a story."

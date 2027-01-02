@@ -84,8 +84,12 @@ of the menu (`QuestLog`, `client/ui/quest_window.h`).
 
 ![The guard offers a quest, with its goal, its experience and its prize](screens/quest-offer.webp)
 
-- The window of an NPC lists the quests to turn in first, then the ones to take, those in progress and, by name,
-  those that are done (`QuestsInOrder`, `client/ui/quest_window.h`). Quests that the player can't take yet are left out.
+- The window of an NPC lists the quests to turn in first, then the ones to take and those in progress
+  (`QuestsInOrder`, `client/ui/quest_window.h`). Quests that the player can't take yet are left out, and the finished
+  ones are on the Quests page of the menu. Once all quests of an NPC without `lines` are done, they repeat the
+  `thanks` of the last one.
+- The window closes after the player has taken a quest or turned one in, unless another quest waits for an answer or the
+  NPC has new `lines` to say.
 - The client sends `Input`'s `take` or `turn_in` once, with the NPC id and the quest id. The world
   checks that the NPC is of the kind of the giver, in the same land and within talking reach, and
   that the quest can be taken or turned in, or says why not in a chat line from nobody.
