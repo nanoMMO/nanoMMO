@@ -336,9 +336,10 @@ events have windows over the world as well.
   worked out once into a texture of 256 pixels a side.
 - The compass (`client/ui/compass.h`) is at the top in all lands, on the same smoke and with a larger N.
   It covers a quarter turn either side of the camera heading, with the picked monster, quest NPCs,
-  the places that quests ask to visit, gates and the walk target, and the distance to the one nearest the
-  middle. Markers behind you wait at its ends. "Compass" on the Interface page of the settings turns it off,
-  and the frame of the target moves up into its place. On a phone, the board of Campus Martius takes its place.
+  the places that quests ask to visit, the closest haunt of their monsters, gates and the walk target, and
+  the distance to the one nearest the middle. Markers behind you wait at its ends. "Compass" on the
+  Interface page of the settings turns it off, and the frame of the target moves up into its place. On a
+  phone, the board of Campus Martius takes its place.
 - `LayOut` (`client/ui/layout.h`) places the pieces for the size of the screen, a phone's safe area and
   the interface scale. The top left stays free for announcements. On a computer, the smoke of the
   minimap, the quests and the events ends at the same distance from the right edge, and the slots of
@@ -504,17 +505,18 @@ the place of nobody else at that distance.
 | | Minimap | Map |
 |---|---|---|
 | Area | a square of 25, 45 or 80 m around you (plus, minus, wheel) | the whole land or the joined ones, which a drag moves and the wheel zooms |
-| Gates, NPCs, quest marks, places to visit, walk target, party, you | yes | yes |
+| Gates, NPCs, quest marks, places to visit, haunts, walk target, party, you | yes | yes |
 | Monsters | the picked monster | the picked monster |
 | Names of the party | | yes |
 | Names of the people with a mark | | where they have room |
 | Names of the town, of a crossing and of the lands the gates lead to | | where they have room, and for the gates of a crossing once zoomed in |
-| Past the edge | the picked monster and quests wait on the rim | |
+| Past the edge | the picked monster, quests and the closest haunt wait on the rim | |
 | Up | north, or the camera heading (Interface page), with an N on the rim where north is | north |
 
 The marks of quests are ochre, as on the compass, which tells them from the red roofs. An exclamation mark is a quest
-to take, a question mark one to turn in, a speech bubble a person to meet and a folded map a place to visit. On the
-Map the arrow of the player has a dark disc under it (`Roundel` in `client/ui/looks/chart.cc`).
+to take, a question mark one to turn in, a speech bubble a person to meet and a folded map a place to visit. A ring
+with claws is a haunt of [monsters to kill](quests.md#monsters-to-kill). On the Map the arrow of the player has a dark
+disc under it (`Roundel` in `client/ui/looks/chart.cc`).
 
 ![The Map of Kindlewick with a quest to turn in to the Storyteller and two to take](screens/map-marks.webp)
 

@@ -109,7 +109,8 @@ struct TrackerLine {
 /// Lines of the tracker, quests that players start with first. A quest with
 /// people to meet lists those left in its current stage, or its land from
 /// another one, and one with places to visit those left, with their land from
-/// another one. `land` indexes Lands().
+/// another one. One with monsters to kill names their land where they don't
+/// live in this one. `land` indexes Lands().
 std::vector<TrackerLine> TrackerLines(const Content& content,
                                       const protocol::Quests& yours, int land,
                                       bool single);

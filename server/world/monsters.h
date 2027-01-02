@@ -20,6 +20,17 @@ namespace nanommo {
 Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
                   int storey = 0);
 
+/// Where a monster spawns, which it strolls around and comes back to.
+struct Home {
+  uint32_t kind = 0;
+  Position at;
+};
+
+/// The homes in a land, by its index into Lands(). They follow from the content
+/// and the terrain's seed, which the client has too.
+std::vector<Home> HomesIn(const Terrain& terrain, int land,
+                          const MonsterTable& table);
+
 /// `land` is an index into Lands().
 void SpawnMonsters(World& world, int land, const MonsterTable& table);
 

@@ -1,6 +1,7 @@
 #include "client/ui/compass.h"
 
 #include <algorithm>
+#include <array>
 #include <numbers>
 #include <optional>
 #include <vector>
@@ -54,8 +55,8 @@ TEST(Compass, MarksThePickedMonsterAndTheQuestGivers) {
   nanommo::Figure other{.id = 8, .monster = true, .position = {9.0f, 0, 9.0f}};
   nanommo::Figure giver{
       .id = 2, .npc = true, .mark = '!', .position = {0.0f, 0.0f, -8.0f}};
-  const std::vector<nanommo::CompassMark> marks =
-      nanommo::CompassMarks({you, monster, other, giver}, 1, 7, std::nullopt);
+  const std::vector<nanommo::CompassMark> marks = nanommo::CompassMarks(
+      {you, monster, other, giver}, {.land = 1, .target = 7});
   int targets = 0;
   int quests = 0;
   for (const nanommo::CompassMark& mark : marks) {
@@ -78,7 +79,7 @@ TEST(Compass, MarksEachStandardInItsHoldersColour) {
       {.point = 1, .x = 0.0f, .z = -10.0f, .color = {74, 144, 226, 255}},
       {.point = 2, .x = 6.0f, .z = 8.0f, .color = {181, 162, 151, 255}}};
   const std::vector<nanommo::CompassMark> marks = nanommo::CompassMarks(
-      {you}, nanommo::BattleLand(), 0, std::nullopt, standards);
+      {you}, {.land = nanommo::BattleLand(), .standards = standards});
   ASSERT_EQ(marks.size(), 2u);
   EXPECT_EQ(marks[0].kind, nanommo::CompassMark::Kind::kStandard);
   EXPECT_NEAR(marks[0].bearing, 0.0f, 1e-5f);
@@ -94,7 +95,7 @@ TEST(Compass, MarksWhoIsLeftToMeet) {
                                .mark = nanommo::kToMeet,
                                .position = {6.0f, 0.0f, 0.0f}};
   const std::vector<nanommo::CompassMark> marks =
-      nanommo::CompassMarks({you, healer}, 0, 0, std::nullopt);
+      nanommo::CompassMarks({you, healer}, {});
   const auto meet = std::ranges::find(marks, nanommo::CompassMark::Kind::kMeet,
                                       &nanommo::CompassMark::kind);
   ASSERT_NE(meet, marks.end());
@@ -103,11 +104,31 @@ TEST(Compass, MarksWhoIsLeftToMeet) {
 
 TEST(Compass, MarksThePlacesToVisit) {
   const nanommo::Figure you{.id = 1, .you = true};
-  const std::vector<nanommo::CompassMark> marks = nanommo::CompassMarks(
-      {you}, 0, 0, std::nullopt, {}, std::nullopt, {{.x = 0.0f, .z = -30.0f}});
+  const std::array<nanommo::Place, 1> places = {{{.x = 0.0f, .z = -30.0f}}};
+  const std::vector<nanommo::CompassMark> marks =
+      nanommo::CompassMarks({you}, {.to_visit = places});
   const auto place = std::ranges::find(
       marks, nanommo::CompassMark::Kind::kPlace, &nanommo::CompassMark::kind);
   ASSERT_NE(place, marks.end());
   EXPECT_NEAR(place->distance, 30.0f, 1e-4f);
   EXPECT_NEAR(place->bearing, 0.0f, 1e-4f);
+}
+
+TEST(Compass, MarksTheClosestHauntUntilThePlayerIsInIt) {
+  const std::array<nanommo::looks::Haunt, 2> haunts = {
+      {{.middle = {.x = 0.0f, .z = -60.0f}, .radius = 8.0f},
+       {.middle = {.x = 40.0f, .z = 0.0f}, .radius = 8.0f}}};
+  const auto marks = [&haunts](float x) {
+    const nanommo::Figure you{
+        .id = 1, .you = true, .position = {x, 0.0f, 0.0f}};
+    std::vector<nanommo::CompassMark> found =
+        nanommo::CompassMarks({you}, {.haunts = haunts});
+    std::erase_if(found, [](const nanommo::CompassMark& mark) {
+      return mark.kind != nanommo::CompassMark::Kind::kHaunt;
+    });
+    return found;
+  };
+  ASSERT_EQ(marks(0.0f).size(), 1u);
+  EXPECT_NEAR(marks(0.0f).front().distance, 40.0f, 1e-4f);
+  EXPECT_TRUE(marks(35.0f).empty());
 }

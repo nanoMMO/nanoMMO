@@ -343,6 +343,7 @@ add_library(nanommo_client_core
   ui/gui.cc
   ui/gui_renderer.cc
   ui/guild_window.cc
+  ui/haunts.cc
   ui/help.cc
   ui/herald_window.cc
   ui/hotbar.cc
@@ -914,6 +915,7 @@ add_executable(nanommo_client_tests
   ui/graphics_rows_test.cc
   ui/gui_renderer_test.cc
   ui/guild_window_test.cc
+  ui/haunts_test.cc
   ui/herald_window_test.cc
   ui/hotbar_test.cc
   ui/key_names_test.cc

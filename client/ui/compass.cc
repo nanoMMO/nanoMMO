@@ -17,6 +17,7 @@
 #include "client/i18n/translations.h"
 #include "client/scenery/atmosphere.h"
 #include "client/ui/looks/carve.h"
+#include "client/ui/looks/chart.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
@@ -74,6 +75,8 @@ void DrawMark(ImDrawList* draw, const CompassMark& mark, ImVec2 at) {
       return carved("chat", 21.0f, looks::kOchre);
     case CompassMark::Kind::kPlace:
       return carved("map", 21.0f, looks::kOchre);
+    case CompassMark::Kind::kHaunt:
+      return carved("claws", 21.0f, looks::kOchre);
     case CompassMark::Kind::kGate:
       return carved("gate", 23.0f);
     case CompassMark::Kind::kPin:
@@ -104,11 +107,7 @@ std::optional<float> CompassAt(float heading, float bearing, float span) {
 }
 
 std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
-                                      int land, uint32_t target,
-                                      std::optional<Vector3> destination,
-                                      const std::vector<Banner>& standards,
-                                      std::optional<Vector3> pin,
-                                      const std::vector<Place>& to_visit) {
+                                      const CompassGoals& goals) {
   const auto you = std::ranges::find_if(figures, &Figure::you);
   if (you == figures.end()) {
     return {};
@@ -122,12 +121,12 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
                      .color = color});
   };
   for (const Gate& gate : Gates()) {
-    if (gate.land == land) {
+    if (gate.land == goals.land) {
       add(CompassMark::Kind::kGate, {gate.place.x, 0.0f, gate.place.z},
           SkyOf(gate.to));
     }
   }
-  for (const Banner& standard : standards) {
+  for (const Banner& standard : goals.standards) {
     add(CompassMark::Kind::kStandard, {standard.x, 0.0f, standard.z},
         IM_COL32(standard.color.r, standard.color.g, standard.color.b, 255));
   }
@@ -140,17 +139,23 @@ std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
       add(CompassMark::Kind::kMeet, figure.position, colors::kGold);
     }
   }
-  for (const Place& place : to_visit) {
+  for (const Place& place : goals.to_visit) {
     add(CompassMark::Kind::kPlace, {place.x, 0.0f, place.z}, colors::kGold);
   }
-  if (destination) {
-    add(CompassMark::Kind::kDestination, *destination, colors::kGoldLight);
+  if (const looks::Haunt* haunt =
+          looks::ClosestHaunt(goals.haunts, {.x = here.x, .z = here.z})) {
+    add(CompassMark::Kind::kHaunt, {haunt->middle.x, 0.0f, haunt->middle.z},
+        colors::kGold);
   }
-  if (pin) {
-    add(CompassMark::Kind::kPin, *pin, colors::kPin);
+  if (goals.destination) {
+    add(CompassMark::Kind::kDestination, *goals.destination,
+        colors::kGoldLight);
+  }
+  if (goals.pin) {
+    add(CompassMark::Kind::kPin, *goals.pin, colors::kPin);
   }
   for (const Figure& figure : figures) {
-    if (figure.monster && figure.id == target && target != 0 &&
+    if (figure.monster && figure.id == goals.target && goals.target != 0 &&
         figure.to != protocol::MOTION_DEAD) {
       add(CompassMark::Kind::kTarget, figure.position, colors::kEmber);
     }

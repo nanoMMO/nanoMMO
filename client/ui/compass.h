@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <imgui.h>
@@ -11,6 +12,7 @@
 #include "client/figures/animator.h"
 #include "client/platform/touch.h"
 #include "client/scenery/standards.h"
+#include "client/ui/looks/chart.h"
 #include "common/terrain/place.h"
 
 namespace nanommo {
@@ -30,6 +32,7 @@ struct CompassMark {
     kTurnIn,
     kMeet,
     kPlace,
+    kHaunt,
     kGate,
     kDestination,
     kStandard,
@@ -42,12 +45,21 @@ struct CompassMark {
   ImU32 color = IM_COL32_WHITE;
 };
 
+/// What the compass can point at, apart from the figures.
+struct CompassGoals {
+  /// Index into Lands(), for its gates.
+  int land = 0;
+  uint32_t target = 0;
+  std::optional<Vector3> destination = std::nullopt;
+  std::optional<Vector3> pin = std::nullopt;
+  std::span<const Banner> standards = {};
+  std::span<const Place> to_visit = {};
+  /// The closest one gets a mark until the player is in it.
+  std::span<const looks::Haunt> haunts = {};
+};
+
 std::vector<CompassMark> CompassMarks(const std::vector<Figure>& figures,
-                                      int land, uint32_t target,
-                                      std::optional<Vector3> destination,
-                                      const std::vector<Banner>& standards = {},
-                                      std::optional<Vector3> pin = std::nullopt,
-                                      const std::vector<Place>& to_visit = {});
+                                      const CompassGoals& goals);
 
 /// Marks for the target and quests outside the span stick to the ends.
 void DrawCompass(float heading, const std::vector<CompassMark>& marks,

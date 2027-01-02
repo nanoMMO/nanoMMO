@@ -219,6 +219,17 @@ TEST(QuestTracker, StartsWithTheQuestPlayersStartWith) {
   EXPECT_EQ(single[0].text, "New in Kindlewick");
 }
 
+TEST(QuestTracker, NamesTheLandOfMonstersThatLiveInAnother) {
+  constexpr uint32_t kBones = 2;
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kBones] = 1;
+  const std::vector<nanommo::TrackerLine> away = Lines(yours);
+  ASSERT_EQ(away.size(), 3u);
+  EXPECT_EQ(away[1].text, "1 / 5 Ash Skeletons");
+  EXPECT_EQ(away[2].text, "In the Ashlands");
+  EXPECT_EQ(Lines(yours, "Ashlands").size(), 2u);
+}
+
 TEST(QuestTracker, SendsPlayersToWhereAnNpcHasMoved) {
   nanommo::Content content = GamesContent();
   for (nanommo::npcs::Spawn& spawn : content.npcs.spawns) {
