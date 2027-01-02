@@ -34,6 +34,8 @@ class PagedList {
     return pages_[i / kEach][i % kEach];
   }
 
+  T& operator[](std::size_t i) { return pages_[i / kEach][i % kEach]; }
+
   /// Calls visit(value) for each in order.
   template <typename Visit>
   void Each(const Visit& visit) const {

@@ -580,6 +580,7 @@ void main() {
 #endif
   bool slope = false;
   bool soil = false;
+  bool boulder = false;
   vec3 worn = vec3(1.0);
 #ifdef CRAGS
   soil = ragged <= 0.0 && abs(color.a - kSoil) < 0.002;
@@ -594,6 +595,17 @@ void main() {
     own = mass;
     facing = normalize(mix(facing, crag.facing, crag.shows));
     worn = vec3(mix(1.0, crag.tone, crag.shows));
+  }
+  boulder = ragged <= 0.0 && color.a > kBoulderFrom - 0.002 &&
+            color.a < kBoulderTo + 0.002;
+  if (boulder && grown < 1.0) {
+    Crag crag = BoulderAt(
+        world, facing,
+        rooted ? (color.a - kBoulderFrom) / (kBoulderTo - kBoulderFrom) : 0.0,
+        max(length(across), length(along)));
+    // `massed` has the moss, or the rock's mean where there's none.
+    mass = mix(colDiffuse.rgb * massed.rgb, mass, max(crag.shows, grown));
+    worn = vec3(mix(1.0, crag.tone, crag.shows * (1.0 - grown)));
   }
 #endif
   float coals = 0.0;
@@ -784,11 +796,11 @@ void main() {
   }
   // Ground is lit as if it were round, and lines along its triangles would
   // show what it's made of.
-  float mark = sheer || soil || slope ? kOutlineMark : StyledMark(kind);
+  float mark = sheer || soil || slope || boulder ? kOutlineMark : StyledMark(kind);
   pixel = vec4(shown,
                colDiffuse.a * mark *
                    (wood || bark || leaves || lamp || bulb || star || creeper ||
-                            sheer || glass || slope || soil
+                            sheer || glass || slope || soil || boulder
                         ? 1.0
                         : color.a));
   if (underwater > 0.0) {

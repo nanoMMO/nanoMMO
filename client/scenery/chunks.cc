@@ -766,10 +766,10 @@ class ChunkBuilder {
         sketch.faces.push_back({.a = Vector3Transform(face.a, lies),
                                 .b = Vector3Transform(face.b, lies),
                                 .c = Vector3Transform(face.c, lies),
-                                .color = face.color});
+                                .color = FromAfar(face, colours)});
       }
     }
-    BlendRock(square.land, first, rock.size, worn, soil_);
+    BlendRock(square.land, first, rock.size, worn, colours, soil_);
   }
 
   Chunk::WallFace AddWallPiece(const WallPiece& piece) {

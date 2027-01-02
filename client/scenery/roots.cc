@@ -393,21 +393,29 @@ void Blend(Triangles& triangles, int first, Vector3 middle, const Butt& butt,
 }
 
 void BlendRock(Triangles& triangles, int first, float metres, float litter,
-               const Soil& soil) {
+               const Stones& stones, const Soil& soil) {
+  // Meters over the ground, as a share of the rock's width.
+  constexpr float kStained = 0.25f;
   const float size = std::clamp(0.17f * metres, 0.06f, 0.6f);
   for (int triangle = first; triangle < triangles.size(); ++triangle) {
     const std::array<Vector3, 3> corners = triangles.Corners(triangle);
     const std::array<float, 3> free = FreeOf(corners, soil);
-    if (std::ranges::min(free) > kSteepest * kReach * size) {
-      continue;
-    }
+    const Color bare = triangles.ColorOf(triangle);
     std::array<Triangles::Ground, 3> grounds;
+    std::array<Color, 3> colors;
     for (std::size_t k = 0; k < 3; ++k) {
       const Soil::Ground ground = soil.At(corners[k].x, corners[k].z);
-      grounds[k] = {.color = ColorLerp(ground.color, ground.litter, litter),
+      const float over = free[k] * ground.up.y / size;
+      const Color earth = ColorLerp(ground.color, ground.litter, litter);
+      grounds[k] = {.color = ColorLerp(earth, stones.top,
+                                       Smooth(kReach, 1.25f * kReach, over)),
                     .up = ground.up,
-                    .over = free[k] * ground.up.y / size};
+                    .over = over};
+      const float low = 1.0f - Smooth(0.0f, kStained * metres, free[k]);
+      colors[k] = ColorLerp(bare, stones.foot, stones.foot_share * low);
+      colors[k].a = bare.a;
     }
+    triangles.Paint(triangle, colors);
     triangles.Bury(triangle, grounds);
   }
 }

@@ -14,6 +14,9 @@
 const float kSoil = 185.0 / 255.0;
 const float kBareFrom = 186.0 / 255.0;
 const float kBareTo = 246.0 / 255.0;
+// A boulder has the share of moss on its top in the alpha.
+const float kBoulderFrom = 121.0 / 255.0;
+const float kBoulderTo = 184.0 / 255.0;
 
 struct Crag {
   // 0 on turf and 1 on rock.
@@ -165,5 +168,41 @@ Crag CragAt(vec3 at, vec3 facing, vec3 toward, float share, float pixel_size) {
                          CragLine(block.side, open, pixel_size);
   // The shade of the turf's lip.
   crag.tone *= mix(0.74, 1.0, smoothstep(0.04, 0.04 + soft, past));
+  return crag;
+}
+
+// One stone, with moss in tongues on what faces up, cracks that end, and worn
+// patches. `moss` is from 0 to 1.
+Crag BoulderAt(vec3 at, vec3 facing, float moss, float pixel_size) {
+  Crag crag = Crag(1.0, facing, 1.0);
+  float soft = clamp(0.5 * pixel_size, 0.006, 0.2);
+  float close = 1.0 - smoothstep(0.03, 0.12, pixel_size);
+  float rough = StyleNoise(at * 6.1 + 9.0) - 0.5;
+
+  float past = -1.0;
+  if (moss > 0.0) {
+    past = 1.3 * (facing.y - 0.85) + 1.4 * (moss - 0.5) +
+           1.1 * (StyleNoise(at * 1.3 + 17.0) - 0.5) + 0.22 * rough;
+    crag.shows = 1.0 - smoothstep(-soft, soft, past);
+  }
+  // Where a noise is 0 it draws a line, and a second one ends it.
+  float open = 0.04 * (StyleNoise(at * 0.9 + 87.0) - 0.45);
+  if (open * close > 0.0) {
+    const vec3 kSize = vec3(0.8, 0.55, 0.8);
+    vec3 run = at * kSize + 61.0;
+    float line = StyleNoise(run) - 0.5 + 0.07 * rough;
+    // Meters to it, by how fast the noise changes.
+    vec2 turns = vec2(StyleNoise(run + vec3(0.04, 0.0, 0.04)),
+                      StyleNoise(run + vec3(0.0, 0.055, 0.0))) -
+                 StyleNoise(run);
+    float meters = abs(line) * 0.1 / max(length(turns), 0.004);
+    crag.tone *= 1.0 - 0.5 * close * smoothstep(0.0, 0.004, open) *
+                           CragLine(meters, open, pixel_size);
+  }
+  float worn = StyleNoise(at * vec3(1.3, 2.6, 1.3) + 41.0) + 0.5 * rough;
+  crag.tone *= 1.0 + 0.1 * close * smoothstep(0.62, 0.635, worn) -
+               0.1 * close * (1.0 - smoothstep(0.34, 0.355, worn));
+  // The shade of the moss's lip.
+  crag.tone *= mix(1.0, 0.76, smoothstep(-0.06 - soft, -0.05, past));
   return crag;
 }

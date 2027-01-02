@@ -33,6 +33,12 @@ Color Shaded(Color color, float red, float green, float blue) {
           color.a};
 }
 
+// As kBoulderFrom and kBoulderTo of crag.glsl.
+unsigned char BoulderAlpha(float moss) {
+  return static_cast<unsigned char>(
+      121 + std::lround(63.0f * std::clamp(moss, 0.0f, 1.0f)));
+}
+
 }  // namespace
 
 Stones StonesOf(const world::Stones& stones) {
@@ -52,10 +58,9 @@ Stones StonesOf(const world::Stones& stones) {
 std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
   RockDice dice(seed);
   const RockShape shape = ShapeOfRock(seed, metres, dice);
-  const float height = shape.height;
 
-  const Vector3 patches{dice.Between(0.0f, 64.0f), dice.Between(0.0f, 64.0f),
-                        dice.Between(0.0f, 64.0f)};
+  const float warm = dice.Between(-0.05f, 0.05f);
+  const Color stone = Shaded(stones.color, 1.0f + warm, 1.0f, 1.0f - warm);
   std::vector<Face> faces;
   faces.reserve(shape.faces.size());
   const auto corner = [&shape](int k) {
@@ -63,31 +68,21 @@ std::vector<Face> GrowRock(uint32_t seed, float metres, const Stones& stones) {
     return Vector3{at.x, at.y, at.z};
   };
   for (const auto& [a, b, c] : shape.faces) {
-    const Vector3 pa = corner(a);
-    const Vector3 pb = corner(b);
-    const Vector3 pc = corner(c);
-    const Vector3 normal = FaceNormal(pa, pb, pc);
-    const Vector3 middle =
-        Vector3Scale(Vector3Add(Vector3Add(pa, pb), pc), 1.0f / 3.0f);
     const uint32_t cut = shape.cuts[a] & shape.cuts[b] & shape.cuts[c];
-    const float shade = cut != 0 ? shape.shades[std::countr_zero(cut)] *
-                                       dice.Between(0.97f, 1.03f)
-                                 : dice.Between(0.86f, 1.1f);
-    const float warm = dice.Between(-0.03f, 0.03f);
-    Color color = Shaded(stones.color, shade * (1.0f + warm), shade,
-                         shade * (1.0f - warm));
-    const float low = 1.0f - Smooth(middle.y / (0.3f * height));
-    color = ColorLerp(color, stones.foot, stones.foot_share * low);
-    const float up = Smooth((normal.y - 0.35f) / 0.5f);
-    const Vector3 grain =
-        Vector3Add(Vector3Scale(middle, 3.0f / metres), patches);
-    const float patch =
-        Smooth((Noise3(seed + 2, {grain.x, grain.y, grain.z}) + 0.3f) / 0.5f);
-    color = ColorLerp(color, Shaded(stones.top, shade, shade, shade),
-                      stones.top_share * up * patch);
-    faces.push_back({.a = pa, .b = pb, .c = pc, .color = color});
+    const float shade = cut != 0 ? shape.shades[std::countr_zero(cut)] : 1.0f;
+    Color color = Shaded(stone, shade, shade, shade);
+    color.a = BoulderAlpha(stones.top_share);
+    faces.push_back(
+        {.a = corner(a), .b = corner(b), .c = corner(c), .color = color});
   }
   return faces;
+}
+
+Color FromAfar(const Face& face, const Stones& stones) {
+  const float up = Smooth((FaceNormal(face.a, face.b, face.c).y - 0.5f) / 0.5f);
+  Color color = ColorLerp(face.color, stones.top, stones.top_share * up);
+  color.a = 255;
+  return color;
 }
 
 Matrix RockTransform(const Rock& rock, const Terrain& terrain) {
