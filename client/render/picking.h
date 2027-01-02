@@ -13,9 +13,13 @@
 
 namespace nanommo {
 
-/// The closest hit within kTalkReach of `you`, or nullptr.
+/// Meters to an NPC for the F key, and at which a walk to one ends in a talk.
+/// The server takes kTalkReach.
+inline constexpr float kGreetReach = 3.0f;
+
+/// The closest hit within `reach` meters of `you`, or nullptr.
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
-                      Vector3 you);
+                      Vector3 you, float reach);
 
 /// The closest of those that PickNpc() takes, on the storey of `you` and within
 /// `reach` meters of them, or nullptr.

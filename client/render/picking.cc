@@ -62,11 +62,10 @@ bool Answers(const Figure& figure) {
 }  // namespace
 
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
-                      Vector3 you) {
-  return Pick(figures, ray, [you](const Figure& figure) {
-    return Answers(figure) &&
-           std::hypot(figure.position.x - you.x, figure.position.z - you.z) <=
-               kTalkReach;
+                      Vector3 you, float reach) {
+  return Pick(figures, ray, [you, reach](const Figure& figure) {
+    return Answers(figure) && std::hypot(figure.position.x - you.x,
+                                         figure.position.z - you.z) <= reach;
   });
 }
 

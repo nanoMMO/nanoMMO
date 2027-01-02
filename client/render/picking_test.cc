@@ -11,6 +11,7 @@
 #include "gtest/gtest.h"
 
 #include "common/content/continent.h"
+#include "common/content/npcs.h"
 #include "common/content/world.h"
 #include "common/terrain/ground.h"
 #include "common/terrain/place.h"
@@ -27,6 +28,7 @@ nanommo::Figure Npc(uint32_t id, float z, bool talks) {
 }
 
 constexpr Vector3 kHere{0.0f, 0.0f, -6.0f};
+constexpr float kReach = nanommo::kTalkReach;
 
 }  // namespace
 
@@ -38,28 +40,28 @@ TEST(Picking, PicksTheNearestNpcThatTalksOrTeaches) {
   const Ray beside{.position = {2.0f, 0.5f, 0.0f},
                    .direction = {0.0f, 0.0f, -1.0f}};
 
-  ASSERT_NE(nanommo::PickNpc(figures, ahead, kHere), nullptr);
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 3u);
-  EXPECT_EQ(nanommo::PickNpc(figures, beside, kHere), nullptr);
+  ASSERT_NE(nanommo::PickNpc(figures, ahead, kHere, kReach), nullptr);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 3u);
+  EXPECT_EQ(nanommo::PickNpc(figures, beside, kHere, kReach), nullptr);
 
   figures.push_back(Npc(4, -6.0f, false));
   figures.back().teaches = {2};
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 4u);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 4u);
   figures.push_back(Npc(5, -5.5f, false));
   figures.back().quests = {1};
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 5u);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 5u);
   figures.push_back(Npc(6, -5.0f, false));
   figures.back().faction = 1;
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 6u);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 6u);
   figures.push_back(Npc(7, -4.5f, false));
   figures.back().sells.emplace_back().set_item(31);
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 7u);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 7u);
   figures.push_back(Npc(8, -4.0f, false));
   figures.back().meets = {4};
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 8u);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 8u);
   figures.push_back(Npc(9, -3.5f, false));
   figures.back().animal = true;
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere)->id, 9u);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, kHere, kReach)->id, 9u);
 }
 
 TEST(Picking, FindsTheNearestNpcOnYourStorey) {
@@ -135,8 +137,12 @@ TEST(Picking, PicksOnlyNpcsNearEnoughToTalkTo) {
   const std::vector<nanommo::Figure> figures = {Npc(1, -10.0f, true)};
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
-  EXPECT_EQ(nanommo::PickNpc(figures, ahead, {0.0f, 0.0f, 0.0f}), nullptr);
-  EXPECT_NE(nanommo::PickNpc(figures, ahead, {0.0f, 0.0f, -7.0f}), nullptr);
+  EXPECT_EQ(nanommo::PickNpc(figures, ahead, {0.0f, 0.0f, 0.0f}, kReach),
+            nullptr);
+  EXPECT_NE(nanommo::PickNpc(figures, ahead, {0.0f, 0.0f, -7.0f}, kReach),
+            nullptr);
+  EXPECT_NE(nanommo::PickNpc(figures, ahead, {0.0f, 0.0f, 0.0f}, 30.0f),
+            nullptr);
 }
 
 TEST(Picking, FindsTheGroundUnderTheMouse) {

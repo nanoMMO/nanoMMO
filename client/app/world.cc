@@ -14,19 +14,23 @@
 #include <vector>
 
 #include <raylib.h>
+#include <raymath.h>
 
 #include "client/app/app.h"
 #include "client/i18n/messages.h"
 #include "client/net/viewer.h"
 #include "client/platform/device.h"
 #include "client/platform/input.h"
+#include "client/render/parting.h"
 #include "client/render/picking.h"
 #include "client/scenery/castle/castle.h"
 #include "client/scenery/terminals.h"
 #include "client/ui/chat_window.h"
+#include "client/ui/looks/sight.h"
 #include "client/ui/map.h"
 #include "client/ui/quest_window.h"
 #include "common/content/continent.h"
+#include "common/content/npcs.h"
 #include "common/protocol/positions.h"
 #include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
@@ -75,10 +79,8 @@ void App::Restart() {
   arrived_ = false;
   announcements_.Clear();
   lying_drops_ = LyingDrops();
-  fetching_ = 0;
   slow_time_ = SlowTime();
-  gathering_ = 0;
-  petting_ = 0;
+  EndWalk();
   harvests_shown_.reset();
   cinema_.Stop();
   watched_.clear();
@@ -151,10 +153,7 @@ void App::SendKeys(Link& connection) {
   }
   round_trip_.Acked(connection.world().acked(), GetTime());
   if (direction.x != 0.0f || direction.z != 0.0f || attack) {
-    destination_.reset();
-    fetching_ = 0;
-    gathering_ = 0;
-    petting_ = 0;
+    EndWalk();
   }
 }
 
@@ -192,10 +191,7 @@ void App::PressDash(Vector3 direction) {
   }
   // A walk to a place goes on through a dash without movement keys.
   if (turns && prediction_.dash().cooldown <= 0.0f) {
-    destination_.reset();
-    fetching_ = 0;
-    gathering_ = 0;
-    petting_ = 0;
+    EndWalk();
   }
 }
 
@@ -239,15 +235,12 @@ void App::Arrive(Link& connection) {
     arrival_due_ = true;
     turn_due_ = true;
     LetGo();
-    destination_.reset();
+    EndWalk();
     if (!glass_.idle()) {
       glass_ = {};
       renderer_.wires().Reset();
     }
     lying_drops_ = LyingDrops();
-    fetching_ = 0;
-    gathering_ = 0;
-    petting_ = 0;
     harvests_shown_.reset();
   } else if (!arrived || new_land || session_.moving()) {
     loading_.Cover();
@@ -715,7 +708,8 @@ void App::Click(Link& connection, const Terrain& terrain) {
   // The game's terrain and drops are at rest, and the figures are as drawn.
   const Ray ray = GetScreenToWorldRay(*pointer, camera_.camera());
   const Ray drawn = GetScreenToWorldRay(*pointer, renderer_.camera());
-  const Figure* npc = PickNpc(renderer_.figures(), drawn, now_.here);
+  const Figure* npc =
+      PickNpc(renderer_.figures(), drawn, now_.here, kTalkReach);
   const Figure* monster =
       npc == nullptr
           ? PickMonster(renderer_.figures(), drawn, Enemies(connection))
@@ -751,6 +745,14 @@ void App::Click(Link& connection, const Terrain& terrain) {
                     now_.pointing != Pointing::kTerminal && !now_.pointed_node;
   if (open && input_.ClickedWorld()) {
     input_.PressGround();
+  }
+  const Figure* far = open ? FarNpc(drawn, terrain) : nullptr;
+  if (far != nullptr) {
+    now_.pointing = Pointing::kNpc;
+    if (input_.ClickedGround()) {
+      Greet(connection, *far);
+      return;
+    }
   }
   // Enemies are targets, which `monster` has. A battle has no names.
   const Figure* person = open && !Lands()[land_].battle
@@ -814,7 +816,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
       Greet(connection, *npc);
     }
   }
-  if (open && person == nullptr && input_.WalkHere()) {
+  if (open && person == nullptr && far == nullptr && input_.WalkHere()) {
     WalkAlong(connection, ray, rod);
   }
 }
@@ -937,25 +939,72 @@ void App::ReachForNode(Link& connection) {
   }
 }
 
+const Figure* App::FarNpc(const Ray& ray, const Terrain& terrain) const {
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (target_ != 0 || target_player_ != 0 || you == figures.end() ||
+      PickPlayer(figures, ray, now_.here) != nullptr) {
+    return nullptr;
+  }
+  const Figure* npc = PickNpc(figures, ray, now_.here, kPointed);
+  if (npc == nullptr || npc->storey != you->storey) {
+    return nullptr;
+  }
+  const Camera3D& camera = renderer_.camera();
+  const looks::Sight sight(
+      terrain, camera.position, Parting(camera),
+      terrain.RoomWith(now_.here.x, now_.here.z, HouseRoom::kWall));
+  constexpr float kFace = 0.3f;
+  const Vector3 face =
+      Vector3Add(npc->position, {0.0f, HeightOf(*npc) - kFace, 0.0f});
+  return sight.Hides(face) ? nullptr : npc;
+}
+
 void App::Greet(Link& connection, const Figure& npc) {
+  constexpr float kBeside = 2.0f;
   if (npc.animal) {
-    WalkToAnimal(connection, npc);
-  } else {
+    WalkBeside(connection, npc, kPetInReach);
+    petting_ = npc.id;
+    petting_for_ = 0.0f;
+  } else if (std::hypot(npc.position.x - now_.here.x,
+                        npc.position.z - now_.here.z) <= kTalkReach) {
     windows_.Open(npc, connection.quests());
+  } else {
+    WalkBeside(connection, npc, kBeside);
+    greeting_ = npc.id;
   }
 }
 
-void App::WalkToAnimal(Link& connection, const Figure& animal) {
-  const Vector3& at = animal.position;
+void App::WalkBeside(Link& connection, const Figure& npc, float away) {
+  const Vector3& at = npc.position;
   const float dx = now_.here.x - at.x;
   const float dz = now_.here.z - at.z;
-  const float away = std::max(std::hypot(dx, dz), 0.01f);
-  const Vector3 beside{at.x + dx / away * kPetInReach, at.y,
-                       at.z + dz / away * kPetInReach};
+  const float share = away / std::max(std::hypot(dx, dz), 0.01f);
+  const Vector3 beside{at.x + dx * share, at.y, at.z + dz * share};
   WalkTo(connection,
          ground_->At(beside.x, beside.z).Under(beside.x, beside.y, beside.z));
-  petting_ = animal.id;
-  petting_for_ = 0.0f;
+}
+
+void App::ReachForNpc(Link& connection) {
+  if (greeting_ == 0) {
+    return;
+  }
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto npc = std::ranges::find_if(
+      figures, [this](const Figure& f) { return f.npc && f.id == greeting_; });
+  if (now_.dead || npc == figures.end()) {
+    greeting_ = 0;
+    return;
+  }
+  const float away =
+      std::hypot(npc->position.x - now_.here.x, npc->position.z - now_.here.z);
+  const bool stopped = !destination_;
+  if (away <= kGreetReach || (stopped && away <= kTalkReach)) {
+    Greet(connection, *npc);
+    greeting_ = 0;
+  } else if (stopped) {
+    greeting_ = 0;
+  }
 }
 
 void App::ReachForAnimal(Link& connection) {
@@ -1020,8 +1069,17 @@ void App::WalkTo(Link& connection, Position to) {
               to.storey == 0 ? std::max(height, Terrain::kSeaLevel) : height,
               to.z.metres()};
   walking_for_ = 0.0f;
+  greeting_ = 0;
   petting_ = 0;
   threshold_.Cancel();
+}
+
+void App::EndWalk() {
+  destination_.reset();
+  fetching_ = 0;
+  gathering_ = 0;
+  greeting_ = 0;
+  petting_ = 0;
 }
 
 void App::GoThrough(Link& connection, const Gate& gate) {
