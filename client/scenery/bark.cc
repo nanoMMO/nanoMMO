@@ -40,6 +40,13 @@ Vector2 BarkGrain(Rind rind, float grooves, float along) {
   return {kRinds * static_cast<float>(rind) + 1.0f + grooves, along};
 }
 
+Vector2 SawnGrain(Vector2 from_heart) {
+  // The kind and the meters in a step, as in bark.glsl.
+  constexpr float kSawn = 5.0f;
+  constexpr float kStep = 0.02f;
+  return {kRinds * (kSawn + 0.5f) + from_heart.x / kStep, from_heart.y};
+}
+
 std::vector<Face> TakeBark(std::vector<Face>& faces) {
   const auto bark = std::ranges::stable_partition(
       faces, [](const Face& face) { return face.grain[0].x < kRinds; });
