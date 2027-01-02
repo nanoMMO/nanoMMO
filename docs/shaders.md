@@ -66,7 +66,8 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 |---|---|---|
 | `world.vert`, `world.frag` | The ground, the trees and the buildings, with the light, the shadows and the fog | `client/render/renderer_programs.h` |
 | `instanced.vert`, `instanced.frag` | Figures and small meshes, many in a draw | `client/render/renderer_programs.h` |
-| `depth.frag`, `instanced_depth.vert` | The shadow map | `client/render/renderer_programs.h` |
+| `land_depth.vert`, `land_depth.frag` | The lands in the shadow map, with [light through the leaves](scenery.md#light-through-the-leaves) | `client/render/renderer_programs.h` |
+| `instanced_depth.vert`, `depth.frag` | Figures and small meshes in the shadow map | `client/render/renderer_programs.h` |
 | `bark.vert`, `bark.frag` | Trunks and branches, in the coordinates of their wood | `client/render/renderer_programs.h` |
 | `parting.frag` | What gives way between the camera and the player | `client/render/renderer_programs.h` |
 | `submerged.vert`, `submerged.frag` | Figures under water, seen from above it | `client/render/renderer_programs.h` |
@@ -104,7 +105,8 @@ A pair of a `.vert` and a `.frag` draws something, and a `.glsl` is a part that 
 | `gusts.glsl` | The gusts of the [wind](scenery.md#wind) | `grass.vert`, `plants.vert`, `foliage.vert` |
 | `lamps.glsl` | The light of [lamps, fires and spells](#post-processing) at a place | `foliage.vert`, `grass.vert`, `plants.vert`, `strokes.vert`, `pieces.frag` |
 | `ground.glsl` | The height, the cover and the wetness of a land's ground at a place, and how its hills turn from the sun | `world.frag`, `grass.vert`, `plants.vert` |
-| `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert` |
+| `round.glsl` | The rounded normal of a corner | `world.vert`, `instanced.vert`, `land_depth.vert` |
+| `sway.glsl` | The swing of [lamps and signs](buildings.md#lamps-and-signs-in-the-wind) in the wind | `world.vert`, `land_depth.vert` |
 | `crag.glsl` | The [rock of the hills](scenery.md#rock-on-the-hills) and the edge of the turf over it | `world.frag` |
 | `bark.glsl`, `masonry.glsl`, `light_net.glsl`, `parting.glsl`, `cells.glsl`, `billows.glsl` | Bark, castle stone, light under waves, giving way to the camera, corruption and smoke, in that order | The shaders above |
 | `stained.glsl` | The [stained glass](castles.md#drawing) of the castle | `masonry.glsl` |
@@ -255,8 +257,9 @@ does, which lets shaders work on the whole picture (`client/render/postprocess.h
   sun, with an orthographic projection, into a depth texture of 2048 texels square (1024 in a
   browser or on a phone). It covers 48 m across the sun's view, or up to 96 m with the camera far out,
   and `SpanOf` centers it ahead of what the camera looks at by as much as keeps the ground at the lower edge
-  of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves. The world's
-  shaders draw it, which poses the figures' shadows with the same bones as the figures, and the
+  of the screen in the map. It moves by whole texels so that shadow edges stay put as the camera moves.
+  `land_depth.frag` draws the lands into it and lets [light through the leaves](scenery.md#light-through-the-leaves).
+  The shadows of figures are posed with the same bones as the figures, and the
   shadow of a body that crumbles sinks into the ground as it goes. The fragment shader reads the map
   through a shadow sampler, whose linear filter compares a depth with the four texels round a point and
   blends the answers. It reads 4 points of a disc of 8 cm radius, turned by an angle that changes from

@@ -196,6 +196,9 @@ void AddLump(const Leafy& crown, Dice& dice, Vector3 centre, float radius,
       {3, 9, 4},  {3, 4, 2},  {3, 2, 6},   {3, 6, 8},  {3, 8, 9},
       {4, 9, 5},  {2, 4, 11}, {6, 2, 10},  {8, 6, 7},  {9, 8, 1},
   }};
+  // For Face::grain, 1 for the corners of the widest ring.
+  static constexpr std::array<float, 12> kHems{
+      0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f};
   const float long_way = dice.Between(1.1f, build.long_most);
   const float short_way = dice.Between(0.95f, 1.15f);
   const float tall = dice.Between(build.tall_least, build.tall_most);
@@ -210,7 +213,9 @@ void AddLump(const Leafy& crown, Dice& dice, Vector3 centre, float radius,
     corners[i] = Vector3Add(centre, at);
   }
   for (const auto& [a, b, c] : kFaces) {
-    AddFacing(crown.faces, corners[a], corners[b], corners[c], centre, color);
+    AddFacing(crown.faces, corners[a], corners[b], corners[c], centre, color,
+              {Vector2{kHems[a], 0.0f}, Vector2{kHems[b], 0.0f},
+               Vector2{kHems[c], 0.0f}});
   }
   crown.clumps.push_back(
       {.middle = centre,
@@ -845,6 +850,8 @@ void AddFaces(Triangles& triangles, const std::vector<Face>& faces,
     const Color color = ColorTint(face.color, tint);
     if (face.color.a == kLeafy) {
       triangles.Add(a, b, c, color, crown);
+      const auto& [at_a, at_b, at_c] = face.grain;
+      triangles.Hem({at_a.x > 0.0f, at_b.x > 0.0f, at_c.x > 0.0f});
     } else {
       triangles.Add(a, b, c, color);
       if (face.grain[0].x > 0.0f) {

@@ -25,27 +25,23 @@ void MeshPass::Place(const Matrix& at) {
 }
 
 void MeshPass::Draw(const Mesh& mesh, const Material& material) {
-  Use(SurfaceOf(material));
-  Take(mesh);
-  DrawRun(mesh, {0, mesh.triangleCount});
+  const Run whole = {0, mesh.triangleCount};
+  Draw(mesh, material, {&whole, 1});
 }
 
 void MeshPass::Draw(const Mesh& mesh, const Material& material,
                     std::span<const Run> runs) {
-  if (runs.empty()) {
-    return;
-  }
-  Use(SurfaceOf(material));
-  Take(mesh);
-  for (const Run& run : runs) {
-    DrawRun(mesh, run);
-  }
+  DrawRuns(mesh, SurfaceOf(material), runs);
 }
 
 void MeshPass::Draw(const Mesh& mesh, const Shader& shader) {
-  Use({.shader = shader, .textures = {rlGetTextureIdDefault()}});
-  Take(mesh);
-  DrawRun(mesh, {0, mesh.triangleCount});
+  const Run whole = {0, mesh.triangleCount};
+  Draw(mesh, shader, {.id = rlGetTextureIdDefault()}, {&whole, 1});
+}
+
+void MeshPass::Draw(const Mesh& mesh, const Shader& shader,
+                    const Texture2D& texture, std::span<const Run> runs) {
+  DrawRuns(mesh, {.shader = shader, .textures = {texture.id}}, runs);
 }
 
 MeshPass::Surface MeshPass::SurfaceOf(const Material& material) {
@@ -121,6 +117,18 @@ void MeshPass::Take(const Mesh& mesh) {
     ResetExtras();
   }
   extras_stale_ = has_extras;
+}
+
+void MeshPass::DrawRuns(const Mesh& mesh, const Surface& surface,
+                        std::span<const Run> runs) {
+  if (runs.empty()) {
+    return;
+  }
+  Use(surface);
+  Take(mesh);
+  for (const Run& run : runs) {
+    DrawRun(mesh, run);
+  }
 }
 
 void MeshPass::DrawRun(const Mesh& mesh, Run run) {

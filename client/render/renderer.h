@@ -46,6 +46,7 @@
 #include "client/render/instances.h"
 #include "client/render/land_scene.h"
 #include "client/render/land_set.h"
+#include "client/render/leaf_gaps.h"
 #include "client/render/mesh_pass.h"
 #include "client/render/program.h"
 #include "client/render/reflections.h"
@@ -437,6 +438,8 @@ class Renderer {
   Camera3D ShakenCamera() const;
   /// Shaders that get the wireframe and the style.
   std::vector<const Program*> FramePrograms() const;
+  /// Of sway.glsl.
+  Vector2 Swing() const;
   /// Sets the uniforms that stay the same for the whole frame.
   void ShadeFrame(const RenderFrame& frame) const;
   /// Those in another light than the frame, such as the torches of a room.
@@ -569,6 +572,7 @@ class Renderer {
   std::unique_ptr<Weather> weather_;
   /// Render targets are updated by Draw(), which is const.
   std::unique_ptr<ShadowMap> shadow_map_;
+  LeafGaps leaf_gaps_;
   std::unique_ptr<Reflections> reflections_;
   std::unique_ptr<GlowMap> glow_map_;
   Content content_;

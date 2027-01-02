@@ -1067,6 +1067,7 @@ void Renderer::DrawShadowMap(const RenderFrame& frame) const {
   const Atmosphere& air = frame.atmosphere;
   // The camera without shake, which keeps the shadows stable.
   map.Begin(camera_, air.light_from.value_or(air.sun));
+  programs_.land_depth.Set("swing", Swing());
   for (LandScene& scene : lands_.all()) {
     scene.DrawShadows(frame);
   }
@@ -1412,6 +1413,7 @@ RenderFrame Renderer::StartFrame() const {
                     .parts = parts_,
                     .shading = {.programs = &programs_,
                                 .shadows = shadow_map_.get(),
+                                .leaf_gaps = &leaf_gaps_,
                                 .glow = glow_map_.get(),
                                 .sky = sky_dome_.get()},
                     .work = &work_};
@@ -1503,6 +1505,12 @@ std::vector<const Program*> Renderer::FramePrograms() const {
   return programs;
 }
 
+Vector2 Renderer::Swing() const {
+  const float wind = Vector2Length(skies_.wind());
+  return {1.7f * std::fmod(clock_, 3600.0f),
+          0.35f + 0.1f * std::min(wind, 6.0f)};
+}
+
 void Renderer::ShadeFrame(const RenderFrame& frame) const {
   const std::vector<const Program*> world = WorldPrograms();
   for (const Program* program : world) {
@@ -1546,9 +1554,7 @@ void Renderer::ShadeFrame(const RenderFrame& frame) const {
     glow_map_->Shade(*program);
     shadow_map_->Shade(*program, frame.strength);
   }
-  const float wind = Vector2Length(skies_.wind());
-  const Vector2 swing = {1.7f * std::fmod(clock_, 3600.0f),
-                         0.35f + 0.1f * std::min(wind, 6.0f)};
+  const Vector2 swing = Swing();
   programs_.surface.Set("swing", swing);
   programs_.parting.Set("swing", swing);
   const LandScene* here = Here();

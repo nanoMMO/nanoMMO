@@ -14,6 +14,8 @@ struct RendererPrograms {
   Program bark{"bark.vert", "bark.frag"};
   /// With a discard, for geometry that Parting dissolves.
   Program parting{"bark.vert", "parting.frag"};
+  /// For a land in the shadow map, where the crowns of trees let light through.
+  Program land_depth{"land_depth.vert", "land_depth.frag"};
   /// For Instances, in the view and in the shadow map.
   Program instanced{"instanced.vert", "instanced.frag"};
   Program instanced_depth{"instanced_depth.vert", "depth.frag"};

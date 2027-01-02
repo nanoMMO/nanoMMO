@@ -21,6 +21,7 @@
 
 #include "client/figures/quest_scrolls.h"
 #include "client/render/glow.h"
+#include "client/render/leaf_gaps.h"
 #include "client/render/rock_cut.h"
 #include "client/render/shadows.h"
 #include "client/scenery/blaze.h"
@@ -906,11 +907,14 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
     const std::array<float, 3> toward =
         ShadowSun(frame.atmosphere.light_from.value_or(frame.atmosphere.sun));
     const Vector4 sun = {toward[0], toward[1], toward[2], 0.0f};
+    const Program& casting = frame.shading.programs->land_depth;
+    casting.Set("toward", toward);
+    const Texture2D& gaps = frame.shading.leaf_gaps->texture();
     MeshPass pass;
     for (const Chunk& chunk : chunks_) {
       if (!buried_ && casts(chunk.box)) {
         const Mesh& mesh = chunk.model.meshes[0];
-        pass.Draw(mesh, chunk.model.materials[0],
+        pass.Draw(mesh, casting.shader(), gaps,
                   Without(0, mesh.triangleCount, HiddenFaces(chunk, sun)));
       }
     }
@@ -920,7 +924,9 @@ void LandScene::DrawShadows(const RenderFrame& frame) {
         const SkyLand::Island& island = sky_land_->islands()[k];
         if (target.y > island.box.min.y && casts(island.box)) {
           pass.Place(MatrixTranslate(0.0f, sky_land_->Lift(k), 0.0f));
-          pass.Draw(island.model.meshes[0], island.model.materials[0]);
+          const Mesh& mesh = island.model.meshes[0];
+          const MeshPass::Run whole = {0, mesh.triangleCount};
+          pass.Draw(mesh, casting.shader(), gaps, {&whole, 1});
         }
       }
       pass.Place(MatrixIdentity());

@@ -147,6 +147,7 @@ add_library(nanommo_client_core
   render/instances.cc
   render/land_scene.cc
   render/land_set.cc
+  render/leaf_gaps.cc
   render/live_mesh.cc
   render/login_scene.cc
   render/mesh_pass.cc
@@ -789,6 +790,7 @@ add_executable(nanommo_client_tests
   render/house_cut_test.cc
   render/instances_test.cc
   render/land_scene_test.cc
+  render/leaf_gaps_test.cc
   render/login_scene_test.cc
   render/mesh_pass_test.cc
   render/next_target_test.cc

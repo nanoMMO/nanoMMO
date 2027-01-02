@@ -18,7 +18,8 @@ struct Face {
   Vector3 b;
   Vector3 c;
   Color color;
-  /// Of the corners, from BarkGrain(), or 0 for what isn't bark.
+  /// Of the corners. BarkGrain() for bark. For leaves, an x of 1 at the widest
+  /// part of a crown, for Triangles::Hem().
   std::array<Vector2, 3> grain{};
 };
 
@@ -109,6 +110,10 @@ class Triangles {
   /// the last triangle that has one.
   void Grain(const std::array<Vector2, 3>& grain);
 
+  /// Marks corners of the last triangle as at the widest part of a crown, where
+  /// land_depth.frag lets more light through. UploadStill() has room for it.
+  void Hem(const std::array<bool, 3>& corners);
+
   int size() const { return static_cast<int>(faces_.size()); }
 
   std::array<Vector3, 3> Corners(int triangle) const;
@@ -140,6 +145,7 @@ class Triangles {
   ///
   /// ```
   ///   position 12   normal 4, 10 bits each   color 4
+  ///                 and 2 that are 0 at a hem and 1 elsewhere
   ///   light and sway 8, half floats          PackRounded 8
   /// ```
   Mesh UploadStill() const;
@@ -161,6 +167,8 @@ class Triangles {
   PagedList<std::pair<int, std::array<Ground, 3>>> grounds_;
   PagedList<std::pair<int, std::array<Color, 3>>> covers_;
   PagedList<std::pair<int, std::array<Vector2, 3>>> grains_;
+  /// Corners.
+  PagedList<int> hems_;
   /// Of the triangles that aren't flat.
   PagedList<std::pair<int, std::array<Vector3, 3>>> normals_;
 };

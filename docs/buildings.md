@@ -159,8 +159,8 @@ both walls (`LightPassage` in `client/scenery/houses.cc`), since the camera foll
 
 They sway on the GPU, as the strings of lights do. `Triangles::Sway` writes how far the wind moves a corner
 into its vertex, which grows with the depth under the hook, by 0.2 m a meter for a lamp and 0.18 m for a sign.
-`world.vert` scales it by two sines whose phase depends on the place, so that neighbors swing out of step, and
-by a strength from 0.35 in still air to 0.95 in a gale (`Renderer::ShadeFrame`). The light on the ground stays
+`sway.glsl` scales it by two sines whose phase depends on the place, so that neighbors swing out of step, and
+by a strength from 0.35 in still air to 0.95 in a gale (`Renderer::Swing`). The light on the ground stays
 where it is, since the land is lit as it loads.
 
 ### Rooms behind the windows
