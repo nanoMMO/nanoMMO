@@ -38,7 +38,7 @@ constexpr float kAreaCosts = 1.25f;
 constexpr uint32_t kLeastCooldownMs = 4000;
 
 constexpr uint32_t kRestMs = 380;
-// Hold of a blow that lands, by its weight.
+// Hold of a blow that lands, by weight.
 constexpr uint32_t kStopMs = 45;
 constexpr float kLastPush = 1.8f;
 
@@ -139,7 +139,7 @@ void BendLegs(skills::Key& key, float right, float right_knee, float left,
   Bend(key, skills::LEFT_KNEE, left_knee);
 }
 
-// Up to the first blow for a beat that comes down on its target, and
+// Up to the first blow for a beat that comes down on the target, and
 // throughout for one whose target is up there as well.
 bool IsUp(const Flow& flow, const skills::Cut& cut, uint32_t ms) {
   return flow.aloft > 0.0f &&
@@ -257,7 +257,7 @@ void Finish(const skills::Part& element, const skills::Blow& last,
   }
 }
 
-// What a beat is to the others of its recipe.
+// What a beat is to the others of the same recipe.
 struct Place {
   const skills::Beat* next = nullptr;
   // The beat before is the same, and has no `back` to alternate with.
@@ -306,7 +306,7 @@ void AddBeat(const skills::Beat& beat, const Place& place,
   }
 }
 
-// What the whole effect takes from its blows, which NeedsTarget() and the
+// What the whole effect takes from the blows, which NeedsTarget() and the
 // distance that a cast starts from go by.
 void SumUp(skills::Effect& effect) {
   uint32_t damage = 0;
@@ -425,7 +425,7 @@ absl::Status CheckBeat(const skills::Beat& beat) {
     uint32_t last = 0;
     for (const skills::Key& key : cut->move().keys()) {
       if (key.at_ms() < last || key.at_ms() > cut->ms()) {
-        return wrong("has a key out of order or past its end");
+        return wrong("has a key out of order or past the end");
       }
       last = key.at_ms();
     }
@@ -440,7 +440,7 @@ absl::Status CheckBeat(const skills::Beat& beat) {
     last = 0;
     for (const skills::Stride& stride : cut->strides()) {
       if (stride.at_ms() < last || stride.at_ms() > cut->ms()) {
-        return wrong("has a stride out of order or past its end");
+        return wrong("has a stride out of order or past the end");
       }
       last = stride.at_ms();
     }

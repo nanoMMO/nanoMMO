@@ -19,18 +19,18 @@ class Soil;
 /// How a trunk goes into the ground, in meters.
 struct Butt {
   uint32_t seed = 0;
-  /// The trunk's radius over its flare and at the ground.
+  /// The trunk's radius over the flare and at the ground.
   float girth = 0.5f;
   float flare = 0.7f;
   /// Players come this near, and the roots lie low from there on.
   float solid = 1.0f;
   int roots = 5;
-  /// How high up the trunk a root starts, how far out it ends and half its
+  /// How high up the trunk a root starts, how far out it ends and half the
   /// width, in girths.
   float rise = 1.5f;
   float spread = 3.6f;
   float width = 0.4f;
-  /// The share of its roots that part in two.
+  /// The share of the roots that part in two.
   float forks = 0.6f;
   /// In radians, as TreeTransformAt turns the tree that it's a part of.
   float yaw = 0.0f;
@@ -48,7 +48,7 @@ float FlaredAt(const Butt& butt, float height);
 struct Root {
   struct Knot {
     Vector2 at{};
-    /// How high its back is over the ground, or below 0 under it.
+    /// How high the root's back is over the ground, or below 0 under it.
     float back = 0.0f;
     float half = 0.0f;
   };
@@ -64,12 +64,12 @@ std::vector<Root> RootsOf(const Butt& butt);
 void AddRoots(std::vector<Face>& faces, const Butt& butt, Color bark,
               Rind rind = Rind::kGrooved);
 
-/// Lays what's bark on the ground round a place, from its height at the place,
+/// Lays what's bark on the ground round a place, from the height at the place,
 /// less and less up the trunk.
 void LayDown(std::vector<Face>& faces, Vector3 at, const Butt& butt,
              const Terrain& terrain);
 
-/// The bare earth and the litter round a trunk, which reach out along its
+/// The bare earth and the litter round a trunk, which reach out along the
 /// roots.
 class Bed {
  public:
@@ -97,7 +97,7 @@ void Blend(Triangles& triangles, int first, Vector3 middle, const Butt& butt,
            const Bed& bed, const Soil& soil);
 
 /// The same for a rock that wide, on ground with that share of litter. Stains
-/// its foot and gives its moss a color.
+/// the foot and gives the moss a color.
 void BlendRock(Triangles& triangles, int first, float metres, float litter,
                const Stones& stones, const Soil& soil);
 

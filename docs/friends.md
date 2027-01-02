@@ -48,7 +48,7 @@ FriendAction{add} --- TLS ---> Act(), 3 at once,
 Friends{...} <------- TLS ---- SendNews(), after the tick
 ```
 
-`FriendService` (`server/net/friend_service.h`) keeps the lists of the players on its instance in memory, which
+`FriendService` (`server/net/friend_service.h`) keeps the lists of the players on the instance in memory, which
 is how it knows whom to tell when someone logs in or out. It reads a list from MySQL at login and after each
 change.
 

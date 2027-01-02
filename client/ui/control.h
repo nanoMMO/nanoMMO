@@ -22,7 +22,7 @@ bool Control(const char* id, ImVec2 size);
 /// can't leave such an item to the left or the right.
 int Nudged();
 
-/// A window has the focus of ImGui, and Tab goes to its controls.
+/// A window has the focus of ImGui, and Tab goes to the controls.
 bool WindowTakesTab();
 
 /// Call before ImGui::End() of a window with columns. ImGui moves left and

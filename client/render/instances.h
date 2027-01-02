@@ -16,7 +16,7 @@ namespace nanommo {
 /// matrices and colors in a texture that the passes of a frame share.
 ///
 /// ```
-///   Add()           records, each a mesh, its Look and its matrices
+///   Add()           records, each a mesh, a Look and the matrices
 ///     |
 ///   Send()          sorts them by mesh
 ///     |
@@ -46,7 +46,7 @@ class Instances {
     /// cloth, steel and bone, or 0 for a mesh without marks. On an outfit they
     /// go on the parts that ask for them.
     float wear = 0.0f;
-    /// Whether its marks are those of bone.
+    /// Whether the marks are those of bone.
     bool bone = false;
     /// As Figure::water, for submerged.vert.
     Vector3 water{};
@@ -73,7 +73,7 @@ class Instances {
   void Clear();
 
   /// Starts a group of records that Draw() shows or skips as a whole. Returns
-  /// its index.
+  /// the index of the group.
   int Group() { return ++group_; }
 
   /// Meters that the next records are moved down.

@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-From its first patch of API docs, the game had two sites. The guide was MkDocs with Material, at
+From the first patch of API docs, the game had two sites. The guide was MkDocs with Material, at
 the docs site's root, while Doxygen's HTML, restyled with doxygen-awesome, sat under `api/` with a
 different navigation, search and look. A search on the docs site didn't find a class, the
 guide's pages named functions such as `World::Hurt` in backticks without linking them, and
@@ -23,12 +23,12 @@ the headers of `common`, `server`, `gateway`, `client`, `tools/bot`, `tools/chea
 `tools/cinema`, for XML alone, and `docs/theme/api.py` turns it into a page for each area of the
 code that `docs/theme/api.yml` names, such as The world, Rendering or Saving. A page lists each
 class, function, constant and enum that has a comment, header by header in the order the area gives
-them, with its signature as the code writes it and a link to its line on GitHub, and links back to
+them, with the signature as the code writes it and a link to the line on GitHub, and links back to
 the guide page that explains the area.
 
 The guide joins the reference in three ways. A guide page that an area names ends with an In the
 code table of the area's headers and their main types, a qualified name in backticks such as
-`Players::Save` links to its entry when one entry has that name, and a link such as
+`Players::Save` links to the entry when one entry has that name, and a link such as
 `[the world](api:server/world/world.h)` names an entry outright.
 
 The build fails, under `mkdocs build --strict`, when an `api:` link names an entry that's gone, when
@@ -41,19 +41,19 @@ The Docker stage `docs-site` installs Doxygen, and the C++ build image no longer
   for an afternoon's work. They would still be two sites, with two searches and no links between
   the guide and the code, which is what this decision is about.
 - **Sphinx with Breathe.** The usual way to put a C++ API into written docs, from the same XML. It
-  would mean moving the guide, about 40 pages with its theme and its hooks, from MkDocs to Sphinx,
+  would mean moving the guide, about 40 pages with the theme and the hooks, from MkDocs to Sphinx,
   to get what a generator of a few hundred lines gives in MkDocs.
-- **mkdoxy.** A MkDocs plugin that does this from Doxygen's XML. Its pages follow Doxygen's
-  layout, a page per class and per file, and its templates would be ours to override to match the
+- **mkdoxy.** A MkDocs plugin that does this from Doxygen's XML. The pages follow Doxygen's
+  layout, a page per class and per file, and the templates would be ours to override to match the
   guide's areas and style, with the strict build depending on a plugin's version.
 - **Writing the reference by hand.** It would read best, and drift from the code the first time
   someone changed a header without it.
 
 ## Consequences
 
-- The reference covers what has a comment. A class without one shows by its documented members
+- The reference covers what has a comment. A class without one shows by the documented members
   alone, and one without either is left out, which makes a missing comment visible as a gap.
-- Doxygen's source browser is gone. Each entry links to its line on GitHub, at `main`, which is
+- Doxygen's source browser is gone. Each entry links to the line on GitHub, at `main`, which is
   what the docs site is published from.
 - A new header needs a line in `docs/theme/api.yml`, or the docs' build fails and says which.
 - Addresses of the old Doxygen pages, such as `api/classnanommo_1_1_world.html`, no longer exist,

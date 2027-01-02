@@ -98,7 +98,7 @@ class TrunkFades {
     last_.reset();
   }
 
-  /// Opacity of a trunk by its index, 1 for index -1.
+  /// Opacity of a trunk by index, 1 for index -1.
   float Left(int trunk) const;
 
   /// Indices of the trunks that aren't opaque.

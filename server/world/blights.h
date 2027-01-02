@@ -22,13 +22,13 @@ namespace nanommo {
 /// ```
 ///   grown
 ///     1 |       ____________
-///       |      /            \         1 is its full size
+///       |      /            \         1 is the full size
 ///     0 |_____/              \_____________/
 ///         rest  rises  stays  rises   rest
 /// ```
 class Blights {
  public:
-  /// Kept clear, from its edge. Meters.
+  /// Kept clear, from the edge. Meters.
   struct Circle {
     Place middle;
     float reach = 0.0f;

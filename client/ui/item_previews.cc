@@ -23,7 +23,7 @@ namespace {
 constexpr int kMeasured = 128;
 // Seconds of a frame, after which the other pictures wait for the next one.
 constexpr double kBudget = 0.004;
-// In widths of the picture, from the camera to what's in its middle.
+// In widths of the picture, from the camera to what's in the middle.
 constexpr float kAway = 2.0f;
 constexpr double kNearest = 0.001;
 
@@ -194,7 +194,7 @@ std::optional<ItemPreviews::Shot> ItemPreviews::Fitted(const Renderer& renderer,
       Vector3Normalize(Vector3Subtract(camera.target, camera.position));
   const Vector3 right = Vector3Normalize(Vector3CrossProduct(ahead, camera.up));
   const Vector3 up = Vector3CrossProduct(right, ahead);
-  // The first of a texture's rows is its lowest.
+  // The first row of a texture is the lowest.
   const float x = (drawn.x + drawn.width / 2.0f) / kMeasured - 0.5f;
   const float y = (drawn.y + drawn.height / 2.0f) / kMeasured - 0.5f;
   const Vector3 middle =

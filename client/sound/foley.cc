@@ -323,7 +323,7 @@ Samples Arrival(int land) {
   Mix(arrival, Tone(1.0f, 95.0f, 36.0f, 0.004f, 0.25f), kLand, 1.6f);
   Mix(arrival, Hiss(noise, 1.2f, 180.0f, 0.7f, Pass::kLow, 0.005f, 0.35f),
       kLand, 1.4f);
-  // The root and its fifth, without a third to make it happy or sad.
+  // The root and the fifth, without a third to make it happy or sad.
   const float root = sound.chord[0] / 4.0f;
   for (const float hertz : {root, root * 1.5f, root * 2.0f}) {
     Mix(arrival, Tone(2.5f, hertz, hertz, 0.06f, 0.8f), kLand, 0.4f);

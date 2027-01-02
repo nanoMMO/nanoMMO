@@ -40,10 +40,10 @@ std::optional<Bubble> BubbleIn(int across, int along, float share,
 /// Where the land's ground is under the sea, and the open sea round it.
 std::vector<BoundingBox> Waters(const Terrain& terrain);
 
-/// Whether the sky shows in it. Lava and ooze have a crust in its place.
+/// Whether the sky shows in it. Lava and ooze have a crust there instead.
 bool Mirrors(const Liquid& liquid);
 
-/// The liquid of a land, and the waters that it turns into at its seams. Water
+/// The liquid of a land, and the waters that it turns into at the seams. Water
 /// and lava don't mix, since a dyke is between them. The lava cools down toward
 /// their border.
 ///
@@ -78,7 +78,7 @@ struct SeaMix {
   bool mixed() const { return north || south; }
   /// Of the northern water, this land's and the southern one. They add up to 1.
   std::array<float, 3> Shares(float z) const;
-  /// Its colors and waves at `z`, for what needs a single liquid.
+  /// The colors and waves at `z`, for what needs a single liquid.
   Liquid At(float z) const;
 };
 SeaMix SeaMixOf(const Look& look, const Borderland& borderland);
@@ -87,12 +87,12 @@ SeaMix SeaMixOf(const Look& look, const Borderland& borderland);
 /// still height. They go through a border where the waters mix.
 inline constexpr float kStills = 12.0f;
 
-/// How high the waves lift the water over its still height at a place, in y,
+/// How high the waves lift the water over the still height at a place, in y,
 /// and how much it slopes toward x and z. sea.vert has the same waves.
 Vector3 WaterAt(const Terrain& terrain, const SeaMix& sea, float x, float z,
                 float seconds, const Territory& territory = {});
 
-/// The sea around a land, in the land's look. Its grid follows the camera and
+/// The sea around a land, in the land's look. The grid follows the camera and
 /// ends at the borders of the land's territory, where the grid of the next sea
 /// starts.
 ///
@@ -116,7 +116,7 @@ class Sea {
   /// `wide` adds the sea up to the horizon, for the view from above.
   void set_territory(const Territory& territory, bool wide);
 
-  /// The water foams where those at its level come in, up to kMostPlunges.
+  /// The water foams where those at the same level come in, up to kMostPlunges.
   void set_plunges(std::span<const Plunge> plunges);
 
   /// Also draws into the heat framebuffer, unless that's 0. The reflection is
@@ -152,12 +152,12 @@ class Sea {
   bool mirrors_ = false;
   /// Of the water in the frame. A pointer, for Draw() to be const.
   std::unique_ptr<Glimpse> glimpse_;
-  /// Those of the land, and the part of them in its territory.
+  /// Those of the land, and the part of them in the territory.
   std::vector<BoundingBox> all_waters_;
   std::vector<BoundingBox> waters_;
   Model model_;
   /// Around model_, for the view from above. Of a land with floating islands,
-  /// and of its neighbors.
+  /// and of the neighbors.
   std::optional<Model> rim_;
   Texture2D ground_{};
 };

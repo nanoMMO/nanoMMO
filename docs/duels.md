@@ -2,7 +2,7 @@
 
 Two players in the same land duel once both accept, and outside a [guild war](guilds.md#guild-wars) or
 [Campus Martius](factions.md#campus-martius) players can't hurt each other otherwise. `/duel` and a name,
-whatever its case, or the [menu on a player](chat.md#the-menu-on-a-player) asks somebody within ten metres
+in upper or lower case, or the [menu on a player](chat.md#the-menu-on-a-player) asks somebody within ten metres
 (`Duels::kReach`), who answers from a question, `/duel yes` or `/duel no`, or by asking back. An ask expires
 after thirty seconds.
 
@@ -21,12 +21,12 @@ after thirty seconds.
 - Health comes back after a duel as after other fights, from a potion, a skill, a new level or slowly with time
   ([Recovery](combat.md#recovery)). A duel right after another starts from what the last left.
 - A player is in one duel at a time, from ask to end. `/duel yield` before the fight cancels it, as
-  does either player leaving the land or the game, or the world handing its players to its next
+  does either player leaving the land or the game, or the world handing the players to the next
   instance.
 - A blow on a player neither pushes nor throws, as their keys move them, and a duel gives no
   experience or drops.
 
-Both players are in the same copy of a land, which lets each world keep its duels (`server/world/duels.h`).
+Both players are in the same copy of a land, which lets each world keep the duels in it (`server/world/duels.h`).
 The client sends each action in `Input`'s `duel` once, and the world applies it on arrival or refuses
 with a chat line from nobody. A player has three actions at once, then one a second. After the tick,
 players whose duel was asked for, counted down a second, started or ended get it in a separate message, over

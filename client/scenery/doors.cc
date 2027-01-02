@@ -18,7 +18,7 @@ namespace nanommo {
 
 namespace {
 
-// In meters, half a body and the reach of its head over a door's foot.
+// In meters, half a body and the reach of the head over a door's foot.
 constexpr float kBody = 0.3f;
 constexpr float kStorey = 2.2f;
 

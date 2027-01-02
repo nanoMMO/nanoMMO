@@ -157,7 +157,7 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fso", "/dev/null", "consul:8500/v1/agent/health/service/id/Frost-7787"]
 
-  # Runs its world's battle land alone.
+  # Runs the battle land of a world alone.
   campus:
     extends:
       service: server

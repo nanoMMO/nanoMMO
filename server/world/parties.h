@@ -63,7 +63,7 @@ class Parties {
   /// Returns the players in a party for a dungeon that isn't in `open`.
   std::vector<uint32_t> Finished(const std::set<uint32_t>& open);
 
-  /// The members of a guild at war who have yet to come to its party, as many
+  /// The members of a guild at war who have yet to come to the party, as many
   /// as it has room for. Empty for one member alone.
   std::vector<uint32_t> Called(uint32_t guild,
                                std::span<const uint32_t> members) const;
@@ -81,7 +81,7 @@ class Parties {
   /// Returns the players in the party of a guild that isn't in `at_war`.
   std::vector<uint32_t> Discharged(const std::set<uint32_t>& at_war);
 
-  /// Disbands a party of one, unless it's kept. Returns its id, or 0.
+  /// Disbands a party of one, unless it's kept. Returns the id, or 0.
   uint32_t Leave(uint32_t player);
 
   /// Returns the players they had invited.

@@ -19,10 +19,10 @@ struct FacePiece {
   bool line = false;
 };
 
-/// The left eye with its lines, from the middle of the eye, in radii of the
+/// The left eye with the lines, from the middle of the eye, in radii of the
 /// head's ball with +x away from the nose. Empty for a pick without eyes.
 ///
-///     _____---- brow, `from` is its end by the nose
+///     _____---- brow, `from` is the end by the nose
 ///      .---.
 ///      |___|    eye
 ///      -----    under

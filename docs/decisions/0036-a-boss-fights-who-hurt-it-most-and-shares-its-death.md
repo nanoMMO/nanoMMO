@@ -1,4 +1,4 @@
-# 36. A boss fights whoever's hurt it most, and its death is everyone's who took 5% of its health
+# 36. A boss fights whoever's hurt it most, and the death is everyone's who took 5% of the boss's health
 
 ## Status
 
@@ -7,30 +7,30 @@ Accepted
 ## Context
 
 Episode 84 brings the Bone Colossus, a world boss, with 6000 health, for a crowd to take on
-together. Until then, a monster went for whoever hurt it last, and its death was the killing
-blow's. Its experience, its loot and the kill for a quest went to that player alone. With one
+together. Until then, a monster went for whoever hurt it last, and the death was the killing
+blow's. The experience, the loot and the kill for a quest went to that player alone. With one
 player on a skeleton, that's fair. With twenty on a boss, it isn't.
 
-- A boss that turns to each new blow faces nobody for long. Its slams and sweeps would be aimed
+- A boss that turns to each new blow faces nobody for long. The slams and sweeps would be aimed
   at whoever happened to hit it last, a few times a second, and nobody could hold it, or keep it
   facing away from the rest.
-- A fight of two minutes would give one player of twenty its experience and its loot, whoever
-  landed the blow that took its last health. Everyone else's two minutes would count for
+- A fight of two minutes would give one player of twenty the experience and the loot, whoever
+  landed the blow that took the last health. Everyone else's two minutes would count for
   nothing, and a player who'd done nothing could take it with one blow at the end.
 
 ## Decision
 
-- Each monster keeps a threat table (`Monster.threat`), where what each blow takes from its health
+- Each monster keeps a threat table (`Monster.threat`), where what each blow takes from the monster's health
   is threat for the player who struck it (`World::Hurt`). It goes for whoever has the most, seen or
-  not, while they're alive and within its leash, and on a tie, it keeps to the one it's fighting
+  not, while they're alive and within the leash, and on a tie, it keeps to the one it's fighting
   (`Spot`, in `server/world/monsters.cc`). With one player on a monster, that's whoever hurt it last,
   as before.
-- Once nobody who's hurt it is left within its leash, a monster forgets them. A boss goes home
-  then, back at full health and in its first phase, and nothing hurts it on its way, until it's
+- Once nobody who's hurt it is left within the leash, a monster forgets them. A boss goes home
+  then, back at full health and in the first phase, and nothing hurts it on the way, until it's
   there (`Monster.evading`).
-- A boss's death is everyone's who took at least 5% of its health (`World::kEnoughHelp`). Each
-  gets all of its experience, their roll of its loot, and a kill for their quests, those
-  who died in the fight too. A monster that isn't a boss is still its killer's alone.
+- A boss's death is everyone's who took at least 5% of the health (`World::kEnoughHelp`). Each
+  gets all of the experience, a roll of the loot, and a kill for their quests, those
+  who died in the fight too. A monster that isn't a boss is still the killer's alone.
 
 ## Alternatives considered
 
@@ -54,13 +54,13 @@ player on a skeleton, that's fair. With twenty on a boss, it isn't.
   Bone Colossus is 300 health, thirty to forty swings of a new player's sword, which a player who
   fights it for a minute takes
   (`World.EveryoneWhoHelpedGetsALootRoll`, `World.ALittleHelpIsntEnough`).
-- The player who's doing the most is the one the boss turns its slams and sweeps on, so those
+- The player who's doing the most is the one the boss turns the slams and sweeps on, so those
   round it can step round behind (`World.TheBossFightsWhoHurtItMost`).
 - Threat lasts for the fight. A player who dies keeps theirs, and their share, until the boss
-  dies or goes home, and one who isn't in its land as it dies gets nothing.
-- Each kill of a boss gives out as many rolls of its loot as there were players who helped, so
-  its gold and its drops come into the game twenty at a time, and the Bone Colossus's 40 to 90
+  dies or goes home, and one who isn't in that land as it dies gets nothing.
+- Each kill of a boss gives out as many rolls of the loot as there were players who helped, so
+  the gold and the drops come into the game twenty at a time, and the Bone Colossus's 40 to 90
   gold goes to each.
-- A boss can't be fought from past its leash, as it goes home, healed, as soon as nobody who's
+- A boss can't be fought from past the leash, as it goes home, healed, as soon as nobody who's
   hurt it is within it (`World.TheBossGoesHomeWhenNobodysLeft`). A skeleton still can be, as
-  before, from a skill that reaches past its four metres.
+  before, from a skill that reaches past the four metres.

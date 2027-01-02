@@ -75,7 +75,7 @@ struct Stitch {
 /// Shares of the cloth, from 0 to 1 across and down.
 Vector2 PlaceOf(const Stitch& stitch, const items::Cloak& cloak);
 
-/// The emblem on the back of a cloak, in pieces that follow its folds.
+/// The emblem on the back of a cloak, in pieces that follow the folds.
 std::vector<Stitch> SewnOn(const items::Cloak& cloak);
 
 class Cloaks {

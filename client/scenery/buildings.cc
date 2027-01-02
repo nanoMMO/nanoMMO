@@ -59,7 +59,7 @@ void AddSlit(std::vector<Face>& faces, const Frame& frame, float angle,
   AddBox(faces, facing, {-0.08f, y, -0.1f}, {0.08f, y + tall, 0.04f}, glass);
 }
 
-// The floor is at the highest ground under it, and its foot at the lowest.
+// The floor is at the highest ground under it, and the foot at the lowest.
 void Settle(Placed& placed, const Terrain& terrain, bool on_the_street) {
   float highest = -1e9f;
   float lowest = 1e9f;
@@ -749,7 +749,7 @@ BuiltParts Build(const Placed& placed, float span, float snow,
       std::vector<ClockFace> clocks;
       parts = BuildClockTower(placed, snow, clocks);
       for (const ClockFace& clock : clocks) {
-        // Its right as someone who reads it has it.
+        // The right of a clock as someone who reads it sees it.
         const Vector3 right = Vector3Normalize(
             Vector3CrossProduct({0.0f, 1.0f, 0.0f}, clock.out));
         movers.push_back(
@@ -868,7 +868,7 @@ void AddCloth(std::vector<Face>& faces, const Mover& mover, Vector2 way,
   }
 }
 
-// From a bar along `right`. It can't swing back, where its pole is.
+// From a bar along `right`. It can't swing back, where the pole is.
 void AddHung(std::vector<Face>& faces, const Mover& mover, Vector2 way,
              float strength, float clock) {
   const float blown = std::clamp(strength / 6.0f, 0.0f, 1.0f);
@@ -890,7 +890,7 @@ void AddHung(std::vector<Face>& faces, const Mover& mover, Vector2 way,
         mover.at.y - down * std::cos(swing),
         mover.at.z + half * share.x * mover.right.z + out * mover.ahead.z};
   };
-  // Over the cloth, whose quads cut across its folds.
+  // Over the cloth, whose quads cut across the folds.
   const float proud = 0.01f + 0.008f * mover.drop;
   const Color thread = EmblemInk(mover.cloth);
   TraceFlag(mover.emblem, 14, 6,
@@ -918,7 +918,7 @@ void AddHung(std::vector<Face>& faces, const Mover& mover, Vector2 way,
 void AddHands(std::vector<Face>& faces, const Mover& mover, float day) {
   const float hours = std::fmod(24.0f * day, 12.0f);
   const float minutes = 60.0f * (hours - std::floor(hours));
-  // Off the face one over the other, clockwise from its top.
+  // Off the face one over the other, clockwise from the top.
   const auto hand = [&](float turn, float length, float half, float off) {
     const Vector3 out = Vector3Add(Vector3Scale(mover.right, std::sin(turn)),
                                    Vector3{0.0f, std::cos(turn), 0.0f});

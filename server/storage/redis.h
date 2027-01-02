@@ -40,7 +40,7 @@ class Redis {
   absl::Status Transaction(
       const std::vector<std::vector<std::string>>& commands);
 
-  /// Runs the commands if each key has its value, else returns those that
+  /// Runs the commands if the keys have these values, else returns those that
   /// don't.
   absl::StatusOr<std::vector<std::string>> TransactionIf(
       const std::map<std::string, std::string>& holding,

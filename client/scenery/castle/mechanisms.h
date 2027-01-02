@@ -29,7 +29,7 @@ class Mechanisms {
   /// Seconds for a gate to go up.
   static constexpr float kRaise = 3.2f;
 
-  /// `land` is LandAt() its middle, and `lamps` are those of its Castle, which
+  /// `land` is LandAt() for the middle, and `lamps` are those of the Castle and
   /// light the pieces.
   Mechanisms(const world::Land& land, const std::vector<Lamp>& lamps);
   ~Mechanisms();

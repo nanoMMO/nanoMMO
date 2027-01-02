@@ -21,26 +21,26 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
 ## Decision
 
 - The login server, the worlds and the saver trace the work they do for a request, with
-  `server/telemetry/tracing.h`. Each request is a trace, and each piece of its work a span, a server span for
-  the request, an internal one for a piece of its work, such as checking a password, and a client
+  `server/telemetry/tracing.h`. Each request is a trace, and each piece of the work a span, a server span for
+  the request, an internal one for a piece of the work, such as checking a password, and a client
   span for each call to Redis, MySQL or Consul made for it. The requests are the login server's,
   a player's hello, a trade and a handover.
 - A trace goes from one process to another in what carries the request already, as a W3C
   `traceparent`, which goes in the token's record in Redis, from the login server or a world
-  handing its players over to the world the player says hello to, and in a trade's record on the
+  handing players over to the world the player says hello to, and in a trade's record on the
   trades stream, to the saver.
 - Spans go to the collector that `NANOMMO_OTLP_ENDPOINT` names, in OpenTelemetry's protocol, as
   JSON over HTTP, from the tracer's thread, through a queue that drops what it can't hold
   and counts it. Unset, a server traces nothing.
 - Alloy takes the spans, keeps every trace with an error, every one over 100 milliseconds and a
   tenth of the rest, deciding once a trace is whole, and sends them to Tempo, which Grafana reads,
-  with links from a span to its log lines, from a log line to its trace, and from a metric's sample
+  with links from a span to the log lines, from a log line to the trace, and from a metric's sample
   to the trace it came from.
 
 ## Alternatives considered
 
 - OpenTelemetry's C++ SDK. It builds another protobuf and curl, which our build would compile beside
-  the protobuf it has, and its exporter writes JSON by way of protobuf anyway. We have nlohmann's
+  the protobuf it has, and the exporter writes JSON by way of protobuf anyway. We have nlohmann's
   json and cpp-httplib already, and a span is small enough to write and show. The tracer is about
   550 lines, comments and all. Speaking OpenTelemetry's formats, Alloy and Tempo read it as they
   would the SDK's, and swapping it for the SDK later changes how spans are made, not where they go.
@@ -50,10 +50,10 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
 - Tracing the tick. It isn't a request, and nobody waits on one alone, while a span for each, 20 a
   second in each world, would be 1.7 million a day for what Tracy and the tick's histogram already
   show.
-- Tracing the client. Its spans would come from players' computers, with clocks that differ from
+- Tracing the client. The spans would come from players' computers, with clocks that differ from
   the servers', through a collector open to the internet that anyone could send spans to. The
   servers' spans start where their work does.
-- The client carrying the traceparent, in its hello. A client could send any trace it liked. The
+- The client carrying the traceparent, in the hello. A client could send any trace it liked. The
   token's record in Redis is ours, and goes from the login server to the world already.
 - The session carrying the trace, from logging in to every request after it. A session lasts half
   an hour, through every request a player makes with it, which would make a trace with no end, so
@@ -74,4 +74,4 @@ and a handover of a hundred players kept the next instance from ticking for 1.95
 - A log line's trace opens only if Alloy kept it.
 - The login server serves no metrics, so the spans it drops aren't counted.
 - The hello still runs on the world's thread, and a handover's hellos still come all at once, so a
-  handover still holds up the next instance's tick for as long as its players' hellos take.
+  handover still holds up the next instance's tick for as long as the players' hellos take.

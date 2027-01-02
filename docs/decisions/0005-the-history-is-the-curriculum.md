@@ -14,19 +14,19 @@ viewer finds at a tag.
 ## Decision
 
 - `main` is linear, with one teachable commit per step, tagged `epNNN/step-M`, and the episode's
-  last step `epNNN/end`. Each commit's message says what changed and why, and ends with its step,
+  last step `epNNN/end`. Each commit's message says what changed and why, and ends with the step,
   such as `Step: ep070/step-1`.
 - Prototypes go on throwaway `lab/<arc>` branches, a few episodes ahead, where dead ends stay.
-- Until an episode is published, its steps are rewritten freely. A bug found later is fixed in the
+- Until an episode is published, the steps are rewritten freely. A bug found later is fixed in the
   step that made it, the steps after it are replayed, and their tags move, with the old refs kept
   as backups.
-- Once an episode is published, its tags never move. A change of mind about published code is a
+- Once an episode is published, the tags never move. A change of mind about published code is a
   step in a later episode.
 - Some steps fail on purpose, to show an error and how to fix it, such as a rounding bug in
   `ep001/step-2`, which step 3's test catches, or a migration Flyway refuses in `ep018/step-2`. The
   commit says so, so a check that builds every tag knows to expect it.
 - The episodes ahead of the videos stay in a private copy of the repository, and the public one
-  gets each episode's tags as it's released. From 0.59.0, a release is tagged with its version too
+  gets each episode's tags as it's released. From 0.59.0, a release is tagged with the version too
   ([Versions and dependencies](../releases.md)).
 
 ## Alternatives considered

@@ -21,7 +21,7 @@ groups:
         expr: max(nanommo_duplicate_items) > 0
         for: 1m
         annotations:
-          summary: "Serials that more than one item has, as an item and its copy do: {{ $value }}"
+          summary: "Serials that more than one item has, as an item and a copy of it do: {{ $value }}"
 
       - alert: LoginsLimited
         expr: sum by (per) (increase(nanommo_login_limited_total[5m])) > 10
@@ -33,7 +33,7 @@ groups:
         expr: probe_success{job="nanommo-uptime"} == 0 or up{job="nanommo-uptime"} == 0
         for: 1m
         annotations:
-          summary: "{{ $labels.instance }} has failed its health check for a minute"
+          summary: "{{ $labels.instance }} has failed the health check for a minute"
 
   # Rules in a group run in order, so the alerts see this evaluation's records.
   - name: slos
@@ -92,7 +92,7 @@ groups:
           1 - sum(rate(nanommo_login_duration_seconds_bucket{result!="failed", le="5.0"}[6h]))
           / sum(rate(nanommo_login_duration_seconds_count[6h]))
 
-      # 1 if the saver is down, or its last full flush is more than 30 s old.
+      # 1 if the saver is down, or the last full flush is more than 30 s old.
       - record: nanommo_saves_stale
         expr: >-
           (time() - max(nanommo_saver_flushed_timestamp_seconds) > bool 30)
@@ -117,7 +117,7 @@ groups:
         labels:
           severity: page
         annotations:
-          summary: '{{ $labels.world }} misses its ticks {{ $value | printf "%.0f" }} times as fast as its error budget allows'
+          summary: '{{ $labels.world }} misses ticks {{ $value | printf "%.0f" }} times as fast as the error budget allows'
 
       - alert: TicksDrainingBudget
         expr: >-
@@ -126,7 +126,7 @@ groups:
         labels:
           severity: ticket
         annotations:
-          summary: '{{ $labels.world }} has missed its ticks {{ $value | printf "%.1f" }} times as fast as its error budget allows for three days'
+          summary: '{{ $labels.world }} has missed ticks {{ $value | printf "%.1f" }} times as fast as the error budget allows for three days'
 
       # Requires a minimum of logins, since one failure among a few is noise.
       - alert: LoginsBurningBudget
@@ -154,4 +154,4 @@ groups:
         labels:
           severity: page
         annotations:
-          summary: 'MySQL has been over 30 seconds behind Redis {{ $value | printf "%.0f" }} times as long as its error budget allows'
+          summary: 'MySQL has been over 30 seconds behind Redis {{ $value | printf "%.0f" }} times as long as the error budget allows'

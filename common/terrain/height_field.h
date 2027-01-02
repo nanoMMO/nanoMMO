@@ -6,7 +6,7 @@
 namespace nanommo {
 
 /// Value within a grid cell, which is split in two triangles along the diagonal
-/// from its northwest to its southeast corner. `east` and `south` are the
+/// from the northwest to the southeast corner. `east` and `south` are the
 /// position in the cell, [0, 1]. The same on all machines.
 inline float InCell(float east, float south, float nw, float ne, float sw,
                     float se) {

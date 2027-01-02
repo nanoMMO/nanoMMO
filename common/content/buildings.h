@@ -19,7 +19,7 @@ world::Building Filled(const world::Building& building);
 
 world::StoneWall Filled(const world::StoneWall& wall);
 
-/// Random seed of the building's irregular details, by its place in the land.
+/// Random seed of the building's irregular details, by where it stands.
 uint32_t QuirksOf(const world::Building& filled, LocalPlace at);
 
 /// Features on the front of a house without a passage. Meters, x from the
@@ -47,10 +47,10 @@ struct HouseFront {
 /// For the quirks of the house.
 HouseFront FrontOf(const world::Building& filled, uint32_t quirks);
 
-/// Height of the doorway at its jambs over the ground. The arch is above.
+/// Height of the doorway at the jambs over the ground. The arch is above.
 float DoorHigh(const world::House& filled);
 
-/// The ground floor behind a house's door with its furniture, or nullopt for a
+/// The ground floor behind a house's door with the furniture, or nullopt for a
 /// house with a passage and one that is too small or too low for a player
 /// inside.
 std::optional<HouseRoom> RoomOf(const world::Building& filled, uint32_t quirks);
@@ -68,7 +68,7 @@ float PropTop(const world::Prop& filled);
 /// Upper bound in meters of the drawn height, without chimneys and pennants.
 float TallOf(const world::Building& filled);
 
-/// Collision shapes of a filled building, with its passage left open.
+/// Collision shapes of a filled building, with the passage left open.
 std::vector<Footprint> FootprintsOf(const world::Building& filled,
                                     const world::Town& town);
 

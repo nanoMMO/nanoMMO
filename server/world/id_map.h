@@ -144,7 +144,7 @@ class IdMap {
     return static_cast<std::ptrdiff_t>(index);
   }
 
-  /// Index of the id, or its insertion point.
+  /// Index of the id, or the insertion point.
   std::size_t Lower(uint32_t id) const {
     return static_cast<std::size_t>(std::ranges::lower_bound(ids_, id) -
                                     ids_.begin());

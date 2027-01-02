@@ -97,7 +97,7 @@ Plate::Kind KindOf(const Figure& figure, const Noticed& noticed,
                                                  : Plate::Kind::kPlayer;
 }
 
-/// How soon it gets the room for its name.
+/// How soon it gets the room for a name.
 int TurnOf(Plate::Kind kind) {
   switch (kind) {
     case Plate::Kind::kAlly:
@@ -109,7 +109,7 @@ int TurnOf(Plate::Kind kind) {
   }
 }
 
-/// How far off it has its name without being asked for. Meters.
+/// How far off it has a name without being asked for. Meters.
 float NamedWithin(Plate::Kind kind) {
   switch (kind) {
     case Plate::Kind::kAlly:

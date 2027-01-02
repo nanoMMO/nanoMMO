@@ -11,8 +11,8 @@ uniform float height;
 uniform float wavelength;
 uniform float pace;
 
-// From -1 to 1. A wave is as fast as one of its length in deep water, at its
-// pace.
+// From -1 to 1. At a pace of 1, a wave is as fast as one of that length
+// in deep water.
 float WaveOf(vec2 at, float wavelength, float pace) {
   float wave = 0.0;
   for (int i = 0; i < 3; ++i) {

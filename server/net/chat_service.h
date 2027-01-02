@@ -48,7 +48,7 @@ class ChatService {
   void Emote(uint32_t id, uint32_t emote);
   void Roll(uint32_t id, uint32_t most);
 
-  /// The line with its sender, item link and map mark. Tells the player why if
+  /// The line with the sender, item link and map mark. Tells the player why if
   /// it's refused.
   std::optional<protocol::Chat> Compose(uint32_t id, const std::string& text,
                                         const protocol::Input& input,
@@ -61,7 +61,7 @@ class ChatService {
   bool Muted(uint32_t id);
 
   /// To a player who isn't on this instance. Looks the name up first, since
-  /// MySQL has its spelling.
+  /// MySQL has the spelling.
   void SendAway(uint32_t id, const std::string& name, protocol::Chat line);
   void Deliver(uint32_t id, uint32_t heard, protocol::Chat line);
   /// `playing` is whether another instance has them.

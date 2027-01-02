@@ -16,7 +16,7 @@ namespace nanommo {
 struct Canvas;
 
 /// Strokes of ink along the path of a dash, in the color of the cloak, or of
-/// the clothes without one, and a cloud of dust behind its start on the ground.
+/// the clothes without one, and a cloud of dust behind the start on the ground.
 ///
 /// ```
 ///   start                       figure

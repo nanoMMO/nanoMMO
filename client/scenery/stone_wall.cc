@@ -160,7 +160,7 @@ class Mason {
   }
 
   // A block's front as an outline on the face, counterclockwise from the lower
-  // left. It stands `proud` of the face, beveled round its edge.
+  // left. It stands `proud` of the face, beveled round the edge.
   void AddStone(float side, const std::vector<Spot>& outline, float proud,
                 float bevel, Color color) {
     Spot middle;
@@ -347,7 +347,7 @@ class Mason {
     if (side > 0.0f) {
       holes_.push_back({middle.along, corners[0].up});
     }
-    // Its stone lies below, on the ground.
+    // The stone lies below, on the ground.
     Rolls rolls(seed_ + 9, thing);
     if (rolls.Chance(0.6f)) {
       AddBoulder(side, middle.along + rolls.Between(-0.5f, 0.5f),
@@ -520,7 +520,7 @@ class Mason {
     }
   }
 
-  // A rounded stone against the wall, `deep` past its face.
+  // A rounded stone against the wall, `deep` past the face of the wall.
   void AddBoulder(float side, float along, float half, float tall, float deep,
                   int thing) {
     constexpr int kSides = 7;
@@ -591,7 +591,7 @@ class Mason {
     float slope = 0.0f;
   };
 
-  // A block that's free on all its sides.
+  // A block that's free on all sides.
   void AddRough(const Rough& block, Color color, Rolls& rolls) {
     const float bevel = std::min({0.05f, 0.25f * (block.to - block.from),
                                   0.25f * (block.out - block.in),
@@ -731,7 +731,7 @@ class Mason {
     }
   }
 
-  // Places about `every` meters apart in a run, away from its ends.
+  // Places about `every` meters apart in a run, away from both ends.
   std::vector<float> Spread(const WallLine::Run& run, float every, int kind) {
     std::vector<float> places;
     if (every <= 0.0f) {

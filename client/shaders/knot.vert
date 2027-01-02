@@ -2,11 +2,11 @@
 // The strands, core, shards and bolts of a gate's magic. Knots in knots.cc
 // builds one mesh for all gates, and this places it anew on each frame.
 
-// Strand:  how far along its tongue, then the cosine and sine round it. The
-//          second tongue has 0.5 more for its number.
+// Strand:  how far along the tongue, then the cosine and sine round it. The
+//          second tongue has 0.5 more for the number.
 // Core:    a direction. Shard: a corner. Bolt: how far along it, and a side.
 in vec3 vertexPosition;
-// The part, as below, and its number.
+// The part, as below, and the number.
 in vec2 vertexTexCoord;
 in vec4 vertexTangent;
 uniform mat4 mvp;
@@ -37,7 +37,7 @@ const float kShard = 3.0;
 const float kBolt = 4.0;
 
 const float kTurn = 6.2831853;
-// Thickness of a strand by its width.
+// Thickness of a strand by the width.
 const float kFlat = 0.36;
 
 float Dice(float n) {
@@ -96,7 +96,7 @@ vec4 Strand(float number, float tail) {
   return vec4(at, wide);
 }
 
-// An arm that shoots out of the core, comes loose at its foot and returns.
+// An arm that shoots out of the core, comes loose at the foot and returns.
 vec4 Whip(float i, float u) {
   float beat = (0.62 + 0.09 * i) * phase + 0.37 * i;
   float nth = floor(beat);
@@ -135,7 +135,7 @@ void main() {
     ahead = normalize(ahead + vec3(0.0, 1e-5, 0.0));
     vec3 beside = normalize(cross(ahead, here.xyz + vec3(0.013, 0.0, 0.021)));
     vec3 over = cross(beside, ahead);
-    // A ribbon with its broad side out, which rolls as it goes.
+    // A ribbon with the broad side out, which rolls as it goes.
     float roll = 0.7 * sin(9.0 * u + 1.3 * phase + i);
     vec3 broad = cos(roll) * beside + sin(roll) * over;
     vec3 thin = cos(roll) * over - sin(roll) * beside;

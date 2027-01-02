@@ -170,7 +170,7 @@ absl::Status Townsfolk::MayMarch(uint32_t id, uint32_t npc) const {
                    Msg("You can't, while you're dead."));
   }
   if (player->second.faction != faction->id()) {
-    // Translators: $0 is a faction, as "Concordia", and $1 its herald.
+    // Translators: $0 is a faction, as "Concordia", and $1 the herald.
     return Refusal(
         absl::StatusCode::kPermissionDenied,
         Msg("Only those sworn to $0 go to Campus Martius with the $1.",

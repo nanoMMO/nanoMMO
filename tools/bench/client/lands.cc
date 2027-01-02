@@ -233,7 +233,7 @@ void MeasureLands(const Content& content, uint32_t seed, int runs) {
   // set_terrain() has no part that depends on the quality, which leaves the
   // targets that a frame is drawn to.
   std::cout << std::format(
-      "\n| GPU at {} x {}, MB | The land | Its targets |\n"
+      "\n| GPU at {} x {}, MB | The land | The targets |\n"
       "|---|---|---|\n",
       kBenchWidth, kBenchHeight);
   for (const auto& [name, quality] :

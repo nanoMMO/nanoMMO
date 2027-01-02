@@ -27,7 +27,7 @@ constexpr float kGirdle = 38.0f;
 constexpr float kHalf = 14.0f;
 constexpr int kSides = 4;
 constexpr int kFacets = 2 * kSides;
-// How far the front of the girdle hangs under its middle, by the half width.
+// How far the front of the girdle hangs under the middle, by the half width.
 constexpr float kTilt = 0.3f;
 constexpr float kRim = 2.6f;
 
@@ -45,7 +45,7 @@ struct Facet {
   bool front = false;
 };
 
-// Its tip is at `foot`. The upper facets come first.
+// The tip is at `foot`. The upper facets come first.
 std::array<Facet, kFacets> FacetsOf(ImVec2 foot, float size, float turned) {
   const auto rim = [&](int k) {
     const float at = turned + 2.0f * PI * static_cast<float>(k) / kSides;

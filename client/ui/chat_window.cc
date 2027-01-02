@@ -617,7 +617,7 @@ void ChatWindow::BuildButton(const std::deque<protocol::Chat>& lines,
 
 Box ChatWindow::PlaceWindow(const Box& home) {
   const ImVec2 least{home.max.x - home.min.x, home.max.y - home.min.y};
-  // A window at its minimum size follows the minimum, for a change of scale.
+  // A window at the minimum size follows the minimum, for a change of scale.
   if (size_.x <= least_.x + 1.0f && size_.y <= least_.y + 1.0f &&
       (least.x < least_.x || least.y < least_.y)) {
     size_ = {least.x, least.y};

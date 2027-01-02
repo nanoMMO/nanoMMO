@@ -29,11 +29,11 @@ struct SkyStream {
   LocalPlace foot;
 };
 
-/// Radius of the pool under a fall that is `width` wide at its lip, clear of
-/// its foot.
+/// Radius of the pool under a fall that is `width` wide at the lip, clear of
+/// the foot.
 constexpr float PoolUnder(float width) { return 0.75f * width + 0.9f; }
 
-/// Tapered rock below a floating island. Its tip is `length` below
+/// Tapered rock below a floating island. The tip is `length` below
 /// SkyIsland::height.
 struct SkySpur {
   Place at;
@@ -54,7 +54,7 @@ class SkyIslands {
   /// Storey of the tops, in PlansOf(). Bridges have the one below.
   static constexpr int kStorey = 2;
 
-  /// Over a land with its (0, 0) at `middle` in the world, where all the
+  /// Over a land with (0, 0) at `middle` in the world, where all the
   /// places are but those of the shape.
   explicit SkyIslands(const IslandShape& shape, Place middle = {});
 
@@ -75,7 +75,7 @@ class SkyIslands {
   /// True for ground without a trunk or a boulder.
   bool Walkable(float x, float z) const { return ground_->Walkable(x, z); }
 
-  /// Meters from the edge of an island along the ray from its center. Negative
+  /// Meters from the edge of an island along the ray from the center. Negative
   /// inside.
   float Out(int island, float x, float z) const;
 

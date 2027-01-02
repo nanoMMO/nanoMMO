@@ -115,7 +115,7 @@
     {
       "name": "training",
       "inherits": "machine-learning",
-      "displayName": "Its trainer too, with LibTorch from a Python that has PyTorch, as Hades Neural Engine finds it",
+      "displayName": "The trainer too, with LibTorch from a Python that has PyTorch, as Hades Neural Engine finds it",
       "cacheVariables": { "NANOMMO_TRAINING": "ON" }
     },
     {

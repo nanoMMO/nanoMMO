@@ -13,11 +13,11 @@
 
 namespace nanommo {
 
-/// Places of a land that the bots visit, read from its town and terrain.
+/// Places of a land that the bots visit, read from the town and the terrain.
 struct Sights {
   struct View {
     Place at;
-    /// Unit vector out of its front. (0, 0) for one that shows on all sides.
+    /// Unit vector out of the front. (0, 0) for one that shows on all sides.
     Place front;
     /// Meters from `at` to the closest place to stand in front of it.
     float out = 0.0f;
@@ -56,7 +56,7 @@ struct Outing {
 };
 
 /// The members of a group get the same outing for a `turn`, each with a
-/// separate place at its stops.
+/// separate place at the stops.
 Outing PlanOuting(const Sights& sights, const Terrain& terrain, uint32_t number,
                   uint32_t turn);
 

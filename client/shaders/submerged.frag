@@ -44,7 +44,7 @@ float DepthBefore() {
                  exp(min(surface - away, 0.0) / kFades);
   before = mix(before, -kSunk, smoothstep(sinks.x, sinks.y, under)) /
            (surface * surface);
-  // What is over the height of the sea, in a wave, keeps its depth.
+  // What is over the height of the sea, in a wave, keeps the depth it has.
   return gl_FragCoord.z + 0.5 * nearest * (before - min(behind, 0.0) / away);
 }
 

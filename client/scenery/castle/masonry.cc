@@ -555,7 +555,7 @@ void AddMould(Masonry& masonry, const WallFrame& frame,
     const Vector2 in = first ? way(0, 1) : way((k + count - 1) % count, k);
     const Vector2 on = last ? in : way(k, (k + 1) % count);
     const Vector2 mean = Vector2Normalize(Vector2Add(in, on));
-    // Longer round a corner, for the profile to keep its width.
+    // Longer round a corner, for the profile to keep the width.
     const float turn = std::max(Vector2DotProduct(mean, on), 0.4f);
     return Vector2{-mean.y / turn, mean.x / turn};
   };
@@ -656,7 +656,7 @@ void AddBeam(Masonry& masonry, Vector3 from, Vector3 to, float half_across,
                                       Vector3Scale(over, y * half_up)));
   };
   const float length = Vector3Distance(from, to);
-  // Its grain goes along it.
+  // The grain goes along the beam.
   const auto side = [&](float ax, float ay, float bx, float by, Vector3 out) {
     const float wide = std::hypot((ax - bx) * half_across, (ay - by) * half_up);
     const auto corner = [&](Vector3 at_, float u, float v) {

@@ -31,7 +31,7 @@ struct RoomStyle {
 };
 
 /// Height that a piece is drawn with. It ends under the sill of a window that
-/// it would cover, by the openings of its wall.
+/// it would cover, by the openings of the wall.
 float HighOf(const Furniture& piece, const std::vector<WallOpening>& openings,
              const RoomStyle& style);
 

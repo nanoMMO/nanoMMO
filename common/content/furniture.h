@@ -27,7 +27,7 @@ enum class Home : uint8_t {
 Home HomeOf(uint32_t quirks, int storey);
 
 /// Furniture for the size and the door of a room. A house without a trade is a
-/// home, one of several by its quirks. The server and the clients place it
+/// home, one of several by the quirks. The server and the clients place it
 /// alike, since bodies walk around it.
 ///
 /// ```
@@ -42,7 +42,7 @@ Home HomeOf(uint32_t quirks, int storey);
 std::vector<Furniture> FurnitureOf(const HouseRoom& room, world::Trade trade,
                                    uint32_t quirks);
 
-/// For a storey that is seen through its windows alone. It has no door.
+/// For a storey that is seen through the windows alone. It has no door.
 std::vector<Furniture> UpstairsOf(const HouseRoom& room, uint32_t quirks,
                                   int storey);
 

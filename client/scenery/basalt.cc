@@ -20,14 +20,14 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// In meters, from a column's middle to its corners, and to its neighbor's.
+// In meters, from a column's middle to the corners, and to a neighbor's.
 constexpr float kColumn = 0.62f;
 constexpr float kApart = 0.66f;
 constexpr float kFoot = -3.0f;
 // How far down a gap between two columns shows.
 constexpr float kGap = 0.5f;
 
-// The steps to a column's neighbors, in the order of its sides.
+// The steps to a column's neighbors, in the order of the sides.
 constexpr std::array<std::pair<int, int>, 6> kNeighbours = {
     {{1, 0}, {0, 1}, {-1, 1}, {-1, 0}, {0, -1}, {1, -1}}};
 

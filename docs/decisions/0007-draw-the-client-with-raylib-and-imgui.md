@@ -1,4 +1,4 @@
-# 7. Draw the client with raylib, and its interface with Dear ImGui
+# 7. Draw the client with raylib, and the interface with Dear ImGui
 
 ## Status
 
@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Episode 2 was written again on 11 October 2026, after its first version drew with Vulkan
+Episode 2 was written again on 11 October 2026, after the first version drew with Vulkan
 ([0006](0006-draw-the-client-with-vulkan.md)). The series is about the engineering around the
 game, so the graphics code should stay small, and the time go on the server, the tests and the
 deployment.
@@ -40,8 +40,8 @@ deployment.
   hidden one, and in Docker run on Xvfb ([0004](0004-build-test-and-check-in-docker.md)). OpenGL
   keeps a texture's rows bottom up, so reading pixels back flips them (episode 2).
 - raylib's ways bit us now and then. It skins on the CPU unless built with `SUPPORT_GPU_SKINNING`
-  (episode 7), keeps the first 31 characters of a clip's name, and binds a mesh where its bones
-  rest, which Quaternius's skeleton needed its inverse bind matrices read for (episode 10). In
+  (episode 7), keeps the first 31 characters of a clip's name, and binds a mesh where the bones
+  rest, which Quaternius's skeleton needed the inverse bind matrices read for (episode 10). In
   episode 28 LeakSanitizer found what it left behind unloading a model with bones, and 6.2's
   `UnloadModel` frees that, so the client's free became a double free (0.59.0).
 - ImGui carried the interface from a debug menu, in episode 2, to the game's look, with panels,

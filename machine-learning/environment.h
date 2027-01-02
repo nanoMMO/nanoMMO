@@ -24,7 +24,7 @@ class CreatureEnvironment : public hne::IEnvironment {
   hne::SpaceSpec observation_space() const override;
   hne::SpaceSpec action_space() const override;
   std::string name() const override { return creature_.name; }
-  /// Goes on with its random numbers for a negative seed.
+  /// Goes on with the random numbers for a negative seed.
   hne::Tensor reset(int32_t seed) override;
   hne::StepResult step(const hne::Action& action) override;
 
@@ -40,7 +40,7 @@ class CreatureEnvironment : public hne::IEnvironment {
   WalkCommand NewCommand();
   void MakeGround(double height);
   /// Meters along the ground between the foot and the spot that the gait
-  /// wants, `ahead` steps in front of its place under the body.
+  /// wants, `ahead` steps in front of the foot's place under the body.
   double Misplaced(int leg, const std::array<double, 3>& foot,
                    double ahead) const;
   hne::Tensor Seen() const;

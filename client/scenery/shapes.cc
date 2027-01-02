@@ -56,7 +56,7 @@ void AddSolid(std::vector<Face>& faces, const std::vector<Vector3>& low,
               const std::vector<Vector3>& high, Color sides, Color top,
               bool bottom) {
   // Wound alike all round and turned together, as a thin slab that's twisted
-  // leaves its middle on the wrong side of some of its faces.
+  // leaves the middle on the wrong side of some of the faces.
   const std::size_t first = faces.size();
   const std::size_t count = low.size();
   const auto add = [&](Vector3 a, Vector3 b, Vector3 c, Color color) {

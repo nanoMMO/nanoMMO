@@ -24,7 +24,7 @@ namespace nanommo {
 /// ```
 class SlowTime {
  public:
-  /// Seconds of slow motion, and its speeds at the start and at the end.
+  /// Seconds of slow motion, and the speeds at the start and at the end.
   static constexpr float kLasts = 3.0f;
   static constexpr float kSlowest = 0.25f;
   static constexpr float kEases = 0.65f;

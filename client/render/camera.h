@@ -26,7 +26,7 @@ struct Bulk {
   float high = 0.0f;
   float lean_x = 0.0f;
   float lean_z = 0.0f;
-  /// Index into Terrain::rooms() of its house, or -1.
+  /// Index into Terrain::rooms() of the house, or -1.
   int room = -1;
 };
 
@@ -35,7 +35,7 @@ struct Bulk {
 inline constexpr float kThroughRock = 8.0f;
 
 /// Meters along a ray to the rock round the canyons, or `far`. Goes up to
-/// kThroughRock into it, but not out on its other side. `way` is a unit vector.
+/// kThroughRock into it, but not out on the other side. `way` is a unit vector.
 ///
 /// ```
 ///     player              rock
@@ -202,7 +202,7 @@ class FollowCamera {
   /// ```
   Vector3 Foresee(Vector3 target, const WorldGround& ground, float seconds);
 
-  /// Keeps the camera on its side of the water.
+  /// Keeps the camera on one side of the surface of the water.
   Vector3 Submerge(Vector3 position, Vector3 target, const WorldGround& ground,
                    float seconds);
 

@@ -66,7 +66,7 @@ void FillWing(std::span<Candidate> bots, uint32_t most);
 std::optional<Place> LandingNear(const Terrain& terrain, Place near,
                                  float nearest, float level, uint32_t seed);
 
-/// Flies one bot on its mount beside the followed player.
+/// Flies one bot on a mount beside the followed player.
 ///
 /// ```
 ///             they fly           wings open

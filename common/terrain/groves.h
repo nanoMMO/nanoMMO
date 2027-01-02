@@ -41,7 +41,7 @@ struct Grove {
   /// 0 in the northern land and 1 in the southern one.
   float at = 0.0f;
   TreeSizes trees;
-  /// Weights and heights of its species, as in IslandShape.
+  /// Weights and heights of the species, as in IslandShape.
   std::vector<uint32_t> wild;
   std::vector<float> wild_heights;
 };
@@ -50,7 +50,7 @@ struct Grove {
 struct GroveMix {
   /// Sum of TreeSizes::share of both by how close they are.
   float share = 0.0f;
-  /// Part of its trees that the next grove has, in [0, 1].
+  /// Part of the place's trees that the next grove has, in [0, 1].
   float next = 0.0f;
   /// Index of the grove north of the place.
   int north = 0;

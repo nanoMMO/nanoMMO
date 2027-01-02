@@ -36,15 +36,15 @@ error, or what a world says in the chat, are English glued together on the serve
   and the bottom right's tooltips, translate what they're given.
 - A sentence with something in it has placeholders, `$0` to `$9`, which `absl::Substitute` fills
   in, in the order the translation puts them. The client leaves out a translation with a
-  placeholder its English doesn't have, which `absl::Substitute` couldn't fill in, and shows the
+  placeholder the English doesn't have, which `absl::Substitute` couldn't fill in, and shows the
   English.
-- A plural takes its forms from the language's `Plural-Forms`, a C expression of n, which
+- A plural takes the forms from the language's `Plural-Forms`, a C expression of n, which
   `PluralRule` reads and works out, with `?:`, `||`, `&&`, the comparisons, `%`, numbers and
   brackets.
 - The content stays English. Each name is translated as it's shown, in a context that says what it
-  names, by its kind and id, such as `item 8` (`client/i18n/names.h`), so the content files, `ClientHash`
+  names, by kind and id, such as `item 8` (`client/i18n/names.h`), so the content files, `ClientHash`
   and what the client and the servers say to each other don't change with the language.
-- A widget's ID is its English label, after `###`, so that a window stays where it is, and two
+- A widget's ID is the English label, after `###`, so that a window stays where it is, and two
   widgets with one translation stay two, in any language.
 - The settings' Interface page has Language, kept as `Interface.language`, 6, a code, which the
   client puts into use as soon as it's picked. Pseudo is a language made from the template, for
@@ -59,25 +59,25 @@ error, or what a world says in the chat, are English glued together on the serve
 
 - GNU gettext, with libintl and `.mo` files compiled from the PO files. It's a library
   for each platform and the web build, a compile step for each language, and a locale picked by the
-  environment, where a game picks its language in its settings. Reading the PO files, which are
+  environment, where a game picks the language in the settings. Reading the PO files, which are
   text, takes the client a few hundred lines, and the files are the same ones.
 - gettext's tools, `xgettext` and `msgmerge`, for the template and the merge. They don't know
   our helpers, which take English, or the content files, and they aren't in the lint stage's
   Python image. `scripts/po.py` does both in a file, with nothing to install.
-- JSON files, a key and its string each (not weighed in an episode). There's no plural, no
+- JSON files, a key and a string each (not weighed in an episode). There's no plural, no
   context, no fuzzy and no translator's comment, and no editor that knows them, so each would be
   ours to add.
 - ICU's MessageFormat, with plurals and choices inside each message. ICU is a large library, with
   tens of megabytes of data, which the web build would carry too, for plurals that the
   Plural-Forms rule does in one line.
 - Mozilla's Fluent. A translator can say more in it than in a PO file, as each language's grammar
-  needs, but its libraries are Rust's, JavaScript's and Python's, and few editors know it.
+  needs, but the libraries are Rust's, JavaScript's and Python's, and few editors know it.
 - Keys, such as `settings.sound`, in place of the English. The code would read less plainly, and
-  English would need a separate file, where now an untranslated string shows its English.
+  English would need a separate file, where now an untranslated string shows the English.
 - Translating the content files, a name for each language in each entry. `ClientHash` would hash
   the language, and a client in Romanian couldn't play in a world with one in English, and the
   lands' names are keys.
-- printf's `%s` in the translations. A translation can't put its pieces in another order, and a
+- printf's `%s` in the translations. A translation can't put the pieces in another order, and a
   `%` in a translation would read as a format.
 - A title face with Romanian's letters in place of Cinzel. The game would look different in every
   language, where merging changes only the letters Cinzel lacks.
@@ -90,9 +90,9 @@ error, or what a world says in the chat, are English glued together on the serve
 - Each string on the screen has to go through `Tr` or a helper that translates, and the template
   through `scripts/po.py extract` and `update`, or CI's lint fails. Pseudo shows one that was
   missed, as plain English among the marked.
-- A new string shows in English until it's translated, and a changed one too, while its old
+- A new string shows in English until it's translated, and a changed one too, while the old
   translation is fuzzy, so a language can fall behind without anything breaking.
-- A content name that's renamed keeps its context, so `update` offers its old translation, fuzzy.
+- A content name that's renamed keeps the context, so `update` offers the old translation, fuzzy.
   "3 Skeletons" is a plural of each kind of monster a quest asks for, which the template makes as
   the English does, with an s.
 - Each frame looks up a few hundred strings in a `std::map`, and the content's names build their

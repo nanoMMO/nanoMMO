@@ -12,8 +12,8 @@
 
 namespace nanommo {
 
-/// The stone of a court, darkened by the rock of the canyons, with its trim and
-/// its mortar, and its cloth.
+/// The stone of a court, darkened by the rock of the canyons, with the trim and
+/// the mortar, and the cloth.
 castle::Look LookOf(const world::Canyons& canyons,
                     const world::Canyons::Court& court);
 

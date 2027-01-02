@@ -298,7 +298,7 @@ void Flocks::Add(const Flyer& flyer, const world::Flyers& kind, float scale) {
       flyer.sits ? 0.25f : 0.7f * std::atan2(flyer.way.y, std::max(flat, 0.5f));
   const float cp = std::cos(pitch);
   const float sp = std::sin(pitch);
-  // Ahead, up and right of its middle, in spans.
+  // Ahead, up and right of the middle, in spans.
   const auto place = [&](float ahead, float up, float right) {
     const float a = (ahead * cp - up * sp) * span;
     const float u = (ahead * sp + up * cp) * span;

@@ -1,6 +1,6 @@
 #version 330
 // What the clouds leave of the sun in red, and the floating islands in green, by
-// where its light would meet the sea.
+// where that light would meet the sea.
 
 in vec2 at;
 // The middle's x and z, the height and the width, or 0 for none.

@@ -1,5 +1,5 @@
 #version 330
-// For the rectangles and pictures of raylib's batch, as its default shader.
+// For the rectangles and pictures of raylib's batch, as the default shader.
 
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;

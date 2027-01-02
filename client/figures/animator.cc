@@ -40,7 +40,7 @@ constexpr float kPetBrakes = 40.0f;
 
 // The place under the hand of an owner who pets it.
 constexpr float kPetTooNear = 0.12f;
-// Cosine of the angle to its owner.
+// Cosine of the angle to the owner.
 constexpr float kPetFaces = 0.95f;
 // Radians a second.
 constexpr float kTurnsToPet = 7.0f;
@@ -117,7 +117,7 @@ bool IsTool(const ItemTable& items, uint32_t id) {
 // Which hands hold their items in a skill.
 enum class InHand { kBoth, kMain, kNone };
 
-// Fishing takes the rod in the main hand alone, as a harvest does its tool.
+// Fishing takes the rod in the main hand alone, as a harvest takes the tool.
 InHand InHandOf(const Content& content, const Figure& figure) {
   if (figure.fishing || Fishing(content.skills.fishing, figure.to_skill)) {
     return InHand::kMain;
@@ -238,7 +238,7 @@ uint32_t CastOf(const Content& content, const monsters::Kind& kind,
                              : 0;
 }
 
-// The server sends whom a monster faces as its yaw alone. That is the player
+// The server sends whom a monster faces as a yaw alone. That is the player
 // closest to the line ahead of it.
 uint32_t PreyOf(const Figure& monster,
                 const std::map<uint32_t, Figure>& players, float reach) {
@@ -345,7 +345,7 @@ void Stride(Figure& figure, const protocol::Npc& npc, float seconds) {
       std::clamp(figure.heed + (npc.heeds() != 0 ? heeds : -heeds), 0.0f, 1.0f);
 }
 
-// What a figure does with its hands while it stands.
+// What a figure does with the hands while it stands.
 struct Holding {
   uint32_t emote = 0;
   uint32_t stance = 0;
@@ -594,7 +594,7 @@ void Heel(Figure& pet, const Figure& owner, float seconds) {
   if (motion == protocol::MOTION_IDLE) {
     return;
   }
-  // Along its body, and no closer than half the distance that it keeps.
+  // Along the pet's body, and no closer than half the distance that it keeps.
   const float step =
       std::min(pet.speed * seconds * std::max(0.0f, std::cos(way - pet.yaw)),
                std::max(0.0f, behind + 0.5f * near));
@@ -607,7 +607,7 @@ float TurnToPet(const Figure& owner, const Figure& pet, float turned,
   const bool pets = owner.pets && owner.to == protocol::MOTION_IDLE;
   const float to_pet = std::atan2(pet.position.x - owner.position.x,
                                   pet.position.z - owner.position.z);
-  // From the last turn, since a pet right behind its owner is as far to the
+  // From the last turn, since a pet right behind the owner is as far to the
   // left as to the right.
   return Turn(turned, pets ? to_pet - owner.yaw : 0.0f, kTurnsToPet * seconds);
 }
@@ -663,7 +663,7 @@ void RaiseToHand(Figure& animal, Petting& petting, bool petted, float seconds) {
 
 namespace {
 
-// Wets and burns the figure by its `depth`, and dries it.
+// Wets and burns the figure by the `depth` of the water, and dries it.
 void Soak(Figure& figure, float seconds) {
   // Seconds.
   constexpr float kDries = 20.0f;
@@ -738,7 +738,7 @@ Vector3 OnBody(const Figure& figure, float along) {
           figure.position.z + ahead * std::cos(figure.yaw)};
 }
 
-// Wings open in a jump and carry from its top. Riders beat out of step.
+// Wings open in a jump and carry from the top on. Riders beat out of step.
 //
 //   climbs    beat beat beat beat          fast and deep
 //   holds     beat  beat  beat             slow
@@ -926,7 +926,7 @@ float Crumbled(const Figure& figure, const rig::Rig& rig) {
                     0.0f, 1.0f);
 }
 
-// Takes the look and the times of its kind, and of the skill that it uses.
+// Takes the look and the times of the kind, and of the skill in use.
 void Describe(Figure& figure, const monsters::Kind& kind,
               const protocol::Monster& monster) {
   figure.name = figure.corrupted ? CorruptedNameOf(kind) : NameOf(kind);
@@ -983,7 +983,7 @@ Figure Animator::PlayerOf(const protocol::Player& player, bool you,
     figure.rush.told = player.dashes();
   }
   figure.harvesting = player.harvesting();
-  // The tool is gone as it's put away, with the weapon back in its place.
+  // The tool is gone as it's put away, with the weapon on the back again.
   if (IsTool(content_.items, figure.weapon) &&
       player.weapon() != figure.weapon) {
     figure.stows[0] = kStowed;

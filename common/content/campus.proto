@@ -20,7 +20,7 @@ message Base {
   int32 storey = 4;
 }
 
-// Capture point. A faction captures it by killing its boss.
+// Capture point. A faction captures it by killing the boss.
 message Point {
   uint32 id = 1;
   string name = 2;
@@ -32,9 +32,9 @@ message Point {
   uint32 guardian = 6;
   // Of the land's storeys, where the boss stands.
   int32 storey = 7;
-  // Monsters.kinds id of what shields the boss, or 0. Its look needs `barrier`.
+  // Monsters.kinds id of what shields the boss, or 0. The look needs `barrier`.
   // The boss takes no damage and stays where it is until the barrier has fallen.
-  // Players can't get closer than its `girth`.
+  // Players can't get closer than the `girth`.
   uint32 barrier = 8;
 }
 
@@ -44,7 +44,7 @@ message Tower {
   // Meters from the center of the field.
   float x = 2;
   float z = 3;
-  // Monsters.kinds id. Its look needs `tower`.
+  // Monsters.kinds id. The look needs `tower`.
   uint32 kind = 4;
   // Of the land's storeys.
   int32 storey = 5;

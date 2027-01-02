@@ -34,7 +34,7 @@ class Painter {
 /// Feet on the ground are green, the others red.
 void DrawCreature(Painter& painter, const CreatureBody& body);
 
-/// Looks at the creature from ahead and from its side.
+/// Looks at the creature from ahead and from the side.
 Camera3D CameraAt(const CreatureBody& body);
 
 /// W A S D to walk and Q E to turn, at the easy speeds of the creature.

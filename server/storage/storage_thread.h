@@ -39,7 +39,7 @@ struct Stores {
 ///    |<--asio::post, done(result)--------|
 /// ```
 ///
-/// Players may leave between a job and its answer.
+/// Players may leave between a job and the answer.
 class StorageThread {
  public:
   StorageThread(asio::io_context& io, Database& database, Redis& redis,

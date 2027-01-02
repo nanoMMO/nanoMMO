@@ -7,7 +7,7 @@
 namespace nanommo {
 
 void Breeze::Update(float seconds, Vector2 wind) {
-  // In m/s, under which it's calm and keeps its last direction.
+  // In m/s, under which it's calm and keeps the last direction.
   constexpr float kCalm = 0.05f;
   clock_ += seconds;
   const float speed = Vector2Length(wind);

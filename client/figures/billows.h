@@ -13,7 +13,7 @@ namespace nanommo {
 
 /// Clouds of fire and smoke in flat tones, gathered through a frame.
 ///
-/// All lobes are instances of one ball. billows.glsl has its bumps as a union
+/// All lobes are instances of one ball. billows.glsl has the bumps as a union
 /// of balls, which billows.vert moves the corners by and billows.frag shades.
 /// Whole lobes have a shader without discard, which lets the GPU skip the ones
 /// behind them.

@@ -43,11 +43,11 @@ uniform vec4 seam;
 uniform float seamGlow;
 uniform float seamWidth;
 uniform float drift;
-// The border with water that the crust cools down to. Its z, 1 for a border to
+// The border with water that the crust cools down to. The z, 1 for a border to
 // the north and -1 for one to the south, or 0 without one, and the land's
 // western and eastern edge.
 uniform vec4 cooling;
-// The water's deep color and its glint.
+// The water's deep color and the glint.
 uniform vec4 cooled;
 uniform float bubbles;
 uniform float bubbleSpacing;
@@ -93,14 +93,14 @@ const float kFoam = 0.3;
 // In seconds, for a bubble to swell, and for the molten rock to show.
 const float kSwelling = 2.0;
 const float kBurst = 0.6;
-// The most that a pixel covers of a plate, as a share of its width.
+// The most that a pixel covers of a plate, as a share of the width.
 const float kFinest = 0.03;
 // In seconds, as Wake::kLife, and in meters a second.
 const float kRippleLife = 7.0;
 const float kRippleSpeed = 0.7;
 // Wake::kCourses.
 const float kCourses = 64.0;
-// Meters from a fall to the last of its foam, between two lines of it, and how
+// Meters from a fall to the last of the foam, between two lines of it, and how
 // many lines set out in a second.
 const float kChurns = 6.0;
 const float kLinesApart = 1.1;
@@ -187,7 +187,7 @@ float Churned(vec2 at, float soft) {
                   0.4 * sin(12.0 * turn - 1.9 * seconds);
     float white = 0.75 + 0.22 * lobes;
     foam = max(foam, 1.0 - smoothstep(white - soft, white + soft, away));
-    // Each line keeps its number and its gaps on the way out.
+    // Each line keeps the number and the gaps on the way out.
     float phase = (away + 0.14 * lobes) / kLinesApart - kLinesOut * seconds;
     float number = floor(phase);
     float left = 1.0 - away / kChurns;
@@ -233,7 +233,7 @@ vec3 Mirrored(vec3 eyeward) {
 }
 
 // From 0 to 1, how wide the line of a swimmer's ring is, which thins out to the
-// ends of its two arcs. `off` goes from the ring's middle to here.
+// ends of the two arcs. `off` goes from the ring's middle to here.
 float ArcOf(float course, vec2 off) {
   float turn = 6.2831853 * (course - 1.0) / kCourses;
   float ahead = dot(normalize(off + 1e-5), vec2(sin(turn), cos(turn)));
@@ -319,7 +319,7 @@ vec3 Slabs(vec2 at, float across, float open, float pixels, out vec2 cell) {
   float apart = 0.5 * (near.y - near.x) * across;
   float wide = seamWidth * mix(0.33, 8.0, open * open);
   float drawn = max(wide, 0.6 * pixels);
-  // A narrow cut is no hotter than its rims let it be.
+  // A narrow cut is no hotter than the rims let it be.
   float hottest = mix(0.45, 1.0, smoothstep(0.02, 0.12, wide / across));
   float out_there = min(apart / drawn, 1.0);
   return vec3(apart - drawn, hottest * (1.0 - out_there * out_there),
@@ -334,7 +334,7 @@ float Cut(float edge, float value) {
 
 // The melt and the crust on it, in flat tones. `pixels` is a pixel in meters,
 // `lift` how high the wave is, from 0 to 1, and `cools` from 0 to 1 what the
-// melt keeps of its heat.
+// melt keeps of the heat.
 //
 //   slab      | rim  | red | orange | core | orange | red | rim  | slab
 //   closed       ..... a thin red cut .....
@@ -461,7 +461,7 @@ void main() {
     pixel = vec4(mix(FromBelow(), fogColor, fog), kGrassMark);
     return;
   }
-  // Both ways lie in the triangle's face, which makes this its normal.
+  // Both ways lie in the triangle's face, which makes this the normal.
   vec3 crossed = cross(dFdx(world), dFdy(world));
   vec3 surface =
       dot(crossed, crossed) > 1e-20 ? normalize(crossed) : vec3(0.0, 1.0, 0.0);
@@ -600,7 +600,7 @@ void main() {
     }
   }
 
-  // How far the shore is along the ground, by its slope.
+  // How far the shore is along the ground, by the slope.
   vec3 bed = vec3(world.x, -under, world.z);
   vec3 across_bed = cross(dFdx(bed), dFdy(bed));
   vec3 slope = dot(across_bed, across_bed) > 1e-20 ? normalize(across_bed)

@@ -38,7 +38,7 @@ void main() {
   washed = InstanceTexel(2);
   rest = vertexPosition;
   // As client/figures/corner_marks.h has it. The corners of a cloak move each
-  // frame, and have their place on its cut there.
+  // frame, and have their place on the cut there.
   float mark = vertexTangent.w;
   bool cloak = mark > 6.5;
   made = cloak ? 1.0 : max(mark - 3.0, 0.0);
@@ -61,7 +61,7 @@ void main() {
   gl_Position = mvp * vec4(world, 1.0);
   depth = gl_Position.w;
   int nth = gl_VertexID % 3;
-  // A mesh that shares its corners says in its tangents which each is, with a
+  // A mesh with shared corners says in the tangents which each is, with a
   // 2 that raylib's tangents don't have.
   nth = cloak ? int(mark + 0.5) - 7 : nth;
   corner = mark > 1.5 && !cloak

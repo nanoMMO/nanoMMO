@@ -55,7 +55,7 @@ constexpr float kLinger = 2.4f;
 constexpr float kSlack = 4.5f;
 
 // Meters from the middle of a campfire. It burns within kFireReach (0.8), and a
-// bot shifts its feet.
+// bot shifts on the spot.
 constexpr float kClearOfFire = 1.6f;
 
 // Radians. Hysteresis of the facing, and the turn per tick.
@@ -68,13 +68,13 @@ constexpr float kLastShuffle = 0.2f;
 constexpr auto kSettles = std::chrono::milliseconds(600);
 
 // Meters. A bot that settled steps aside from others only this close, and sets
-// off again once it is this far from its place.
+// off again once it is this far from the place.
 constexpr float kTooClose = 0.55f;
 constexpr float kBesideThem = 1.1f;
 constexpr float kStrays = 1.0f;
-// Turns add up to a few steps, after which the bot goes back to its place.
+// Turns add up to a few steps, after which the bot goes back to the place.
 constexpr float kCreeps = 0.3f;
-// Meters between two looks that count as no progress, this far from its place.
+// Meters between two looks that count as no progress, this far from the place.
 constexpr float kBarely = 0.1f;
 constexpr float kBlocked = 1.5f;
 // Meters from a place out of reach at which the bot stays where it is.
@@ -119,7 +119,7 @@ float RingOf(uint32_t size) {
 }
 
 // Groups are placed one after the other, at the first of a row of random
-// places that keeps its gap to the ones before. Two sides of the followed
+// places that keeps the gap to the ones before. Two sides of the followed
 // player get fewer, which leaves the crowd open there.
 Layout LayOut() {
   Layout layout;
@@ -356,7 +356,7 @@ void Follower::Track(const protocol::Player& them) {
   }
 }
 
-// The group's center moves closer to the player or round them until all of its
+// The group's center moves closer to the player or round them until all the
 // members can stand.
 void Follower::Settle(const Sight& sight) {
   const CrowdSpot spot = CrowdSpotOf(number_, shift_);

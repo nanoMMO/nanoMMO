@@ -31,7 +31,7 @@ constexpr float kBuried = 0.2f;
 constexpr float kReach = 0.9f;
 
 // In meters, how much higher the ground takes what's clear of it to be, on the
-// trunk and on a root, which shows the bark of its back however low it lies.
+// trunk and on a root, which shows the bark of the back however low it lies.
 constexpr float kBareTrunk = 0.14f;
 constexpr float kBareRoot = 0.42f;
 
@@ -60,7 +60,7 @@ constexpr float kSteepest = 2.0f;
 // The knot where a root may part in two.
 constexpr std::size_t kForked = 2;
 
-// In meters, under which a root is a ridge and not flat along its back.
+// In meters, under which a root is a ridge and not flat along the back.
 constexpr float kRidge = 0.1f;
 
 // The highest a root's back may be there.
@@ -133,7 +133,7 @@ float FlaredAt(const Butt& butt, float height) {
 std::vector<Root> RootsOf(const Butt& butt) {
   // In girths, inside the trunk.
   constexpr float kStart = 0.75f;
-  // Shares of the way from there to the root's end, of its rise and of its
+  // Shares of the way from there to the root's end, of the rise and of the
   // width.
   constexpr std::array<float, 7> kOut = {0.0f,  0.17f, 0.33f, 0.52f,
                                          0.71f, 0.88f, 1.05f};
@@ -321,7 +321,7 @@ float Bed::At(float x, float z) const {
 }
 
 void Bed::AddTo(Triangles& marks, const Soil& soil) const {
-  // In meters, as its triangles may cut across the ground's.
+  // In meters, as the triangles of a bed may cut across the ground's.
   constexpr float kOver = 0.04f;
   constexpr std::array<float, 3> kRings = {0.0f, 0.5f, 1.0f};
   const auto point = [&](int k, float out) {

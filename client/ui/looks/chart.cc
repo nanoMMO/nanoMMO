@@ -49,7 +49,7 @@ constexpr int kMostOnSmall = 2048;
 constexpr float kPixelsAMeter = 8.0f;
 
 /// The ground of a land at the corners of squares a meter wide, by rows from
-/// its northwestern corner.
+/// the northwestern corner.
 struct Relief {
   explicit Relief(const Terrain& land)
       : cells(static_cast<int>(2.0f * land.half_size())), from(land.corner()) {
@@ -264,7 +264,7 @@ void Dot(ImDrawList* draw, ImVec2 at, float radius, ImU32 color, ImU32 rim) {
 
 ImU32 Solid(Color color) { return IM_COL32(color.r, color.g, color.b, 255); }
 
-// The ground that a mark stands out from, and its rim.
+// The ground that a mark stands out from, and the rim.
 void Roundel(ImDrawList* draw, ImVec2 at, float radius, ImU32 rim) {
   draw->AddCircleFilled(at, radius + Ui(1.5f), kSheet);
   draw->AddCircle(at, radius, rim, 0, Ui(1.8f));
@@ -319,7 +319,7 @@ const ChartSite* SiteOf(const ChartMarks& marks, int land) {
 // Height of an NPC's name on the full map.
 constexpr float kNpcName = 21.0f;
 
-// Centered on x, with its top at y.
+// Centered on x, with the top at y.
 ImRect NameBox(const std::string& text, ImVec2 at, float size) {
   const ImVec2 extent = Extent(GetFonts().title, size, text);
   return {at.x - extent.x / 2.0f, at.y, at.x + extent.x / 2.0f,
@@ -366,7 +366,7 @@ class Labels {
 
   void Reserve(const ImRect& box) { taken_.push_back(box); }
 
-  // Centered on `at.x` with its top at `at.y`.
+  // Centered on `at.x` with the top at `at.y`.
   bool Add(std::string text, ImVec2 at, float size,
            const Figure* npc = nullptr) {
     const ImRect box = NameBox(text, at, size);
@@ -489,7 +489,7 @@ constexpr float kRim = 9.0f;
 constexpr float kBadge = 12.0f;
 
 // Around the middle of a mark and of a dot, how far off a click counts. The
-// corners of a speech bubble are 15 from its middle.
+// corners of a speech bubble are 15 from the middle.
 constexpr float kMarkReach = 18.0f;
 constexpr float kDotReach = 10.0f;
 constexpr float kFingerReach = 24.0f;

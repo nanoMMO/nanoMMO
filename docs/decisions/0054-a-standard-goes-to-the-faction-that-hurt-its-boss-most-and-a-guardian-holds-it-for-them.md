@@ -1,4 +1,4 @@
-# 54. A standard goes to the faction that hurt its boss most, and a guardian holds it for them
+# 54. A standard goes to the faction that hurt the boss most, and a guardian holds it for them
 
 ## Status
 
@@ -15,29 +15,29 @@ it in turn. He turned down taking one by standing in a circle round it. That lef
 as a boss takes a crowd, and the crowd round a standard is three factions' at once, and what happens
 between one boss and the next, and to the standards between one opening and the next.
 
-A boss's death was already everyone's who took 5% of its health, and it already kept a threat table
+A boss's death was already everyone's who took 5% of the health, and it already kept a threat table
 of what each player's blows had taken from it
 ([0036](0036-a-boss-fights-who-hurt-it-most-and-shares-its-death.md)).
 
 ## Decision
 
-- A standard goes to the faction whose players took the most of its boss's health over the fight,
+- A standard goes to the faction whose players took the most of the boss's health over the fight,
   the threat table summed for each faction as the blows land, and not to the faction of whoever
   landed the last blow (`Taker`, in `server/world/field.h`). A player who leaves in the middle of the fight
   still counts for their faction. On a tie, whichever of the tied factions struck last takes it, so
   the killing blow decides only what the damage can't.
 - As Campus Martius opens, a Warden of Mars holds each standard, which belongs to the field and fights
   anyone. The faction that beats it takes the standard, which everyone there hears, and five seconds
-  later, once its fall has played out, a Guardian rises there for that faction, at full health, with
-  a new id. Another faction takes it by beating the guardian the same way, and its
+  later, once the fall has played out, a Guardian rises there for that faction, at full health, with
+  a new id. Another faction takes it by beating the guardian the same way, and a new
   guardian rises.
-- A guardian fights its faction's rivals and spares its players. Its skills don't land on them, and
+- A guardian fights the faction's rivals and spares the faction's players. The skills don't land on them, and
   their blows don't hurt it, nor count.
-- A boss that goes home, as nobody who hurt it is left within its leash, starts its tally again, as
+- A boss that goes home, as nobody who hurt it is left within the leash, starts the tally again, as
   it heals.
 - The standards' bosses give nobody experience or loot, and the standards count for nothing yet.
-  Campus Martius keeps who holds each in memory, sends it to its players for the board, in
-  `Battle`'s `points`, and starts again from its wardens each time it opens.
+  Campus Martius keeps who holds each in memory, sends it to the players for the board, in
+  `Battle`'s `points`, and starts again from the wardens each time it opens.
 
 ## Alternatives considered
 
@@ -57,7 +57,7 @@ of what each player's blows had taken from it
 ## Consequences
 
 - A faction that brings more players, or better armed ones, takes the standards it fights for,
-  whoever lands the last blow, and holding one means beating the next faction's crowd at its
+  whoever lands the last blow, and holding one means beating the next faction's crowd at the
   guardian.
 - A deploy of Campus Martius, or a crash, loses who held each standard, as it loses the kills.
 - What a standard is worth beside the kills isn't settled yet, and the close names the faction

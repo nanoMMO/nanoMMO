@@ -10,9 +10,9 @@
 
 namespace nanommo {
 
-/// A pointed arch of cut stones, facing z, on its steps at y = 0. In meters.
+/// A pointed arch of cut stones, facing z, on steps at y = 0. In meters.
 struct Arch {
-  /// Half the way through, and the height its sides are straight to.
+  /// Half the way through, and the height that the sides are straight to.
   float half = 1.75f;
   float straight = 3.1f;
   /// The radius of each side's curve, over half.

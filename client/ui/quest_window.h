@@ -35,7 +35,7 @@ class QuestWindow {
   std::optional<protocol::Input> Build(const Company& company,
                                        const protocol::Quests& yours);
 
-  /// The NPC, once the player has asked for its other window.
+  /// The NPC, once the player has asked for the other window.
   std::optional<uint32_t> TakeMore() {
     return std::exchange(more_, std::nullopt);
   }
@@ -77,14 +77,14 @@ class QuestLog {
   bool giving_up_ = false;
 };
 
-/// The quests of an NPC as its window lists them, those to turn in first, then
+/// The quests of an NPC as the window lists them, those to turn in first, then
 /// new ones, those under way and finished ones. Leaves out what the player
 /// can't take yet.
 std::vector<uint32_t> QuestsInOrder(const Content& content,
                                     const std::vector<uint32_t>& quests,
                                     const protocol::Quests& yours);
 
-/// What the NPC says above its quests, in the order of QuestsInOrder(). Empty
+/// What the NPC says above the quests, in the order of QuestsInOrder(). Empty
 /// with a quest to turn in, since the thanks for it come first.
 std::vector<std::string> SaidFirst(const Content& content, uint32_t kind,
                                    const std::vector<uint32_t>& quests,
@@ -114,10 +114,10 @@ struct TrackerLine {
 };
 
 /// Lines of the tracker, quests that players start with first. A quest with
-/// people to meet lists those left in its current stage, or its land from
+/// people to meet lists those left in the current stage, or their land from
 /// another one, and one with places to visit those left, with their land from
 /// another one. One with monsters to kill names their land where they don't
-/// live in this one. A finished one names its giver, and their land from
+/// live in this one. A finished one names the giver, and their land from
 /// another one. `land` indexes Lands().
 std::vector<TrackerLine> TrackerLines(const Content& content,
                                       const protocol::Quests& yours, int land,

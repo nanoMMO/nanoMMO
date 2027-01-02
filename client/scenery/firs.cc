@@ -111,7 +111,7 @@ void AddPresents(std::vector<Face>& faces, const world::Presents& presents,
   }
 }
 
-// With its roots, from under the ground to its thin end.
+// With the roots, from under the ground to the thin end.
 void AddTrunk(std::vector<Face>& faces, const Frame& frame, const Butt& butt,
               float under, float top, float thin, Color bark, Rind rind) {
   constexpr float kSunk = 0.3f;

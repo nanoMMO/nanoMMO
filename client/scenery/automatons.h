@@ -35,7 +35,7 @@ struct Cue {
   float share = 1.0f;
 };
 
-/// `seconds` since the program started. An hourly one stays at its end.
+/// `seconds` since the program started. An hourly one stays at the end.
 Cue CueAt(const automatons::Automaton& automaton, double seconds);
 
 /// Loop to be heard at a place, `seconds` into it.

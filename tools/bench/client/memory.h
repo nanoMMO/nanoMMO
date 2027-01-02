@@ -25,7 +25,7 @@ GpuBytes GpuBytesInUse();
 /// Waits for the GPU to finish what it was sent.
 void FinishGpu();
 
-/// Highest HeapBytes() since its construction, read by a thread each
+/// Highest HeapBytes() since construction, read by a thread each
 /// millisecond.
 class HeapPeak {
  public:

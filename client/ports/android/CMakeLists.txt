@@ -9,7 +9,7 @@ set(android_jar
   ${NANOMMO_ANDROID_SDK}/platforms/android-${NANOMMO_ANDROID_TARGET}/android.jar)
 if(NOT EXISTS ${tools}/aapt2 OR NOT EXISTS ${android_jar})
   message(FATAL_ERROR "The APK takes the SDK's build tools "
-    "${NANOMMO_ANDROID_BUILD_TOOLS} and its platform "
+    "${NANOMMO_ANDROID_BUILD_TOOLS} and the platform "
     "android-${NANOMMO_ANDROID_TARGET}, which aren't under ANDROID_HOME, "
     "\"${NANOMMO_ANDROID_SDK}\"")
 endif()
@@ -48,7 +48,7 @@ set(authority ${PROJECT_SOURCE_DIR}/tls/ca.crt)
 add_custom_target(nanommo_apk ALL
   COMMAND ${CMAKE_COMMAND} -E rm -rf ${apk}/assets ${apk}/lib
   ${assets}
-  COMMAND sh -c "if [ -f '${authority}' ]; then mkdir -p '${apk}/assets/tls' && cp '${authority}' '${apk}/assets/tls/'; else echo 'nanommo_apk: no tls/ca.crt, so this APK learns the authority of a server its player trusts'; fi"
+  COMMAND sh -c "if [ -f '${authority}' ]; then mkdir -p '${apk}/assets/tls' && cp '${authority}' '${apk}/assets/tls/'; else echo 'nanommo_apk: no tls/ca.crt, so this APK learns the authority of a server the player trusts'; fi"
   COMMAND ${CMAKE_COMMAND} -E make_directory ${apk}/lib/${ANDROID_ABI}
   COMMAND ${CMAKE_STRIP} --strip-unneeded
     -o ${apk}/lib/${ANDROID_ABI}/libmain.so $<TARGET_FILE:nanommo_client>

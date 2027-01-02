@@ -33,11 +33,11 @@ absl::StatusOr<MonsterTable> ParseMonsters(std::string_view text);
 /// The names of the lands where a kind spawns, in the order of the file.
 std::vector<std::string> LandsOf(const MonsterTable& table, uint32_t kind);
 
-/// Material of a kind, from its look or else its body.
+/// Material of a kind, from the look or else the body.
 monsters::Material MaterialOf(const MonsterTable& monsters,
                               const monsters::Kind& kind);
 
-/// Checks the pieces of a body against its parts and its rig.
+/// Checks the pieces of a body against the parts and the rig.
 absl::Status CheckPieces(const monsters::Body& body, const rig::Rig& rig);
 
 /// Whether `place` is in the area of a skill cast from `from`. yaw is in

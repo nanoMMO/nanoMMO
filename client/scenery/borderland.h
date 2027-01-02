@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// The way from a tile into its neighbors. It reads the content, since a
+/// The way from a tile into the neighbors. It reads the content, since a
 /// neighbor may not be loaded, and it's empty for a separate land.
 ///
 /// ```
@@ -47,14 +47,14 @@ class Borderland {
     /// Of the seam in between, and whether the neighbor is south of it.
     float seam = 0.0f;
     bool south = false;
-    /// Color of its road over the seam, as in world::Road.
+    /// Color of the road over the seam, as in world::Road.
     uint32_t road = 0;
     world::Stones stones;
     /// From north to south, with the two lands at the ends.
     std::vector<Ground> grounds;
   };
 
-  /// Species of a grove at a seam, with what its colors are multiplied with.
+  /// Species of a grove at a seam, with what the colors are multiplied with.
   struct Grown {
     world::Wild wild;
     Color tint{255, 255, 255, 255};
@@ -84,7 +84,7 @@ class Borderland {
   /// tiles of a seam. Exactly 0 and 1 past the band.
   float South(const Neighbor& neighbor, float x, float z) const;
   static Mix MixAt(const Neighbor& neighbor, float south);
-  /// `own` is the look of the land of the tile. Its air and its sea stay.
+  /// `own` is the look of the land of the tile. The air and the sea stay.
   Look LookAt(const Look& own, float x, float z) const;
 
   /// Part of the places of a neighbor's plants that have one, and of those of

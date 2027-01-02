@@ -5,8 +5,8 @@
 
 namespace nanommo {
 
-/// A magic circle on the ground, drawn over for_ms with an edge of its star
-/// for each blow. Its inner part rises and fades over stay_ms.
+/// A magic circle on the ground, drawn over for_ms with an edge of the star
+/// for each blow. The inner part rises and fades over stay_ms.
 void DrawSigil(const Moment& m, Canvas& canvas);
 
 }  // namespace nanommo

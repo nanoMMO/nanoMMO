@@ -1,5 +1,5 @@
 // The matrices and looks that Instances in instances.cc sent. An instance is
-// 4 texels of its look, then the 3 rows of each of its bones' matrices, from
+// 4 texels of the look, then the 3 rows of the matrix of each bone, from
 // the mesh to the world.
 
 in vec4 vertexBoneIndices;
@@ -57,7 +57,7 @@ vec3 PlaceSize(Placed place) {
          place.z.xyz * place.z.xyz;
 }
 
-// By the inverse transpose, for a mesh stretched along its axes.
+// By the inverse transpose, for a mesh stretched along the axes.
 vec3 PlaceNormal(Placed place, vec3 size, vec3 along) {
   vec3 at = along / max(size, 1e-12);
   return vec3(dot(place.x.xyz, at), dot(place.y.xyz, at),

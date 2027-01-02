@@ -20,7 +20,7 @@ struct Options {
   float still = -1.0f;
 };
 
-/// Renders a shot to <out>/<id>.mp4 with its sound, or a frame of it to a PNG.
+/// Renders a shot to <out>/<id>.mp4 with sound, or a frame of it to a PNG.
 /// Needs the GL context of a window, and ffmpeg for a film.
 ///
 /// ```

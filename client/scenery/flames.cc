@@ -27,7 +27,7 @@ void Fires::Add(const Flame& flame) {
   // Of the noise in a second, up the flame. A small one has finer noise.
   constexpr float kRises = 2.2f;
   constexpr float kLeastTall = 0.8f;
-  // The highest tongues of a wide fire end below the top of its strip.
+  // The highest tongues of a wide fire end below the top of the strip.
   constexpr float kStrip = 1.4f;
   if (flame.left <= 0.0f || flame.tall <= 0.0f) {
     return;

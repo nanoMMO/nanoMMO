@@ -26,7 +26,7 @@ struct GroundSpot {
 };
 
 /// The whole land in rows of that many spots across, from the northwest.
-/// The meshes are what stands on it, and may have its ground in them.
+/// The meshes are what stands on it, and may have the ground in them.
 std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
                                 std::span<const Mesh> meshes, int across,
                                 const Borderland& borderland = {});

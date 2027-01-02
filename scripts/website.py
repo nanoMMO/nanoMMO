@@ -31,7 +31,7 @@ WORN = "#664d39"
 # The names of the client's icons that the website shows.
 SHOWN = ("bag", "character", "coin", "guild", "party", "quests", "sword")
 
-# Of the tile in points, and its pixels per point.
+# Of the tile in points, and the pixels per point.
 WIDE, HIGH, DENSITY = 1024, 768, 1.5
 
 
@@ -141,7 +141,7 @@ def edges():
 
 
 def stroke(points, width):
-    """The outline of a stroke whose width in points depends on the share of its way."""
+    """The outline of a stroke whose width in points depends on the share of the way."""
     last = len(points) - 1
     sides = ([], [])
     for i, (x, y) in enumerate(points):

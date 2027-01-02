@@ -21,12 +21,12 @@
 namespace nanommo {
 
 /// Turns an item from how it is held or worn to how it lies on the ground,
-/// with its lowest point at y = 0 and its middle at x = z = 0.
+/// with the lowest point at y = 0 and the middle at x = z = 0.
 ///
 /// ```
-///   weapon, bone, fish    flat, along z, tipped onto its points of contact
-///   flask                 on its side
-///   shield                on its back
+///   weapon, bone, fish    flat, along z, tipped onto the points of contact
+///   flask                 on one side
+///   shield                on the back
 ///   tunic, trousers       on their back, flattened
 ///   cloak                 rolled up
 ///   cap, boots, pet       upright
@@ -35,7 +35,7 @@ namespace nanommo {
 /// A thin weapon is thickened.
 void LayDown(const items::Item& item, Characters::ItemFaces& faces);
 
-/// How a weapon sticks in the ground by its head, from how it lies. Identity
+/// How a weapon sticks in the ground by the head, from how it lies. Identity
 /// for another item.
 Matrix HeadDown(const items::Item& item, const BoundingBox& lying);
 
@@ -61,7 +61,7 @@ class DropModels {
   HeldPass::Work DrawGlints(const std::vector<LyingDrop>& drops,
                             const Camera3D& camera, const Filter& shown) const;
 
-  /// Height of its top over the ground, in meters.
+  /// Height of the top over the ground, in meters.
   float TopOf(const LyingDrop& drop) const;
 
  private:

@@ -55,7 +55,7 @@ std::array<float, 2> Footfalls(const ModelAnimation& clip, int left,
       low = std::min(low, height(frame));
       high = std::max(high, height(frame));
     }
-    // Down is within a sixth of the way up from its lowest.
+    // Down is within a sixth of the way up from the lowest.
     const float down = low + (high - low) / 6.0f;
     for (int frame = 0; frame < frames; ++frame) {
       const int before = (frame + frames - 1) % frames;

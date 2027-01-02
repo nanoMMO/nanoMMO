@@ -29,7 +29,7 @@ namespace {
 // In meters. Of the walls into the ground, and of the front into the rock.
 constexpr float kDeep = 0.8f;
 constexpr float kIntoRock = 2.0f;
-// From the top of a wall to the top of its merlons.
+// From the top of a wall to the top of the merlons.
 constexpr float kParapet = 1.1f;
 constexpr float kCoping = 0.22f;
 constexpr float kLip = 0.15f;
@@ -40,7 +40,7 @@ constexpr float kPierOut = 0.34f;
 constexpr float kPierDown = 0.9f;
 constexpr float kTorchUp = 3.1f;
 constexpr float kMedallion = 5.0f;
-// Of the coping along the platform, which lies over the edges of its cobbles.
+// Of the coping along the platform, which lies over the edges of the cobbles.
 constexpr float kCopingWide = 0.6f;
 constexpr float kCopingOver = 0.03f;
 // Beside the stairs.
@@ -93,7 +93,7 @@ struct CornerTower {
 
 float TopOf(const Fort& fort) { return fort.tall - kParapet; }
 
-// The piers along a wall, from its middle.
+// The piers along a wall, from the middle.
 std::vector<float> Piers(float half) {
   constexpr float kApart = 8.0f;
   const int most = static_cast<int>((half - 2.0f * kPierHalf) / kApart);
@@ -232,8 +232,8 @@ class FortBed : public CobbleBed {
   Color band_;
 };
 
-// Lays one fort, in meters aside and along from the middle of its yard and up
-// from its ground.
+// Lays one fort, in meters aside and along from the middle of the yard and up
+// from the ground.
 class FortMason {
  public:
   FortMason(const world::Canyons& canyons, const world::Canyons::Court& court,
@@ -290,7 +290,7 @@ class FortMason {
     const Place place = fort_.yard.At(at.aside, at.along);
     return {place.x, floor_ + up, place.z};
   }
-  // A face whose u is 0 in its middle.
+  // A face whose u is 0 in the middle.
   WallFrame Facing(Spot middle, Spot out) const {
     const Vector3 way = Way(out);
     return WallFrame::Flat(At(middle, 0.0f), {way.z, 0.0f, -way.x}, way);
@@ -425,7 +425,7 @@ class FortMason {
     }
   }
 
-  // The arch between the towers, with its portcullis drawn up.
+  // The arch between the towers, with the portcullis drawn up.
   void AddGate(Works& works) {
     constexpr float kIn = 0.25f;
     constexpr float kArch = 2.4f;
@@ -488,7 +488,7 @@ class FortMason {
                   works.main.AddFlat(on(a), on(b), on(c), on(d), out, inlay);
                 });
   }
-  // Drawn up, with its foot above the camera of a player in the gate.
+  // Drawn up, with the foot above the camera of a player in the gate.
   void AddPortcullis(Works& works, const Gap& gap) {
     constexpr float kApart = 0.62f;
     constexpr float kBar = 0.05f;
@@ -514,7 +514,7 @@ class FortMason {
             At({reach, fort_.front()}, up), 0.04f, 0.045f, quarry_.iron);
   }
 
-  // A square tower beside the gate. Its parapet stands out on corbels.
+  // A square tower beside the gate. The parapet stands out on corbels.
   void AddTower(Works& works, float side) {
     constexpr float kPlinth = 1.0f;
     constexpr float kFoot = 0.2f;
@@ -799,7 +799,7 @@ class FortMason {
     Skin band = quarry_.plain;
     band.tint = Shade(quarry_.cloth.tint, 0.76f);
     world::Paving paving = PavingOf(quarry_, kCobble);
-    // Far enough past the corners for its edge to stay whole in them.
+    // Far enough past the corners for the edge to stay whole in them.
     world::Square* square = paving.add_squares();
     square->set_x(yard.middle.x);
     square->set_z(yard.middle.z);

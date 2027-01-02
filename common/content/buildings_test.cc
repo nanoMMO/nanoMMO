@@ -348,14 +348,14 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 house { storeys: 5 }");
             }),
-            "Meadows's house at 6, 6 has 5 storeys, where its kind has 1 to 4");
+            "Meadows's house at 6, 6 has 5 storeys, where the kind has 1 to 4");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 house { storeys: 0 }");
             }),
-            "Meadows's house at 6, 6 has 0 storeys, where its kind has 1 to 4");
+            "Meadows's house at 6, 6 has 0 storeys, where the kind has 1 to 4");
   EXPECT_EQ(
       Refusal([](auto& world) { Only(world, "x: 6 z: 6 tower { sides: 3 }"); }),
-      "Meadows's tower at 6, 6 has 3 sides, where its kind has 5 to 32");
+      "Meadows's tower at 6, 6 has 3 sides, where the kind has 5 to 32");
   EXPECT_EQ(Refusal([](auto& world) {
               Only(world, "x: 6 z: 6 windmill { taper: 1 }");
             }),
@@ -365,7 +365,7 @@ TEST(Buildings, RefusesBuildingsThatDontFit) {
               Only(world, "x: 6 z: 6 gatehouse { arch: 6 }");
             }),
             "Meadows's gatehouse at 6, 6 has an arch of 6 m, which needs "
-            "to be lower than its towers, of 5.2 m");
+            "to be lower than the towers, of 5.2 m");
 }
 
 TEST(Buildings, RefusesFountainsWhoseWaterMissesTheBowlBelow) {
@@ -394,7 +394,7 @@ TEST(Buildings, AnAutomatonOnAWallLeavesTheGroundFree) {
 
 TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 35 z: 15 house {}"); }),
-            "Meadows's house at 35, 15 reaches past its town's wall at its "
+            "Meadows's house at 35, 15 reaches past the town wall where it's "
             "nearest, 39.8266 m out");
   EXPECT_EQ(Refusal([](auto& world) { Only(world, "x: 1 z: 1 well {}"); }),
             "Meadows's well at 1, 1 stands over the middle, where players "
@@ -421,7 +421,7 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
               Only(world, "gatehouse { way: WEST }");
               Add(world, "gatehouse { way: WEST }");
             }),
-            "Meadows's gatehouse at its west way in stands where another "
+            "Meadows's gatehouse at the west way in stands where another "
             "gatehouse does");
   EXPECT_EQ(Refusal([](auto& world) {
               Town(world).set_radius(17.0f);
@@ -430,7 +430,7 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
               PutTheGatesInTown(world);
               Only(world, "gatehouse { way: EAST }");
             }),
-            "Meadows's gatehouse at its east way in stands on the gate at 12, "
+            "Meadows's gatehouse at the east way in stands on the gate at 12, "
             "0 or where players arrive from it");
   EXPECT_EQ(
       Refusal([](auto& world) { Only(world, "gatehouse { way: EAST }"); }), "");
@@ -438,7 +438,7 @@ TEST(Buildings, RefusesBuildingsInTheWayOfTheTown) {
               Only(world, "gatehouse { way: WEST }");
               Add(world, "x: -35.4 z: 3.8 flag {}");
             }),
-            "Meadows's flag at -35.4, 3.8 stands in the gatehouse at its west "
+            "Meadows's flag at -35.4, 3.8 stands in the gatehouse at the west "
             "way in");
   EXPECT_EQ(
       Refusal([](auto& world) {
@@ -460,13 +460,13 @@ TEST(Buildings, RefusesQuirksThatCantBeBuilt) {
   EXPECT_EQ(house("sweep: 1.1"),
             "Meadows's house at 5, 5 has a sweep of 1.1, where the most is 1");
   EXPECT_EQ(house("dormers: 5"),
-            "Meadows's house at 5, 5 has 5 dormers, where its kind has 0 to 4");
+            "Meadows's house at 5, 5 has 5 dormers, where the kind has 0 to 4");
   EXPECT_EQ(
       house("chimneys: 5"),
-      "Meadows's house at 5, 5 has 5 chimneys, where its kind has 0 to 4");
+      "Meadows's house at 5, 5 has 5 chimneys, where the kind has 0 to 4");
   EXPECT_EQ(house("width: 5 passage: 2.4"), "");
   EXPECT_EQ(house("width: 3 passage: 2.4"),
-            "Meadows's house at 5, 5 has a passage of 2.4 m through its 3 m, "
+            "Meadows's house at 5, 5 has a passage of 2.4 m in a width of 3 m, "
             "where each side needs 0.6 m");
 }
 
@@ -520,7 +520,7 @@ TEST(Buildings, RefusesAStoneWallThatCantStand) {
               Town(world).mutable_stone_wall()->set_batter(2.0f);
             }),
             "Meadows's stone wall has a batter of 2 m, which needs to be from "
-            "0 to its thickness of 1.4 m");
+            "0 to the thickness of 1.4 m");
   EXPECT_EQ(
       Refusal([](auto& world) {
         Town(world).mutable_stone_wall()->mutable_creeper()->set_leaf(0.0f);

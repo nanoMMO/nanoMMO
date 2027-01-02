@@ -69,7 +69,7 @@ constexpr float kHotbarFoot = 14.0f;
 constexpr float kHotbarHalf = 358.0f;
 // From potion_slot.cc, to the right of the hotbar.
 constexpr float kPotion = 86.0f;
-// Height kept free for announcements.cc, and its limit as a fraction of the
+// Height kept free for announcements.cc, and the limit as a fraction of the
 // screen height. The touch layout has shorter and narrower limits.
 constexpr float kSaid = 336.0f;
 constexpr float kSaidUnderBoard = 238.0f;
@@ -293,7 +293,7 @@ void DrawSideways(float time) {
       colors::kGold, ICON_FA_MOBILE_SCREEN_BUTTON);
   gilded::DrawTitle(draw, {size.x / 2.0f, size.y * 0.36f}, Ui(30.0f),
                     Tr("Turn the phone"));
-  const char* line = Tr("nanoMMO is played with the phone on its side.");
+  const char* line = Tr("nanoMMO is played with the phone held sideways.");
   const float wrap = size.x * 0.8f;
   const float points = Ui(20.0f);
   const ImVec2 words = text->CalcTextSizeA(points, size.x, wrap, line);

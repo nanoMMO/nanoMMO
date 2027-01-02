@@ -16,10 +16,10 @@ was back, about twice as often. That had been possible since episode 40.
 ## Decision
 
 - Everything a client sends is taken as made up. What it asks for is checked on the server, against
-  the world as the server has it, never against anything the client says about its player.
+  the world as the server has it, never against anything the client says about the player.
 - `nanommo_cheat` is the server's red-team client, in the repo with the game. It tries each rule a
   client should keep and prints what it gets for breaking it. A server test proves each rule holds.
-- A cheat found to work gets its fix and its test in the same release, so the red-team client never
+- A cheat found to work gets a fix and a test in the same release, so the red-team client never
   goes public ahead of the fix for what it finds.
 
 ## Alternatives considered
@@ -32,7 +32,7 @@ was back, about twice as often. That had been possible since episode 40.
 
 ## Consequences
 
-- Each new kind of input needs its check on the server, and a way for the red-team client to try it.
+- Each new kind of input needs a check on the server, and a way for the red-team client to try it.
 - The red-team client is public, with the fixes for what it found.
 - A check the client also does, such as a cooldown it shows, is done twice, once to show it, and
   once, on the server, to keep it.

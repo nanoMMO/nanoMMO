@@ -5,9 +5,9 @@
 
 namespace nanommo {
 
-/// What a blow throws out from the place of its LIGHT art, once the light has
-/// peaked and in its color. The time that the light takes to go out says how
-/// heavy the blow is.
+/// What a blow throws out from the place of the LIGHT art, once the light has
+/// peaked and in the same color. The time that the light takes to go out says
+/// how heavy the blow is.
 ///
 /// ```
 ///      \    |||    /      pillar, from 0.45 s

@@ -18,7 +18,7 @@ class Scene;
 
 /// Small guardians in Campus Martius. The guardian of a standard sends out a
 /// group on a timer, for the faction that holds it. They march to the nearest
-/// standard that the faction doesn't hold and attack its rivals on the way.
+/// standard that the faction doesn't hold and attack rivals on the way.
 ///
 /// ```
 ///     held standard                             other standard

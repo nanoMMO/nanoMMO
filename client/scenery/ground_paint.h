@@ -22,7 +22,7 @@ struct Slope {
   float bare = 0.0f;
 };
 
-/// The colors of a land's ground, a color for each corner of its cells.
+/// The colors of a land's ground, a color for each corner of the cells.
 class GroundPaint {
  public:
   /// The colors that the heights and slopes give alone.

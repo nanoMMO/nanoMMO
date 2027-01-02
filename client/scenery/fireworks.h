@@ -107,7 +107,7 @@ class Fireworks {
 /// 1, in the shell's axes with +z ahead.
 std::vector<Vector3> WaysOf(const fireworks::Layer& layer, uint32_t seed);
 
-/// Share of its way that a star has gone, in air that slows it.
+/// Share of the way that a star has gone, in air that slows it.
 float Spread(float age);
 
 /// Offset of a star from the burst. `way` is in meters.

@@ -19,7 +19,7 @@ namespace nanommo {
 
 namespace {
 
-// Time during which clients show a drop falling from its monster.
+// Time during which clients show a drop falling from the monster.
 constexpr std::chrono::seconds kFall{1};
 
 // Meters. Drops lie on a sunflower spiral around the monster, kApart from each

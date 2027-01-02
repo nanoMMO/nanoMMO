@@ -20,7 +20,7 @@ record says what came with the choice rather than why it won.
 - The code follows Google's C++ style guide, from the first line (see
   [Code style and checks](../checks.md)). The guide doesn't use exceptions, so a function that can
   fail returns `absl::Status` or `absl::StatusOr`, as `TickInterval` did first, in episode 1.
-- What two sides need is a library both link, built once, as with the protocol, the content and its
+- What two sides need is a library both link, built once, as with the protocol, the content and the
   checks, the terrain, the bag's rules and, from episode 68, how a player walks.
 
 ## Alternatives considered
@@ -39,7 +39,7 @@ record says what came with the choice rather than why it won.
   `-ffp-contract=off`, which keeps the compiler from fusing a multiply and an add.
 - Memory and threading bugs are ours to find. Episode 28 added AddressSanitizer,
   UndefinedBehaviorSanitizer, ThreadSanitizer, two fuzzers and clang-tidy. UBSan then caught the
-  server's test destroying its `io_context` before the server (episode 29), and ThreadSanitizer a
+  server's test destroying the `io_context` before the server (episode 29), and ThreadSanitizer a
   race in civetweb, which `patches/` fixes.
 - Libraries that throw need care, so nlohmann's JSON is read through a helper that checks before it
   asks (episode 21), and cpp-httplib builds with `HTTPLIB_NO_EXCEPTIONS`.

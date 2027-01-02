@@ -82,7 +82,7 @@ float ReachOf(std::span<const Vector2> outline, Vector2 way) {
   return 0.0f;
 }
 
-// A plane through what a strap goes round, with its two axes.
+// A plane through what a strap goes round, with the two axes of the plane.
 class StrapPlane {
  public:
   explicit StrapPlane(const TautLoop& loop)
@@ -312,7 +312,7 @@ std::vector<SkinCorner> BandsRound(std::span<const SkinSpot> weapon,
                                    const Sling& sling) {
   constexpr float kBandWide = 0.036f;
   constexpr float kBandStep = 0.02f;
-  // From where a hand takes it, as shares of the way to its low end.
+  // From where a hand takes it, as shares of the way to the low end.
   constexpr std::array<float, 2> kBands = {0.3f, 0.62f};
   const float end = sling.upright ? sling.foot : sling.tip;
   std::vector<SkinCorner> corners;

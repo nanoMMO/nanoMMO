@@ -36,12 +36,12 @@ constexpr std::array<Tip, 22> kLoading = {{
      true,
      {Action::kJump}},
     {N_("$0, or a key that walks tapped twice, dashes out of a monster's reach "
-        "before its skill lands."),
+        "before the skill lands."),
      true,
      {Action::kDash}},
     {N_("A sweep or a stomp along the ground misses whoever is in the air as "
         "it lands.")},
-    {N_("A monster stands still and glows before it uses its skill. Step away "
+    {N_("A monster stands still and glows before it uses a skill. Step away "
         "before it lands.")},
     {N_("What a monster drops lies on the ground around it. Press $0 beside "
         "it to pick it all up."),
@@ -50,7 +50,7 @@ constexpr std::array<Tip, 22> kLoading = {{
     {N_("Your loot is yours for a minute. After that, others can take it "
         "from the ground.")},
     {N_("Going up a level fills your health, even in the middle of a fight.")},
-    {N_("A second weapon in the off hand adds half its damage to your blows.")},
+    {N_("Your blows gain half the damage of a second weapon in the off hand.")},
     {N_("Keep the bones you find. Crafting turns them into swords, bucklers "
         "and potions.")},
     {N_("With a pickaxe in your bag, press $0 beside a crystal to mine it. "
@@ -82,7 +82,7 @@ constexpr std::array<Tip, 22> kLoading = {{
 }};
 
 constexpr std::array<Tip, 8> kDeath = {{
-    {N_("A monster stands still and glows before it uses its skill. Step away "
+    {N_("A monster stands still and glows before it uses a skill. Step away "
         "before it lands.")},
     {N_("A swing holds you in place until it ends. Let go of Strike as a "
         "monster starts to glow.")},

@@ -21,7 +21,7 @@ The movement keys lead relative to the camera, and the server applies them at on
   limit from turning the player round and back.
 - The client sends the choice as `Input.back`. The server derives the speed and the facing from it (`Backs` in
   `server/world/air.h` and `World::Go`), and the client's prediction runs the same functions.
-- A walk backwards ignores Shift, wades as much slower as a walk does, and keeps its speed in a jump.
+- A walk backwards ignores Shift, wades as much slower as a walk does, and keeps the same speed in a jump.
 - Swimmers and players on a mount turn round, and a dash faces the way it goes.
 
 ## Soft collision
@@ -56,7 +56,7 @@ middles of two players is 0.9 m, of two riders 1.6 m, and of a rider and a playe
 - `World::Spread` moves monsters that chase a player apart with `Bodies::Aside` as well
   ([Room round a monster](monsters.md#room-round-a-monster)).
 - Players walk through monsters. Whoever stops or fights inside the [girth](monsters.md#girth) of a large one is moved
-  out to its side at the speeds of the table (`OutOf` in `server/world/bodies.h`), since its body would hide them.
+  out to the side at the speeds of the table (`OutOf` in `server/world/bodies.h`), since the body would hide them.
 
 In a simulated battle of a minute with 12 players a side, 1.7% of the fighters are within half a meter of another one,
 and 5.7% with 30 a side. Skills that rush or jump to a target still end next to others, who come apart within a few
@@ -74,11 +74,11 @@ Walking, a jump, a dash, an attack or a hit gets them up again.
 |---|---|---|---|
 | Bench of a town, two to a bench | A `prop` of the kind `BENCH` | Away from the bench, toward the side that the player came from | `bench` |
 | Chair at a clockwork figure's table | The `chair` of an [automaton](world.md#automatons) | The figure | `table` |
-| Bench of a castle, one per 0.72 m of its length | A `fitting` of the kind `BENCH` | The table or the desk beside it, and else the side that the player came from | `table` or `bench` |
+| Bench of a castle, one per 0.72 m of length | A `fitting` of the kind `BENCH` | The table or the desk beside it, and else the side that the player came from | `table` or `bench` |
 | Throne | A `fitting` of the kind `THRONE` | As the throne does | `throne` |
 
 - `SeatsOf` (`common/content/seats.h`) derives the seats of a land from the content on the server, the
-  clients and the bots alike. A seat has its place in that list as its id.
+  clients and the bots alike. The place of a seat in that list is the id.
 - A client offers seats within 1.5 m (`kSeatReach`) that are free, and the server takes a request from
   up to 2 m, since a client is ahead of it. A seat holds one player.
 - Most seats are inside of a solid or closer to a table than a body can stand. `Seating::Hold` moves the
@@ -89,7 +89,7 @@ Walking, a jump, a dash, an attack or a hit gets them up again.
   Skills tab and the chat commands leave them out.
 - A player who rides, flies, swims or uses a skill can't sit down, and one who sits has to get up before crafting,
   fishing or harvesting.
-- The client leaves its prediction out from the request until the player stands again, and draws the
+- The client leaves the prediction out from the request until the player stands again, and draws the
   place that the server sends.
 
 ## Swimming
@@ -106,7 +106,7 @@ or lava is at a height of 0 (`Terrain::kSeaLevel`) in all lands.
 
 V, which dashes on land, dives while it is held, and Space, which jumps on land, rises. Without either, a
 diver floats up at 0.4 m/s (`buoyancy`). A touch screen shows two discs for them in place of the skills while
-its player swims.
+the player swims.
 The camera follows a diver under the surface from 0.9 m down
 ([The view from under the water](figures.md#the-view-from-under-the-water)).
 
@@ -141,7 +141,7 @@ A player has a height over the place where they would stand or float (`Position:
 
 ### The current at sea
 
-A land ends 255.5 m from its middle along each axis. In the last 40 m (`current.from`) a current carries
+A land ends 255.5 m from the middle along each axis. In the last 40 m (`current.from`) a current carries
 swimmers back, at a speed that grows with the distance to 1.25 times the fastest swim
 (`current.strongest`) at the edge. A player swimming out with Shift comes to a stop about 8 m before the
 edge, and a player without input drifts back to where the current starts. The speed of the current is a
@@ -150,7 +150,7 @@ multiple of that of the swimmer, which keeps a faster player inside too.
 ### Lava
 
 The liquid of the Ashlands has a `burn`, which makes it lava. A player burns while their soles are under
-its surface, from the first tick, and for 3 s (`lasts`) after they leave it. The rates are shares of
+the surface, from the first tick, and for 3 s (`lasts`) after they leave it. The rates are shares of
 the player's full health a second, which gives all levels the same time.
 
 | | Rate | Dead from full health in |
@@ -179,7 +179,7 @@ come from the land's `jump` in `data/world.txtpb` ([World](world.md#jumps)).
 ```
 
 With $h$ for `height`, $g_\uparrow$ for `rising` and $g_\downarrow$ for `falling`, a full jump starts at the speed
-$v_0$ that reaches $h$, and is at its top after $t_\uparrow$ seconds.
+$v_0$ that reaches $h$, and is at the top after $t_\uparrow$ seconds.
 
 $$
 v_0 = \sqrt{2 g_\uparrow h} = 6.07 \text{ m/s} \qquad t_\uparrow = \frac{v_0}{g_\uparrow} = 0.38 \text{ s}
@@ -193,7 +193,7 @@ $$
 
 The fall takes $\sqrt{2h / g_\downarrow} = 0.33$ s. Once the key is up on the way to the top, `let_go` multiplies
 $g_\uparrow$ by 3, after which a body that rises at $v$ gets $v^2 / (6 g_\uparrow)$ higher. `Climb` in
-`server/world/air.cc` computes a stretch of time from these formulas, whatever its length, which lets the client
+`server/world/air.cc` computes a stretch of time from these formulas, whatever the length, which lets the client
 draw a part of a tick on the curve of the whole one.
 
 - A press up to 0.12 s before a landing counts as the player lands (`early`), and so does one up to 0.1 s
@@ -201,17 +201,17 @@ draw a part of a tick on the curve of the whole one.
 - A jump uses `Position::height`, the number a diver has below 0. `Fly` in `server/world/air.h` is the
   vertical step, and the server and the client's prediction both run it.
 - Each solid has a height (`Footprint::top`, `RockTop` for boulders, `Terrain::TreeHeight` for trees). A
-  body whose soles are over it passes over the solid, and a lower one is stopped at its side.
+  body whose soles are over it passes over the solid, and a lower one is stopped at the side.
 - Benches, crates, barrels, sacks, planters, carts, woodpiles, the rims of fountains, wells without a
   roof and boulders carry a player, who walks on the top as on a floor. Who stands with their middle past
   the edge slides off.
 - Walls, houses, gates, market stalls, trees and terminals don't carry (`carries`), and are too high for a
-  jump. Who falls on one from above slides off its nearest side to the ground at 5 m/s. The height of a
+  jump. Who falls on one from above slides off the nearest side to the ground at 5 m/s. The height of a
   building (`TallOf`) is the upper bound of the drawn one.
-- The roofs of a [castle](castles.md) and the face of its [crag](island.md#crags) don't carry either, and a body
+- The roofs of a [castle](castles.md) and the face of the [crag](island.md#crags) don't carry either, and a body
   slides down their slope (`Cover::Down`, `Terrain::OffTheCrag`). One that is held up on the way, such as between two
   walls, is put on the closest open ground within 8 m that has a meter of room around it, and on higher ground
-  where there is none at its level or below (`OpenBy` in `server/world/air.cc`).
+  where there is none at that level or below (`OpenBy` in `server/world/air.cc`).
 - The sill of a doorway carries a body that comes from above, as at the head of a stair inside a wall. A place where
   the top under a body is less than 1.8 m from the ceiling over it (`Room::under`, `Room::over`) is closed.
 - Melee reaches 2 m above the ground, or above the solid that a player stands on (`Terrain::Within`), which
@@ -238,7 +238,7 @@ Woolly Mammoth have a `low` of 0.5 m, which a full jump is over for about 0.5 s.
 dodge, and the blows of players land as before.
 
 The server decides by what the player saw. It keeps a low blow as it lands (`World::Strike`) until an input
-arrives from a moment at which its player had that moment on the screen (`Input.seen`), then looks at
+arrives from a moment at which the player had that moment on the screen (`Input.seen`), then looks at
 whether they were in the air (`World::Judge`).
 
 <!-- diagram: blow -->
@@ -263,7 +263,7 @@ straight ahead without them. The numbers come from the land's `dash` in `data/wo
 ```
 
 With $D$ for `distance` and $T$ for `lasts`, the speed of the dash falls linearly to 0 while the keys walk the player as
-usual, which leaves the speed of the run, or none, at its end. The dash adds $D$ meters in total, and a tick between the
+usual, which leaves the speed of the run, or none, at the end. The dash adds $D$ meters in total, and a tick between the
 moments $t_1$ and $t_2$ moves the player by the difference of two squares.
 
 $$
@@ -286,12 +286,12 @@ $$
 - The dead, swimmers, riders (`Pace::dash` is 0 on a mount) and those in the cast of a skill don't dash. For
   someone who sits, the press stands them up.
 - A walk to a clicked place goes on through a dash without movement keys, as does a run up to a target
-  (`World::RunOn`). The server turns the dash along the path, runs on under it and finds the path again from its
+  (`World::RunOn`). The server turns the dash along the path, runs on under it and finds the path again from the
   end (`World::DashOnTheWay`), since the dash goes straight on at a corner. A place within the 6.2 m that the dash
-  and its run cover would lie behind the player, and the press ends that walk.
-- A dash asked for in a normal swing starts after its last blow and cuts the rest of the swing. One asked for
-  in a cast is dropped, and a skill asked for in a dash starts at its end.
+  and the run cover would lie behind the player, and the press ends that walk.
+- A dash asked for in a normal swing starts after the last blow and cuts the rest of the swing. One asked for
+  in a cast is dropped, and a skill asked for in a dash starts when the dash ends.
 - A blow that lands during a dash hits as it does at other times. A dash helps against a wind-up by leaving
-  its area before the blow.
+  the area before the blow.
 - The thin line under the health bar shows the share of the cooldown that has passed, and fades once it is
   full. On a touch screen the disc of the dash fills up in the same way.

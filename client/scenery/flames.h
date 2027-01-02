@@ -17,7 +17,7 @@ inline constexpr Color kFireColor = {255, 140, 40, 255};
 struct Flame {
   Vector3 at{};
   float tall = 1.0f;
-  /// Radius of its foot. The flame of a candle has 0 and ends in a point.
+  /// Radius of the foot. The flame of a candle has 0 and ends in a point.
   float wide = 0.0f;
   Color color = kFireColor;
   /// How much of it burns, from 0 to 1.
@@ -29,7 +29,7 @@ struct Flame {
 struct Halo {
   /// The middle of what shines.
   Vector3 at{};
-  /// Meters from the middle to its end.
+  /// Meters from the middle to the end.
   Vector3 along{};
   /// Meters from it to where the light ends.
   float reach = 0.0f;
@@ -38,7 +38,7 @@ struct Halo {
 
 /// The fires of a frame, in the flame style of `strokes.frag` that the skills
 /// use. Each one is a strip that faces the camera, and noise that runs up the
-/// strip parts it into tongues toward its top.
+/// strip parts it into tongues toward the top.
 ///
 /// ```
 ///      )  (

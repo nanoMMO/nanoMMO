@@ -15,7 +15,7 @@ constexpr float kSwingPeak = 0.11f;
 /// the impact unmasked.
 constexpr float kSwingLead = 0.022f;
 
-/// Aerodynamic noise of a swing with its follow-through.
+/// Aerodynamic noise of a swing with the follow-through.
 Samples Swing(Arm arm, uint32_t seed);
 
 /// Broadband noise of a body that dashes past, loudest after kRushPeak seconds.

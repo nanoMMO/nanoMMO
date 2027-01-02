@@ -55,12 +55,12 @@ Bend Both(const Bend& first, const Bend& then);
 /// From one bend at 0 to the other at 1, the short way round.
 Bend Mix(const Bend& from, const Bend& to, float share);
 
-/// A joint takes its bones with it. `metre` is a meter in model units.
+/// A joint takes the bones on it along. `metre` is a meter in model units.
 void Turn(const Bend& bend, const Joints& joints, float metre,
           const ModelSkeleton& skeleton, Transform* pose,
           const Hinges& hinges = {});
 
-/// By bone. Slides move a joint in its parent's frame, in model units.
+/// By bone. Slides move a joint in the parent's frame, in model units.
 void Turn(std::span<const Quaternion> turns, std::span<const Vector3> slides,
           const ModelSkeleton& skeleton, Transform* pose,
           const Hinges& hinges = {});
@@ -79,7 +79,7 @@ void SkinBone(Model& model, int bone);
 /// Also works out the matrices the GPU skins with.
 void Apply(const Bend& bend, const Joints& joints, float metre, Model& model);
 
-/// By its bones, from the shoulder down.
+/// By bones, from the shoulder down.
 struct ArmBones {
   int upper = -1;
   int lower = -1;

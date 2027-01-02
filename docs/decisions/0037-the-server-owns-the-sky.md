@@ -6,8 +6,8 @@ Accepted
 
 ## Context
 
-Each land had one look, all the time, with its sky, its fog, its sun in one place, and as many of
-its clouds out as its `cloudiness` said. A player could change it for themselves on the settings'
+Each land had one look, all the time, with one sky, one fog, the sun in one place, and as many of
+the clouds out as the `cloudiness` said. A player could change it for themselves on the settings'
 Sky page, with colour pickers and four looks to pick from. Nobody else saw what they picked, and
 nothing in the world changed with time.
 
@@ -32,7 +32,7 @@ and the same sunset.
 
 ## Alternatives considered
 
-- Each client works the sky out from the same function and its clock. The clocks
+- Each client works the sky out from the same function and the local clock. The clocks
   of players' computers differ, by minutes on some, so two players side by side would see the rain
   start at different times. The server's clock is the one everybody shares already.
 - The server keeps the weather as state, changing it at random as it goes, and saves it. It's
@@ -48,6 +48,6 @@ and the same sunset.
   that ignores it, or that a player turns off, gains nothing. The rules of the world don't read
   it.
 - A future event, a storm over a boss fight, say, is a change to `SkyAt` or a value the server
-  sends in its place, without a change to the client.
+  sends in place of it, without a change to the client.
 - Every land's weather can be found for any moment, past or future, from the function alone, which
   the tests do (`server/world/weather_test.cc`).

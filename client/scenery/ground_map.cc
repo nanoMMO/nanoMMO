@@ -106,7 +106,7 @@ std::vector<GroundSpot> SpotsOf(const Terrain& terrain,
     }
   }
 
-  // In meters. What's lower over the ground has its shade.
+  // In meters. What's lower over the ground doesn't cover it.
   constexpr float kLowest = 0.7f;
   constexpr float kStep = 0.6f;
   std::vector<float> covered(spots.size());

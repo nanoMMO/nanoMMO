@@ -20,10 +20,10 @@ class LiveMesh {
 
   void Clear();
 
-  /// Counterclockwise from its front. Skipped once the buffers are full.
+  /// Counterclockwise from the front. Skipped once the buffers are full.
   void Add(Vector3 a, Vector3 b, Vector3 c, Vector3 normal, Color color);
 
-  /// With the normal of its face.
+  /// With the normal of the face.
   void Add(Vector3 a, Vector3 b, Vector3 c, Color color);
 
   void Upload();

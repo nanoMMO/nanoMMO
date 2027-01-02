@@ -15,7 +15,7 @@ namespace nanommo {
 /// don't see them until it is over or they move, and nothing hurts them.
 ///
 /// ```
-///   Start() --> Shelter.left = its length --> Step() --> 0
+///   Start() --> Shelter.left = the length --> Step() --> 0
 ///                                      |
 ///                                      +-- moves, attacks, Leave() --> 0
 /// ```

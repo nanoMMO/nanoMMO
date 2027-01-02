@@ -31,7 +31,7 @@ constexpr float kPixelsAMeter = 6.0f;
 constexpr float kWallRise = 0.3f;
 constexpr float kRoofRise = 0.8f;
 constexpr float kLine = 0.55f;
-// Height of the horizontal cut through a storey, in meters above its floor.
+// Height of the horizontal cut through a storey, in meters above the floor.
 constexpr float kCutAt = 1.4f;
 constexpr float kStoreyTall = 6.0f;
 

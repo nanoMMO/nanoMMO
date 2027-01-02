@@ -36,7 +36,7 @@ float Strokes(vec2 p, vec2 along, float apart, float seed) {
 
 void main() {
   vec2 at = vec2(gl_FragCoord.x, screen.x - gl_FragCoord.y) / screen.y;
-  // How far inside the box, with its corners rounded.
+  // How far inside the box, with the corners rounded.
   vec2 off = abs(at - box.xy - 0.5 * box.zw) - 0.5 * box.zw + kRound;
   float inside = kRound - length(max(off, 0.0)) - min(max(off.x, off.y), 0.0);
 

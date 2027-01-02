@@ -97,7 +97,7 @@ namespace nanommo {
 ///   DrawTransparent()  same target without depth writes
 ///         |            contact shadows, sea, weather, effects
 ///         v
-///   Fx::DrawBends()    heat_ of PostProcess, shares its depth
+///   Fx::DrawBends()    heat_ of PostProcess, shares the depth
 ///         |
 ///         v
 ///   PostProcess::Draw()
@@ -176,7 +176,7 @@ class Renderer {
   void set_wall_clock(double seconds) { wall_clock_ = seconds; }
 
   const Camera3D& camera() const { return camera_; }
-  /// `follows` enables Parting between the camera and its target.
+  /// `follows` enables Parting between the camera and the target.
   void set_camera(const Camera3D& camera, bool follows = false) {
     camera_ = camera;
     follows_ = follows;
@@ -211,7 +211,7 @@ class Renderer {
   /// Lights the pane of a terminal of the land. The share goes from 0 to 1.
   void set_lit_pane(int terminal, float share);
 
-  /// Called by set_terrain() after each part of a land, with its name. For
+  /// Called by set_terrain() after each part of a land, with the name. For
   /// nanommo_client_bench.
   void set_progress(std::function<void(std::string_view part)> progress) {
     progress_ = std::move(progress);
@@ -225,11 +225,11 @@ class Renderer {
   /// `aloft` as in LandScene.
   std::unique_ptr<LandScene> Build(const Terrain& terrain, int land,
                                    bool aloft = false);
-  /// Draws one more land. Its tile doesn't overlap the others.
+  /// Draws one more land. The tile doesn't overlap the others.
   void Add(std::unique_ptr<LandScene> scene);
   /// Frees a land. The others stay as they are, up to their borders.
   void Remove(int land);
-  /// Whether a land is among them, by its index into Lands().
+  /// Whether a land is among them, by index into Lands().
   bool Draws(int land) const { return lands_.Has(land); }
   const LandSet& lands() const { return lands_; }
 
@@ -243,14 +243,14 @@ class Renderer {
 
   void set_cubes(std::vector<Cube> cubes) { cubes_ = std::move(cubes); }
   /// Stands a room in the land of the camera's target, until set_terrain() or
-  /// RemoveHall(). `floor` is its height in m.
+  /// RemoveHall(). `floor` is the height in m.
   void AddHall(CastleModel hall, const castle::Look& look, float floor,
                std::vector<Bulk> bulks = {});
   void RemoveHall();
   bool has_hall() const;
   /// Moves the doors and the devices of a dungeon, see LandScene.
   void set_dungeon(const protocol::Dungeon& dungeon);
-  /// Of its devices, since the last Animate().
+  /// Of the devices, since the last Animate().
   std::span<const Mechanisms::Heard> devices_heard() const;
   /// Sets the cubes and the knots of the lands' gates, until set_terrain().
   void set_gates();
@@ -456,8 +456,8 @@ class Renderer {
   void ShadeByClouds(const RenderFrame& frame,
                      std::span<const Program* const> programs) const;
 
-  /// Sets what the air over a land has from the land, which is the snow on its
-  /// leaves and the light of its sea.
+  /// Sets what the air over a land has from the land, which is the snow on the
+  /// leaves and the light of the sea.
   void TakeAir(const LandScene& land, Atmosphere& air) const;
   /// The frame with the air over a land. That of the camera's target has it as
   /// it is.

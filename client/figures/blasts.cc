@@ -129,7 +129,7 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
              .rim = {0x24, 0x08, 0x0E, 0xFF},
              .middle = {0xFF, 0xF4, 0xD6, 0xFF}});
   }
-  // The pose holds what a lobe looks like, and its place moves on.
+  // The pose holds what a lobe looks like, and the place moves on.
   const float posed = std::floor(t * kPosesASecond + 1e-3f) / kPosesASecond;
   const Vector3 chest = Vector3Add(m.feet, {0.0f, 0.9f, 0.0f});
   const Vector3 core = Vector3Add(middle, {0.0f, 0.4f * reach, 0.0f});
@@ -196,7 +196,7 @@ void DrawFireball(const Moment& m, Canvas& canvas) {
       const Body& parent = bodies[static_cast<std::size_t>(k) % bodies.size()];
       const float high = -0.25f + 1.2f * m.Random(i, 3);
       const float flat = std::sqrt(std::max(1.0f - high * high, 0.0f));
-      // Out of the side of its parent that is away from the middle.
+      // Out of the side of the parent that is away from the middle.
       const Vector3 away = Vector3Subtract(parent.at, middle);
       turn = std::atan2(away.x, away.z) + 2.6f * (m.Random(i, 1) - 0.5f);
       out = {std::sin(turn), 0.0f, std::cos(turn)};

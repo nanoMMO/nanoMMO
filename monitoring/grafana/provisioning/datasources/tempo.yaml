@@ -14,7 +14,7 @@ datasources:
         hide: false
       streamingEnabled:
         search: true
-      # Link from a span to the log lines with its trace id.
+      # Link from a span to the log lines with the trace id.
       tracesToLogsV2:
         datasourceUid: loki
         spanStartTimeShift: -1m

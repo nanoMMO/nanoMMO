@@ -114,7 +114,7 @@ stop_bots() {
     >/dev/null
 }
 
-# Undoes the fault even if this script is killed. restore() stops it by its $0.
+# Undoes the fault even if this script is killed. restore() stops it by the name in $0.
 backstop() {
   nohup sh -c "sleep $((seconds + 15)); $1" nanommo-chaos-backstop \
     >/dev/null 2>&1 &
@@ -320,7 +320,7 @@ if [[ $experiment == war-replay ]]; then
 fi
 
 say "injected $injected, restored $restored_at, steady again $recovered"
-# Alloy decides on a trace 10 s after its first span.
+# Alloy decides on a trace 10 s after the first span.
 sleep 15
 from=$((injected - 1))
 end=$(date +%s)

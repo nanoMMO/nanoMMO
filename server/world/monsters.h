@@ -26,7 +26,7 @@ struct Home {
   Position at;
 };
 
-/// The homes in a land, by its index into Lands(). They follow from the content
+/// The homes in a land, by the index into Lands(). They follow from the content
 /// and the terrain's seed, which the client has too.
 std::vector<Home> HomesIn(const Terrain& terrain, int land,
                           const MonsterTable& table);
@@ -45,9 +45,9 @@ constexpr float kHomeFromAGate = 30.0f;
 /// wander.
 constexpr float kHomeFromTheWall = 15.0f;
 /// Meters from the middle of a camp to a road over a neck, at least. Leaves
-/// about as many camps in a land as it has without its necks.
+/// about as many camps in a land as it has without the necks.
 constexpr float kHomeFromARoad = 30.0f;
-/// Meters from the middle of a camp to the water under a fall, at least. Its
+/// Meters from the middle of a camp to the water under a fall, at least. The
 /// homes lie 5 m around the middle.
 constexpr float kHomeFromAPool = 8.5f;
 
@@ -60,11 +60,11 @@ std::vector<std::pair<float, float>> Camps(const Terrain& terrain, int count,
 std::chrono::nanoseconds RandomRest(const Monster& monster,
                                     std::mt19937& random);
 
-/// Meters from its middle that others keep clear of.
+/// Meters from the monster's middle that others keep clear of.
 float RoomOf(const Monster& monster);
 
-/// Distance from its prey where it stops, inside its reach and with the prey
-/// outside its body. Meters.
+/// Distance from the prey where a monster stops, within reach and with the
+/// prey outside the body. Meters.
 float StopsAt(const Monster& monster);
 
 /// Depth of the water it hunts in. Without swims, as deep as players can stand,
@@ -76,7 +76,7 @@ void Hurry(const Monster& monster, const WorldGround& ground, Position& at,
            Coordinate to_x, Coordinate to_z);
 
 /// Whether the player is out of the monster's reach where it can't follow, in
-/// water that it keeps out of, on wings, or off its island in the sky.
+/// water that it keeps out of, on wings, or off the island in the sky.
 bool OutOfReach(const Monster& monster, const Player& player,
                 const WorldGround& ground);
 
@@ -90,7 +90,7 @@ void Wander(Monster& monster, const IdMap<Player>& players,
             std::chrono::nanoseconds time, std::mt19937& random);
 
 /// Meters from home within which a monster goes for whoever hurt it. Counts
-/// from the edge of its wandering, and from home for a boss.
+/// from the edge of where it wanders, and from home for a boss.
 float ChaseOf(const Monster& monster);
 
 /// Highest threat within the chase, else the nearest in sight and within the

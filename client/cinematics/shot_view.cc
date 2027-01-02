@@ -28,7 +28,7 @@ namespace {
 // Meters, for a player and for an NPC without a height.
 constexpr float kGrown = 1.85f;
 
-// Share of a figure's height that its eyes are at.
+// Share of a figure's height that the eyes are at.
 constexpr float kEyes = 0.9f;
 
 // Meters that the camera of a portrait keeps from the ground.
@@ -133,7 +133,7 @@ bool WeatherNamed(const Shot& shot, protocol::Weather& weather) {
          protocol::Weather_Parse("WEATHER_" + shot.sky().weather(), &weather);
 }
 
-// Moves the points of a shot, wherever its messages have them.
+// Moves the points of a shot, wherever the messages in it have them.
 void Move(google::protobuf::Message& message, nanommo::Place by) {
   if (message.GetDescriptor() == Point::descriptor()) {
     Point& point = static_cast<Point&>(message);

@@ -30,7 +30,7 @@ Atmosphere Blend(const Atmosphere& a, const Atmosphere& b, float share);
 /// of the sun, as a share of the way to overhead.
 float Rainbow(float wetness, float raining, float height);
 
-/// The moon goes through its phases in this many nights.
+/// The moon goes through all phases in this many nights.
 inline constexpr int kMoonNights = 8;
 float MoonPhase(int64_t unix_ms);
 

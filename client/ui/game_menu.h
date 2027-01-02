@@ -134,7 +134,7 @@ class GameMenu {
   float viewed_ = 0.0f;
   MenuTab tab_ = MenuTab::kCharacter;
   float shown_ = 0.0f;
-  /// Tab transition from 0 to 1, and its direction, -1 or 1.
+  /// Tab transition from 0 to 1, and the direction, -1 or 1.
   float turned_ = 1.0f;
   float side_ = 0.0f;
   /// Seconds since the last blow, and the health it took.

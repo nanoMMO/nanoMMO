@@ -93,7 +93,7 @@ class Session : public std::enable_shared_from_this<Session> {
         [this, self = shared_from_this()](std::error_code error,
                                           std::size_t size) {
           if (error) {
-            Close("the page went before its handshake");
+            Close("the page went before the handshake");
             return;
           }
           const std::string head = request_.substr(0, size);

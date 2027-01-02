@@ -36,7 +36,7 @@ class Seating {
   /// Moves a player on the way to a seat or from it. False for the others.
   bool Hold(uint32_t id, Player& player, std::chrono::nanoseconds time);
 
-  /// Of a land by its index into Lands(), by id.
+  /// Of a land by the index into Lands(), by id.
   const std::vector<Seat>& SeatsIn(int land);
 
  private:

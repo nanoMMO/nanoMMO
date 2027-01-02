@@ -363,7 +363,7 @@ TEST(Content, RefusesAPieceThatIsntAPartOfTheBodyOnItsRig) {
   EXPECT_EQ(
       nanommo::CheckPieces(Skeleton(content, {{"Tail", 15}}), content.rig)
           .message(),
-      "the body \"skeleton\"'s piece \"Tail\" is on a joint its rig doesn't "
+      "the body \"skeleton\"'s piece \"Tail\" is on a joint the rig doesn't "
       "have");
   EXPECT_EQ(
       nanommo::CheckPieces(Skeleton(content, {{"Hips", 15}}), content.rig)
@@ -417,7 +417,7 @@ TEST(Content, RefusesAPieceThatComesOffAtFullHealthOrAtNone) {
         nanommo::CheckPieces(Skeleton(content, {{"Head", health}}), content.rig)
             .message(),
         absl::StrCat("the body \"skeleton\"'s piece \"Head\" comes off at ",
-                     health, "% of its health, which has to be from 1 to 99"));
+                     health, "% health, which has to be from 1 to 99"));
   }
 }
 
@@ -439,7 +439,7 @@ TEST(Content, RefusesPiecesOffABodyUnderOneSkin) {
   ASSERT_TRUE(nanommo::CheckPieces(skinned, content.rig).ok());
   skinned.set_blend(0.04f);
   EXPECT_EQ(nanommo::CheckPieces(skinned, content.rig).message(),
-            "the body \"skeleton\" has one skin over its parts, which no piece "
+            "the body \"skeleton\" has one skin over the parts, which no piece "
             "comes off");
 }
 
@@ -466,7 +466,7 @@ TEST(Content, ChecksThePiecesOfEachBodyAgainstItsOwnRig) {
       << nanommo::CheckContent(content).message();
   tail.set_bone("LeftForeArm");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the body \"cat\"'s piece \"LeftForeArm\" is on a joint its rig "
+            "the body \"cat\"'s piece \"LeftForeArm\" is on a joint the rig "
             "doesn't have");
 }
 
@@ -570,7 +570,7 @@ TEST(Content, RefusesAShellThatDoesntAddUp) {
   EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 1 width: 0.02 }")),
             "");
   EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 2 width: 0.02 }")),
-            "a shell on the Hips has a strap past its rings");
+            "a shell on the Hips has a strap past the rings");
   EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 1 studs: 3 }")), "");
   EXPECT_EQ(message(absl::StrCat(kTube, "straps { to_ring: 1 }")),
             "a shell on the Hips has a strap without a width");
@@ -823,7 +823,7 @@ TEST(Content, RefusesRigsThatDontAddUp) {
           .ok());
   EXPECT_EQ(refused(absl::StrCat(
                 kLegs, "walk { speed: 1.8 cycle_ms: 1000 stance: 1 } ", kRun)),
-            "the walk's feet are down for none of its cycle, or all of it");
+            "the walk's feet are down for none of the cycle, or all of it");
   EXPECT_EQ(
       refused(absl::StrCat(kLegs, kWalk, "run { cycle_ms: 750 stance: 0.4 }")),
       "the run needs a speed and a cycle");
@@ -953,7 +953,7 @@ TEST(Content, RefusesLegsThatDontAddUp) {
                                  "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" "
                                  "ankle: \"LeftFoot\" tip: \"LeftToeBase\" } ",
                                  kGaits)),
-            "the leg from LeftUpLeg has the tip of its toes without a ball");
+            "the leg from LeftUpLeg has the tip of the toes without a ball");
   EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kJoints, kLeg,
                                              "walk { speed: 1.8 cycle_ms: 1000 "
                                              "stance: 0.6 lands: [ 0, 0.5 ] } ",
@@ -972,7 +972,7 @@ TEST(Content, RefusesLegsThatDontAddUp) {
                            "stance: 0.6 } ",
                            "run { speed: 3.1 cycle_ms: 750 "
                            "stance: 0.4 lands: [ 0, 1 ] }")),
-      "the run lands a leg at 1 of its cycle, which is from 0 to under 1");
+      "the run lands a leg at 1 of the cycle, which is from 0 to under 1");
   EXPECT_TRUE(nanommo::ParseRig(absl::StrCat(kJoints, kLeg, kGaits,
                                              "idle { keys { at_ms: 100 "
                                              "turns { bone: \"Tail\" yaw: 10 "
@@ -995,7 +995,7 @@ TEST(Content, RefusesLegsThatDontAddUp) {
                                  "legs { hip: \"LeftUpLeg\" knee: \"LeftLeg\" "
                                  "ankle: \"LeftFoot\" bend {} } ",
                                  kGaits)),
-            "the leg from LeftUpLeg bends its knee no way at all");
+            "the leg from LeftUpLeg bends the knee no way at all");
 }
 
 TEST(Content, RefusesSwimsThatJumpAsTheyLoop) {
@@ -1205,7 +1205,7 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
             "the Hen walks at 0 m/s and runs at -2 m/s");
   EXPECT_EQ(
       refused("kinds { id: 1 name: \"Hen\" fight { reach: 1.5 girth: 2 } }"),
-      "the Hen has a girth of 2 m, past its reach");
+      "the Hen has a girth of 2 m, past the reach");
 
   nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
   nanommo::figures::Part* part = content.monsters.bodies.at("cat").add_parts();
@@ -1217,7 +1217,7 @@ TEST(Content, RefusesMonsterRigsThatDontAddUp) {
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
   content.monsters.kinds.at(1).mutable_look()->set_swing(24);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
-            "the Skeleton swings with the Pounce, which turns a bone Tail1 its "
+            "the Skeleton swings with the Pounce, which turns a bone Tail1 the "
             "rig doesn't have");
 
   content = *nanommo::ReadContent(NANOMMO_CONTENT);
@@ -1262,8 +1262,8 @@ TEST(Content, ChecksTheMovesOfTheMonstersSkills) {
               *look.mutable_casts(0) = slam;
               slam.set_name("Colossal Slam");
             }),
-            "the Bone Cleave has a move for a Colossal Slap, which its "
-            "monsters don't have");
+            "the Bone Cleave has a move for a Colossal Slap, which no "
+            "monster that uses it has");
   EXPECT_EQ(refused([&](auto& look) {
               *look.mutable_casts(0) = slam;
               nanommo::skills::Move& move =
@@ -1271,7 +1271,7 @@ TEST(Content, ChecksTheMovesOfTheMonstersSkills) {
               move.mutable_keys(0)->set_at_ms(1900);
               move.mutable_tracks(0)->mutable_places(0)->set_at_ms(1900);
             }),
-            "the Bone Colossus's Colossal Slam lands at 2000 ms, where its "
+            "the Bone Colossus's Colossal Slam lands at 2000 ms, where the "
             "move has no key");
   EXPECT_EQ(
       refused([&](auto& look) {
@@ -1394,7 +1394,7 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: the left hand holds it 1.2 of the way up, where "
             "it holds it from 0 to 1");
   EXPECT_EQ(LookProblem("polearm {} length: 2 grip: 0.3 second_grip: 0.32"),
-            "the Pike's look: the hands hold it 0.3 and 0.32 of the way up its "
+            "the Pike's look: the hands hold it 0.3 and 0.32 of the way up the "
             "2 m, where they need 0.1 m between them");
   EXPECT_EQ(LookProblem("polearm {} length: 2.2 grip: 0.3"), "");
   EXPECT_EQ(LookProblem("polearm {} grip: 0.3"),
@@ -1411,11 +1411,11 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
 
   EXPECT_EQ(LookProblem("sword { curve: 0.1 wraps: 64 } length: 1"), "");
   EXPECT_EQ(LookProblem("sword { blade: 1.2 } length: 1"),
-            "the Pike's look: a sword's blade takes 1.2 of its length, where "
+            "the Pike's look: a sword's blade takes 1.2 of the length, where "
             "it takes more than 0 and less than 1");
   EXPECT_EQ(LookProblem("sword { curve: 0.8 } length: 1"),
             "the Pike's look: a sword's curve is 0.8, where it bows from -0.5 "
-            "to 0.5 of its length");
+            "to 0.5 of the length");
   EXPECT_EQ(LookProblem("sword { wraps: 5000 } length: 1"),
             "the Pike's look: a sword has 5000 turns of wrapping, past the "
             "most, 64");
@@ -1439,7 +1439,7 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
                         "butt: 0.3 tassel: 0.2 bands: 32 } length: 1.5"),
             "");
   EXPECT_EQ(LookProblem("polearm { head_length: 1.3 } length: 1.5"),
-            "the Pike's look: a polearm's head takes 1.47 m of its 1.5 m, "
+            "the Pike's look: a polearm's head takes 1.47 m of 1.5 m, "
             "which leaves less than 0.1 m of shaft");
   EXPECT_EQ(LookProblem("polearm { shaft: -0.03 } length: 2"),
             "the Pike's look: a polearm's shaft is -0.03, where it needs more "
@@ -1453,10 +1453,10 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
   EXPECT_EQ(LookProblem("axe { blades: 3 } length: 1"),
             "the Pike's look: an axe has 3 blades, where it has 1 or 2");
   EXPECT_EQ(LookProblem("axe { reach: 0.02 } length: 1"),
-            "the Pike's look: an axe's reach is 0.02, where its edge stands "
+            "the Pike's look: an axe's reach is 0.02, where the edge stands "
             "out past the haft, of 0.036");
   EXPECT_EQ(LookProblem("axe { bit: 1 } length: 1"),
-            "the Pike's look: an axe's head takes 1.05 m of its 1 m, which "
+            "the Pike's look: an axe's head takes 1.05 m of 1 m, which "
             "leaves less than 0.1 m of shaft");
 
   EXPECT_EQ(LookProblem("mace { head: HEAD_SPIKED points: 48 } length: 1"), "");
@@ -1477,7 +1477,7 @@ TEST(Content, RefusesWeaponsThatWouldntForge) {
             "the Pike's look: a staff's glow is 50, where it glows from 0 to "
             "10");
   EXPECT_EQ(LookProblem("staff { gem: GEM_CRYSTAL size: 1 } length: 1.8"),
-            "the Pike's look: a staff's head takes 2.435 m of its 1.8 m, which "
+            "the Pike's look: a staff's head takes 2.435 m of 1.8 m, which "
             "leaves less than 0.1 m of shaft");
 
   EXPECT_EQ(LookProblem("mace { glow: 10 } length: 1"), "");
@@ -1660,7 +1660,7 @@ TEST(Content, RefusesMonsterSkillsThatDontAddUp) {
             "the Ash Skeleton's Slam has no range");
   EXPECT_EQ(
       slam("size: 3 range: 4 telegraph_ms: 500 cooldown_ms: 500").message(),
-      "the Ash Skeleton's Slam starts from 4 metres, outside its 3");
+      "the Ash Skeleton's Slam starts from 4 metres, outside the size of 3");
   EXPECT_EQ(
       slam("size: 3 range: 1.5 telegraph_ms: 499 cooldown_ms: 500").message(),
       "the Ash Skeleton's Slam shows for 499 ms, too short to step out "
@@ -1767,7 +1767,7 @@ TEST(Content, RefusesPhasesThatDontAddUp) {
                    "phases { health: 60 skills: 1 }")
                   .ok());
   EXPECT_EQ(boss("phases { health: 90 }").message(),
-            "the Colossus's phase 1 starts at 90% of its health, not at 100%");
+            "the Colossus's phase 1 starts at 90% health, not at 100%");
   EXPECT_EQ(boss("phases { health: 100 } phases { health: 0 }").message(),
             "the Colossus's phase 2 starts at 0%, when it's dead");
   EXPECT_EQ(boss("phases { health: 100 } phases { health: 60 } "
@@ -1886,7 +1886,7 @@ TEST(Content, RefusesARouteThatAnNpcCantWalk) {
   stop->set_x(70.0f);
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Guard in Meadows has a stop at 70, -9, further than 60 m from "
-            "its place");
+            "where it stands");
 }
 
 TEST(Content, RefusesIdlesForNpcsThatDontAddUp) {
@@ -1926,11 +1926,11 @@ TEST(Content, RefusesPetsThatDontAddUp) {
   EXPECT_EQ(with([](nanommo::items::Item& item) {
               item.mutable_look()->clear_pet();
             }).message(),
-            "the Kitten goes in the pet slot, but its look has no pet");
+            "the Kitten goes in the pet slot, but the look has no pet");
   EXPECT_EQ(with([](nanommo::items::Item& item) {
               item.mutable_equip()->set_slot(nanommo::items::SLOT_HEAD);
             }).message(),
-            "the Kitten has a pet in its look, but doesn't go in the pet slot");
+            "the Kitten has a pet in the look, but doesn't go in the pet slot");
 }
 
 TEST(Content, RefusesACorruptionThatDoesntAddUp) {
@@ -2020,7 +2020,7 @@ TEST(Content, RefusesUniformsThatDontAddUp) {
   EXPECT_EQ(refusal(1),
             "the uniform of Concordia has the Sword, which isn't clothing");
   EXPECT_EQ(refusal(8),
-            "the uniform of Concordia has the Plain Jacket over another of its "
+            "the uniform of Concordia has the Plain Jacket over another of the "
             "items");
 }
 
@@ -2193,7 +2193,7 @@ TEST(Content, RefusesBasesThatDontAddUp) {
   nanommo::Content woods = content;
   woods.campus.mutable_bases(0)->set_z(-160.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
-            "Concordia's base in Campus Martius is past its field");
+            "Concordia's base in Campus Martius is past the field");
 }
 
 TEST(Content, PutsEachStandardOnTheFieldInEveryWorld) {
@@ -2219,7 +2219,7 @@ TEST(Content, RefusesStandardsThatDontAddUp) {
   nanommo::Content woods = content;
   woods.campus.mutable_points(0)->set_x(160.0f);
   EXPECT_EQ(nanommo::CheckContent(woods).message(),
-            "Campus Martius's Eagle is past its field");
+            "Campus Martius's Eagle is past the field");
   nanommo::Content unknown = content;
   unknown.campus.mutable_points(1)->set_warden(99);
   EXPECT_EQ(nanommo::CheckContent(unknown).message(),
@@ -2462,7 +2462,7 @@ TEST(Content, RefusesPlacesToVisitThatDontAddUp) {
   mill.set_land("Ashlands");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Webs by the Road asks to visit the mill in the Ashlands, "
-            "outside its land");
+            "outside the quest's land");
   mill.set_land("Atlantis");
   EXPECT_EQ(nanommo::CheckContent(content).message(),
             "the Webs by the Road asks to visit the mill in a land called "

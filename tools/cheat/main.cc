@@ -333,7 +333,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
         if (next == nullptr) {
           return 0;
         }
-        // A change makes the second instance save its bag, sword included.
+        // A change makes the second instance save the bag, sword included.
         connection.reset();
         nanommo::protocol::Place free;
         free.set_bag(FreeSlot(next->inventory()));
@@ -345,7 +345,7 @@ int Trade(asio::ssl::context& tls, const std::string& name,
           std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
         std::cout << "cheat: on " << kNextPort << ", " << name
-                  << " still has its sword, and puts it in the bag"
+                  << " still has the sword, and puts it in the bag"
                   << std::endl;
         next.reset();
         return Back(tls, name, password, sword);
@@ -384,8 +384,8 @@ int Trade(asio::ssl::context& tls, const std::string& name,
         offer.mutable_offer()->add_bag(*slot);
         connection->Send(Trading(offer));
         offered = slot;
-        std::cout << "cheat: " << name << " offers its sword, from slot "
-                  << *slot << std::endl;
+        std::cout << "cheat: " << name << " offers a sword, from slot " << *slot
+                  << std::endl;
       }
       continue;
     }
@@ -818,7 +818,7 @@ class Solo {
       std::cout << "is "
                 << std::hypot(picked->drawn_x() - us->drawn_x(),
                               picked->drawn_z() - us->drawn_z())
-                << " m from its monster, ";
+                << " m from the monster, ";
     }
     const double seconds = Seconds(now);
     std::cout << "hits " << hits_.PerSecond(seconds) << " times a second, "

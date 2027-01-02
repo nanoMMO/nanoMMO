@@ -45,7 +45,7 @@ struct Wall {
 
 struct Column {
   Place at;
-  /// Meters. Of a hexagon, from the middle to its sides (Hexagon).
+  /// Meters. Of a hexagon, from the middle to the sides (Hexagon).
   float radius = 0.0f;
   bool hexagon = false;
 
@@ -84,7 +84,7 @@ void Walk(const WorldGround& ground, Position& at, Coordinate to_x,
 void Prowl(const WorldGround& ground, Position& at, Coordinate to_x,
            Coordinate to_z, float deepest);
 
-/// m/s. Slower in water, by its depth.
+/// m/s. Slower in water, by the depth.
 float SpeedAt(const WorldGround& ground, Position at, bool run,
               const Pace& pace);
 

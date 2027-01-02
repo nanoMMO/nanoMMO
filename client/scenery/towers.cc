@@ -19,12 +19,12 @@ namespace nanommo {
 namespace {
 
 // In meters. A round wall in courses of eight stones each, from the foot up,
-// with claws on its rim that hold the vortex, see VortexOver().
+// with claws on the rim that hold the vortex, see VortexOver().
 //
 //      ,|     |,     tips
 //     //       \\     horns
 //    [__|__|__|__]   the rim
-//      \_______/     its collar
+//      \_______/     the collar
 //      |__|__|_|     the loose courses, with a hoop in the faction's color
 //      |_|__|__|
 //     [_|__|__|_]    the stump
@@ -121,7 +121,7 @@ Cube StoneOf(const Course& course, int nth, int k, float foot, Color color) {
           .yaw = turn};
 }
 
-// Relative to the middle of the cube, without its yaw.
+// Relative to the middle of the cube, without the yaw.
 std::vector<Vector3> CornersOf(const Cube& cube) {
   const Triangles mesh = MeshOf(cube.shape);
   const Vector3 size = cube.size - Vector3{2 * kGap, 2 * kGap, 2 * kGap};
@@ -134,7 +134,7 @@ std::vector<Vector3> CornersOf(const Cube& cube) {
   return corners;
 }
 
-// What stays once a tower has fallen, from the middle of its foot. `broken`
+// What stays once a tower has fallen, from the middle of the foot. `broken`
 // adds the top that shows then.
 std::vector<Cube> StumpOf(Color rock, bool broken) {
   std::vector<Cube> stones;

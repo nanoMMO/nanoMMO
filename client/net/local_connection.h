@@ -28,7 +28,7 @@ namespace nanommo {
 /// In-process world for offline play, stepped in Poll(). Isn't saved.
 class LocalConnection final : public Link {
  public:
-  /// With `joined`, a land of the continent has its neighbors around it.
+  /// With `joined`, a land of the continent has the neighbors around it.
   LocalConnection(const Content& content, std::string name, int land = 0,
                   bool joined = false);
 

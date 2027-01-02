@@ -16,7 +16,7 @@
 
 namespace nanommo {
 
-/// The sky over a land, with its sun and its clouds that drift with the wind.
+/// The sky over a land, with the sun and the clouds that drift with the wind.
 class Sky {
  public:
   static constexpr int kClouds = 40;

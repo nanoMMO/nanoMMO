@@ -1,5 +1,5 @@
 #version 330
-// Figures under water, seen from over it. A corner keeps its place in the
+// Figures under water, seen from over it. A corner keeps the same place in the
 // picture, with a wobble, and takes the depth of the surface over it, for what
 // stands before the water to hide it.
 
@@ -20,7 +20,7 @@ out vec3 own;
 out float under;
 // How far behind the surface, as a share of the way from the eye to it.
 out float behind;
-// The z of the eye, which the z of a place tends to as its w does to 0.
+// The z of the eye, which the z of a place tends to as the w does to 0.
 flat out float nearest;
 
 #include "instances.glsl"

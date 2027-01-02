@@ -74,7 +74,7 @@ class Transits {
 
   /// False if no knot is close enough.
   bool Swallow(const Figure& figure, const Frame& frame);
-  /// Moves a swallowed figure into its knot.
+  /// Moves a swallowed figure into the knot.
   void Pull(Figure& figure) const;
   void Arrive(const std::vector<Figure>& before, std::vector<Figure>& now,
               const Frame& frame);

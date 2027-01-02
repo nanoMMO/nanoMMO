@@ -39,7 +39,7 @@ std::optional<float> Meeting(Place a, Place b, Place c, Place d) {
              : std::nullopt;
 }
 
-// `curve` and the distance to each of its points from the first.
+// `curve` and the distance to each of the points from the first.
 struct Line {
   std::vector<Place> curve;
   std::vector<float> gone;

@@ -11,7 +11,7 @@ namespace nanommo {
 namespace {
 
 // Meters past the inner face of the walls. A player is in from the doorway on,
-// where no wall lets them, and is out again past its steps.
+// where no wall lets them, and is out again past the steps.
 constexpr float kIn = HouseRoom::kWall + 0.15f;
 constexpr float kOut = HouseRoom::kWall + 0.8f;
 

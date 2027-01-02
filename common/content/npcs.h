@@ -21,7 +21,7 @@ constexpr float kStrokeReach = 1.3f;
 /// m/s, of an NPC whose Route has none.
 constexpr float kPace = 1.4f;
 
-/// Meters from the place of an NPC to a stop of its route, at most.
+/// Meters from the place of an NPC to a stop of the route, at most.
 constexpr float kFarthestStop = 60.0f;
 
 struct NpcTable {

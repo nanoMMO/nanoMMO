@@ -1,6 +1,6 @@
 # Cinematics
 
-A cinematic is a scene that takes the whole screen in place of the game, with its camera, figures, music and
+A cinematic is a scene that takes the whole screen in place of the game, with a camera, figures, music and
 lines of text. A quest or a new character starts it, and the player can skip it. The scenes are entries in
 `data/cinematics.txtpb`, made of the same shots as [the films](cinema.md#shots), and a new one needs no code.
 
@@ -15,7 +15,7 @@ lines of text. A quest or a new character starts it, and the player can skip it.
 
 ## A first scene
 
-An entry with one shot and two lines is a complete cinematic. The shot takes its length from the lines, and the
+An entry with one shot and two lines is a complete cinematic. The length of the shot comes from the lines, and the
 lines take theirs from the time that it takes to read them.
 
 ```protobuf
@@ -41,7 +41,7 @@ The client plays it as the files are saved, in an endless repeat.
 ./build/bin/nanommo_client --view data "The Lighthouse"
 ```
 
-`nanommo_cinema` checks its shots for figures that stand in a wall or a tree, and draws a frame of one without the
+`nanommo_cinema` checks the shots for figures that stand in a wall or a tree, and draws a frame of one without the
 text.
 
 ```sh
@@ -58,17 +58,17 @@ text.
 | `reached` | Once the goal of the quest is reached, such as at the last of the [places to visit](quests.md#places-to-visit) |
 | `done` | Once the quest is turned in |
 
-- It plays in its `land` alone. A player who turns the quest in elsewhere sees the scene on the way back
+- It plays in the `land` of the entry alone. A player who turns the quest in elsewhere sees the scene on the way back
   through that land.
 - A character sees it once. The world sets the flag `watched_<id>` on the player as it starts, which is saved
   with the flags of the quests.
 - The client waits until the player has stood in peace for 0.8 s (`App::Quiet`, `client/app/cinematics.cc`),
   which means without an open window or a loading screen, out of deep water and with the monsters within 14 m at
   rest.
-- A cinematic that is due as the player arrives in its land starts out of the loading screen. The screen lifts on
+- A cinematic that is due as the player arrives in the land starts out of the loading screen. The screen lifts on
   the first shot (`Loading::lifts`), and the game appears once the scene is over.
-- The log of a finished quest has a button to watch its cinematic again, in the land that the scene is set in.
-- A client with `--watch` skips those of `new_character`, since each of its starts is a new character.
+- The log of a finished quest has a button to watch the cinematic again, in the land that the scene is set in.
+- A client with `--watch` skips those of `new_character`, since each start of it is a new character.
 
 ## The prologue
 
@@ -89,20 +89,20 @@ The cinematic of `new_character` plays in two parts, split at the first shot tha
 | Start of the client | Prologue before the login |
 |---|---|
 | With a login in the settings, from an earlier version | No |
-| On low graphics, or on a page that crashed at its last visit | No, since the login has no land behind it there |
+| On low graphics, or on a page that crashed at the last visit | No, since the login has no land behind it there |
 | With `--offline`, `--watch` or `--view` | No, since these have no login |
 | With a cinematic in another land than the Meadows | No |
 
 ## The shots
 
-A shot has the fields of [a film](cinema.md#shots), with its camera, players, NPCs, monsters, sky, corrupted
+A shot has the fields of [a film](cinema.md#shots), with the camera, players, NPCs, monsters, sky, corrupted
 ground and fireworks. A cinematic adds the fields below.
 
 | Field | What it does |
 |---|---|
 | `lines` | The text, see [Lines](#lines) |
 | `portrait` | The camera in front of a face, see [Portraits](#portraits) |
-| `fade_in`, `fade_out` | Seconds from black at the start of the shot, and to black at its end |
+| `fade_in`, `fade_out` | Seconds from black at the start of the shot, and to black at the end |
 | `seconds` | The length, which follows from the lines if unset |
 | `you` of a player | Puts the character of the player in this place, with their name, looks, clothes and weapon |
 | `gestures` of an NPC | Emotes by their id in `emotes.txtpb`, as for a player |
@@ -130,10 +130,10 @@ get their translations as `cinematic <id>` ([Translations](translations.md)).
 
 | Field of `portrait` | What it does |
 |---|---|
-| `player`, `npc` | The figure, by its id in the shot for a player or by its place in the list of NPCs, from 1 |
+| `player`, `npc` | The figure, by the id in the shot for a player or by the place in the list of NPCs, from 1 |
 | `back` | Meters from the face, 2.2 if unset. A wave needs 3.3 or more, or the bars cut off the raised hand |
 | `drift` | Meters that the camera comes closer during the shot |
-| `turn` | Degrees around the figure, from in front of it toward its left |
+| `turn` | Degrees around the figure, from in front of it toward the figure's left |
 | `side` | Meters that the face is to the right of the middle of the picture |
 | `fov` | Degrees of the picture from top to bottom, 32 if unset |
 
@@ -147,7 +147,7 @@ shots {
 
 ### Music
 
-`song` is the name of a file in `client/assets/music` without its `.ogg`, `song_from` the seconds into it at which
+`song` is the name of a file in `client/assets/music` without the `.ogg`, `song_from` the seconds into it at which
 it starts, and `volume` a factor on the volume of the music from 0 to 1. The music of the game fades out for the
 song and comes back after it, within 1.4 s (`Score`, `client/sound/score.h`). Sounds of the scene, such as steps,
 fires and weather, are heard from the place of the camera. The lines aren't spoken.
@@ -159,15 +159,15 @@ fires and weather, are heard from the place of the camera. The lines aren't spok
 | Enter, Space, a click or a tap | Shows the rest of the line, or goes on to the next one at eight times the speed |
 | Escape, or a click on Skip | Goes back to the game |
 
-A line that nobody answers gives way to the next once its time is up, and the scene ends with its last shot. This
+A line that nobody answers gives way to the next once the time for it is up, and the scene ends with the last shot. This
 suits a stream, where a scene plays through without a hand on the keys.
 
 The game goes on behind the scene. The client keeps receiving and sending, and holds the movement and the attack
 of the player still. A player who loses health is back in the game at once.
 
-The client tells the server with `watch` in its `Input`, the id at the start and 0 at the end. The world checks
+The client tells the server with `watch` in the `Input`, the id at the start and 0 at the end. The world checks
 that the cinematic starts for this character in this land (`Audience`, `server/world/audience.h`), and shelters
-the player from harm for its length and 3 s more.
+the player from harm for the length of it and 3 s more.
 
 | Rule | Reason |
 |---|---|
@@ -208,7 +208,7 @@ the player from harm for its length and 3 s more.
 |---|---|
 | `id` | From 1, kept for good, as the flag of the players who have watched it has the number |
 | `name` | The name in the content viewer |
-| `land` | The land of the shots, by its name in the world file |
+| `land` | The land of the shots, by the name in the world file |
 | `new_character`, `taken`, `reached`, `done` | One of them, for [what starts it](#what-starts-it) |
 | `song`, `song_from`, `volume` | [The music](#music) |
 | `shots` | The shots in their order, up to 120 s together |
@@ -217,6 +217,6 @@ The content checks refuse an entry without a start, a quest, an NPC, a monster, 
 exist, a shot without a camera and a scene of more than 120 s. The client checks the weather, the fireworks and the
 terminals of a scene as it starts, and stays in the game if one is missing.
 
-The shots, the song and its volume are for the client alone and aren't part of the
+The shots, the song and the volume are for the client alone and aren't part of the
 [client hash](content.md#client-hash). A new cinematic, or a change to what starts one, needs the servers and the
 clients updated together.

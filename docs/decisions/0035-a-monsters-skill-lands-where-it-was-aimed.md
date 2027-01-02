@@ -7,8 +7,8 @@ Accepted
 ## Context
 
 Until episode 83, a monster only swung at the player it was fighting, a blow that lands 0.65
-seconds in if they're still within its 1.2 metres. Nothing to see coming, and nothing to do but
-trade blows or run. Episode 84 brings a world boss, and a boss's fight is about its big attacks.
+seconds in if they're still within 1.2 metres. Nothing to see coming, and nothing to do but
+trade blows or run. Episode 84 brings a world boss, and a boss's fight is about the big attacks.
 Each shows where it will land, for long enough to get out of the way. Episode 83 gives the Ash and
 Crypt Skeletons one each, the Ground Slam, a circle three metres round the monster, and the Bone
 Sweep, a cone 90 degrees wide and four metres long, to build that on.
@@ -20,7 +20,7 @@ and the world that says it's landed reaches them half a round trip after it has.
 ## Decision
 
 - A monster's skills are content (`content/monsters.proto`'s `Skill`, in `Kind.skills`). Each has a
-  shape, `CIRCLE` or `CONE` with its `arc`, a `size`, a `telegraph_ms`, a `damage`, a `cooldown_ms`
+  shape, `CIRCLE` or `CONE` with an `arc`, a `size`, a `telegraph_ms`, a `damage`, a `cooldown_ms`
   and a `range`. A monster uses the first that's ready, and within whose range the player it's
   fighting is, in place of a swing.
 - The shape is fixed as the skill starts, to where the monster stands and the way it faces
@@ -63,12 +63,12 @@ and the world that says it's landed reaches them half a round trip after it has.
   (`World.StepOutOfTheCircleAndItMisses`, `World.StayInTheCircleAndItHits`).
 - A player has to be out a round trip before the fill ends on their screen. The round trip is 50 to
   200 milliseconds of the two seconds the slam shows, and of the second and a half the sweep does.
-- A monster knocked out of its skill's shape still hits whoever stayed in it
+- A monster knocked out of the skill's shape still hits whoever stayed in it
   (`World.ASkillLandsWhereItWasAimed`).
 - A monster under way is sent again each tick, as one that moves is.
 - A client that first sees a monster partway through a skill, after a push, draws the shape where
   the monster is then.
 - The clients draw the shapes, so changing a skill's shape, size, arc, telegraph or colour needs a
-  new client, as each is in the `ClientHash`. Its damage, cooldown and range don't.
+  new client, as each is in the `ClientHash`. The damage, cooldown and range don't.
 - A boss is a kind with several skills, in the order it tries them; a rotation and phases are
   still to come.

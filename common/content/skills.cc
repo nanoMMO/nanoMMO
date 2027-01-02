@@ -144,7 +144,7 @@ absl::Status CheckSpots(const skills::Skill& skill) {
   for (int i = 0; i < spots.size(); ++i) {
     if (spots[i].at_ms() < last || spots[i].at_ms() > effect.cast_ms()) {
       return absl::InvalidArgumentError(absl::StrCat(
-          "the ", skill.name(), "'s spots go back in time or past its end"));
+          "the ", skill.name(), "'s spots go back in time or past the end"));
     }
     if (spots[i].home() != (i == spots.size() - 1)) {
       return absl::InvalidArgumentError(absl::StrCat(
@@ -289,7 +289,7 @@ absl::Status CheckPart(const skills::Part& part) {
   return CheckArt(part.name(), part.look().art());
 }
 
-// The ids that the file and its skills name.
+// The ids that the file and the skills in it name.
 absl::Status CheckReferences(const skills::Skills& file,
                              const std::map<uint32_t, skills::Skill>& by_id,
                              const std::map<uint32_t, skills::Part>& parts) {

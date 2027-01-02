@@ -1,13 +1,13 @@
 # Sound
 
-The client makes its sound effects from code as it starts, apart from those of the skills, which are recordings
-like its music.
+The client makes the sound effects from code as it starts, apart from those of the skills, which are recordings
+like the music.
 
 ## Music
 
 In the world the client plays the songs in `client/assets/music`, which were made for the game
 ([client/assets/music/README.md](../client/assets/music/README.md)). The build copies the folder next to
-the client, and a download has it, while the APK leaves it out for its size. A page downloads the songs
+the client, and a download has it, while the APK leaves it out because of the size. A page downloads the songs
 from `music/` beside it, a song at a time as `Programs` picks it, since together they are larger than
 the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it is closed.
 
@@ -31,7 +31,7 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
   `~/Library/Application Support/nanoMMO` on macOS and the XDG config folder elsewhere
   (`~/.config/nanommo` unless `XDG_CONFIG_HOME` is set). Missing fields or a missing file give the
   defaults, hand-edited volumes are clamped between silence and full, and a value that isn't a
-  number keeps its default. The client writes the file when a slider is released, to
+  number keeps the default. The client writes the file when a slider is released, to
   `settings.txtpb.new`, then renames it over the old one, which survives a crash mid-write.
 
 ### The songs of a land
@@ -40,8 +40,8 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
 |---|---|
 | A land | `songs` of the land in `data/world.txtpb` |
 | An open land, while the guild of the player is at war | `war_songs` of the world |
-| A dungeon or a battle, also during a war | `songs` of its land |
-| The [lobbies](factions.md#campus-martius) of a battle | `lobby_songs` of its land, or its `songs` without them |
+| A dungeon or a battle, also during a war | `songs` of the land |
+| The [lobbies](factions.md#campus-martius) of a battle | `lobby_songs` of the land, or the `songs` without them |
 | A place whose songs have no file in the folder | all songs |
 
 | Change | Time |
@@ -53,7 +53,7 @@ the game (`Fetch` in `client/sound/audio.h`). It keeps the songs it has until it
 
 A song that is on the list of both places keeps playing, and the 4 s keep a walk along the border of two
 joined lands from changing the music back and forth. The names of the songs aren't part of the
-[client hash](content.md#client-hash), which lets a server and its clients differ in them.
+[client hash](content.md#client-hash), which lets a server and the clients on it differ in them.
 
 ### Ducking
 
@@ -91,7 +91,7 @@ callback of the audio device.
 - `client/sound/foley.h` has the sounds. A step is the heel, then the rest of the foot 40 to 70 ms later,
   shaped by the ground. `GroundAt` returns the sea, or else the surface the ground colour comes from
   (`SurfaceAt` in `client/scenery/ground.h`), mapped per biome (`underfoot` in the
-  [world file](world.md#biomes), `SoundOf`). On a [castle's](castles.md) floors and under its roofs it's
+  [world file](world.md#biomes), `SoundOf`). On a [castle's](castles.md) floors and under the roofs it's
   stone, and on a [bridge](buildings.md#bridges) wood.
 
 | Ground | Step |
@@ -113,12 +113,12 @@ callback of the audio device.
   taken together, with four takes and up to 6% of pitch.
 
 - `RushOfAir` (`client/sound/swings.h`) is the air of a [dash](movement.md#dashing), 0.23 s of noise that
-  peaks after 60 ms and is 12 dB lower 130 ms later. Its octaves from 2.5 to 10 kHz are level, and what is
+  peaks after 60 ms and is 12 dB lower 130 ms later. The octaves from 2.5 to 10 kHz are level, and what is
   under 1 kHz is 12 dB lower in all. It has four takes, and those of other players get quieter with their
   number, as skills do.
 - `Slide` is the leather of a weapon that goes onto a [back](figures.md#weapons-on-the-back), with a little steel
   when it's drawn. It plays at a quarter of a sound's volume.
-- A skill without a recording takes its sound from its `fx` (see [Moves and fx](figures.md#moves-and-fx)), a
+- A skill without a recording takes the sound from the `fx` (see [Moves and fx](figures.md#moves-and-fx)), a
   layer per kind at the fx's `from_ms`, which gives new skills and designed ones sound without extra work.
   `TARGET` fx sound when a monster is picked. The fx color sets the pitch of what rings, two octaves from
   red up to blue, which makes frost ring higher than fire. [How a fight sounds](#how-a-fight-sounds) has the
@@ -143,7 +143,7 @@ callback of the audio device.
 | `SPLASH` | plop, hiss and drips, lower for a bigger splash |
 
 - A gate plays a sound rising two octaves as the cover comes down, or a teleport sound effect from
-  `client/assets/sounds/` where one exists, as loud as the synthesised one at its peak. Arriving and
+  `client/assets/sounds/` where one exists, as loud as the synthesised one at the peak. Arriving and
   entering the world strike the land's chord like glockenspiel bars, C major in the Meadows, A minor
   in the Ashlands, a diminished chord in the Crypt and D minor on Campus Martius's field, whose steps
   sound of grass and sand.
@@ -155,7 +155,7 @@ callback of the audio device.
 - On one core of an M-series Mac, the takes for the swings of one player are ready about 60 ms later and
   hold 2 MB. The hits of a sword on all hard materials add 20 ms and 1.6 MB, and the longest skill takes
   25 ms.
-- On load the client finds when each foot bone comes down near its lowest in each clip. The shared
+- On load the client finds when each foot bone comes down near the lowest point in each clip. The shared
   walk and run put the left foot down at the start of the cycle and the right halfway. `Footsteps`
   tracks each figure's clip time and plays a step at each foot's moment.
 - Sounds are panned relative to the camera and get quieter with the distance, as below.
@@ -168,7 +168,7 @@ callback of the audio device.
   `bones-grass-walk.wav` has a skeleton that walks past, and `bones-fall-skeleton.wav`, `bones-fall-hound.wav`
   and `bones-fall-colossus.wav` a combo that kills.
 
-A sound is at full volume up to $d_\text{near}$ = 4 m from the player (`kNear`). Further away its amplitude falls as one over
+A sound is at full volume up to $d_\text{near}$ = 4 m from the player (`kNear`). Further away the amplitude falls as one over
 the distance $d$, as it does in open air, times a factor that fades it to silence at $d_\text{far}$ = 40 m (`kFar`).
 `Hear` (`client/sound/soundscape.cc`) computes it.
 
@@ -181,7 +181,7 @@ That is 0.44 at 8 m, which is 7 dB down, and 0.11 at 20 m, which is 19 dB down.
 ### How a fight sounds
 
 A blow is two sounds, the swing and the hit, which play apart. `Fx` (`client/figures/fx.h`) reports a
-`Contact` on the frame a player's blow reaches its hit time, which is the frame the hit stop starts on.
+`Contact` on the frame a player's blow reaches the hit time, which is the frame the hit stop starts on.
 `BeatsOf` (`client/figures/blows.h`) has the times, from the weapon for a basic attack and from the skill
 for the rest, and `StruckBy` lists the monsters in reach. A miss has an empty list and sounds of the swing
 alone.
@@ -194,7 +194,7 @@ hits have a `Boom` under them (`client/sound/boom.h`), which is a crack of 8 ms,
 | Material | Hit | Swing of a basic attack |
 |---|---|---|
 | `BONE`, `PLATE`, `STONE` | `Impact` (`client/sound/impacts.cc`) by weapon, material and weight | `Swing` (`client/sound/swings.cc`) |
-| `FLESH`, `SHELL` and players | the recording of the skill, or `HitSound` (`client/sound/strikes.cc`) from its fx with a layer for the material | the rush of air from its `TRAIL` |
+| `FLESH`, `SHELL` and players | the recording of the skill, or `HitSound` (`client/sound/strikes.cc`) from the fx with a layer for the material | the rush of air from the `TRAIL` |
 
 - A swing without a target sounds as one at a hard material does, and louder, since a hit seldom follows.
 - `Bladed` tells the skills that hit with the weapon, by a `SLASH`, or by a `TRAIL` in a skill with `blows`.
@@ -205,23 +205,23 @@ hits have a `Boom` under them (`client/sound/boom.h`), which is a crack of 8 ms,
 `client/assets/sounds/skills` has the sounds of 23 skills, made with an open sound model on our machine
 ([client/assets/sounds/README.md](../client/assets/sounds/README.md#the-skills)). `SkillRecordings`
 (`client/sound/recordings.h`) finds them by the name of the skill, and `Soundboard` plays a skill without a
-file from its `fx`.
+file from the `fx`.
 
 | File | Has | Plays |
 |---|---|---|
 | `phantom-rush.ogg` | the swings, the magic, and the ground or the spell that bursts | as the skill starts, with or without a target |
-| `phantom-rush-hits.ogg` | the cuts and thuds on a target, on the same timeline | as a blow lands, from its `at_ms` up to the next blow |
+| `phantom-rush-hits.ogg` | the cuts and thuds on a target, on the same timeline | as a blow lands, from the `at_ms` up to the next blow |
 
-- The second file is there for skills that hit with a blade or the body. A spell keeps its blows in the first.
-- On a hard material the recorded hit plays with the `Impact` of the weapon under it, at half of its volume.
-- A swing of the pickaxe plays its recording from the start of the swing, once per swing.
+- The second file is there for skills that hit with a blade or the body. A spell keeps the blows in the first.
+- On a hard material the recorded hit plays with the `Impact` of the weapon under it, at half of the volume.
+- A swing of the pickaxe plays the recording from the start of the swing, once per swing.
 - A recording is decoded when it's first wanted, which takes about 3 ms on one core of an M-series Mac, and
   is kept in one take, or two with the duller copy for other players.
 - The files hold 1 MB in all, which a browser downloads with the page.
 
 #### Hits on hard materials
 
-An impact is a `Boom` with a layer for the material over it, at half of its level and 0.85 of it for bone.
+An impact is a `Boom` with a layer for the material over it, at half of the level and 0.85 of it for bone.
 The layer is modal synthesis, which is a sum of decaying resonances set off by a contact force, with noise
 in bands that decay at different rates (`client/sound/matter.h`).
 
@@ -237,34 +237,34 @@ in bands that decay at different rates (`client/sound/matter.h`).
   has the heaviest hit. A kill is predicted from the damage of the last hit, since the server reports the
   death about a round trip later.
 - The air of a swing is an [Aeolian tone](https://en.wikipedia.org/wiki/Aeolian_sound) for each of seven
-  sections of the weapon, at 0.2 times its speed over its thickness. It peaks 22 ms ahead of the contact
+  sections of the weapon, at 0.2 times the speed over the thickness. It peaks 22 ms ahead of the contact
   at under half of the level of the hit, which keeps the onset of the hit clear.
 
 #### Hits from the fx of a skill
 
 For the basic attack, designed skills and others without a recording, `client/sound/strikes.cc` puts a
 skill's layers together in the style of sword fights in Korean action MMOs, where a swing is a short, bright
-rush of air, a hit is several sounds at once, and a combo grows toward its last blow.
+rush of air, a hit is several sounds at once, and a combo grows toward the last blow.
 
-- `CastSound` has the layers of a skill without its hits, and `HitSound` one hit from its first cut on. Both
+- `CastSound` has the layers of a skill without the hits, and `HitSound` one hit from the first cut on. Both
   take their gain from the skill as a whole.
-- A hit starts its two layers on the same sample, which are a `Boom` as long as the weapon is heavy, and a
+- A hit starts the two layers on the same sample, which are a `Boom` as long as the weapon is heavy, and a
   tear of noise that sweeps down from 5,200 Hz to 1,100 Hz, fainter for a hammer or a staff.
 - In a run of cuts the pitch climbs up to five semitones. The last cut is louder, lasts longer and sends
   more to the reverb. The three swings of a basic attack are a run too, from Strike to Overhead Cut.
-- The blow at the first `SHAKE` of a skill is its main one, and the size of the shake sets how heavy it is. Up to 0.4
+- The blow at the first `SHAKE` of a skill is the main one, and the size of the shake sets how heavy it is. Up to 0.4
   seconds of air drawn in lead to it, then all that sounded before it stops 30 ms ahead, and the blow comes
-  out of the silence. Its `Boom` is up to 1.9 times as long, and comes back at half of its level after 70 ms
+  out of the silence. The `Boom` is up to 1.9 times as long, and comes back at half of the level after 70 ms
   and at 0.28 of it after 150 ms.
-- A skill breaks the ground when its shake is 0.3 m or more and it has `SPIKES` or `SHARDS` of earth, as
-  Earthsplitter, Skyrend, Scorched Earth and Heart of Stone do. Its main blow is `Quake`
+- A skill breaks the ground when the shake is 0.3 m or more and it has `SPIKES` or `SHARDS` of earth, as
+  Earthsplitter, Skyrend, Scorched Earth and Heart of Stone do. The main blow is `Quake`
   (`client/sound/quake.h`), which is noise in nine bands from 62 Hz to 13 kHz with a decay per band, repeated
   after 75 and 160 ms, under a crack and a cloud of 95 grains. It takes the place of the `Boom`.
 - The reverb is a feedback delay network of four lines, in stereo, which takes 0.35 to 0.9 seconds to go
   quiet and gets darker on the way.
-- A skill is brought to -9.7 LUFS over its loudest 0.4 seconds, plus up to one for its shake, and a swing to
-  between -13.3 and -10.8 over its run, since we hear far more of them. The soundboard plays a skill another
-  3.2 dB louder than a swing (`kSkillLevel`), and the limiter of the mix holds its peaks.
+- A skill is brought to -9.7 LUFS over the loudest 0.4 seconds, plus up to one for the shake, and a swing to
+  between -13.3 and -10.8 over the run, since we hear far more of them. The soundboard plays a skill another
+  3.2 dB louder than a swing (`kSkillLevel`), and the limiter of the mix holds the peaks.
 - A basic swing sounds of the weapon in the hand (`ArmOf`), which the item's look tells. A sword longer
   than 1.5 m whose blade is wider than 10 cm is a greatsword.
 
@@ -282,7 +282,7 @@ rush of air, a hit is several sounds at once, and a combo grows toward its last 
 - A synthesized skill has two takes, a skill designed from parts one, and a duller copy for when others use
   it. Those play at 0.6 of your volume, and lower as more of them start within about a second (`Crowd`),
   which keeps a crowd of fighters about as loud as one of them.
-- A skeleton's swing starts late enough for its rush of air to end as its blow lands.
+- A skeleton's swing starts late enough for the rush of air to end as the blow lands.
 
 ### Bones
 
@@ -309,7 +309,7 @@ four bands that is 20 dB down within about 10 ms, too soon for a pitch, and that
  down + 0.9 s   the last bounce, each of which keeps 28 to 46% of the speed
 ```
 
-- `down` is the time of the first key of the [death move](characters.md) that reaches 90% of its lowest `lift`,
+- `down` is the time of the first key of the [death move](characters.md) that reaches 90% of the lowest `lift`,
   1.4 s for a skeleton and 0.7 s for the Bone Hound. A bigger monster has lower clacks.
 - `Soundboard::FallApart` plays one of three takes per kind for a monster that was alive in the frame before. It
   plays up to three in a frame, which leaves two of the five voices for the hits of others.
@@ -329,14 +329,14 @@ falls, about 4 s long. `Renderer::toppled` lists the towers that start to fall i
 `Soundboard::Fall` plays one of three takes per tower.
 
 ```
- 0 s        gives way, a Quake at 0.4 of its level
+ 0 s        gives way, a Quake at 0.4 of full level
  0-1.1 s    noise in five bands from 70 Hz to 1.8 kHz that swells, with 7 stones closer and closer together
  1.1 s      the top lands (Topple::kDown), a Quake
  1.1-4 s    9 stones farther and farther apart, 160 grains and a low roll
 ```
 
 - A stone is a `Boom` of 0.6 to 1.2 times the usual length.
-- Its volume halves at 25 m, which carries it over most of the field, where a blow is silent from 40 m on.
+- The volume halves at 25 m, which carries it over most of the field, where a blow is silent from 40 m on.
 
 ### The mix
 
@@ -382,8 +382,8 @@ Loops are eight seconds, made slightly longer and crossfaded end into start.
   sea, crickets and owls at night, birds in the morning (none in a downpour), and drips in the Crypt.
   Loops glide to their level over 1.5 s.
 - Bird calls, an owl's hoo, hoo-hoo, and echoing drips are made one at a time, now and then. Thunder
-  follows its flash by the distance at 343 m/s, a crack when near, then a long low swelling roll.
-- Where `client/assets/sounds/` has a sound effect (see its README), the client plays it in place of
+  follows the flash by the distance at 343 m/s, a crack when near, then a long low swelling roll.
+- Where `client/assets/sounds/` has a sound effect (see the README there), the client plays it in place of
   the one it makes. These are a minute of rain, with other parts of it for a downpour and for rain
   on the sea, a minute of fire, and a wind gust that plays more often the windier it is. They are
   crossfaded like the loops and as loud as what they replace. Pixabay's licence allows use but not
@@ -399,7 +399,7 @@ since a short sine is heard as a pitch however fast it dies away, and many of th
   drawn log-uniformly. A splash fades by 1/e after 7 to 9 periods, which makes the low ones last longer.
 - The sheets of a fountain are four bands of noise from 260 to 5,600 Hz, whose levels wander by a third to a
   half, 5 to 13 times a second.
-- The rain follows a recording in its spectrum and in how far a 23 ms window repeats, the highest
+- The rain follows a recording in the spectrum and in how far a 23 ms window repeats, the highest
   autocorrelation at lags of 220 Hz to 3.7 kHz. `client/sound/water_test.cc` keeps the median of that under 0.27.
 
 | Sound | Repeats, median |
@@ -429,7 +429,7 @@ stream of the ambience.
 ### The violin
 
 `ViolinSound` (`client/sound/violin.h`) synthesizes the waltz that the violinist in the town square plays, by physical modeling.
-`client/sound/tune.cc` has its notes, whose times the violinist's moves in `data/automatons.txtpb` follow.
+`client/sound/tune.cc` has the notes, whose times the violinist's moves in `data/automatons.txtpb` follow.
 
 <!-- diagram: violin -->
 
@@ -439,34 +439,34 @@ stream of the ambience.
 | String | A digital waveguide at 176,400 samples a second, which carries transverse and torsional waves between the bow and both ends, with stick-slip friction under the bow |
 | Bridge | Five resonances driven by all strings, through which the open strings ring along |
 | Body | 127 resonances from 277 Hz to 13 kHz, the lowest four near those measured on violins |
-| Echo | A square of 15 by 19 m, with 24 reflections off its walls and one off the ground from image sources, and a tail from a feedback delay network that falls by 60 dB in 1.15 s |
+| Echo | A square of 15 by 19 m, with 24 reflections off the walls and one off the ground from image sources, and a tail from a feedback delay network that falls by 60 dB in 1.15 s |
 | Ratchet | The clicks of the clockwork, four a beat, as seven resonances each |
 
 - The echo is part of the loop and is folded to mono, since the loop comes from a place. The first reflections keep their level to
-  half a decibel. The tail is 4 dB lower next to the violin than in stereo, where its two sides are uncorrelated.
+  half a decibel. The tail is 4 dB lower next to the violin than in stereo, where the two sides are uncorrelated.
 - The loop has the length of the tune, 3,911,349 samples or 88.69 s. The synthesis starts 1.5 s ahead of it, which puts the echo
   of the last note under the first, and the first 30 ms are crossfaded with what follows the end.
 - The seeds of the random numbers are fixed, which gives the same samples at each start.
 - On one core of an M4 Pro the loop takes 1.1 s. It needs 31 MB until it is done and 7.8 MB from then on.
 - The violinist is silent in a browser and in the iOS app, which runs the web build, since that build has one thread and the
-  synthesis would hold up its frames. The Android build has the thread.
+  synthesis would hold up the frames. The Android build has the thread.
 
 ### The lute
 
 `LuteSound` (`client/sound/lute.h`) synthesizes the lullaby that the bard in the castle of Candlemere plays, 24 bars of 6/8 in
-D Dorian. `client/sound/tune.cc` has its notes in two voices, by the eighth that they are plucked at.
+D Dorian. `client/sound/tune.cc` has the notes in two voices, by the eighth that they are plucked at.
 
 <!-- diagram: lute -->
 
 | Part | Model |
 |---|---|
-| Plucks | The bass 22 ms ahead of the top note above it, up to 7 ms of unevenness, and a phrase of four bars that swells toward its middle. A note rings until its course is plucked again |
-| String | The algorithm of Karplus and Strong, a delay line of one period with a low pass at 6.5 kHz in its loop. The quill plucks at 17% of the length, louder notes with a sharper edge. Five of the six courses have two strings, 1.3 cents apart |
+| Plucks | The bass 22 ms ahead of the top note above it, up to 7 ms of unevenness, and a phrase of four bars that swells toward the middle. A note rings until the course is plucked again |
+| String | The algorithm of Karplus and Strong, a delay line of one period with a low pass at 6.5 kHz in the loop. The quill plucks at 17% of the length, louder notes with a sharper edge. Five of the six courses have two strings, 1.3 cents apart |
 | Body | Eight resonances from 118 Hz to 1.75 kHz with a Q of 3 to 9, which color the strings without a ring that lasts, and a rise of 6 ms at the start of a note |
 | Echo | Seven reflections 71 to 367 ms late, each duller than the one before |
 | Level | The gain follows the peaks within 30 ms to the power of -0.35, which brings the median from -23 to -19 LUFS at a peak of 0.8 |
 
-- Plucks, body and echo go round the loop, and what still rings at its end sounds under its start. The loop is 2,032,128
+- Plucks, body and echo go round the loop, and what still rings at the end sounds under the start. The loop is 2,032,128
   samples or 46.08 s long.
 - The seed of the random numbers is fixed. On one core of an M4 Pro the loop takes 0.2 s, and it needs 4.1 MB from then on.
 - The bard is silent in a browser and in the iOS app, as the violinist is.

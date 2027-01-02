@@ -3,7 +3,7 @@
 A spider of eight legs, the four-legged Bone Hound and a skeleton on two legs learn to walk by reinforcement
 learning, in `machine-learning/`. The spiders in the game walk on a controller written by hand
 ([Spiders](spiders.md)), and the learning stays in the repository as tooling. [MuJoCo](https://github.com/google-deepmind/mujoco), a physics engine, simulates the body, and a
-small neural network, its policy, sets the angle that each of its joints pulls towards, 50 times a second,
+small neural network, the policy, sets the angle that each joint of the body pulls towards, 50 times a second,
 from what the body feels and the command it's following. The policies were trained with [Hades Neural Engine](https://github.com/nenuadrian/hades-neural-engine) (HNE),
 a C++ library for reinforcement learning ([docs](https://nenuadrian.github.io/hades-neural-engine/)),
 by [PPO](#the-algorithm), on ten bodies at a time.
@@ -33,7 +33,7 @@ PATH=$PWD/.venv/bin:$PATH cmake --preset training && cmake --build --preset trai
 ./build-training/bin/nanommo_rl_train runs/hound 50000000 bone-hound
 ```
 
-The third argument names the creature of a new run, which is the spider by default. The policy files carry its name
+The third argument names the creature of a new run, which is the spider by default. The policy files carry the name
 under `creature`, from which the tools know the body, and a file without that name is the spider's.
 
 | File in `runs/mine` | What it has |
@@ -64,7 +64,7 @@ second, and walks up to eight checkpoints side by side under the same commands.
 ./build-machine-learning/bin/nanommo_rl_wall runs/mine 8 --picture wall.png 11    # a picture after 11 seconds of walking
 ```
 
-![Eight checkpoints of a spider, untrained and from 2 to 30 million steps, above the curves of its reward, speed and legs](../screens/training-wall.webp)
+![Eight checkpoints of a spider, untrained and from 2 to 30 million steps, above the curves of reward, speed and legs](../screens/training-wall.webp)
 
 The title names the creature, with the steps of the run and the hours that they last at 50 steps a second. The
 untrained policy and the newest checkpoint are there at all times, and the others are spaced by ratio, since a
@@ -81,8 +81,8 @@ Eight spiders take about a quarter of a core on an M4 Pro, drawing included.
 
 ## The bodies
 
-A `Creature` (`machine-learning/creature.h`) describes a body with the numbers that its gait, its commands
-and its reward depend on. Its model is MuJoCo's XML, in `spider.cc`, `bone_hound.cc` and
+A `Creature` (`machine-learning/creature.h`) describes a body with the numbers that the gait, the commands
+and the reward depend on. The model is MuJoCo's XML, in `spider.cc`, `bone_hound.cc` and
 `skeleton.cc`, to which `ModelXml` adds the parts that all share.
 
 | | Spider | Bone Hound | Skeleton |
@@ -91,25 +91,25 @@ and its reward depend on. Its model is MuJoCo's XML, in `spider.cc`, `bone_hound
 | Joints of a leg | Yaw and lift at the hip, knee | Out and forward at the hip, knee | Turn, out and forward at the hip, knee, ankle |
 | Weight | 1.9 kg | 11 kg | 21 kg |
 | Height of the body's origin | 12 cm | 46 cm | 84 cm |
-| Spring of a joint, and its limit | 15 N m a radian, 3 N m | 80 N m a radian, 40 N m | 180 N m a radian, 120 N m |
+| Spring and limit of a joint | 15 N m a radian, 3 N m | 80 N m a radian, 40 N m | 180 N m a radian, 120 N m |
 | Gait | Alternating tetrapod, 2 Hz | Trot, 2 Hz | Walk, 1.25 Hz |
 | Lift of a foot | 3.5 cm | 7 cm | 9 cm |
 | Commands forward, back, to the side | 0.6, 0.2 and 0.3 m/s | 1.2, 0.4 and 0.4 m/s | 1.2, 0.4 and 0.3 m/s |
 
 The spider's body is two ellipsoids, with a femur of 16 cm and a tibia of 24 cm per leg. The hound has the
-proportions of its rig in the game (`hound-rig` in `data/monsters.txtpb`), where the part of a leg below the
-knee is stiff with the bend of its ankle, and its ribs, jaw, ears and tail have neither weight nor contacts.
+proportions of the rig in the game (`hound-rig` in `data/monsters.txtpb`), where the part of a leg below the
+knee is stiff with the bend of the ankle, and the ribs, jaw, ears and tail have neither weight nor contacts.
 
 A foot of the skeleton stands on four spheres, two at the heel and two at the toes, which keeps it upright on stiff
-ankles before it has learned a step. Its arms are part of the body and stretch out ahead.
+ankles before it has learned a step. The arms are part of the body and stretch out ahead.
 
 A position actuator turns each joint, and a touch sensor on each foot tells when it presses on the ground.
 The ground is a height field, flat until something writes heights into it. MuJoCo steps the world 5 ms at a
 time, and `CreatureBody` takes four of those steps a control step, with an action from -1 to 1 for each
-joint, half a radian a unit from the middle of its range.
+joint, half a radian a unit from the middle of the range.
 
 MuJoCo comes in through FetchContent, built as a static library by `tools/patches/mujoco-static.patch`.
-It fetches its libraries with git.
+It fetches the libraries it needs with git.
 
 ## The problem
 
@@ -128,24 +128,24 @@ simulation, since the policy doesn't see the shape of the ground ahead.
 ## What the policy sees
 
 Each control step, the policy gets 87 numbers from the spider, 51 from the hound and 45 from the skeleton
-(`machine-learning/observation.cc`), each scaled to be about one at most. They are which way is down, how fast the body moves and turns in its
+(`machine-learning/observation.cc`), each scaled to be about one at most. They are which way is down, how fast the body moves and turns in the body's
 frame, each joint's angle and speed, the action it took last, the command (metres a second forward
-and to its left, and radians a second of turn), how high the body is above the ground under it, and the
-gait's clock, as the sine and cosine of its phase. Training and `CreatureWalker` build them with the
+and to the left, and radians a second of turn), how high the body is above the ground under it, and the
+gait's clock, as the sine and cosine of the phase. Training and `CreatureWalker` build them with the
 same function, which gives a policy the same numbers in both. `CreatureWalker` runs a policy on a flat ground,
 with HNE's `PolicyNet`, which needs no LibTorch.
 
 ## The gait
 
-The gait that the reward asks for is a phase per leg at which its foot lifts (`machine-learning/gait.cc`).
+The gait that the reward asks for is a phase per leg at which the foot lifts (`machine-learning/gait.cc`).
 The spider has an alternating tetrapod, as most spiders walk, in which L1, R2, L3 and R4 swing while the
 other four hold the body up. The hound trots, with a hind leg and the front leg across from it in the air
 together, while the legs of the skeleton take turns. The halves trade at the rate of the gait, with a moment
-between them when all feet are down. A foot is highest at the middle of its swing. Asked to stand still, all feet stay down.
+between them when all feet are down. A foot is highest at the middle of the swing. Asked to stand still, all feet stay down.
 
 The gait also places the feet. While a foot is down, the body passes over the spot where it stands, from half a step
 ahead of the foot's place under the body to half a step behind it, and in the air the foot swings back to the front. The
-length of a step is the speed asked for times the seconds that a foot stays down, and a turn moves each foot along its
+length of a step is the speed asked for times the seconds that a foot stays down, and a turn moves each foot along a
 circle around the body.
 
 ## The reward
@@ -183,7 +183,7 @@ G = \frac{D}{D^*} + \frac{1}{2} \cdot \frac{U}{U^*}
 $$
 
 While the plan has all feet down, the second share counts as 1. $H$ and $P$ are means over the $L$ legs, where $z_i$
-is the height of a foot over the ground, $p_i$ its place on the ground as the body sees it and $\ell$ the lift of a
+is the height of a foot over the ground, $p_i$ the place on the ground as the body sees it and $\ell$ the lift of a
 foot (`swing_height`).
 
 $$
@@ -204,7 +204,7 @@ The cost $c$ is the sum of these terms, in meters, seconds and radians.
 | Rocking | $0.05\, (\omega_x^2 + \omega_y^2)$ |
 | Tilting, with $d$ for the way down as the body feels it | $2\, (d_x^2 + d_y^2)$ |
 | Changing the action from one step to the next | $0.02 \sum_j (a_{t,j} - a_{t-1,j})^2$ |
-| Straining, with the force of a joint as a share of its limit | $0.0045 \sum_j (F_j / F_\text{max})^2$ |
+| Straining, with the force of a joint as a share of the limit | $0.0045 \sum_j (F_j / F_\text{max})^2$ |
 | Fast joints | $0.00005 \sum_j \dot{q}_j^2$ |
 | Joints far from the middle of their range | $0.02 \sum_j q_j^2$ |
 | Sinking below the height $h_\text{low}$ (`low_height`) | $2 \max(0, h_\text{low} - h)$ |
@@ -220,7 +220,7 @@ through the same steps.
 
 <!-- diagram: learning -->
 
-1. The actor walks ten bodies for 1,024 steps, drawing its actions from the distribution, which
+1. The actor walks ten bodies for 1,024 steps, drawing actions from the distribution, which
    collects 10,240 steps with their rewards.
 2. [Generalized advantage estimation](https://arxiv.org/abs/1506.02438) goes back from the last step and
    measures how much better or worse an action turned out than the critic had estimated. Where the 20
@@ -231,7 +231,7 @@ through the same steps.
 4. The passes end early once the policy has moved further than the KL limit from the one that walked.
 
 With $r_t$ as the scaled reward (`Scaling` below), the advantage $\hat{A}_t$ of the second step adds up the errors
-$\delta_t$ of the critic $V$ from the end of the walk backwards, and its sum with the estimate is the return
+$\delta_t$ of the critic $V$ from the end of the walk backwards, and the sum with the estimate is the return
 $\hat{R}_t$ that the critic learns.
 
 $$
@@ -275,7 +275,7 @@ The settings are in `machine-learning/train.cc`, and the update is in HNE's
 | Passes and mini-batch | 5 and 2,560 | Up to 20 gradient steps per update |
 | KL limit | 0.03 | Ends the passes of an update |
 | Entropy bonus | 0 | The spread is free to shrink |
-| Critic's loss | × 0.5 | Its weight beside the actor's loss |
+| Critic's loss | × 0.5 | The weight beside the actor's loss |
 | Gradient norm | 1.0 at most | Clipped over both networks |
 | Spread at the start | 0.5 | The standard deviation of an action, where 1 is half a radian |
 | Scaling | Clipped to ±10 | Observations by their running mean and deviation, rewards by the deviation of the return |
@@ -283,7 +283,7 @@ The settings are in `machine-learning/train.cc`, and the update is in HNE's
 ## Training
 
 `CreatureEnvironment` (`machine-learning/environment.cc`) gives a body a command, a new one
-after four seconds, within the speeds of its creature and a radian a second of turn, a tenth of the time
+after four seconds, within the speeds of the creature and a radian a second of turn, a tenth of the time
 standing still, on ground that's bumpy half the time, with bumps of up to 4 cm. An episode lasts 20
 seconds, or until the body falls or comes within a meter of the edge of the ground. The trainer runs ten
 of them on ten threads.
@@ -296,7 +296,7 @@ name at those tags.
 
 | Reward | What the spider learned |
 |---|---|
-| Follow the command, less bobbing, tilting, twitching, straining and sinking | Follows each command closely, on its four corner legs at 7.5 steps a second, the other four held up |
+| Follow the command, less bobbing, tilting, twitching, straining and sinking | Follows each command closely, on the four corner legs at 7.5 steps a second, the other four held up |
 | And the gait, each foot down or up as planned and all of them near their planned heights | The gait, at two steps a second, while walking nowhere, at 0.02 m/s |
 | Following the command first, worth three, and the gait one | Walks at the speed asked for, on L1, L4, R3 and R4, and turns at a third of the rate |
 | Each foot scored alone, and the gait worth five once it walks | Walks on all eight, at the speed asked for, and falls in none of the tests, with L2 and R2 down for 7% of the time |
@@ -309,7 +309,7 @@ twice. It walks at 0.40 m/s when asked for 0.4 and 0.57 for 0.6, on flat ground 
 that on bumps, and turns at 0.74 radians a second when asked for 0.8. Sideways and backwards it reaches more than nine
 tenths of what it's asked for.
 
-A foot that hovers a centimeter above the ground earns 78% of the reward for its height, and one that is held far up gets
+A foot that hovers a centimeter above the ground earns 78% of the reward for the height, and one that is held far up gets
 no hint from it of which way is down. Speed and reward looked fine in such runs, while the feet showed the fault, which
 is why the report of `nanommo_rl_walk` begins with them. It averages 30 walks of eight seconds, each from another pose
 and another moment of the gait, since a single walk can show a foot landing twice as often as the next one does.
@@ -319,10 +319,10 @@ Why it took the first four runs is in [decision 64](../decisions/0064-the-spider
 ### The Bone Hound
 
 The hound learned with the same reward as the spider. The numbers that depend on the size of a body, such as the height
-at which it crouches, are in its `Creature`. The policy in `machine-learning/bone-hound/policy.json` took 13 minutes for
+at which it crouches, are in the `Creature` of the hound. The policy in `machine-learning/bone-hound/policy.json` took 13 minutes for
 30 million steps on an M4 Pro.
 
-![Eight checkpoints of the hound, untrained and from 2 to 30 million steps, above the curves of its reward, speed and legs](../screens/training-wall-hound.webp)
+![Eight checkpoints of the hound, untrained and from 2 to 30 million steps, above the curves of reward, speed and legs](../screens/training-wall-hound.webp)
 
 | Steps | Asked to walk ahead at 0.8 m/s |
 |---|---|
@@ -341,10 +341,10 @@ about 16 million, fell in 3 of the same 560 walks, and turned at 0.71 radians a 
 
 ### The skeleton
 
-The policy in `machine-learning/skeleton/policy.json` took 20 minutes for 50 million steps on an M4 Pro. Its reward is
+The policy in `machine-learning/skeleton/policy.json` took 20 minutes for 50 million steps on an M4 Pro. The reward is
 that of the other two, with twice as much for the turn.
 
-![Eight checkpoints of the skeleton, untrained and from 2 to 50 million steps, above the curves of its reward, speed and legs](../screens/training-wall-skeleton.webp)
+![Eight checkpoints of the skeleton, untrained and from 2 to 50 million steps, above the curves of reward, speed and legs](../screens/training-wall-skeleton.webp)
 
 | Steps | Asked to walk ahead at 0.8 m/s |
 |---|---|
@@ -369,12 +369,12 @@ walk straight ahead also comes up alone.
 
 ## Adding a creature
 
-1. Write a file such as `bone_hound.cc`, which fills in a `Creature` and builds the parts of its model with
+1. Write a file such as `bone_hound.cc`, which fills in a `Creature` and builds the parts of the model with
    `joints_per_leg` joints a leg, three by default, and a site called `<leg>_tip` at each foot.
-2. Declare its function in `creature.h` and add it to `FindCreature`, which makes its name known to the tools.
+2. Declare that function in `creature.h` and add it to `FindCreature`, which makes the name known to the tools.
 3. Look at it with `nanommo_rl_view <name>`, which holds all joints at the middle of their range.
-4. Add it to the parameters of `body_test.cc`, which checks that it stands on all its feet.
-5. Train it for a few million steps with the wall open, and compare its speed and its legs with the reward.
+4. Add it to the parameters of `body_test.cc`, which checks that it stands on all feet.
+5. Train it for a few million steps with the wall open, and compare the speed and the legs with the reward.
 
 ## Monsters that learn
 
@@ -382,6 +382,6 @@ Another of the questions the [README](https://github.com/nanoMMO/nanoMMO#readme)
 reinforcement learning can train monsters to act in the world, with a process for it that others can
 learn from and repeat, and this part is a plan that isn't built yet. A monster's environment would wrap
 `World::Step` (`server/world/world.h`), which the offline client already runs without a server, with
-the policy choosing where a monster moves and which skill it uses, from what it sees within its sight,
+the policy choosing where a monster moves and which skill it uses, from what the monster has in sight,
 and trained against bots or against other policies. The policy would run in the world server through
 `PolicyNet`, which needs no LibTorch, inside the time a tick of 50 ms leaves.

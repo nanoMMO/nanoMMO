@@ -14,7 +14,7 @@
 
 namespace nanommo {
 
-/// The castle's materials in its colors.
+/// The materials in the colors of the castle.
 struct Quarry {
   explicit Quarry(const castle::Look& look);
 
@@ -43,7 +43,7 @@ struct Quarry {
 };
 
 /// What's always drawn, what's drawn from nearby on top of it, and what's drawn
-/// in its place from afar.
+/// in place of that from afar.
 struct Works {
   Masonry main;
   Masonry fine;
@@ -59,7 +59,7 @@ inline constexpr std::array<Vector2, 3> kWallFoot = {
 inline constexpr std::array<Vector2, 3> kTowerFoot = {
     {{-2.0f, 0.45f}, {0.4f, 0.4f}, {1.8f, 0.0f}}};
 
-/// Where a gargoyle's water leaves its mouth.
+/// Where a gargoyle's water leaves the mouth.
 struct Spout {
   Vector3 at;
   Vector3 way;
@@ -72,7 +72,7 @@ struct Lamp {
   float power = 1.0f;
 };
 
-/// Where a fitting stands, with its front ahead.
+/// Where a fitting stands, with the front ahead.
 struct FittingFrame {
   Vector3 foot;
   Vector3 right;
@@ -92,11 +92,11 @@ Gap GapOf(const CastleOpening& opening);
 /// For a round face, whose opening is by the turn.
 Gap GapOf(const CastleOpening& opening, float radius);
 
-/// The frame's u is the wall's length from its start, on the outer side of
-/// its left or of its right.
+/// The frame's u is the wall's length from the start, on the outer side of
+/// the left or of the right.
 WallFrame FaceOf(const CastleWall& wall, bool left);
 
-/// A window's splay, tracery, sill and hood, with its glass behind them.
+/// A window's splay, tracery, sill and hood, with the glass behind them.
 /// Colored glass, whose design is by the size and the kind of the window.
 Skin Glazed(Stuff stuff, const Gap& glass, CastleOpening::Kind kind,
             uint32_t seed);
@@ -109,7 +109,7 @@ void DressInside(Masonry& masonry, const Quarry& quarry, const WallFrame& frame,
 void DressArch(Works& works, const Quarry& quarry, const WallFrame& frame,
                const Gap& gap);
 
-/// The way through the walls at a doorway, with its leaves or its portcullis.
+/// The way through the walls at a doorway, with the leaves or the portcullis.
 void AddPassage(Works& works, const Quarry& quarry, const Doorway& door,
                 castle::Door::Kind kind);
 
@@ -122,11 +122,11 @@ void AddRafters(Masonry& masonry, const Quarry& quarry,
                 const castle::Castle& castle, const castle::Wing& wing);
 void AddBattlements(Works& works, const Quarry& quarry, const CastleWall& wall);
 void AddRampart(Works& works, const Quarry& quarry, const CastleWall& wall);
-/// The side of a cloister that is open to the court, with its arches.
+/// The side of a cloister that is open to the court, with the arches.
 struct Arcade {
   WallFrame front;
   float length = 0.0f;
-  /// Over the sea, of the inside of its roof.
+  /// Over the sea, of the inside of the roof.
   float top = 0.0f;
   std::vector<Gap> gaps;
 };
@@ -143,12 +143,12 @@ void AddRail(Masonry& masonry, const Quarry& quarry, const CastleWall& wall);
 void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
               const CastlePlan& plan, const CastleRing& ring,
               std::vector<Spout>& spouts);
-/// Its stair, its rooms, its lamps and the wall's inner side.
+/// The stair, the rooms, the lamps and the wall's inner side.
 void AddTowerInside(Works& works, const Quarry& quarry,
                     const castle::Castle& castle, const CastleRing& ring,
                     std::vector<Lamp>& lamps);
 
-/// Crouched on its corner and looking out, at a size of 1 about 1.6 m long.
+/// Crouched on a corner and looking out, at a size of 1 about 1.6 m long.
 Spout AddGargoyle(Masonry& masonry, const Quarry& quarry, Vector3 at, float yaw,
                   float size, bool roofed, uint32_t seed);
 
@@ -160,11 +160,11 @@ void AddFitting(Works& works, const Quarry& quarry,
 void AddStatue(Works& works, const Quarry& quarry, const CastleFitting& fitting,
                Vector3 foot, float yaw, std::vector<Lamp>& lamps,
                uint32_t seed);
-/// With its back to a wall, up to a chimney breast with the castle's arms.
+/// With the back to a wall, up to a chimney breast with the castle's arms.
 void AddFireplace(Works& works, const Quarry& quarry,
                   const CastleFitting& fitting, Vector3 foot, float yaw,
                   std::vector<Lamp>& lamps, uint32_t seed);
-/// At its wick, in meters.
+/// At the wick, in meters.
 void AddFlame(Works& works, const Quarry& quarry, Vector3 at, float tall,
               float wide);
 void AddTorch(Works& works, const Quarry& quarry, Vector3 at, Vector3 out,

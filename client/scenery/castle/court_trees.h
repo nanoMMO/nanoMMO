@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// The stone ring round a tree in a courtyard, in meters. Its outer radius is
+/// The stone ring round a tree in a courtyard, in meters. The outer radius is
 /// half the fitting's width.
 struct TreeRing {
   static constexpr float kThickness = 0.3f;
@@ -24,7 +24,7 @@ inline constexpr float kCourtClear = 4.0f;
 
 /// The trees of a castle's plan, of the first broad-leaved species that grows
 /// wild on the land, in the land's tint. Empty for a land without a castle.
-/// `own` is from LandOf(), with its (0, 0) at `middle` in the world.
+/// `own` is from LandOf(), with (0, 0) at `middle` in the world.
 std::vector<Raised> CourtTrees(const world::Land& own, Place middle,
                                Color tint);
 

@@ -50,7 +50,7 @@ jobject Keyboards(const Java& java) {
 
 }  // namespace
 
-// ANativeActivity_showSoftInput fails if its view doesn't have the focus.
+// ANativeActivity_showSoftInput fails if the view doesn't have the focus.
 void ShowKeyboard() {
   const Java java;
   const jobject manager = Keyboards(java);

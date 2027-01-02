@@ -22,7 +22,7 @@ inline constexpr ImU32 kRed = IM_COL32(196, 58, 34, 255);
 inline constexpr ImU32 kOchre = IM_COL32(219, 164, 66, 255);
 inline constexpr ImU32 kGreen = IM_COL32(150, 166, 84, 255);
 
-/// Draws cut at `at` and caches its vertices under key. The cache drops the
+/// Draws cut at `at` and caches the vertices under key. The cache drops the
 /// texture coordinates, which limits cut to Fill(), Stroke() and Hatch().
 template <typename Cut>
 void Stamped(ImDrawList* draw, ImVec2 at, uint64_t key, const Cut& cut);
@@ -67,7 +67,7 @@ void Meter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share, uint32_t seed,
 void Balance(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
              uint32_t seed, ImU32 ours, ImU32 theirs);
 
-/// A meter of health, in blood that is lighter along its upper part.
+/// A meter of health, in blood that is lighter along the upper part.
 void BloodMeter(ImDrawList* draw, ImVec2 min, ImVec2 max, float share,
                 uint32_t seed, float before = 0.0f);
 

@@ -309,7 +309,7 @@ class Hanger {
       Box({-half_x - 0.03f, y - 0.014f, 0.0f},
           {half_x + 0.03f, y + 0.014f, 0.03f}, wood_);
     }
-    // Two islands, a way between them and a cross at its end.
+    // Two islands, a way between them and a cross at the end.
     const auto at = [&](float x, float y) {
       return Vector2{x * half_x, std::lerp(low, high, 0.5f + 0.5f * y)};
     };
@@ -542,7 +542,7 @@ class Hanger {
   }
 
  private:
-  // Its hands stand at ten past ten.
+  // The hands stand at ten past ten.
   void Clock() {
     constexpr float kMiddle = 1.68f;
     Box({-0.13f, 1.18f, 0.0f}, {0.13f, 1.84f, 0.1f}, wood_);
@@ -644,7 +644,7 @@ void HangOnWall(Carpenter& carpenter, const HouseRoom& room, int quarter,
                      HouseRoom::kWall - kCorner;
   std::vector<Span> free = {{-half, half}};
   for (const WallOpening& opening : openings) {
-    // Its `u` runs the other way.
+    // The `u` of an opening runs the other way.
     if (opening.hole.high > style.floor + kLow) {
       Take(free, {-opening.hole.right - kBeside, -opening.hole.left + kBeside});
     }
@@ -711,7 +711,7 @@ void HangCurtains(Carpenter& carpenter, const HouseRoom& room, int quarter,
                                        0.35f * in * kWide);
         return wall.At(x, y, fold % 2 == 0 ? 0.045f : 0.095f);
       };
-      // Tied at half its height.
+      // Tied at half the height.
       const float tie = std::lerp(hem, rod, 0.42f) + slack;
       const std::array<std::array<float, 2>, 3> rings = {
           {{hem, 0.0f}, {tie, 0.45f}, {rod, 0.0f}}};

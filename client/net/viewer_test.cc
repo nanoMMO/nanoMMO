@@ -204,7 +204,7 @@ TEST(Viewer, CastsASkillOfTheCharacterAtTheCreature) {
   EXPECT_TRUE(std::ranges::any_of(viewer.TakeEvents(), [](const auto& event) {
     return event.kind() == protocol::EVENT_HIT && event.amount() > 0;
   }));
-  // Long before its cooldown.
+  // Long before the cooldown ends.
   EXPECT_LT(UntilIt(viewer, protocol::MOTION_SKILL), 2.0f);
   EXPECT_EQ(Character(viewer).casts(), casts + 1);
 

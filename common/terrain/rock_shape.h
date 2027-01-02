@@ -38,7 +38,7 @@ inline constexpr float kBoulderSize = 1.2f;
 
 /// The flat top of a rock, a plane through the first cut.
 struct RockTop {
-  /// Height at the middle, and its slopes along x and z.
+  /// Height at the middle, and the slopes along x and z.
   float height = 0.0f;
   float along_x = 0.0f;
   float along_z = 0.0f;
@@ -46,7 +46,7 @@ struct RockTop {
   bool carries = true;
 };
 
-/// A ball with bumps, cut by planes, with its foot under y = 0.
+/// A ball with bumps, cut by planes, with the foot under y = 0.
 struct RockShape {
   std::vector<Point> corners;
   std::vector<std::array<int, 3>> faces;

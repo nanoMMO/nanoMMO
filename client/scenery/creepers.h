@@ -32,7 +32,7 @@ struct Leaf {
 using LeafSink = std::function<void(float along, const Leaf& leaf)>;
 
 /// A face of a wall for plants to climb. In meters, `along` runs beside it,
-/// `up` is from its foot and `out` from the line that At() starts on.
+/// `up` is from the foot and `out` from the line that At() starts on.
 ///
 /// ```
 ///   line      Face   Surface
@@ -57,7 +57,7 @@ class Trellis {
   virtual float Top(float along) const = 0;
   /// Plants grow over the top and hang from it, or else stop below it.
   virtual bool Crested() const = 0;
-  /// Has ground for a plant at its foot.
+  /// Has ground for a plant at the foot.
   virtual bool Stands(float along) const = 0;
 };
 

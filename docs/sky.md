@@ -5,7 +5,7 @@ The servers keep the time of day and the weather of a land, and the client draws
 ## The sky
 
 The sky is a ball around the camera, drawn first (`client/scenery/sky.h`), from the land's `sky` colour at
-the horizon, which the fog fades into, to its `zenith`. The sun is a disc brighter than white with a
+the horizon, which the fog fades into, to the `zenith`. The sun is a disc brighter than white with a
 glow, spread by the bloom. The `day` sky of a land's biome in the [world file](world.md#biomes) sets
 them (`AtmosphereOf`, `client/scenery/atmosphere.h`), with a white sun over the Meadows, a big red one
 low in the Ashlands' smoke and a pale moon over the Crypt.
@@ -15,7 +15,7 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   `discs.swell`), while their colour turns to the one the biome gives them low down (`sun_low`,
   `moon_low`), orange and red by default. Their height above the horizon sets both, from the light
   `Paint` (`client/scenery/daylight.h`) places by the time of day.
-- At sunrise and sunset the sky round the sun takes its low colour in a wide glow along the horizon,
+- At sunrise and sunset the sky round the sun takes the low colour in a wide glow along the horizon,
   as strong as the biome's `sky_glow`, and a band of rose stands over the horizon on the other side.
   Clouds and the ceiling of bad weather are lit from below then (`under`), while lava lights the
   Ashlands' smoke from below at all hours, from the biome's `glow.under`.
@@ -24,15 +24,15 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   darker lanes through it, on the same turning sky.
 - A biome with an `aurora` gets curtains of light in the sky while the stars are out.
   The shader steps through 9 heights of a sheet folded by noise, which it does for the pixels of the
-  sky alone, and colors them from the biome's `low` to its `high`.
+  sky alone, and colors them from the biome's `low` to `high`.
 - A rainbow stands opposite the sun after rain, once the rain has stopped and while the ground is wet,
   with a fainter one outside it whose colors run the other way. `Rainbow` in
   `client/scenery/daylight.h` fades it in with the sun between about 2° and 40° up, since the bow is
   under the horizon with the sun higher than 42°.
-- The sun has a core brighter than its edge, a soft ring just past it and, where the biome gives it
+- The sun has a core brighter than the edge, a soft ring just past it and, where the biome gives it
   `rays`, rays that turn slowly round it, all of which the bloom spreads. The Ashlands' sun has no
-  rays and swells to 2.4 times its size as it sinks into a deep red.
-- The moon is drawn as a ball lit from the side its phase says, with darker patches on its face from
+  rays and swells to 2.4 times the usual size as it sinks into a deep red.
+- The moon is drawn as a ball lit from the side the phase says, with darker patches on the face from
   smooth noise, as dark as the biome's `patches`, and the side away from the light faint against the
   sky. The phase goes round in eight nights of the 40-minute day by the wall clock (`MoonPhase`),
   turning at noon, which keeps one moon through a night, and stops short of a new moon. The Crypt's
@@ -50,7 +50,7 @@ low in the Ashlands' smoke and a pale moon over the Crypt.
   ash, and with gaps in cloudy weather. The sky shader draws it as a grid of triangles with heights
   from smooth noise, lit face by face, dark where the cloud hangs low. The single clouds go
   into it as it closes.
-- Cloud shadows drift over the land. A cloud shades it by five disks along its length (`CumulusShade`).
+- Cloud shadows drift over the land. A cloud shades it by five disks along the length (`CumulusShade`).
   Once per frame `Sky::CastShade` draws the shade of the 64 disks
   nearest the camera target into a picture of 128 pixels square over 400 m of land (`Plan`,
   `client/render/plan.h`), by where the way to the sun would meet the sea's level. The world shader
@@ -86,14 +86,14 @@ The server sends the time of day with the world (`World.sky`, see
 noon and 0.75 sunset, and a day lasts 40 minutes. `AtmosphereUnder` (`client/scenery/daylight.h`) works out
 the atmosphere from it each frame.
 
-- A land's look is its day. A biome with a `dawn`, `dusk` and `night`, as the Meadows, the
+- A land's look is the one by day. A biome with a `dawn`, `dusk` and `night`, as the Meadows, the
   Ashlands and Campus Martius have, blends night to dawn to day between 0.18 and 0.33 and day to
   dusk to night between 0.67 and 0.82, across all colours, the fog, the sun disc and the clouds.
 - The sun rises in the east, stands 55° high in the south at noon and sets in the west (`SunAt`). While
   it's down the moon lights the land from the opposite side of the sky, with a pale disc. Both lights fade out
   at the horizon, which hides the switch.
 - A sun or a moon under 27° lights the land from 27° up on the same way across the ground
-  (`light_from` in the `Atmosphere`), as its shadows are cast ([Post-processing](shaders.md#post-processing)).
+  (`light_from` in the `Atmosphere`), as the shadows are cast ([Post-processing](shaders.md#post-processing)).
   Flat ground would otherwise get next to no light at dawn and dusk, with long shadows that hardly
   show in it. The disc, the glow round it, the rim of light and the glitter on water stay with the real
   sun.
@@ -105,12 +105,12 @@ the atmosphere from it each frame.
 - The Crypt is under the ground and has no sky ([Dungeons](dungeons.md#on-screen)).
 - The windows, lanterns and arrow slits of a town's buildings burn at the `lamps` of the
   day's sky, 45%, and light up in full from dusk to dawn ([Buildings](buildings.md#buildings)).
-- Day and night, in the Graphics settings, turns it off, fixing the land at its day.
+- Day and night, in the Graphics settings, turns it off, fixing the land at day.
 
 ## The weather
 
-The server also sends the weather's kind, its strength (0 to 1 as it comes and goes) and the wind.
-The server ramps its spells up and down in strength over 90 s, while a game master's
+The server also sends the weather's kind, the strength (0 to 1 as it comes and goes) and the wind.
+The server ramps the spells up and down in strength over 90 s, while a game master's
 `/weather` sets one at once, and the client eases both across over 8 s with `SkyBlend`
 (`client/scenery/weather.h`). It keeps the weather it shows apart from the one it was sent, and the
 going weather's clouds, fog and light fade into the coming one's over the whole ease, while what
@@ -119,19 +119,19 @@ keeps rain from turning into snow in a single frame. Rain into a storm, and weat
 clear sky, fade straight across, and the wind eases towards the one sent. `Weather`
 (`client/scenery/weather.h`) draws what falls and glows, after the sea.
 
-`Overcast` in `client/scenery/daylight.cc` changes the light with the weather, by its strength.
+`Overcast` in `client/scenery/daylight.cc` changes the light with the weather, by the strength.
 
 | Weather | Sky and fog | Light on the land |
 |---|---|---|
 | Cloudy | More clouds, with a ceiling half closed | The sun loses 30%, and the shadows about half of their depth |
 | Rain | Gray, with the fog 38% nearer | The sun loses 55%, shadows fade to a sixth, colors turn duller and bluer, and the lamps and windows burn as on a clear day |
-| Storm | Darker, with the fog at half its distance | The sun loses 75%, colors turn duller and darker once more, and the lamps burn at 80% |
+| Storm | Darker, with the fog at half the distance | The sun loses 75%, colors turn duller and darker once more, and the lamps burn at 80% |
 | Mist | Pale and close, over the low sky as well (`veil` in `sky.frag`) | The sun loses 40%, and shadows fade to a sixth |
 | Ash | Brown | The sun loses 40%, and shadows fade to a sixth |
 | Fire | Red | The light turns red |
 
 Shadows fade because clouds spread the light of the sun over the whole sky. The clouds that are still out under a
-closing ceiling take its gray (`FlatCumulus` in `flat.glsl`). [Light and shade](art-styles.md#light-and-shade)
+closing ceiling take on the gray (`FlatCumulus` in `flat.glsl`). [Light and shade](art-styles.md#light-and-shade)
 has the numbers of the shaders. Fireflies go by the hour alone (`Atmosphere::darkness`), and stay away from a
 storm at noon.
 
@@ -167,12 +167,12 @@ storm at noon.
   [world file](world.md#biomes), as pollen in the Meadows, sparks rising off the Ashlands, dust in the
   Crypt and blue sparks over Campus Martius. They fill a box 26 m wide a little ahead of the camera,
   up to 6 m over the ground, placed by a hash of their number and moved by the wind and the clock, and
-  they fade in at the box's sides and where they come round at its top and bottom. Each is a round
-  additive glow, as bright as its `glow` and the light it catches (`shine`), which twinkles as it
+  they fade in at the box's sides and where they come round at the top and bottom. Each is a round
+  additive glow, as bright as the `glow` and the light it catches (`shine`), which twinkles as it
   turns, and rain and storms wash out up to 85% of them.
 - At night the motes of a biome with `night_colors` give way to fireflies one after the other as it gets
   dark. They fly lower, are dark for about a quarter of the time as they blink, and light the ground within 2.6 m of them.
-- Weather, in the Graphics settings, turns it and its sounds off, while the flakes of a body
+- Weather, in the Graphics settings, turns it off along with the sounds, while the flakes of a body
   crumbling away and the motes still show ([Crumbling away](figures.md#crumbling-away)).
 
 ```protobuf
@@ -192,7 +192,7 @@ launch and of the burst, a size and a seed. The [shows](#shows-over-the-lands) a
 
 ![Fireworks over the clock tower of Kindlewick at midnight, with a violet ring, a golden palm and a blue ball above the snowy roofs](screens/fireworks.webp)
 
-A kind has a radius, the seconds of its climb and one or more layers of stars.
+A kind has a radius, the seconds of the climb and one or more layers of stars.
 
 | Shape | Directions of the stars |
 |---|---|
@@ -201,15 +201,15 @@ A kind has a radius, the seconds of its climb and one or more layers of stars.
 | `PALM` | the upper part of the sphere, for a dozen thick limbs |
 | `DRAWING` | the points of `lines`, evenly spaced along them, which makes the heart, the star and the digits of a year |
 
-The place of a star is a function of its age $t$ (`StarAt`, `client/scenery/fireworks.cc`), which lets a render start at a
-chosen moment. The air slows it by $k$ = 2.6 per second (`kDrag`). With $\mathbf{w}$ for its whole way from the burst and $s$
-for the layer's `sinks` in m/s, its place seen from the burst is $\mathbf{p}$.
+The place of a star is a function of the age $t$ (`StarAt`, `client/scenery/fireworks.cc`), which lets a render start at a
+chosen moment. The air slows it by $k$ = 2.6 per second (`kDrag`). With $\mathbf{w}$ for the whole way from the burst and $s$
+for the layer's `sinks` in m/s, the place seen from the burst is $\mathbf{p}$.
 
 $$
 \mathbf{p}(t) = \left( 1 - e^{-kt} \right) \mathbf{w} - s \left( t - \frac{1 - e^{-kt}}{k} \right) \hat{\mathbf{y}}
 $$
 
-A star has gone half of its way after $\ln 2 / k$ = 0.27 s and 93% after a second, and its fall tends to $s$.
+A star has gone half of the way after $\ln 2 / k$ = 0.27 s and 93% after a second, and the fall tends to $s$.
 
 - The picture of a star is a stroke along the last `tail` seconds of the path, thin at the old end and round at the
   head, in two flat tones with the lighter one inside. The stroke turns from white to `color` and halfway
@@ -222,7 +222,7 @@ A star has gone half of its way after $\ln 2 / k$ = 0.27 s and 93% after a secon
   over the ground under them, with a reach of the height plus 1.4 times the radius. The sky, the
   clouds and the ambient light brighten by the distance to the camera's look point, with half the
   light at 90 m, and level off for many bursts at once.
-- The water shows them in its reflections. Fog starts three times as far from them as from the land.
+- The water shows them in the reflections. Fog starts three times as far from them as from the land.
 - A file is refused with more than 240 stars in a kind, which bounds a kind to about 9,000 triangles.
 - Their sounds are on the page about [sound](sound.md#fireworks).
 
@@ -236,7 +236,7 @@ wall clock alone, which shows all players the same ones without a message from t
 
 | | Kindlewick | Campus Martius |
 |---|---|---|
-| When | at night, with `Darkness` over 0.6 | at all hours, since its sky is dark |
+| When | at night, with `Darkness` over 0.6 | at all hours, since the sky there is dark |
 | A show | 45 s in 150 s | 45 s in 120 s |
 | Shells | 2 per 1.8 s | 3 per 1.8 s |
 | Finale | the digits of the year in the middle, two willows and a peony | two willows and a palm |

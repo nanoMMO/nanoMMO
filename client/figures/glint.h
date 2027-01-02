@@ -17,7 +17,7 @@ class Glint {
   Glint& operator=(const Glint&) = delete;
 
   /// It grows and goes out over a `share` from 0 to 1, up to `size` meters from
-  /// its middle to its points.
+  /// the middle to the points.
   void Draw(HeldPass& pass, Vector3 at, const Camera3D& camera, float share,
             float size) const;
 

@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// Where the bodies that a skill strikes would hide its strokes from the
+/// Where the bodies that a skill strikes would hide the strokes from the
 /// camera. In meters from the eye along the view.
 ///
 /// ```
@@ -37,7 +37,7 @@ std::optional<HiddenDepths> CoverOf(const Viewpoint& sight, Vector3 caster,
 /// The depth to draw at, which grows with `depth`.
 float Uncovered(float depth, const HiddenDepths& cover);
 
-/// Whether an art stands in the air by its target. Those on the ground and
+/// Whether an art stands in the air by the target. Those on the ground and
 /// those that belong behind the target stay where they are.
 bool StandsBefore(skills::Fx::Kind kind);
 

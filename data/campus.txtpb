@@ -20,7 +20,7 @@ points { id: 2 name: "Wolf" x: 67.3 z: -38.9 warden: 5 guardian: 6 storey: 1 bar
 points { id: 3 name: "Horse" x: 0 z: 77.7 warden: 5 guardian: 6 storey: 1 barrier: 31 }
 points { id: 4 name: "Boar" x: -67.3 z: -38.9 warden: 5 guardian: 6 storey: 1 barrier: 31 }
 
-# Small guardians that the Guardian of a standard sends out for its faction.
+# Small guardians that the Guardian of a standard sends out for the faction.
 # They march to the nearest standard that the faction doesn't hold.
 brood { kind: 32 count: 3 most: 6 every_s: 30 lasts_s: 75 }
 

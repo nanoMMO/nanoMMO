@@ -1215,7 +1215,7 @@ TEST_F(ServerTest, NobodyMarchesWhileItsClosed) {
   ASSERT_TRUE(RunUntil([&] { return alice.notices().size() == 2; }));
   EXPECT_EQ(alice.notices().back(),
             "Campus Martius is open for 10 minutes. Each faction's herald in "
-            "the Meadows sends its people there.");
+            "the Meadows sends people there.");
 
   world->SetCampus(nanommo::CampusListing{
       .host = "localhost", .port = 7779, .closes = Now() + 30});
@@ -2614,7 +2614,7 @@ TEST_F(ServerTest, HandingPlayersOverCallsTheirDuelOff) {
   ASSERT_TRUE(RunUntil(
       [&] { return alice.move().has_value() && bob.move().has_value(); }));
   const std::string off =
-      "The duel's off, as the world moves to its next instance.";
+      "The duel's off, as the world moves to the next instance.";
   EXPECT_EQ(alice.notices().back(), off);
   EXPECT_EQ(bob.notices().back(), off);
   EXPECT_TRUE(alice.duel()->opponent().empty());

@@ -189,7 +189,7 @@ void AddRoof(Works& works, const Quarry& quarry, const castle::Castle& castle,
              quarry.slate, seed + 3, in);
     return;
   }
-  // In its frame, along the ridge and across it.
+  // In the frame of the roof, along the ridge and across it.
   const bool east = wing.roof() == castle::Wing::GABLE_EAST;
   const float half = (east ? z1 - z0 : x1 - x0) / 2.0f;
   const float length = east ? x1 - x0 : z1 - z0;
@@ -501,7 +501,7 @@ void AddRafters(Masonry& masonry, const Quarry& quarry,
       AddBeam(masonry, at(u, side * half, wall_y - 0.15f),
               at(u, 0.0f, ridge - 0.15f), 0.16f, 0.2f, quarry.wood);
       if (great) {
-        // A bracket on the wall, a beam out over the hall, a post on its end
+        // A bracket on the wall, a beam out over the hall, a post on the end
         // and braces that arch up to the collar.
         const float out = 0.52f * half;
         const float beam = wall_y - 0.1f;
@@ -873,7 +873,7 @@ void AddButtress(Works& works, const Quarry& quarry,
   const auto stage = [&](float from, float to, float low, float high,
                          float wide, const Skin& skin) {
     if (skin.stuff == Stuff::kAshlar) {
-      // Dressed stones up its front corners.
+      // Dressed stones up the front corners.
       constexpr float kEdge = 0.15f;
       for (const float side : {-1.0f, 1.0f}) {
         AddBox(works.main,
@@ -891,7 +891,7 @@ void AddButtress(Works& works, const Quarry& quarry,
             buttress.z + out.z * middle},
            {wide, (high - low) / 2.0f, (to - from) / 2.0f}, yaw, skin);
   };
-  // A sloping top, from the wall down to its front.
+  // A sloping top, from the wall down to the front.
   const auto weathering = [&](float from, float to, float low, float high,
                               float wide) {
     const auto at = [&](float o, float y, float u) {

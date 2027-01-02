@@ -79,8 +79,8 @@ Landing LandingAt(const Terrain& terrain, float x, float z, float from,
 /// surface under a place rarely moves.
 class Landings {
  public:
-  /// The landing of the drop `i` in its fall number `cycle`, from `lands` if it
-  /// isn't kept. The one before is kept as well, for its splash. `from` is as
+  /// The landing of the drop `i` in fall number `cycle`, from `lands` if it
+  /// isn't kept. The one before is kept as well, for the splash. `from` is as
   /// LandingAt() takes it.
   Landing At(int i, int64_t cycle, float x, float z, float from,
              const std::function<Landing(float x, float z)>& lands);
@@ -104,7 +104,7 @@ class Weather {
   void Reshade();
 
   struct Land {
-    /// Outlives the weather or its next set_lands().
+    /// Outlives the weather or the next set_lands().
     const Terrain* terrain = nullptr;
     /// Index into Lands().
     int land = 0;
@@ -163,7 +163,7 @@ class Weather {
     float near = 1.0f;
   };
 
-  /// A land with what its content says of its weather.
+  /// A land with what the content says of the weather.
   struct Air {
     Land own;
     world::Climate climate = world::CLIMATE_CALM;

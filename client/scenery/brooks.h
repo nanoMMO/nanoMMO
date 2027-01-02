@@ -22,7 +22,7 @@ class Survey;
 ///                      `--.____ sea, lake or river
 /// ```
 struct Brook {
-  /// Meters from the banks of a pool to its water, under the start of the
+  /// Meters from the banks of a pool to the water, under the start of the
   /// brook.
   static constexpr float kFull = 0.07f;
 

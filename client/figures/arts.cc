@@ -360,7 +360,7 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
     if (i > 0) {
       along += Vector3Distance(at, ribs[i - 1].at);
     }
-    // Seen from its edge it would be a line, so it's half turned to the eye.
+    // Seen from the edge it would be a line, so it's half turned to the eye.
     const Vector3 onward =
         Vector3Subtract(Vector3Scale(sweep->onward, std::cos(turn)),
                         Vector3Scale(sweep->end, std::sin(turn)));
@@ -416,7 +416,7 @@ void DrawBrush(const Moment& m, Canvas& canvas) {
 ///   player   |  ~ ~ foam
 class Swell {
  public:
-  /// Its parts rise where the blade went by.
+  /// The parts rise where the blade went by.
   static Swell Behind(const Moment& m, const Canvas& canvas) {
     Swell swell;
     const float start = m.now - m.age;
@@ -453,7 +453,7 @@ class Swell {
   }
 
   /// The number of strokes in a wave all around, and one of them. It gets
-  /// farther out along its way, past the start of the next one, and thins at
+  /// farther out along the way, past the start of the next one, and thins at
   /// both ends.
   static constexpr int kStrokes = 3;
   static Swell Around(const Moment& m, const Canvas& canvas, uint32_t stroke) {
@@ -495,7 +495,7 @@ class Swell {
     return swell;
   }
 
-  /// Of a wave all around, by the share of its time that has gone. Meters from
+  /// Of a wave all around, by the share of the time that has gone. Meters from
   /// the middle, and the height as a share of the full one.
   static float FrontOf(const Moment& m, float gone) {
     return m.fx.size() * (0.12f + 0.88f * EaseOut(gone));
@@ -506,8 +506,8 @@ class Swell {
 
   bool empty() const { return parts_.size() < 3; }
 
-  /// Its body in the wind's threads, and the crest with a brush from a share of
-  /// its height on. A thin one leaves more of the color, since the brush is
+  /// The body in the wind's threads, and the crest with a brush from a share of
+  /// the height on. A thin one leaves more of the color, since the brush is
   /// white in the middle.
   void Draw(const Moment& m, Canvas& canvas, float seed, float crest) const {
     if (empty()) {
@@ -558,7 +558,7 @@ class Swell {
     float gone = 0.0f;
     float along = 0.0f;
 
-    /// On the curve from its foot at 0 over its crest at 1 and on.
+    /// On the curve from the foot at 0 over the crest at 1 and on.
     Vector3 At(float share) const {
       const float lean = 0.15f + 0.8f * gone;
       const float bend = lean + 1.5f * std::max(share - 0.55f, 0.0f);
@@ -627,7 +627,7 @@ void DrawSwell(const Moment& m, Canvas& canvas) {
   DrawSpray(m, canvas);
 }
 
-// Pieces that a wave all around carries on its crest and lets go of, one after
+// Pieces that a wave all around carries on the crest and lets go of, one after
 // another.
 void DrawCarried(const Moment& m, Canvas& canvas) {
   constexpr float kGolden = 2.39996f;
@@ -702,7 +702,7 @@ void DrawBurst(const Moment& m, Canvas& canvas) {
   const float u = m.Done();
   const float axis = -m.fx.angle() * DEG2RAD;
   const int count = std::max(static_cast<int>(m.fx.count()), 5);
-  // Full for a frame or two, and then drawn out from its middle.
+  // Full for a frame or two, and then drawn out from the middle.
   const float out = EaseOut(std::clamp((u - 0.18f) / 0.82f, 0.0f, 1.0f));
   canvas.strokes.Use({.style = Strokes::Style::kGlow,
                       .bright = 1.4f * m.calm,
@@ -1062,8 +1062,8 @@ void DrawDart(const Moment& m, Canvas& canvas) {
   }
 }
 
-// A sheet of air whose bow points ahead and leans up, which shows its arc from
-// behind as well as from the side. It is brightest at its front, thins out
+// A sheet of air whose bow points ahead and leans up, which shows the arc from
+// behind as well as from the side. It is brightest at the front, thins out
 // inward, and has fainter arcs behind it.
 void DrawCrescent(const Moment& m, Canvas& canvas) {
   constexpr int kSteps = 28;
@@ -1088,7 +1088,7 @@ void DrawCrescent(const Moment& m, Canvas& canvas) {
   const Vector3 middle =
       Vector3Add(m.at, Vector3Subtract(Vector3Scale(ahead, way),
                                        Vector3Scale(bow, 0.6f * radius)));
-  // From -1 to 1 along the arc, and from its front inward in radii.
+  // From -1 to 1 along the arc, and from the front inward in radii.
   const auto on = [&](float along, float inward) {
     const float turn = kSpread * along;
     const Vector3 out = Vector3Add(Vector3Scale(bow, std::cos(turn)),
@@ -1346,7 +1346,7 @@ void PaintLine(Canvas& canvas, std::span<const Vector3> points,
     const float u = along / whole;
     const float full =
         std::pow(std::max(std::sin(PI * std::pow(u, power)), 0.0f), paint.full);
-    // Round at the pen, while it's still on its way.
+    // Round at the pen, while it's still on the way.
     const float pen =
         paint.to < 1.0f
             ? std::sqrt(std::clamp(

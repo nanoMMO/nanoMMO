@@ -187,7 +187,7 @@ const figures::Preset* Presets(const figures::Figures& figures,
     if (Control("##preset", {size, size})) {
       clicked = &preset;
     }
-    // Translators: Read aloud on a face that sets all looks at once. $0 is its
+    // Translators: Read aloud on a face that sets all looks at once. $0 is the
     // place in the row.
     TellAbout(absl::Substitute(Tr("Face $0"), i + 1));
     ImGui::PopStyleColor();

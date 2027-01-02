@@ -1,5 +1,5 @@
 #version 330
-// Each pixel gathers the bright ones on its way to the sun.
+// Each pixel gathers the bright ones on the way to the sun.
 
 in vec2 fragTexCoord;
 uniform sampler2D texture0;

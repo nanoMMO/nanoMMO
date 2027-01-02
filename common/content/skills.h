@@ -114,7 +114,7 @@ std::optional<uint32_t> HopAt(const std::vector<uint32_t>& near, uint32_t first,
 /// Meters the skill's strides have moved the player forward after `ms`.
 float AheadAt(const skills::Effect& effect, float ms);
 
-/// The effect with the reach and the area of one of its blows, which the beats
+/// The effect with the reach and the area of one of the blows, which the beats
 /// of a made skill have. `index` is in the order of the blows.
 skills::Effect EffectAt(const skills::Effect& effect, int index);
 

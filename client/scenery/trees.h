@@ -16,7 +16,7 @@
 namespace nanommo {
 
 struct GrownTree {
-  /// A meter tall or taller, on y = 0 with its roots half under it.
+  /// A meter tall or taller, on y = 0 with the roots half under it.
   std::vector<Face> faces;
   Butt butt;
   /// In the units of the faces.
@@ -25,7 +25,7 @@ struct GrownTree {
   float leaf = 0.0f;
 };
 
-/// Height of a wild tree's lowest leaves over its foot, in meters, which keeps
+/// Height of a wild tree's lowest leaves over the foot, in meters, which keeps
 /// them out of the view from behind a player.
 inline constexpr float kWildClear = 10.0f;
 
@@ -37,10 +37,10 @@ GrownTree GrowTree(uint32_t seed, float metres = kTreeHeight,
 /// The yaw is in radians, and `metres` is the height the model was grown for.
 Matrix TreeTransformAt(Vector3 foot, float yaw, float metres);
 
-/// Moves its faces and clumps from the units it grew in to its place.
+/// Moves faces and clumps from the units they grew in to the tree's place.
 void Plant(GrownTree& tree, Vector3 foot, float yaw, float metres);
 
-/// Where it stands on the land, with its roots along the ground.
+/// Where it stands on the land, with the roots along the ground.
 GrownTree GrowWildTree(const world::Wild& wild, const Tree& tree,
                        const Terrain& terrain);
 
@@ -48,7 +48,7 @@ GrownTree GrowWildTree(const world::Wild& wild, const Tree& tree,
 Triangles::Ball CrownOf(const std::vector<Face>& faces, const Matrix& transform,
                         Color tint);
 
-/// What Foliage grows on a tree in its place.
+/// What Foliage grows on a tree that is in place.
 Leafage LeafageOf(const GrownTree& tree, Color tint);
 
 void AddFaces(Triangles& triangles, const std::vector<Face>& faces,

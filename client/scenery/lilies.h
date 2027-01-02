@@ -19,7 +19,7 @@ namespace nanommo {
 
 struct Lily {
   Vector2 home{};
-  /// In meters, from its middle to its rim.
+  /// In meters, from the middle to the rim.
   float radius = 0.2f;
   float yaw = 0.0f;
   Color color = GREEN;

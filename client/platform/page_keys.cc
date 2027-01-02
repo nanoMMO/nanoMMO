@@ -41,7 +41,7 @@ void Hold(ImGuiIO& io, const Modifiers& held) {
 }  // namespace
 
 void PressPaste(ImGuiIO& io, const Modifiers& held) {
-  // ImGui swaps Ctrl and Cmd in its events for a Mac.
+  // ImGui swaps Ctrl and Cmd in the events for a Mac.
   const bool apple = io.ConfigMacOSXBehaviors;
   Hold(io, {.ctrl = !apple, .super = apple});
   io.AddKeyEvent(ImGuiKey_V, true);

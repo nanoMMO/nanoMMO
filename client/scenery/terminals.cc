@@ -145,7 +145,7 @@ void AddRibbon(std::vector<Face>& faces, const Terrain& terrain, Vector3 from,
         Vector3Add(from, Vector3Add(Vector3Scale(out, reach * t),
                                     Vector3Scale(right, aside * t * t)));
     const float ground = terrain.Height(spot.x, spot.z);
-    // Hangs, then follows the ground and goes in at its end.
+    // Hangs, then follows the ground and goes in at the end.
     const float hung =
         from.y -
         (from.y - ground) * std::sin(0.5f * PI * std::min(1.9f * t, 1.0f));
@@ -604,7 +604,7 @@ MeshPass::Work Panes::Draw(
   MeshPass pass;
   const auto draw = [&](const Mesh& mesh, const Pane& pane, float x, float y,
                         float share) {
-    // In front of the glass, and behind its cracks.
+    // In front of the glass, and behind the cracks.
     const Vector3 at = Vector3Add(
         pane.middle, Vector3Add(Vector3Scale(pane.right, x),
                                 Vector3Add(Vector3Scale(pane.up, y),

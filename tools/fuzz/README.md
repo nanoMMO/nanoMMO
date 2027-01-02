@@ -20,5 +20,5 @@ cmake --preset fuzz && cmake --build --preset fuzz
 ./build-fuzz/bin/world_fuzzer -max_total_time=60
 ```
 
-A failed check saves its input as `crash-<hash>`, and the fuzzer replays it when given that file.
+A failed check saves the input as `crash-<hash>`, and the fuzzer replays it when given that file.
 [Fuzzers](../../docs/checks.md#fuzzers) lists the checks.

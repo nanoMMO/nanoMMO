@@ -19,7 +19,7 @@ namespace nanommo {
 /// Rate of the poses, "on twos" in drawn animation.
 inline constexpr float kPosesASecond = 12.0f;
 
-/// Limited animation. A figure keeps its pose for several frames, while its
+/// Limited animation. A figure keeps a pose for several frames, while the
 /// position and yaw change on each one.
 ///
 ///   frame     0   1   2   3   4   5   6   7

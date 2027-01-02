@@ -86,7 +86,7 @@ A change to the content takes the download and a text editor, without a compiler
 
 The client reads the folder again as you save, and the Old Boar stands outside the town wall, on the
 side of the gates to the other lands. When a file has a mistake, the events window shows the error
-with its file, and the game goes on with the content it had. [Monsters](docs/monsters.md) explains
+with the file, and the game goes on with the content it had. [Monsters](docs/monsters.md) explains
 the fields, and [Content](docs/content.md) lists the other files with the page of each.
 
 To send the change, copy your entries out of the file and add them again on a branch from the newest
@@ -110,7 +110,7 @@ git commit -am "Add the Old Boar"
 
 `scripts/doctor.sh` lists what your machine is missing, and
 [Getting started](docs/getting-started.md#build-from-source) goes from a clone to your servers.
-With Docker alone, these two build the game, run its tests and check its style as CI does.
+With Docker alone, these two build the game, run the tests and check the style as CI does.
 
 ```bash
 docker build --target test .
@@ -120,7 +120,7 @@ docker build --target lint .
 | Folder | What is in it | Where to read about it |
 |---|---|---|
 | `data/` | The monsters, items, quests, skills and lands | [Content](docs/content.md) |
-| `client/` | The game that a player runs, with its shaders and windows | [Client](docs/client.md) |
+| `client/` | The game that a player runs, with the shaders and windows | [Client](docs/client.md) |
 | `server/` | The login server, the worlds and the saving of players | [Networking](docs/networking.md), [Saving players](docs/saving.md) |
 | `common/` | What the client and the servers share, such as the protocol and the terrain | [Networking](docs/networking.md) |
 | `web/` | The website with the rankings, in Laravel | [Website](docs/website.md) |

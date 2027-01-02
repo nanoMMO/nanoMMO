@@ -17,7 +17,7 @@
 namespace nanommo {
 
 /// Flat shapes that swimmers throw up from water and lava, in one mesh with the
-/// land's shader. Drawn before the sea, which covers what is under its surface.
+/// land's shader. Drawn before the sea, which covers what is under the surface.
 ///
 /// ```
 ///             '    .        drops on parabolas, embers over lava

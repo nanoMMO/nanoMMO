@@ -31,7 +31,7 @@ constexpr float kPi = std::numbers::pi_v<float>;
 // Meters.
 constexpr float kMedallion = 2.1f;
 constexpr float kPathHalf = 0.95f;
-// Past the middle of its gate.
+// Past the middle of the gate.
 constexpr float kPathEnd = 0.95f;
 constexpr float kJoint = 0.035f;
 constexpr float kSlab = 1.25f;
@@ -272,7 +272,7 @@ class Builder {
     return outline;
   }
 
-  // Points to each gate with a wedge in the color of its path.
+  // Points to each gate with a wedge in the color of the path there.
   void Medallion() {
     constexpr int kWedges = 16;
     Slab(Wedge(0.0f, 2.0f * kPi, 0.0f, 0.5f), kBronze, 0.012f);
@@ -331,7 +331,7 @@ class Builder {
     }
   }
 
-  // Each ends under the magic of its gate.
+  // Each ends under the magic of a gate.
   void Paths() {
     for (const world::Gate* gate : gates_) {
       const GateAxes axes = AxesOf(crossing_, *gate);
@@ -847,7 +847,7 @@ class Builder {
             std::max(0.0f, side * 1.5f * wax), flame(-1.3f), flame(1.0f),
             0.022f, band);
     }
-    // HangLine sways across a line, by its share of the way along. The arm is
+    // HangLine sways across a line, by the share of the way along. The arm is
     // at 0 and the hem at a half.
     const Vector3 from = foot.At(0.0f, arm, -kOut);
     parts.lines.push_back(

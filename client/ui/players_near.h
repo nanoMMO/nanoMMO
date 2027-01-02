@@ -38,7 +38,7 @@ std::optional<MenuPage> SplitForPlayersNear(MenuPage& page);
 /// the page opens, and rows keep their places from then on while players walk.
 class PlayersNearList {
  public:
-  /// Seconds in which a row says that its player was asked and takes no clicks.
+  /// Seconds in which a row says that the player was asked and takes no clicks.
   static constexpr double kAsked = 8.0;
 
   /// `ask` and `asked` are the words on a row before and after the click.

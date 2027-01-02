@@ -16,7 +16,7 @@ namespace nanommo {
 class Paved {
  public:
   explicit Paved(const world::Paving& paving);
-  /// The town's paving, and the platform of the crossing with its steps.
+  /// The town's paving, and the platform of the crossing with the steps.
   explicit Paved(const world::Land& own);
 
   bool empty() const { return lanes_.empty() && squares_.empty(); }
@@ -59,7 +59,7 @@ class Paved {
 /// as high as the terrain says.
 inline constexpr float kBedDepth = 0.08f;
 
-/// Of the ground at a place, for its mesh to leave room for the cobbles.
+/// Of the ground at a place, for the mesh to leave room for the cobbles.
 float SunkFor(const Paved& paved, float x, float z);
 
 /// The shape of cobbles, in shares of their width.

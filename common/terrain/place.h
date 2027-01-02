@@ -11,7 +11,7 @@ struct Place {
   float z = 0.0f;
 };
 
-/// Meters from the middle of a land, where its noise is sampled and where its
+/// Meters from the middle of a land, where the noise is sampled and where the
 /// content lies. See Terrain::InWorld() and Terrain::Local().
 struct LocalPlace {
   float x = 0.0f;

@@ -7,7 +7,7 @@ namespace nanommo {
 /// tune is as loud. Apart from raylib for tests.
 class Ducking {
  public:
-  /// Volume of the music at its lowest, 20 dB down.
+  /// Volume of the music at the lowest, 20 dB down.
   static constexpr float kLowest = 0.1f;
   /// Volume of a tune that takes the music there.
   static constexpr float kFull = 0.5f;

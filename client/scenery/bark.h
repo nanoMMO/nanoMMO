@@ -19,7 +19,7 @@ Rind RindOf(world::Bark::Kind bark, Rind usual);
 /// Grooves around a limb of that radius in meters, a multiple of 4 up to 60.
 int GroovesOf(float radius);
 
-/// A corner's place on the bark of its limb for Face::grain, which bark.glsl
+/// A corner's place on the bark of a limb for Face::grain, which bark.glsl
 /// draws by.
 ///
 /// ```

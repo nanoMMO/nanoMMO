@@ -24,7 +24,7 @@ using skills::Fx;
 
 /// How an arm swings and hits. The gains go from 0 to about 1.
 struct Make {
-  /// Where its rush of air starts and peaks, in hertz.
+  /// Where the rush of air starts and peaks, in hertz.
   float low;
   float high;
   /// How long the rush takes, in seconds.
@@ -92,7 +92,7 @@ constexpr float kFlurry = 0.05f;
 // Within these seconds of each other, two fx are of one blow.
 constexpr float kTogether = 0.045f;
 
-// How much higher the last cut of a run is than its first, in semitones.
+// How much higher the last cut of a run is than the first, in semitones.
 constexpr float kClimb = 5.0f;
 
 // The size in meters of the hardest shake.
@@ -103,7 +103,7 @@ constexpr float kIce = 0.2f;
 
 struct Cut {
   float at = 0.0f;
-  /// From 0 to 1 through its run.
+  /// From 0 to 1 through the run.
   float order = 0.0f;
   bool last = false;
   /// Index of the closest hit of the skill.
@@ -146,7 +146,7 @@ struct Phrase {
   float room = 0.0f;
 };
 
-/// Composes a skill sound from its fx.
+/// Composes a skill sound from the fx.
 class Composer {
  public:
   Composer(const skills::Skill& skill, const Manner& manner, uint32_t seed)
@@ -300,11 +300,11 @@ void Composer::FindCuts() {
   }
   std::ranges::sort(times);
   const auto count = static_cast<float>(times.size());
-  // A swing goes on into the next, so its one cut isn't the last.
+  // A swing goes on into the next, so the one cut isn't the last.
   const bool swing = skill_.effect().weapon();
   const std::vector<float> beats = BeatTimes(skill_);
   for (std::size_t i = 0; i < times.size(); ++i) {
-    // Those past the shake are its echoes.
+    // Those past the shake are echoes of it.
     const bool last = main_ ? std::abs(times[i] - *main_) < kTogether
                             : i + 1 == times.size() && (count > 1.0f || !swing);
     cuts_.push_back(
@@ -395,7 +395,7 @@ void Composer::Add(const Fx& fx) {
   }
 }
 
-// A swing's rush of air ends as its blow lands, which leaves the blow room.
+// A swing's rush of air ends as the blow lands, which leaves the blow room.
 void Composer::AddTrail(const Fx& fx) {
   const float from = Time(fx.from_ms());
   const float span = Time(fx.for_ms());
@@ -452,7 +452,7 @@ void Composer::AddCut(const Cut& cut) {
     return;
   }
   const float length = make_.mass * (cut.last ? 1.0f : 0.85f);
-  // AddMain() makes the one of the main blow, which a spell keeps in its cast.
+  // AddMain() makes the one of the main blow, which a spell keeps in the cast.
   if (!main_ || !cut.last || !skill_.effect().weapon()) {
     Both(at, Boom(noise_, {.length = length, .crack = 0.6f}), weight, 0.12f);
   }
@@ -694,7 +694,7 @@ void Composer::AddBolt(const Fx& fx) {
     }
     phase += hertz / kRate;
     phase -= std::floor(phase);
-    // A sawtooth, for its overtones, between 500 hertz and 3,800.
+    // A sawtooth, for the overtones, between 500 hertz and 3,800.
     const float raw = 2.0f * phase - 1.0f + 0.5f * noise_.Next();
     buzz[i] = low.Run(high.Run(raw, 500.0f).high, 3800.0f).low * level *
               Envelope(Seconds(i), 0.003f, 0.5f * span);
@@ -774,7 +774,7 @@ std::vector<Phrase> Composer::Listed(const Layer& layer, float from) {
   return phrases;
 }
 
-// The gain is that of the whole skill, with its hits.
+// The gain is that of the whole skill, with the hits.
 void Composer::Finish() {
   std::vector<Phrase*> phrases;
   for (auto& [sample, phrase] : cast_) {

@@ -33,8 +33,8 @@ float GrassLeft(float metres, GrassDetail detail);
 /// The grass of a land, whose blades the vertex shader places and bends.
 class Grass {
  public:
-  /// The land is a place in Lands(), and own its entry in the world file. On
-  /// the way to a neighbor it turns into the grass of its grounds.
+  /// The land is a place in Lands(), and own the entry in the world file. On
+  /// the way to a neighbor it turns into the grass of the grounds there.
   Grass(ProgramPool& programs, const Terrain& terrain, const GroundPaint& paint,
         const world::Turf& turf, const world::Land& own, int land,
         std::span<const Brook> brooks = {}, const Borderland& borderland = {});
@@ -98,7 +98,7 @@ class Grass {
   /// The northwest one of the land.
   Vector2 corner_{};
   float tallest_ = 0.0f;
-  /// Those of a joined tile, with those of its land first, and which of them
+  /// Those of a joined tile, the tile's land first, and which of them
   /// each row of the meadow's tiles has.
   std::vector<Turfs> turfs_;
   std::vector<int> between_;
@@ -107,7 +107,7 @@ class Grass {
   unsigned int vertices_ = 0;
   unsigned int corners_buffer_ = 0;
   unsigned int indices_ = 0;
-  /// The blades of a tile, the land's ground, its meadow, noise and the tread.
+  /// The blades of a tile, the land's ground, the meadow, noise and the tread.
   std::array<unsigned int, 5> textures_{};
   /// The tread is written to these in turn. A texture that the last frames
   /// drew with would hold the write until the GPU had finished those frames.

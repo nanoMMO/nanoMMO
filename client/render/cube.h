@@ -51,7 +51,7 @@ Triangles Spire();
 
 Triangles Crystal();
 
-/// A beveled stone of a round wall, an eighth of the way around, with its
+/// A beveled stone of a round wall, an eighth of the way around, with the
 /// front ahead on z.
 ///
 /// ```
@@ -64,7 +64,7 @@ Triangles RingStone();
 inline constexpr int kRingStones = 8;
 inline constexpr float kRingMiddle = 0.41f;
 
-/// The lower half of a claw, which leans out by kHornOut from its foot to its
+/// The lower half of a claw, which leans out by kHornOut from the foot to the
 /// head, and the upper half, whose point leans back in by kTipIn.
 Triangles Horn();
 inline constexpr float kHornOut = 0.5f;

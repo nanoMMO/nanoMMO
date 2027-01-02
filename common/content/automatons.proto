@@ -88,7 +88,7 @@ message Act {
   string sound = 6;
 }
 
-// Clockwork figure that repeats its program. World.Town and castle.Fitting
+// Clockwork figure that repeats a program. World.Town and castle.Fitting
 // place it.
 message Automaton {
   string name = 1;

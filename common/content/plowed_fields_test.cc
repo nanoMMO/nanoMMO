@@ -97,7 +97,7 @@ TEST(PlowedFields, AreRefusedWithTheirPlace) {
             "need a length above 0");
   EXPECT_EQ(Refusal([](PlowedField& field) { field.set_furrow(0.1f); }),
             "Hills has a field at 40, -12 with a furrow each 0.1 m, which goes "
-            "from 0.3 m to its width");
+            "from 0.3 m to the width");
   EXPECT_EQ(Refusal([](PlowedField& field) { field.clear_spacing(); }),
             "Hills has a field at 40, -12 with a plant each 0 m, where the "
             "closest is 0.2 m");

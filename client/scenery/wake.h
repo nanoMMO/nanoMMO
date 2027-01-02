@@ -33,7 +33,7 @@ class Wake {
  public:
   /// sea.frag has it too.
   static constexpr int kMost = 96;
-  /// In seconds, for a ring at its strongest. A weaker one lasts its share.
+  /// In seconds, for a ring at full strength. A weaker one lasts a share.
   static constexpr float kLife = 7.0f;
   /// In meters a second, how fast a ring widens.
   static constexpr float kSpeed = 0.7f;

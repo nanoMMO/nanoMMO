@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-/// Which characters of a town are in, by the names in its files, which change
+/// Which characters of a town are in, by the names in the files, which change
 /// while the bots run.
 class Attendance {
  public:

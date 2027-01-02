@@ -4,7 +4,7 @@ K opens the Crafting tab of the menu anywhere. A recipe makes an item from what 
 without a station or a crafter NPC. A player levels in six professions apart, and knows all recipes of a
 profession at or below their level in it.
 
-| Profession | Its recipes make | Also levels from |
+| Profession | The recipes make | Also levels from |
 |---|---|---|
 | Armorsmithing | Armor and bucklers | |
 | Weaponsmithing | Weapons | |
@@ -20,9 +20,9 @@ profession at or below their level in it.
 | Quilt a Gambeson | Armorsmithing | The Plain Jacket and 10 bones | A Quilted Gambeson, with an armour of 1 and 15 health | 1 | 50 | 6 s |
 | Rivet a Jerkin | Armorsmithing | A Leather Tunic and 20 bones | A Riveted Jerkin, with an armour of 2 and 10 health | 2 | 100 | 10 s |
 | Link Mail Leggings | Armorsmithing | The Cloth Trousers and 20 bones | Mail Leggings, with an armour of 1 and 5 health | 2 | 100 | 10 s |
-| Temper an Ash Shield | Armorsmithing | A Bone Shield and 20 bones | An Ash Shield, which rolls its armour as a dropped one does | 3 | 150 | 12 s |
+| Temper an Ash Shield | Armorsmithing | A Bone Shield and 20 bones | An Ash Shield, which rolls armour as a dropped one does | 3 | 150 | 12 s |
 | Bind a Bone Sword | Weaponsmithing | The sword and 10 bones | A Bone Sword, with 18 damage and 1.7 m of reach | 1 | 50 | 8 s |
-| Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls its damage as a dropped one does | 2 | 100 | 12 s |
+| Temper an Ash Blade | Weaponsmithing | A Bone Sword and 20 bones | An Ash Blade, which rolls damage as a dropped one does | 2 | 100 | 12 s |
 | Forge an Ash Blade | Weaponsmithing | The sword and 40 bones | An Ash Blade, as from tempering | 3 | 150 | 16 s |
 | Forge a Greatsword | Weaponsmithing | An Ash Blade and 40 bones | A Greatsword, with 38 damage, 2.6 m of reach and a slower swing, which rolls up to 8 more damage | 3 | 200 | 20 s |
 | Carve a Spear | Weaponsmithing | 15 bones | A Spear, with 16 damage, 2.6 m of reach and 5% [accuracy](combat.md#stats) | 1 | 50 | 8 s |
@@ -68,7 +68,7 @@ from the monsters the loot table gives them.
   stack gets a serial and rolls as loot does, and the taken items go with their serials. If the bag
   no longer has enough, it stays as it was and the chat says why.
 
-A player starts at level 1 in all professions. Making a recipe adds its experience to its
+A player starts at level 1 in all professions. Making a recipe adds the experience of the recipe to the
 profession, which is 50 times the level for most of them, and a profession levels as a
 character does, with level n taking 100 n experience to the next.
 
@@ -85,7 +85,7 @@ and the world refuses it with a line naming both, such as "You can make a Streng
 The client sends `Input`'s `craft` once, to start a recipe or stop, and the world starts it or
 refuses with a chat line from nobody, such as for level, missing inputs or a full bag. A player can
 start or stop three times at once, then once a second, and crafting can't start while the world hands
-its players to its next instance. The current recipe and its progress come in the player's part
+the players to the next instance. The current recipe and the progress on it come in the player's part
 of each world, as the respawn wait does (see [Networking](networking.md#what-crafting-sends)), and
 the experience in the professions comes and is saved with the player's quests (see
 [Saving](saving.md)). Each item made is a `craft` analytics event, with the item and count. A new
@@ -146,12 +146,12 @@ clients, as both work them out from the seed of the land.
 - The client leaves out the nodes that a building, a road or a rock covers and those that thin out towards a
   seam, which the server doesn't know of ([Undergrowth](scenery.md#undergrowth)).
 - [Networking](networking.md#what-harvesting-sends) has the messages, and each item is a `harvest` analytics
-  event with its count.
+  event with the count.
 
 ### The resources file
 
-A resource is an entry in `data/resources.txtpb`. A new one needs no code, as long as its plant, its items
-and its pose are in their files.
+A resource is an entry in `data/resources.txtpb`. A new one needs no code, as long as the plant, the items
+and the pose are in their files.
 
 ```protobuf
 --8<-- "data/resources.txtpb:quartz"
@@ -174,15 +174,15 @@ and its pose are in their files.
 | `yields` | The items, each with a count from `least` to `most` and a `chance`, all 1 when unset |
 | `regrows_seconds` | The time until it is back |
 | `pose` | The skill whose animation and effects a swing has, such as `Swing a Pickaxe` ([Skills](skills.md)) |
-| `stub` | How much of the plant is left standing after a harvest, as a share of its size |
+| `stub` | How much of the plant is left standing after a harvest, as a share of the full size |
 
 The checks (`common/content/resources.cc`) refuse a resource without a level, a time, a yield or a time to
-grow back, a plant that its biome lacks or that two resources share, a tool that no item is, items that aren't in
+grow back, a plant that the biome lacks or that two resources share, a tool that no item is, items that aren't in
 the items file and a pose without a `cast_ms`.
 
 A new resource takes these steps.
 
-1. Add the plant to its biome in `data/world.txtpb`, unless it is there already
+1. Add the plant to a biome in `data/world.txtpb`, unless it is there already
    ([World](world.md#biomes)).
 2. Add the item that it gives to `data/items.txtpb`, whose look can be the `plant` too.
 3. Add the entry in `data/resources.txtpb`, and recipes that take the item in `data/recipes.txtpb`.
@@ -192,7 +192,7 @@ A new resource takes these steps.
 
 A player with a Fishing Rod in the bag or in hand fishes by clicking or tapping the water, which
 casts a line there, and a click on the water while the line is out reels it in. The rod comes from
-the Fishing recipe above, its `rod` part sets how far it casts, and `RodReach` takes the longest
+the Fishing recipe above, the `rod` part sets how far it casts, and `RodReach` takes the longest
 rod a player carries. The line lands with a small splash, a float bobs where it went in while the
 player waits in the `wait` pose, and the world says when a fish bites, which dips the float with a
 bigger splash.
@@ -253,16 +253,16 @@ The recipes are in `data/recipes.txtpb`, which is short enough to show whole.
 | `inputs` | The items it takes, each an `item` and a `count`, which making it uses up |
 | `output` | The item it makes, of the same shape |
 | `seconds` | How long making it takes |
-| `level` | The level in its profession a player needs, as players know all recipes at or below their level in each, which leaves no list per player to store |
+| `level` | The level in the profession a player needs, as players know all recipes at or below their level in each, which leaves no list per player to store |
 | `profession` | `ARMOURSMITHING`, the default, or another `Profession` of the schema, which a player levels in by making it |
-| `experience` | What making it adds to the player's experience in its profession |
+| `experience` | What making it adds to the player's experience in the profession |
 
 ```protobuf
 --8<-- "data/recipes.txtpb"
 ```
 
 A recipe has a level, a duration and inputs, with a positive count of each item it takes and makes
-(`common/content/recipes.cc`). Across files, its items are in the items file, each in a count of at
+(`common/content/recipes.cc`). Across files, the items are in the items file, each in a count of at
 most a slot, which guarantees the output a slot that the inputs emptied.
 
 The file goes into the content hash in full, which makes a change to it a client rebuild

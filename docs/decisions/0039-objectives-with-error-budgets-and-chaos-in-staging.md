@@ -9,7 +9,7 @@ Accepted
 By episode 87, the game had metrics, logs, profiles and traces, and alerts on a few symptoms,
 a world falling behind or down, and an item held twice. None said how reliable the game
 should be, or how far it was from that, and nothing had tested what it does when what it depends on
-fails. Episode 79 froze a world for eleven seconds, on purpose, once, to see its players dropped;
+fails. Episode 79 froze a world for eleven seconds, on purpose, once, to see the players dropped;
 that was all.
 
 In episode 88 we broke things on purpose, one at a time, with bots playing, and found the following.
@@ -22,7 +22,7 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
   twice.
 - A saver killed mid-flush left 88 players' rows in MySQL behind Redis for good, while the saver
   said nobody was waiting.
-- The login server frozen for twenty seconds made every login wait twenty seconds, and its
+- The login server frozen for twenty seconds made every login wait twenty seconds, and the
   metrics counted each as answered in time.
 - MySQL frozen for fifteen seconds cost the worlds nothing, as nobody could join without the login
   server, which needed MySQL first. Alloy frozen for a minute cost them nothing either.
@@ -51,7 +51,7 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
 
 ## Alternatives considered
 
-- Availability as `up`, the share of scrapes a world answered. A world frozen on Redis answers its
+- Availability as `up`, the share of scrapes a world answered. A world frozen on Redis answers the
   scrapes from another thread, so it was up for all twelve seconds of the experiment above.
   Players care about ticks, not about the metrics endpoint.
 - Ticks a second, as `WorldFallingBehind` has it, as the indicator. A world that runs the ticks it
@@ -62,7 +62,7 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
   all of it. A burn rate over two windows does neither.
 - The logins' indicator from Tempo's span metrics, which the traces give us already. They'd make
   the objective depend on Alloy and Tempo, which the telemetry experiment takes down, and Alloy
-  keeps a tenth of the quick traces. The login server counts its requests.
+  keeps a tenth of the quick traces. The login server counts the requests.
 - Netflix's Chaos Monkey, which kills instances in production at random. It works because each of
   their services runs many instances behind a balancer, so losing one should be invisible, and the
   monkey checks that it is. We run one instance of each world, on one server, so any kill is an
@@ -79,11 +79,11 @@ In episode 88 we broke things on purpose, one at a time, with bots playing, and 
 ## Consequences
 
 - An outage now costs something we can count. A world frozen for twelve seconds misses 240 ticks of
-  its 51,840. A blip doesn't page, and a month's worth of blips does.
+  the 51,840. A blip doesn't page, and a month's worth of blips does.
 - Each objective is measured from inside, by the servers, apart from the bots' logins, which count
   from outside, as a player does. A request that never reaches the login server, or never ends, the
   server never counts.
 - The experiments run by hand, and in staging, which is one machine with nothing else on it. They
   say what our code does when Redis or MySQL fails, not what a real network does.
-- Rules over windows of up to three days, on a Prometheus that keeps 31, take more of its memory
+- Rules over windows of up to three days, on a Prometheus that keeps 31, take more memory
   and disk than the alerts before.

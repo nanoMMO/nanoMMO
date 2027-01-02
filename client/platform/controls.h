@@ -48,7 +48,7 @@ class StayingKeys {
   void Halt() { walks_ = false; }
 
   bool runs() const { return runs_; }
-  /// Ahead, with its key up or down. False without walk_stays.
+  /// Ahead, with the key up or down. False without walk_stays.
   bool walks() const { return walks_; }
 
  private:

@@ -1,11 +1,11 @@
-"""SVG diagrams for the docs, the series' website and its live streams.
+"""SVG diagrams for the docs, the series' website and the live streams.
 
 DIAGRAMS has the whole game and the parts of the client and the servers. Boxes are in columns from left to right and link to
 their page. Lines turn on vertical tracks in the gap before a column, one track per target box, so lines
 that share a track have the same target.
 
 FLOWS has what they send each other over time, from top to bottom, with a lane for each side. A step is a
-row of messages between lanes and of work in a lane, and its parts have the number of the step in data-step.
+row of messages between lanes and of work in a lane, and the parts have the number of the step in data-step.
 
 The SVG has classes and no colors. theme.css and the website style it, and their hover scripts read
 data-id, data-group, data-a and data-b.
@@ -15,7 +15,7 @@ Standard library alone, since the website's scripts import this file from a chec
 from html import escape
 
 W, H = 150, 52  # Size of a box.
-PAD, LABEL = 10, 26  # Margin of a group around its boxes, and the height of its label.
+PAD, LABEL = 10, 26  # Margin of a group around the boxes, and the height of the label.
 R = 9  # Corner radius of the lines.
 LANE = 44  # Height of the lane for lines above the columns.
 
@@ -92,7 +92,7 @@ GAME = {
 
 CLIENT = {
     "label": "The client's architecture",
-    "columns": ["Way in", "Its world", "A frame", "Drawn and played", "On screen"],
+    "columns": ["Way in", "The world", "A frame", "Drawn and played", "On screen"],
     "gaps": [48, 48, 76, 52],
     "height": 380,
     "nodes": [
@@ -159,7 +159,7 @@ SERVERS = {
         {"id": "budget", "col": 1, "y": 494, "title": "Budget", "sub": "48 KB a second", "page": "networking.md#a-budget-for-each-client", "group": "broadcast"},
         {"id": "world", "col": 2, "y": 230, "title": "World", "sub": "fights, trades, quests", "page": "gameplay.md", "group": "copies"},
         {"id": "monsters", "col": 2, "y": 296, "title": "Monsters", "sub": "slower where unwatched", "page": "monsters.md", "group": "copies"},
-        {"id": "storyteller", "col": 2, "y": 526, "title": "Storyteller", "sub": "stories, on its threads", "page": "ai/storyteller.md"},
+        {"id": "storyteller", "col": 2, "y": 526, "title": "Storyteller", "sub": "stories, on 16 threads", "page": "ai/storyteller.md"},
         {"id": "players", "col": 3, "y": 130, "title": "Players", "sub": "loaded and saved", "page": "saving.md"},
         {"id": "leases", "col": 3, "y": 196, "title": "Leases", "sub": "one instance at a time", "page": "saving.md#one-instance-at-a-time"},
         {"id": "chat", "col": 3, "y": 262, "title": "Chat", "sub": "between instances", "page": "chat.md#between-instances"},
@@ -273,7 +273,7 @@ SOUND = {
         {"id": "contacts", "col": 1, "y": 156, "title": "Contacts", "sub": "an impact or a hit", "page": "sound.md#hits-on-hard-materials", "group": "heard"},
         {"id": "reports", "col": 1, "y": 222, "title": "Reports", "sub": "a liftoff or a boom", "page": "sound.md#fireworks", "group": "heard"},
         {"id": "takes", "col": 2, "y": 156, "title": "Takes", "sub": "synthesized on demand", "url": CODE + "client/sound/takes.h"},
-        {"id": "shot", "col": 3, "y": 156, "title": "Shot", "sub": "a take, by its place", "url": CODE + "client/sound/mixer.h"},
+        {"id": "shot", "col": 3, "y": 156, "title": "Shot", "sub": "a take at a place", "url": CODE + "client/sound/mixer.h"},
         {"id": "mixer", "col": 4, "y": 156, "title": "Mixer", "sub": "28 voices at once", "page": "sound.md#the-mix"},
         {"id": "callback", "col": 4, "y": 222, "title": "Audio callback", "sub": "of the device", "url": CODE + "client/sound/audio.cc"},
     ],
@@ -355,7 +355,7 @@ FIREWORKS = {
     "gaps": [56, 76, 56],
     "height": 304,
     "nodes": [
-        {"id": "launch", "col": 0, "y": 156, "title": "Launch", "sub": "a Rocket, by its kind", "url": CODE + "client/scenery/fireworks.h"},
+        {"id": "launch", "col": 0, "y": 156, "title": "Launch", "sub": "a Rocket, by kind", "url": CODE + "client/scenery/fireworks.h"},
         {"id": "shells", "col": 1, "y": 156, "title": "Shells", "sub": "aged by the game clock", "url": CODE + "client/scenery/fireworks.h"},
         {"id": "gather", "col": 2, "y": 62, "title": "Gather", "sub": "stars as strokes", "url": CODE + "client/scenery/fireworks.cc"},
         {"id": "lights", "col": 2, "y": 128, "title": "Lights", "sub": "under bright bursts", "url": CODE + "client/scenery/fireworks.cc"},
@@ -382,7 +382,7 @@ FIREWORKS = {
 }
 
 BLADE = {
-    "label": "How the blade of a skeleton finds its target",
+    "label": "How the blade of a skeleton finds the target",
     "columns": ["Server", "Target", "Figure", "Rig", "Pose"],
     "gaps": [48, 48, 48, 48],
     "height": 112,
@@ -484,7 +484,7 @@ FLOWS = {
         ],
         "steps": [
             [{"from": "client", "to": "login", "title": "Name and password", "sub": "over TLS 1.3"}],
-            [{"from": "login", "to": "mysql", "title": "SELECT the account", "sub": "with its Argon2id hash"}],
+            [{"from": "login", "to": "mysql", "title": "SELECT the account", "sub": "with the Argon2id hash"}],
             [{"from": "login", "to": "redis", "title": "SET session:<hex>", "sub": "for 30 minutes of quiet"}],
             [{"from": "login", "to": "client", "title": "Session", "sub": "characters and worlds"}],
             [{"from": "client", "to": "login", "title": "Session, character", "sub": "in place of the password"}],
@@ -492,7 +492,7 @@ FLOWS = {
             [{"from": "login", "to": "client", "title": "Token", "sub": "and where the world is"}],
             [{"from": "client", "to": "world", "title": "Hello", "sub": "with the token, TCP and UDP"}],
             [{"from": "world", "to": "redis", "title": "GETDEL token:<hex>", "sub": "and the lease"}],
-            [{"from": "world", "to": "mysql", "title": "SELECT the character", "sub": "then its newer state in Redis"}],
+            [{"from": "world", "to": "mysql", "title": "SELECT the character", "sub": "then the newer state in Redis"}],
             [{"from": "world", "to": "client", "title": "World", "sub": "20 a second, over UDP"}],
         ],
     },
@@ -624,7 +624,7 @@ def _layout(d):
         y0 = min(b[1] for b in inside) - (LABEL if g.get("label") else PAD)
         y1 = max(b[1] + b[3] for b in inside) + PAD
         box[g["id"]] = (x0, y0, x1 - x0, y1 - y0)
-    # A virtual column after the last, for tracks to its right.
+    # A virtual column after the last, for tracks to the right of it.
     edge = [*xs, xs[-1] + W + 56]
     tracks = {name: edge[col] - back for name, (col, back) in d["tracks"].items()}
     return xs, box, tracks
@@ -742,7 +742,7 @@ def _rows(d):
 
 
 def flow(name, link):
-    """Renders a flow, with the classes of svg() and those of its lanes, steps and arrows."""
+    """Renders a flow, with the classes of svg() and those of the lanes, steps and arrows."""
     d = FLOWS[name]
     side = (WORK if any("at" in part for step in d["steps"] for part in step) else W) / 2
     x = {lane["id"]: side + i * d["spread"] for i, lane in enumerate(d["lanes"])}

@@ -20,7 +20,7 @@ constexpr float kDeep = 0.42f;
 constexpr float kSplay = 0.1f;
 constexpr float kInnerSplay = 0.3f;
 
-// The part of an outline over its feet, from one spring of the arch to the
+// The part of an outline over the feet, from one spring of the arch to the
 // other.
 std::vector<Vector2> Arch(const Gap& gap) {
   std::vector<Vector2> line = gap.Outline();
@@ -44,7 +44,7 @@ constexpr std::array<Vector2, 4> kThinBar = {
 std::vector<Vector2> Circle(Vector2 middle, float radius, int sides) {
   std::vector<Vector2> line;
   for (int k = 0; k < sides; ++k) {
-    // The way that leaves the ring's outside on its left.
+    // The way that leaves the ring's outside on the left.
     const float turn =
         -2.0f * PI * static_cast<float>(k) / static_cast<float>(sides);
     line.push_back({middle.x + radius * std::cos(turn),
@@ -254,7 +254,7 @@ void DressWindow(Works& works, const Quarry& quarry, const WallFrame& frame,
     return;
   }
   if (opening.kind == CastleOpening::Kind::kCross) {
-    // A label over the top with its ends turned down.
+    // A label over the top with the ends turned down.
     const float up = gap.top + 0.02f;
     const float out = gap.half + 0.06f;
     AddMould(hood, frame,

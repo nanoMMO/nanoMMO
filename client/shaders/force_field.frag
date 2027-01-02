@@ -51,7 +51,7 @@ void main() {
   band = smoothstep(0.35, 1.0, band);
 
   float rim = 1.0 - smoothstep(0.05, 0.05 + 1.5 * pixelWide, 1.0 - out_);
-  // From afar a rim is wider than its share of a tile.
+  // From afar a rim is wider than the share it has of a tile.
   rim *= mix(1.0, 0.45, smoothstep(0.03, 0.12, pixelWide));
   float halo = smoothstep(0.55, 1.0, out_);
   // More of the wall lies behind a pixel where it is seen from the side.

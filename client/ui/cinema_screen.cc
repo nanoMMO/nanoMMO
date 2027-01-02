@@ -197,7 +197,7 @@ CinemaScreen::Choice CinemaScreen::BuildControls(float shown, bool touch) {
   const float middle =
       std::max(kBar * screen.y / 2.0f, Ui(touch ? 26.0f : 18.0f));
   // Translators: Next to the Enter key while a cinematic plays, for the next
-  // line of its text.
+  // line of the text.
   const bool pad = PlayersPad().in_use();
   const Hint next{pad ? "A" : "Enter", Tr("Next"), Choice::kNext};
   // Translators: Next to the Escape key while a cinematic plays, to end it.

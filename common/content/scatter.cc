@@ -26,7 +26,7 @@ float Ramp(float value, float from, float to) {
   return t * t * (3.0f - 2.0f * t);
 }
 
-/// How far from its middle a plant lies on the ground, and by how much that may
+/// How far from the middle a plant lies on the ground, and by how much that may
 /// bend away under it, in meters, or 0 for one that stands.
 struct Lying {
   float reach = 0.0f;

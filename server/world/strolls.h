@@ -14,7 +14,7 @@
 
 namespace nanommo {
 
-/// Corners of the way from the place of an NPC through the stops of its route
+/// Corners of the way from the place of an NPC through the stops of the route
 /// and back. A stop with a tree or a stone on it moves beside it. Fails for a
 /// stop that no path reaches.
 absl::StatusOr<std::vector<Corner>> RoundOf(const npcs::Spawn& spawn,

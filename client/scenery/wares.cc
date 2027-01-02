@@ -161,7 +161,7 @@ void AddBooks(const WallSpot& spot, std::vector<Face>& faces, float wide,
     const float front = 0.17f + 0.05f * spot.Dice(k, 5);
     const Color cover =
         Shade(Pick(kCovers, spot.Dice(k, 6)), 0.85f + 0.3f * spot.Dice(k, 7));
-    // The last one before a gap leans on its neighbors.
+    // The last one before a gap leans on the ones beside it.
     const bool leans = x > 0.08f && spot.Dice(k + 1, 1) < 0.07f;
     const float lean = leans ? -0.055f : 0.0f;
     const auto ring = [&](float y, float shift) {

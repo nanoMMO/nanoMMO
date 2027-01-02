@@ -21,8 +21,8 @@ constexpr Vector3 kUp{0.0f, 1.0f, 0.0f};
 constexpr float kGoldenAngle = 2.39996f;
 /// Radius of the shell, as a share of the crystals' reach.
 constexpr float kShell = 0.42f;
-/// Height of the shell's middle over the ground, and its thickness, as shares
-/// of its radius.
+/// Height of the shell's middle over the ground, and the thickness, as shares
+/// of the radius.
 constexpr float kRaised = 0.68f;
 constexpr float kThick = 0.3f;
 
@@ -126,7 +126,7 @@ const std::vector<Plate>& Plates() {
   return *kPlates;
 }
 
-/// Colors of a plate from its outside to its inside. The rim shows them as the
+/// Colors of a plate from outside to inside. The rim shows them as the
 /// bands of an agate.
 struct Bands {
   Color stone;
@@ -226,7 +226,7 @@ Bands BandsOf(const Moment& m, Color stone, Color inside) {
           inside};
 }
 
-// Smaller about its middle, which leaves a seam between it and the next.
+// Smaller about the middle, which leaves a seam between it and the next.
 Matrix Gapped(const Plate& plate) {
   constexpr float kSize = 0.93f;
   const Vector3 off = Vector3Scale(plate.middle, 1.0f - kSize);
@@ -382,7 +382,7 @@ void DrawGeode(const Moment& m, Canvas& canvas) {
                   std::lerp(0.86f, 1.12f, up) * grows,
         .wide = reach * std::lerp(0.045f, 0.1f, large),
         .turn = 6.3f * m.Random(i, 12)};
-    // Each cracks off its root at a different time, tips over and crumbles.
+    // Each cracks off the root at a different time, tips over and crumbles.
     const float drops =
         std::max(falls * (m.stay) - 0.3f * m.stay * m.Random(i, 13), 0.0f);
     if (drops > 0.0f) {

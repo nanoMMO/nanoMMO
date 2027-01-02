@@ -107,7 +107,7 @@ int PixelsPerSide() {
 }
 
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-/// GLFW destroys its cursors when it closes.
+/// GLFW destroys the cursors when it closes.
 GLFWcursor* Loaded(Pointer pointer, int side) {
   looks::PointerPicture picture = looks::DrawPointer(pointer, side);
   const GLFWimage image{

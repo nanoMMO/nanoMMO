@@ -18,7 +18,7 @@ namespace {
 
 // Meters. Room under the lowest tip, above most hills of a land.
 constexpr float kClear = 24.0f;
-// Half the side of a land, without a strip at its edge.
+// Half the side of a land, without a strip at the edge.
 constexpr float kWithin = 240.0f;
 // Two grid cells, since the islands of a land share one height field.
 constexpr float kApart = 4.0f;
@@ -26,7 +26,7 @@ constexpr float kApart = 4.0f;
 constexpr float kRim = 3.0f;
 // A stream narrower than this falls between the corners of the grid.
 constexpr float kNarrowest = 2.5f;
-// Width of an island over the width of its falls.
+// Width of an island over the width of the falls.
 constexpr float kOverFall = 5.0f;
 
 SkyIsland Shaped(const world::SkyIsland& given) {
@@ -61,7 +61,7 @@ absl::Status Check(const SkyIsland& island, const std::string& where) {
   }
   if (island.wide <= 0.0f || island.wide > 1.0f) {
     return refuse(" with a wide of ", island.wide,
-                  ", which is a share of its length above 0 and up to 1");
+                  ", which is a share of the length above 0 and up to 1");
   }
   if (island.ragged >= 1.0f) {
     return refuse(" with a ragged of ", island.ragged,
@@ -79,7 +79,7 @@ absl::Status Check(const SkyIsland& island, const std::string& where) {
   if (island.open > 0.0f &&
       0.5f * island.open + kRim > narrow * (1.0f - island.ragged)) {
     return refuse(", whose level circle of ", island.open,
-                  " m comes too close to its edge");
+                  " m comes too close to the edge");
   }
   if (std::abs(island.x) + island.reach() > kWithin ||
       std::abs(island.z) + island.reach() > kWithin) {

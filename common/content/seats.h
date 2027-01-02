@@ -38,7 +38,7 @@ struct Seat {
 ///
 /// ```
 ///   town     Prop BENCH, Automaton.chair
-///   castle   Fitting BENCH, one per kSeatRoom of its length
+///   castle   Fitting BENCH, one per kSeatRoom of the length
 ///            Fitting THRONE
 /// ```
 std::vector<Seat> SeatsOf(const world::Land& land);

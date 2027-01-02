@@ -339,7 +339,7 @@ bool BeginPanel(const char* name, bool* open, ImGuiWindowFlags flags,
   if (movable && (flags & ImGuiWindowFlags_NoFocusOnAppearing) == 0) {
     KeepInside();
   }
-  // Without a title, a window that closes is dragged by its upper edge.
+  // Without a title, a window that closes is dragged by the upper edge.
   const bool untitled = movable && open != nullptr && title.empty();
   if (movable && (untitled || !title.empty())) {
     DragByTitle(open != nullptr);
@@ -541,7 +541,7 @@ class SlabTooltip {
     ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32_BLACK_TRANS);
     ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 0.0f);
     ImGui::BeginTooltip();
-    // Uses the size of the last frame. ImGui hides a tooltip in its first one.
+    // Uses the size of the last frame. ImGui hides a tooltip in the first one.
     const ImVec2 min = ImGui::GetWindowPos();
     const ImVec2 size = ImGui::GetWindowSize();
     ImDrawList* draw = ImGui::GetWindowDrawList();

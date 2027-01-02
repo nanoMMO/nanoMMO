@@ -1,18 +1,18 @@
 # Castles
 
-A land can have a castle, which is a plan in the land's entry of [the world file](world.md) with its
+A land can have a castle, which is a plan in the land's entry of [the world file](world.md) with the
 schema in `common/content/castle.proto`. `PlanOf` (`common/content/castle.h`) turns it into walls,
 doorways, floors and stairs, which the servers walk players through and the clients build their meshes
 from. Candlemere has one, a school on a crag over a lake, reached from the Meadows. The
 [Crypt](dungeons.md) is another, under the ground.
 
-![The castle of Candlemere, at the end of its bridge](screens/castle.webp)
+![The castle of Candlemere, at the end of the bridge](screens/castle.webp)
 
-![A player on a Griffin with its claws in the lake of Candlemere, below the castle at sunset](screens/griffin-candlemere.webp)
+![A player on a Griffin with the claws in the lake of Candlemere, below the castle at sunset](screens/griffin-candlemere.webp)
 
 ![The great hall of the castle in Candlemere, with long tables, candles and stained glass](screens/hall.webp)
 
-![The great court of the castle in Candlemere, with a tree in a stone ring on its lawn](screens/courtyard.webp)
+![The great court of the castle in Candlemere, with a tree in a stone ring on the lawn](screens/courtyard.webp)
 
 ## The schema
 
@@ -28,7 +28,7 @@ courts, up from 1 and down from -1.
 | Part | What it is |
 |---|---|
 | `crag` | The rock it stands on, whose top is leveled for the courts, with a cliff down into a lake. The terrain takes it from `CragOf` and puts outcrops on the cliff |
-| `wings` | Rectangles of rooms under a roof each, with floors, windows, buttresses, dormers and chimneys. A wing with a `hall` is one room up to its roof, whose ceiling can have a ribbed `vault` with bays of a chosen size, and one that is `wild` is a cave with a floor of rock |
+| `wings` | Rectangles of rooms under a roof each, with floors, windows, buttresses, dormers and chimneys. A wing with a `hall` is one room up to the roof, whose ceiling can have a ribbed `vault` with bays of a chosen size, and one that is `wild` is a cave with a floor of rock |
 | `towers` | Round, under a cone or behind battlements, with a spiral stair along the wall between the storeys `from` and `to`. With `rooms` each storey has a floor inside the stair, and without them the stair turns round an open well with a rail |
 | `ramparts` | Thick walls with a walk along their tops |
 | `bridge` | From the land to the gate, on arches |
@@ -37,15 +37,15 @@ courts, up from 1 and down from -1.
 | `partitions`, `slabs`, `steps` | Walls between rooms, galleries and holes in floors, and straight flights |
 | `cloisters` | Lean-to roofs on arches along a court |
 | `fittings` | What stands in the rooms and the courts, one at a time or in rows and grids. Tables, beds, statues and the like block the way with the size they show. An `AUTOMATON` has the `name` of a clockwork figure ([Automatons](world.md#automatons)), such as the bard in the great court. Players sit on a `BENCH` and a `THRONE` ([Sitting down](movement.md#sitting-down)) |
-| `look` | The colors of its materials, and the share of its walls' feet with ivy on them |
+| `look` | The colors of the materials, and the share of the walls' feet with ivy on them |
 
-Candlemere's castle is 124 m wide and 96 m deep, with four floors over a cellar in its west range and
+Candlemere's castle is 124 m wide and 96 m deep, with four floors over a cellar in the west range and
 seven towers. Six of them have a spiral stair, and the great tower has nine storeys of 6 m under a roof
 of 20 m, whose tip is 74 m over the courts and 94 m over the lake.
 
 The content checks (`CheckCastle` in `common/content/castle.cc`) refuse a plan with a crag without a
-height, a size, a cliff or a shore, storeys under 3 m, a wing without floors or room between its walls, a
-stair too narrow to walk on or that ends on a storey its tower doesn't have, a door too small to walk
+height, a size, a cliff or a shore, storeys under 3 m, a wing without floors or room between the walls, a
+stair too narrow to walk on or that ends on a storey the tower doesn't have, a door too small to walk
 through, and a door where no wall stands.
 
 ## Storeys
@@ -66,7 +66,7 @@ storey, a small integer that is 0 on the ground, for the reasons in
 - `Terrain::Step` takes a place and the place a step leads to, and finds the floor there nearest in
   height to the walker's feet, up to 0.6 m up or down. The storey changes where that floor belongs to
   another one, which happens at the ends of a stair. A stair is a floor like the others whose height goes
-  by its place, sloping for a flight and winding for a spiral. A floor is a rectangle, part of a ring or a
+  by the place, sloping for a flight and winding for a spiral. A floor is a rectangle, part of a ring or a
   polygon, and `Rise::kAlong` slopes it in a direction through evenly spaced heights. A `HeightField`
   gives it a surface on a grid, as a floating island has.
 - A step in a castle goes in parts of at most 25 cm (`Walk` in `server/world/walking.cc`), which keeps a
@@ -91,14 +91,14 @@ storey, a small integer that is 0 on the ground, for the reasons in
 - The storey isn't saved. A player who comes back stands on the ground at their x and z where it's open,
   or on the lowest floor there that is (`Terrain::Standing`).
 
-A unit's storey goes with its place ([Only what's changed](networking.md#only-whats-changed)).
+A unit's storey is sent with the place ([Only what's changed](networking.md#only-whats-changed)).
 
 ## Drawing
 
 `ModelOf` (`client/scenery/castle/model.h`) builds the meshes in parts when the land loads. Wings,
 towers, walls, cloisters, the bridge and the courts are each a part that's seen from afar, with a
 second mesh of fine work, such as corbels, tracery and quoins, that's drawn from nearby. The cellar is
-groined in stone from the heads of its pillars, a bay to each (`AddVault`). The rooms of
+groined in stone from the heads of the pillars, a bay to each (`AddVault`). The rooms of
 each floor are separate parts, drawn from 26 m, or from 48 m where a door leads outside. Further
 off, a dark pane stands in each doorway in their place.
 
@@ -106,11 +106,11 @@ off, a dark pane stands in each doorway in their place.
   moldings swept along their arches, tracery and leaded glass in them.
 - The inside walls of the rooms, the stairs and [the lobby](factions.md#campus-martius) are courses of beveled
   stones on a bed of mortar (`AddStones` in `client/scenery/castle/stones.cc`), in the colors of the castle's
-  `look`. A stone that meets a door, a window or a gable is cut along its outline. The outer walls are smooth
+  `look`. A stone that meets a door, a window or a gable is cut along the outline. The outer walls are smooth
   faces, whose blocks the shader paints.
 - `stained.glsl` draws the stained glass as pieces of color with lead between them. The color of a pane's corners
-  holds its width, its height and its design (`Glazed` in `client/scenery/castle/openings.cc`). Far off, where a
-  pixel covers a piece, a window has the mean color of its design.
+  holds the width, the height and the design (`Glazed` in `client/scenery/castle/openings.cc`). Far off, where a
+  pixel covers a piece, a window has the mean color of the design.
 
   | Window | Design |
   |---|---|
@@ -125,16 +125,16 @@ off, a dark pane stands in each doorway in their place.
   (`client/scenery/castle/gargoyle.cc`) crouches at the eaves of the towers and pours out rain while the
   ground is wet (`Weather::DrawSpouts`).
 - A statue (`client/scenery/castle/statue.cc`) is a keeper of the castle in a long gown, with a sword or a lit
-  candle in its hands by the seed of the fitting. Its hood is hollow, with a lining of the same stone that gets
+  candle in the hands by the seed of the fitting. The hood is hollow, with a lining of the same stone that gets
   darker toward the back. Statues in the rooms are 2.7 m high and have 5/8 of the corners round their folds.
 
   ![A player before a statue in the great court, whose hood is empty and whose hands rest on a sword](screens/castle-statue.webp)
 
 - A fireplace (`client/scenery/castle/hearth.cc`) has an arch between two columns, a mantel and a chimney breast
-  with the arms of the castle, in shares of the `width`, `depth` and `height` of its fitting. One
-  [fire](buildings.md#fire) burns on its logs. The two in the great hall are 6.4 m wide and 7 m high.
+  with the arms of the castle, in shares of the `width`, `depth` and `height` of the fitting. One
+  [fire](buildings.md#fire) burns on the logs. The two in the great hall are 6.4 m wide and 7 m high.
 
-  ![A player before a fireplace of the great hall, with one tall fire under its arch](screens/castle-hearth.webp)
+  ![A player before a fireplace of the great hall, with one tall fire under the arch](screens/castle-hearth.webp)
 
 - The courts and the bridge are paved in the cobbles of [a town's streets](buildings.md#streets), since
   `LayCobbles` lays them on what a `CobbleBed` describes (`client/scenery/paving.h`). A bed gives it the height
@@ -150,9 +150,9 @@ off, a dark pane stands in each doorway in their place.
   `GrowCreepers` climbs what a `Trellis` describes (`client/scenery/creepers.h`). `CastleIvy`
   (`client/scenery/castle/ivy.h`) gives it the outer walls, the ramparts, the fronts of the cloisters and the
   towers with their plinths and courses. It leaves out the leaves over doors and windows and those far into an
-  open arch. Its leaves are 0.25 m long, 28 to a square meter, where a town's are 0.17 m and 60, which keeps the
+  open arch. The leaves are 0.25 m long, 28 to a square meter, where a town's are 0.17 m and 60, which keeps the
   ivy of Candlemere under 200,000 triangles.
-- The ivy goes into the land's mesh. The castle's lamps are baked into its stones alone, and the ivy takes
+- The ivy goes into the land's mesh. The castle's lamps are baked into the stones alone, and the ivy takes
   their light from the light map around the camera, as figures do.
 
   ![Ivy up the columns and round the arches of a cloister in the evening sun, and on the foot of a tower](screens/castle-ivy.webp)
@@ -176,7 +176,7 @@ off, a dark pane stands in each doorway in their place.
   | Shadow | Value |
   |---|---|
   | Width of a flame, for the soft edge | 0.5 m |
-  | Weight of a light in the shadow | The square of its share, which gives a place mostly the shadow of its strongest light |
+  | Weight of a light in the shadow | The square of the light's share, which gives a place mostly the shadow of the strongest light there |
   | Light left in full shadow | 25%, as if off the walls |
   | Beside a pillar or a plinth | Up to 62% darker, fading over 0.35 m |
 
@@ -185,16 +185,16 @@ off, a dark pane stands in each doorway in their place.
   (`client/render/spread.h`) shares this work out in parts of 256 triangles and the light of the corners in parts of
   1,024. The castle of Candlemere loads in 0.48 s on the M4 Pro with eight threads.
 - `Firelight` in `masonry.glsl` turns the torchlight of a corner into a color, which goes from gold beside a flame
-  to the red of embers at the end of its reach. It falls off more steeply than light does, because eight torches on
+  to the red of embers at the end of the reach. It falls off more steeply than light does, because eight torches on
   the two walls of a hall would add up to one even orange. What they leave dark is blue by night and gray by day
-  (`styleCold` in `style.glsl`), which keeps the shape of a room visible past its pools of light.
+  (`styleCold` in `style.glsl`), which keeps the shape of a room visible past the pools of light.
 - `InRoom` gives the stones of a room their tone by the same light, from 47% in the dark by day and 72% by night to
   113% close to a torch, since the flat shade of the [art style](art-styles.md#castles-and-crowns) is one for a
   whole room.
 
   ![A corridor of the castle at night, with a torch over a door, statues that hold candles and a player whose shade falls away from the torch](screens/castle-shadows.webp)
 
-- A figure in a room has a disc of shade at its feet, drawn out by up to 1.1 m away from the torches
+- A figure in a room has a disc of shade at the feet, drawn out by up to 1.1 m away from the torches
   (`Castle::ThrownShade`), since the shadow map has the shadows of the sun alone.
 - Figures indoors, with their blades and cloaks, get 42% of the light of the sky, 15% of the sun's and warmth
   from the torches round the player (`Castle::Torchlit`, `LandScene::OnFigures`).
@@ -205,17 +205,17 @@ off, a dark pane stands in each doorway in their place.
   indoors, `Castle::Lights` puts the lights between the floor and the ceiling of their storey in it
   (`StoreyAt`), which for a hall goes up to the roof, and it lets lights further up or down a stair tower
   fade with the height. From outside, the map has the lanterns of the courts and the bridge. The land and the
-  walls leave this light out, since it's baked into them, and a spell cast in a room lights its walls.
+  walls leave this light out, since it's baked into them, and a spell cast in a room lights the walls.
 - The shadow map takes the castle's glass and flames for holes. `castle.vert` folds their triangles away
   while it's drawn (`casting`), since a shader that discards pixels would have to run for all of them.
 - Clouds cast their shadows outdoors alone.
 
-The land around it takes its plants, birds and road from the world file as other lands do
+The land around it takes the plants, birds and road from the world file as other lands do
 ([Undergrowth](scenery.md#undergrowth)). `Survey` in `client/scenery/survey.h` marks the top of the crag, the way
 in, the wings and the towers as taken, which keeps drifts of heather and lantern posts off the courts,
-and counts the lake round the crag as fresh water, for bulrushes and cotton grass to grow along its shore.
+and counts the lake round the crag as fresh water, for bulrushes and cotton grass to grow along the shore.
 
-`castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of its lighting.
+`castle.frag` is `world.frag` with `MASONRY` defined, which puts `masonry.glsl` in front of the lighting.
 A corner's alpha says what it's made of, and the shader lays courses of blocks, flagstones, slates or
 boards out from the corner's texture coordinates, with a color per block, mortar in the joints, moss at the
 feet of the walls and wear along the ways people walk. Stones that are in the mesh, such as cobbles, the
@@ -227,7 +227,7 @@ with the size of a pixel and fade out into the mean of the blocks, which keeps f
 The counts below are for one frame in Candlemere with a hundred characters round the player at the
 highest settings, with the Meadows for comparison. A figure counts as one draw, and shadows and the
 mirror in the lake take further draws. The castle takes 11 to 19 ms to lay out and about 780 ms to
-build its meshes when the land loads on an M4 Pro. A frame of 2560 by 1440 takes 6 to 8 ms of processor
+build the meshes when the land loads on an M4 Pro. A frame of 2560 by 1440 takes 6 to 8 ms of processor
 time to draw there, as in the Meadows, and 8 to 14 ms of the GPU while other programs draw on it too.
 
 | From | Draws | Shadow draws | Mirrored draws | Triangles |

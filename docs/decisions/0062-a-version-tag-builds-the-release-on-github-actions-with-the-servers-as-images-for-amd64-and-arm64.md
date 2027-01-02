@@ -23,7 +23,7 @@ an Arm processor.
 - **A tag builds the release.** A tag `v` and the version, pushed to the public repository, starts
   `.github/workflows/release.yml`, which stops unless the tag names the version in `CMakeLists.txt`.
   The release's notes are the version's section of `CHANGELOG.md`, from
-  `scripts/release-notes.sh`, with its links made absolute at the tag. A run by hand, in either
+  `scripts/release-notes.sh`, with the links made absolute at the tag. A run by hand, in either
   repository, makes a draft. The private repository gets the same tags and builds none of them.
 - **Images for both processors.** The `linux` job builds the `server`, `login`, `saver`, `gateway`
   and `certificates` targets of the Dockerfile, and `db/Dockerfile`'s migrations, natively on
@@ -57,7 +57,7 @@ an Arm processor.
   the login server refused logins on a missing table. Letting `db/` into the game's build context,
   for a stage of the Dockerfile, would build the C++ again for a new migration.
 - Docker Hub in place of GHCR, which wasn't weighed. GHCR takes the job's token, and links a
-  package to its repository.
+  package to the repository.
 
 ## Consequences
 
@@ -72,4 +72,4 @@ an Arm processor.
 - The Compose file from a release has no next instances, and a newer release restarts the worlds,
   which sends their players to the login screen.
 - The servers' programs need Ubuntu 26.04's libraries. The clients come in the next episodes, with
-  a downloaded client that has to find its server and trust its authority.
+  a downloaded client that has to find a server and trust the authority.

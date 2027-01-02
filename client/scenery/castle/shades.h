@@ -13,8 +13,8 @@
 
 namespace nanommo {
 
-/// An upright shape between a room and its lights, a box or, if round, a
-/// cylinder of half.x about its middle.
+/// An upright shape between a room and the lights, a box or, if round, a
+/// cylinder of half.x about the middle.
 struct Blocker {
   Vector3 middle;
   Vector3 half;
@@ -23,7 +23,7 @@ struct Blocker {
   /// The radius it fits in from above.
   float Around() const;
   Vector3 Closest(Vector3 at) const;
-  /// In meters from its surface, below 0 inside.
+  /// In meters from the surface, below 0 inside.
   float Off(Vector3 at) const;
   /// Where a line is deepest in it, as a share of `way` from 0 to 1, or closest
   /// to it for one that passes.
@@ -48,7 +48,7 @@ class Shadow {
 
   struct Near {
     Blocker blocker;
-    // From the light to its closest and in meters from above.
+    // From the light to the closest point of it and in meters from above.
     float from;
     // The radius it fits in.
     float around;
@@ -59,7 +59,7 @@ class Shadow {
   std::array<std::vector<Near>, kWays> ways_;
 };
 
-/// What stands in a castle's rooms and shades them, such as its furniture,
+/// What stands in a castle's rooms and shades them, such as furniture,
 /// pillars and statues.
 std::vector<Blocker> BlockersOf(const CastlePlan& plan);
 

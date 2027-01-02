@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// An iron bowl of coal on three legs, without its fire.
+/// An iron bowl of coal on three legs, without the fire.
 void AddBrazier(Works& works, const Quarry& quarry, Vector3 foot);
 void AddBrazierFire(Works& works, const Quarry& quarry, Vector3 foot);
 Lamp BrazierLamp(Vector3 foot);
@@ -20,9 +20,9 @@ float BellHangs(float size);
 /// Hangs from the origin.
 void AddBell(Works& works, const Quarry& quarry, float size);
 
-/// A portcullis that fills its doorway.
+/// A portcullis that fills the doorway.
 void AddGrille(Works& works, const Quarry& quarry, const Doorway& door);
-/// Meters up from there with its spikes still in the arch.
+/// Meters up from there with the spikes still in the arch.
 float GrilleLift(const Doorway& door);
 
 }  // namespace nanommo

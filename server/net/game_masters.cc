@@ -186,7 +186,7 @@ void GameMasters::CallBattle(uint32_t id, uint32_t minutes,
   } else {
     clients_.Notify(
         id, Msg("You've called the lobbies of Campus Martius open for $0, "
-                "and its fight for $1 after them.",
+                "and the fight for $1 after them.",
                 MsgN("$0 minute", "$0 minutes", waits, waits),
                 MsgN("$0 minute", "$0 minutes", minutes, minutes)));
   }

@@ -12,14 +12,14 @@
 
 namespace nanommo {
 
-/// In head radii from its middle, x to the figure's left, y up and z forward.
+/// In head radii from the middle, x to the figure's left, y up and z forward.
 struct Haircut {
   struct Corner {
     Vector3 at{};
     Vector3 normal{};
     /// As a share of the hair's color.
     float shade = 1.0f;
-    /// From 0 at one edge of its lock to 1 at the other.
+    /// From 0 at one edge of the lock to 1 at the other.
     float across = 0.5f;
   };
 
@@ -34,7 +34,7 @@ struct Haircut {
 ///
 /// ```
 ///        crown                 a root is a share `at` of the way from the
-///    front ._._. parting       parting to the hairline, and its lock goes on
+///    front ._._. parting       parting to the hairline, and the lock goes on
 ///      .-'  | | '-.            that way, down over the locks under it
 ///     /  \  | |  / \
 ///    |    v v v v   |  hairline

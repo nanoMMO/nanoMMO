@@ -25,7 +25,7 @@ class RockCut {
   RockCut(const Terrain& terrain, Vector3 eye, Vector3 target);
 
   bool cuts() const { return inside_ > 0.0f; }
-  /// From 0, gone, to 1, whole, for a column with its middle at x, z.
+  /// From 0, gone, to 1, whole, for a column with the middle at x, z.
   float Left(float x, float z) const;
 
  private:

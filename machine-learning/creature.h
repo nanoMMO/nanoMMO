@@ -14,18 +14,18 @@ struct WalkCommand {
   double turn = 0;
 };
 
-/// Samples per side of the height field, and its half extent in meters.
+/// Samples per side of the height field, and the half extent in meters.
 inline constexpr int kGroundSamples = 160;
 inline constexpr double kGroundSize = 8.0;
 
 struct CreatureLeg {
-  /// The site at its foot is <name>_tip in the model.
+  /// The site at the foot is <name>_tip in the model.
   std::string name;
   /// Phase of the gait at which the foot lifts, in [0, 1).
   double lifts = 0;
 };
 
-/// A body that learns to walk, with what its gait and its reward depend on.
+/// A body that learns to walk, with what the gait and the reward depend on.
 /// Meters, kilograms, seconds, newton meters.
 struct Creature {
   /// As in the policy files and the arguments of the tools.
@@ -58,7 +58,7 @@ struct Creature {
   WalkCommand easy;
   double easy_back = 0;
   WalkCommand arc;
-  /// Squared error of the speed that lowers its reward to 1/e.
+  /// Squared error of the speed that lowers the reward to 1/e.
   double speed_tolerance = 0;
   /// Most that a step earns for following the turn. The speed earns up to 2.
   double turn_weight = 1;

@@ -1,4 +1,4 @@
-// Trains a creature to walk with HNE's PPO and writes its policy as JSON.
+// Trains a creature to walk with HNE's PPO and writes the policy as JSON.
 //   nanommo_rl_train <folder> [steps] [creature]
 //
 //   <folder>/00M.json      the untrained policy
@@ -28,7 +28,7 @@ namespace {
 
 constexpr int64_t kInterval = 2'000'000;
 
-/// Lines of a training.csv, without its header, up to `steps`.
+/// Lines of a training.csv, without the header, up to `steps`.
 std::vector<std::string> LinesUpTo(const std::filesystem::path& csv,
                                    int64_t steps) {
   std::vector<std::string> lines;

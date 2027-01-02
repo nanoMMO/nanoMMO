@@ -5,7 +5,7 @@
 
 namespace nanommo {
 
-/// A moon with seas and craters that rises over for_ms and is cut in two. Its
+/// A moon with seas and craters that rises over for_ms and is cut in two. The
 /// halves fall to the ground, where they break up.
 void DrawMoon(const Moment& m, Canvas& canvas);
 

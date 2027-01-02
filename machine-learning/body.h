@@ -45,7 +45,7 @@ class CreatureBody {
   PerLeg<bool> FeetDown() const;
   /// World frame, meters.
   PerLeg<std::array<double, 3>> Feet() const;
-  /// On its side or on the ground, at `height` meters above it.
+  /// On a side or on the ground, at `height` meters above it.
   bool Fallen(double height) const;
 
   const Creature& creature() const { return creature_; }

@@ -34,7 +34,7 @@ constexpr uint32_t kFingerSeed = 1000;
 constexpr uint32_t kBowSeed = 5000;
 constexpr uint32_t kTimingSeed = 9000;
 
-/// A note at its time, in seconds.
+/// A note and when it plays, in seconds.
 struct Event {
   double on;
   double off;
@@ -105,7 +105,7 @@ std::vector<Event> Events(std::span<const TuneNote> tune,
   return events;
 }
 
-/// Deviation of a stopped note from its pitch, in cents. Its vibrato sets in
+/// Deviation of a stopped note from the pitch, in cents. The vibrato sets in
 /// late, grows, and ends ahead of the note.
 class Vibrato {
  public:
@@ -163,7 +163,7 @@ class Vibrato {
   double drift_ = 0.0;
 };
 
-/// Dynamics within a note, from its level to that of the `next`, with a
+/// Dynamics within a note, from the note's level to that of the `next`, with a
 /// swell on long notes.
 double Dynamics(const Event& event, double next, double in) {
   const double share = in / event.lasts();

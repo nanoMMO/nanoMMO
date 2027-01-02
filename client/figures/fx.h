@@ -157,7 +157,7 @@ class Fx {
   /// Those since the last call.
   std::vector<Shock> TakeShocks() { return std::exchange(shocks_, {}); }
 
-  /// A blow without a hit effect, for its Contact to come.
+  /// A blow without a hit effect, for the Contact to come.
   void Miss(uint32_t player, uint32_t target, bool monster) {
     misses_.Add(player, target, monster);
   }
@@ -204,7 +204,7 @@ class Fx {
     /// The last that the figure had, for what flies on after a harvest.
     std::optional<Reaped> harvested;
     uint32_t seed = 0;
-    /// Seconds until the skill and its effects are over.
+    /// Seconds until the skill and the effects are over.
     float end = 0.0f;
     std::vector<bool> landed;
     std::set<uint32_t> struck;
@@ -273,7 +273,7 @@ class Fx {
 
   /// Moves the arts without a cast on, and drops those that are over.
   void Age(const std::vector<Figure>& figures, float seconds);
-  /// The height of a SURGE is that of its wave.
+  /// The height of a SURGE is the height of the wave.
   static Vector3 PlaceOf(const Loose& loose) {
     const float up =
         loose.art.kind() == skills::Fx::SURGE ? 0.0f : loose.art.up();
@@ -290,7 +290,7 @@ class Fx {
   float Lag(const Cast& cast) const;
   std::optional<Color> ElementOf(uint32_t id, const skills::Skill& skill) const;
   /// Fits the spots that are still to come to their targets, and the current
-  /// one, which follows its target.
+  /// one, which follows the target.
   void Perches(Cast& cast, const skills::Skill& skill,
                const std::vector<Figure>& figures) const;
   /// Finds those that the arts are drawn at, as Fx.EACH has it.
@@ -303,7 +303,7 @@ class Fx {
   void Behold(Cast& cast, const std::vector<Figure>& figures) const;
   /// The target of a time in the cast. nullptr without spots.
   static const Stature* StatureOf(const Cast& cast, float seconds);
-  /// Feet of the target of an fx, that of its hop for a skill with hops.
+  /// Feet of the target of an fx, or of the hop for a skill with hops.
   std::optional<Vector3> TargetOf(const Cast& cast, const skills::Fx& fx) const;
   /// One afterimage for each spot that the cast has left.
   void AddPerchGhosts(const Cast& cast, const skills::Fx& fx,
@@ -311,12 +311,12 @@ class Fx {
   /// Keeps up with where the cast's blade has been, and is about to go.
   static void Follow(Cast& cast, const skills::Look& look,
                      const Characters& characters);
-  /// Where an art is, or nothing while its target or its blade is missing.
+  /// Where an art is, or nothing while the target or the blade is missing.
   std::optional<Vector3> PlaceOf(const Cast& cast, const skills::Fx& fx,
                                  const Terrain& terrain) const;
   /// Those that an art is drawn at. Empty for one without marks.
   static std::span<const Mark> MarksOf(const Cast& cast, int index);
-  /// On the ground, one for each mark. Empty while its target is missing.
+  /// On the ground, one for each mark. Empty while the target is missing.
   std::vector<ArtPlace> FeetOf(const Cast& cast, int index) const;
   /// As PlaceOf(), for each mark.
   std::vector<ArtPlace> PlacesOf(const Cast& cast, int index,

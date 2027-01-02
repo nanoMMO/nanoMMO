@@ -4,7 +4,7 @@ addToLibrary({
   $nanommoText: {
     fields: [],
     next: [],
-    // Id of the edited field, its new text, and the id of
+    // Id of the edited field, the new text, and the id of
     // the field ended by Enter.
     editing: 0,
     changed: null,
@@ -262,11 +262,11 @@ addToLibrary({
       nanommoKeys.composer = composer;
     },
 
-    // The text bar of a touch screen edits its text.
+    // The text bar of a touch screen edits the text.
     elsewhere: (event) =>
       event.target instanceof HTMLInputElement && event.target !== nanommoKeys.composer,
 
-    // The place of a key for the game, as GLFW has it on a computer, and its
+    // The place of a key for the game, as GLFW has it on a computer, and the
     // letter for the shortcuts of a text field.
     keyCode: (event) => {
       if (event.key === 'Meta') {
@@ -288,7 +288,7 @@ addToLibrary({
       if (event.key !== 'Meta' && event.metaKey && !writing) {
         return;
       }
-      // Its text comes with the paste event.
+      // The text comes with the paste event.
       if (writing && ((shortcut && letter === 'V') || (event.shiftKey && event.key === 'Insert'))) {
         return;
       }

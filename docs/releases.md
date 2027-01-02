@@ -16,7 +16,7 @@ Versions are MAJOR.MINOR.PATCH, after [Semantic Versioning](https://semver.org/)
 version is 0, each episode's code is a minor version (0.59.0 for episode 59), and a patch fixes a
 minor version without changing the protocol between client and servers.
 
-The client sends its version with each login (`LoginRequest.version`), and the login server accepts
+A login has the version of the client (`LoginRequest.version`), and the login server accepts
 it when major and minor match the servers' (`Compatible`). Other versions are refused with an error
 that names the version to get, and a client from before versions, which sends none, is told it is
 too old. The error is English, in the `error` field of `LoginReply`, which all clients read, and from
@@ -27,8 +27,8 @@ version of the servers too, which newer clients show with the way to the newest 
 
 ## Releases
 
-A release changes the version in `CMakeLists.txt`, adds it to `CHANGELOG.md` with its date and
-changes, and tags its commit `v` plus the version, such as `v0.59.0`.
+A release changes the version in `CMakeLists.txt`, adds it to `CHANGELOG.md` with the date and
+changes, and tags the commit `v` plus the version, such as `v0.59.0`.
 
 ## GitHub releases
 
@@ -49,17 +49,17 @@ scripts/release-notes.sh 0.115.0
 | `web` | builds the browser client |
 | `windows` | packs the Windows client with OpenSSL and the C++ runtime beside it, and starts it once |
 | `macos` | packs the macOS client as an app on `macos-15` (arm64) and `macos-15-intel` (amd64), without MySQL's library and libsodium, which the servers alone use, signs it ad hoc, and checks that it links macOS libraries alone |
-| `images` | joins the two builds of each image into a manifest list, from which Docker pulls the one for its processor |
+| `images` | joins the two builds of each image into a manifest list, from which Docker pulls the one for the processor it runs on |
 
 The packed clients are built with `NANOMMO_PACKAGE`, which starts their Server field at
-`nanommo-live.nenuadrian.com`. `client/assets/authorities/` has the certificate of its authority, in a file
+`nanommo-live.nenuadrian.com`. `client/assets/authorities/` has the certificate of that server's authority, in a file
 named after the address as in the player's folder
 ([decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)). A release for other
 servers sets `-DNANOMMO_SERVER=play.example.com` and adds the authority of that server.
 
 | Image | Runs |
 |---|---|
-| `ghcr.io/nanommo/nanommo/server` | A world, or its Campus Martius |
+| `ghcr.io/nanommo/nanommo/server` | A world, or a Campus Martius |
 | `ghcr.io/nanommo/nanommo/login` | The login server |
 | `ghcr.io/nanommo/nanommo/saver` | The saver |
 | `ghcr.io/nanommo/nanommo/gateway` | The gateway that takes browsers' pages to the servers |
@@ -79,7 +79,7 @@ The release holds these files, beside the source archives GitHub adds.
 |---|---|
 | `compose.yaml`, `env.example` | The game from the release's images, on your machine ([From a release](deployment.md#from-a-release)) |
 | `nanommo-server-0.116.0-linux-amd64.tar.gz`, `nanommo-server-0.116.0-linux-arm64.tar.gz` | The servers' programs for a Linux machine without Docker, built on Ubuntu 26.04, with the content, the migrations, `scripts/certificates.sh` and a README |
-| `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, its content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
+| `nanommo-0.116.0-linux-amd64.tar.gz`, `nanommo-0.116.0-linux-arm64.tar.gz` | The client for Linux, built on Ubuntu 24.04, with the folders it reads, the content sealed in `content.pack` ([The content pack](content.md#the-content-pack)), and a README ([Download it](getting-started.md#binaries)) |
 | `nanommo-0.118.80-windows-amd64.zip` | The client for Windows 10 and 11, with a README |
 | `nanommo-0.118.80-macos-arm64.zip`, `nanommo-0.118.80-macos-amd64.zip` | `nanoMMO.app` for macOS 15 and newer, on Apple silicon and on Intel, with a README |
 | `nanommo-0.116.0-web.zip` | The client for a browser, with `index.html` and a README ([The release zip](web.md#the-release-zip)) |
@@ -88,7 +88,7 @@ The release holds these files, beside the source archives GitHub adds.
 ### Checking a download
 
 `SHA256SUMS` shows that a file arrived as built, and an attestation shows that this repository's
-workflow built it. The release has a Sigstore-signed provenance attestation for its files, naming the
+workflow built it. The release has a Sigstore-signed provenance attestation for the files, naming the
 workflow, commit and repository, and GHCR keeps one beside each image. GitHub's CLI checks them.
 
 ```bash
@@ -105,7 +105,7 @@ releases without them.
 
 The private repository gets the same tags as the public one, and tags build in the public one,
 where Actions minutes are free. A manual run builds in either repository and makes a draft release
-on its commit, visible to collaborators. Its images go to the repository's names,
+on that commit, visible to collaborators. The images go to the repository's names,
 `ghcr.io/nanommo/nanommo-dev/*` from the private one. GitHub allows manual runs once the workflow
 file is on the default branch.
 
@@ -113,7 +113,7 @@ file is on the default branch.
 gh workflow run release.yml --ref ep115/end -R nenuadrian/nanoMMO-dev
 ```
 
-GitHub starts no workflow for a push of more than three tags, and releasing an episode pushes its
+GitHub starts no workflow for a push of more than three tags, and releasing an episode pushes the
 step tags with `--follow-tags`. The version tag is made after the episode is pushed, in a separate
 push.
 
@@ -140,11 +140,11 @@ Dependencies are pinned, which keeps builds reproducible from day to day.
 `scripts/dependencies.py` lists the libraries that `CMakeLists.txt` fetches from GitHub, the pinned
 version of each, and the newest, which is the latest release, or the newest version tag for a library
 without releases, or the newest commit for one pinned to a commit. `--update` writes the newest into
-`CMakeLists.txt` with its hash. It reads `GITHUB_TOKEN`, when set, for GitHub's higher request limit.
+`CMakeLists.txt` with the hash. It reads `GITHUB_TOKEN`, when set, for GitHub's higher request limit.
 
 ```bash
 scripts/dependencies.py             # what's behind
-scripts/dependencies.py --update    # moves each to its newest, pinned by its hash
+scripts/dependencies.py --update    # moves each to the newest, pinned by hash
 ```
 
 These run weekly in the public repository.

@@ -1,6 +1,6 @@
 # The servers
 
-The servers are C++ programs on Asio, with a world server per world, which runs its lands at 20 ticks
+The servers are C++ programs on Asio, with a world server per world, which runs the lands of that world at 20 ticks
 a second behind a login server that players reach first. The worlds share MySQL and Redis with the
 login server, which finds them through Consul, where they register, while two programs work behind
 them, the saver, which moves the players that the worlds saved in Redis into MySQL, and the recorder,
@@ -12,7 +12,7 @@ which takes their events from Redis into ClickHouse.
 |---|---|---|
 | Login server | Answers a login or a new account with a session and the characters, and a character with a token for a world, from the worlds that Consul lists | `server/login/`, `server/login_main.cc` |
 | Session | Carries the messages of a client over TLS, from the hello with the token of the login server on, and the worlds as well until UDP works | `server/net/session.h` |
-| Datagrams | Send a player the worlds over UDP once their token comes in a datagram, to its source address, in parts of up to 1,200 bytes | `server/net/listen.h`, `common/protocol/parts.h` |
+| Datagrams | Send a player the worlds over UDP once their token comes in a datagram, to the address it came from, in parts of up to 1,200 bytes | `server/net/listen.h`, `common/protocol/parts.h` |
 | Inputs | Hold the numbered inputs of a player, three deep, until their tick, which lets the client know the tick that moved it | `server/world/inputs.h` |
 | Copies | Run the lands, a copy for an open land from the start and one for a party or a player who goes into a dungeon, with the players, monsters and NPCs in them | `server/world/` |
 | Monsters | Think per tick in the cells that players receive, and once a second elsewhere | `server/world/monsters.h` |

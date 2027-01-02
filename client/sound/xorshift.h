@@ -6,7 +6,7 @@
 namespace nanommo {
 
 /// Marsaglia's xorshift32. The seeds of the violin, one of which gives the
-/// modes of its body, were chosen with these numbers and not with those of
+/// modes of the body, were chosen with these numbers and not with those of
 /// Noise.
 class Xorshift {
  public:

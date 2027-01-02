@@ -58,7 +58,7 @@ bool Ready(const SkillFace& face) {
   return face.figure.icon != 0 && !face.waits && face.cooling <= 0.0f;
 }
 
-// The color of a mark that isn't dimmed is its element's.
+// The color of a mark that isn't dimmed comes from the element.
 void DrawMark(ImDrawList* draw, const SkillFigure& figure, ImVec2 middle,
               float side, float lean, std::optional<ImU32> dimmed, ImU32 cut) {
   if (figure.mark == 0) {
@@ -361,7 +361,7 @@ void DrawCut(ImDrawList* draw, ImVec2 screen, float share, float seconds) {
   const float broad =
       Ui(240.0f) * std::sqrt(std::clamp(share / kHard, 0.0f, 1.0f));
 
-  // Its place across the cut, where it starts and ends along it and its width,
+  // Place across the cut, start and end along it and the width,
   // in shares of the cut.
   struct Bristle {
     float aside;
@@ -425,7 +425,7 @@ void DrawPhase(ImDrawList* draw, ImVec2 top, float down) {
 
 namespace {
 
-// The skull of a boss is beside its row, or before the name in a stack, where
+// The skull of a boss is beside the row, or before the name in a stack, where
 // the bars have to line up.
 void DrawRow(ImDrawList* draw, ImVec2 min, ImVec2 max, const TargetFace& face,
              bool stacked) {

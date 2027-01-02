@@ -44,7 +44,7 @@ struct Piece {
   int32_t z_cm = 0;
 };
 
-/// Encodes the unit without its position.
+/// Encodes the unit without the position.
 std::string Unplaced(protocol::Player player);
 std::string Unplaced(protocol::Monster monster);
 std::string Unplaced(protocol::Npc npc);

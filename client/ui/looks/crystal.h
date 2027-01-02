@@ -12,7 +12,7 @@
 
 namespace nanommo::looks {
 
-/// The mark over the target, a long crystal that turns about its height. It
+/// The mark over the target, a long crystal that turns on a vertical axis. It
 /// breaks when the target dies, and is gone at once when it's let go.
 ///
 /// ```

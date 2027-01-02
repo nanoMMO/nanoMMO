@@ -119,7 +119,7 @@ class Scene {
   Scene(const Scene&) = delete;
   Scene& operator=(const Scene&) = delete;
 
-  // Checks what the shot names, and builds its hall.
+  // Checks what the shot names, and builds the hall.
   absl::Status Prepare();
 
   // Moves the scene to the time of the clock.

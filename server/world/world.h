@@ -59,7 +59,7 @@ struct Thinking {
   std::chrono::nanoseconds field{0};
 };
 
-/// A copy of a land with its players and monsters, by the rules of the game. It
+/// A copy of a land with players and monsters, by the rules of the game. It
 /// knows neither clients nor storage, and the client runs one offline.
 ///
 /// ```
@@ -75,12 +75,12 @@ struct Thinking {
 ///    +-- Quests        taken, counted, turned in
 ///    +-- Audience      cinematics, and the shelter while one plays
 ///    +-- Battlefield   standards and towers of Campus Martius
-///    +-- Delve         stages of a dungeon, which open its doors
+///    +-- Delve         stages of a dungeon, which open the doors
 ///    |
 ///    +--> Scene        ground, players, clock, notices, events
 /// ```
 ///
-/// World and its parts reach the players through Scene.
+/// World and these parts reach the players through Scene.
 class World {
  public:
   static constexpr float kWalkSpeed = nanommo::kWalkSpeed;
@@ -108,7 +108,7 @@ class World {
   /// Directions around the device that are tried for them.
   static constexpr int kPlacesToWake = 24;
 
-  /// Percent of a boss's health a player must deal for its rewards.
+  /// Percent of a boss's health a player must deal for the rewards.
   static constexpr int kEnoughHelp = 5;
 
   /// Lead time of the respawn announcement.
@@ -154,7 +154,7 @@ class World {
 
   void Join(uint32_t id, Player player);
 
-  /// After its monsters have spawned.
+  /// After the monsters have spawned.
   void SetStages(const world::Land& land,
                  std::shared_ptr<const StageGrounds> grounds);
 
@@ -186,7 +186,7 @@ class World {
   bool Dashing(uint32_t id) const;
 
   /// Sets the target of attacks and skills, 0 for none. A skill under way keeps
-  /// its target, and the next one starts on this.
+  /// the target it has, and the next one starts on this.
   void Pick(uint32_t id, uint32_t monster, uint32_t player = 0);
 
   /// Not clamped here, Inputs caps it.
@@ -290,7 +290,7 @@ class World {
   ///                  |                                        |
   ///                  v                                        v
   ///          the skill goes on                  it starts, or the player runs
-  ///                                             to its target
+  ///                                             to the target
   /// ```
   void Act(uint32_t id, Player& player, std::chrono::nanoseconds time);
   /// Runs down the cooldowns, the boosts and the breath of a flying mount.
@@ -314,7 +314,7 @@ class World {
   /// Uses up the presses that do something else than jump or dash.
   Moves TakeKeys(Player& player) const;
   static void EndEmote(Player& player, std::chrono::nanoseconds time);
-  /// Starts input_skill, or runs to its target. Returns false without either.
+  /// Starts input_skill, or runs to the target. Returns false without either.
   bool UseSkill(uint32_t id, Player& player, const Moves& moves,
                 std::chrono::nanoseconds time);
   /// Whether the dash of a new press starts in the next Move().
@@ -342,16 +342,16 @@ class World {
   void Follow(uint32_t id, Player& player, std::deque<Position>& way,
               std::chrono::nanoseconds time);
   /// A dash that starts or goes on while the player walks to a place. It leads
-  /// along the way there, which is found again from its end. One that reaches
+  /// along the way there, which is found again from the end. One that reaches
   /// past the place cancels the walk.
   void DashOnTheWay(uint32_t id, Player& player, std::chrono::nanoseconds time);
-  /// Runs along with a dash, as with its key held. `yaw` is for one that
+  /// Runs along with a dash, as with the key held. `yaw` is for one that
   /// starts.
   void RunOn(uint32_t id, Player& player, float yaw,
              std::chrono::nanoseconds time);
-  /// Where the target is, if its edge is within `reach` meters.
+  /// Where the target is, if the edge is within `reach` meters.
   std::optional<Position> Target(const Player& player, float reach) const;
-  /// Meters from the target's middle to its edge, 0 without one.
+  /// Meters from the target's middle to the edge, 0 without one.
   float TargetGirth(const Player& player) const;
   /// Lag-compensated position of the other player.
   Position Seen(const Player& player, uint32_t other) const;
@@ -366,7 +366,7 @@ class World {
   void Land(uint32_t id, Player& player, const skills::Effect& effect,
             const skills::Blow& blow, int index, int blows);
   /// Whether a blow lands on the target alone, in front of the player, or all
-  /// around its blast, and `other` is there.
+  /// around the blast, and `other` is there.
   static bool TakesIn(const Impact& impact, uint32_t target, uint32_t other,
                       Position at);
   /// Whether a monster, a boss of the field or a tower can be hit, and is in

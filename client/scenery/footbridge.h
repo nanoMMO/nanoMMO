@@ -13,7 +13,7 @@
 
 namespace nanommo {
 
-/// Mesh of a bridge over its deck, rails and piles in common/terrain.
+/// Mesh of a bridge over the deck, the rails and the piles in common/terrain.
 ///
 /// ```
 ///   lantern post                 handrail, bowed between the posts

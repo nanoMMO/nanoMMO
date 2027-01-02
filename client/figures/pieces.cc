@@ -162,7 +162,7 @@ struct Pieces::Spike {
   std::vector<Ring> rings;
   Vector3 tip;
   int sides = 5;
-  /// From 0 to 1, how much its sides differ in width.
+  /// From 0 to 1, how much the sides differ in width.
   float rough = 0.35f;
 };
 
@@ -364,11 +364,11 @@ void Pieces::Draw(bool blended) const {
     return;
   }
   rlDrawRenderBatchActive();
-  // A petal shows both its sides.
+  // A petal shows both sides.
   rlDisableBackfaceCulling();
   DrawStream(stream_);
   if (!clear_.empty() && blended) {
-    // The far walls of the ice first. Neither leaves its depth, from which the
+    // The far walls of the ice first. Neither writes depth, from which the
     // frame draws outlines, since the ridges are lines already. The frame's
     // alpha is the strength of the outlines, which the ice lowers for what is
     // behind it.

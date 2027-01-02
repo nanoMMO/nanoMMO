@@ -21,7 +21,7 @@ bool DrawPlayerOnTouch(const std::vector<Figure>& figures,
 float HealthTop(const Box& hotbar);
 
 /// With the experience bar at the bottom of the screen. `dash` is the share of
-/// the dash's cooldown that has passed, or of its flight that a mount has left.
+/// the dash's cooldown that has passed, or of the flight that a mount has left.
 bool DrawPlayerOverHotbar(const std::vector<Figure>& figures,
                           const protocol::World& world, const Box& hotbar,
                           float dash);

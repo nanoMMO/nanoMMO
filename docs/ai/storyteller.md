@@ -3,21 +3,21 @@
 The Storyteller, an NPC of the Meadows and the Ashlands (kind 5 in `data/npcs.txtpb`), writes stories
 with a small language model that runs beside the servers.
 
-A storyteller tells a story from a few words a player types into its window, such as
+A storyteller tells a story from a few words a player types into the story window, such as
 `dragon castle gold`. The story comes back in chat under the storyteller name, to that player alone.
 The name is translated, since the server sends the storyteller's kind, while the story stays
 English, as the model writes it ([Translations](../translations.md#what-stays-english)).
 
 The stories come from [nanoMMO-storyteller](https://huggingface.co/nenuadrian/nanoMMO-storyteller), a language model
-with 110 million parameters on the Hugging Face Hub, at its `v1` tag. It started from a model of
+with 110 million parameters on the Hugging Face Hub, at the `v1` tag. It started from a model of
 [mvGPT](https://github.com/nenuadrian/mvGPT), which is built from scratch in a separate series, and learned to write
 about the lands of the game from three words ([Trained models](models.md#the-storyteller)). `storyteller/` is mvGPT's
-completions server from its `ep014/end` tag, an OpenAI-style `POST /v1/completions` on port 8000 that batches
+completions server from the `ep014/end` tag, an OpenAI-style `POST /v1/completions` on port 8000 that batches
 concurrent requests, up to 16 at once (`storyteller/README.md`).
 
 ## Turning it on
 
-The storyteller is off by default, since its image has PyTorch in it and its first start downloads the
+The storyteller is off by default, since the image has PyTorch in it and the first start downloads the
 model. Compose leaves the `storyteller` service out unless the `stories` profile is on, and a world asks
 for stories once `NANOMMO_STORYTELLER_HOST` names the machine that writes them.
 
@@ -29,11 +29,11 @@ NANOMMO_STORYTELLER_HOST=storyteller docker compose --profile stories up -d --bu
 |---|---|
 | Under Compose | The command above, or `COMPOSE_PROFILES=stories` and `NANOMMO_STORYTELLER_HOST=storyteller` in `.env`, which keep it on |
 | From `build/` | `docker compose up -d --build storyteller`, then `NANOMMO_STORYTELLER_HOST=127.0.0.1 ./build/bin/nanommo_server` |
-| From a [release](../deployment.md#from-a-release) | A storyteller on the `nanommo_default` network, with its name there as `NANOMMO_STORYTELLER_HOST` in `.env` |
+| From a [release](../deployment.md#from-a-release) | A storyteller on the `nanommo_default` network, with the name it has there as `NANOMMO_STORYTELLER_HOST` in `.env` |
 
 A world with a storyteller logs `stories from` and the host as it starts, and sets `tells_stories` on the
 NPCs that tell them. Without one the client doesn't offer the window for a story, while the Storyteller
-still stands in the town and gives its quests. This asks the service for a story without the game.
+still stands in the town and gives quests. This asks the service for a story without the game.
 
 ```bash
 curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
@@ -64,7 +64,7 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
   NPC is in your land, talks and is within 4 m, and cleans the words like a chat line
   ([Chat](../chat.md)).
 - The prompt is the one that the model learned from, `Words: dragon, castle, gold\nStory:`
-  (`server/world/stories.h`). Its vocabulary has 32,768 pieces of words, with single bytes among them, which spell
+  (`server/world/stories.h`). The vocabulary has 32,768 pieces of words, with single bytes among them, which spell
   each word that a player types.
 - `MVGPT_REPO` and `MVGPT_REVISION`, set in `storyteller/Dockerfile`, name another model on the Hub.
 - A player who is too far away or asks too soon gets an unnamed line saying so.
@@ -73,12 +73,12 @@ curl localhost:8000/v1/completions -H 'Content-Type: application/json' \
   service uses up to 475 MB of memory. One that runs past 10 s fails, as do all requests while the storyteller is
   down, and the NPC then says it can't think of a story. A client from before `tells_stories` gets the
   same answer from a world without a storyteller.
-- A story cut off by its token limit ends at its last full stop. The server breaks it into chat
+- A story cut off by the token limit ends at the last full stop. The server breaks it into chat
   lines after the last sentence that fits, cleans each like a player's, and sends them over TCP
   like chat.
 - `nanommo_stories_total` counts stories told, refused or failed, and
   `nanommo_story_duration_seconds` times them from request to telling. The dashboard shows stories
   a minute and the median and 99th percentile wait.
 
-A server with OpenAI's completions API, such as vLLM, can replace the storyteller, provided its model
+A server with OpenAI's completions API, such as vLLM, can replace the storyteller, provided the model
 writes stories from words like these.

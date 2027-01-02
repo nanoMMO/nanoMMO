@@ -13,7 +13,7 @@ on:
 # A push to a branch cancels the jobs of the push before it. On main they finish, and of the pushes
 # that came meanwhile the newest is next, or main would have no result on a day of many merges.
 jobs:
-  # Selects the checks to run. A private repository is billed by the minute, so its pushes skip the
+  # Selects the checks to run. A private repository is billed by the minute, so pushes to one skip the
   # slow ones. Trees that passed before are skipped.
   gate:
     runs-on: ubuntu-latest
@@ -288,7 +288,7 @@ jobs:
           scratch-dir: ${{ runner.temp }}/ccache-dance
           skip-extraction: ${{ github.event_name == 'pull_request' || steps.ccache.outputs.cache-hit == 'true' }}
 
-      - name: Leave ThreadSanitizer room for its memory
+      - name: Leave room for the memory of ThreadSanitizer
         run: sudo sysctl -w vm.mmap_rnd_bits=28
 
       - name: Build and run the tests with the sanitizers

@@ -70,7 +70,7 @@ def read_points(path):
             key(point)
             numbers = [point[k][n] for k in KINDS for n in ("covered", "count")]
             if not all(isinstance(n, int) for n in numbers) or not point["measured"]:
-                raise ValueError(f"{label(point)} has a number or its day missing")
+                raise ValueError(f"{label(point)} has a number or the day missing")
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         sys.exit(f"report.py: {path} isn't a history: {error!r}")
     return points
@@ -228,7 +228,7 @@ def source_root(files):
 
 
 def folders(out, files):
-    """Collapsible rows per top folder, with its totals and files."""
+    """Collapsible rows per top folder, with totals and files."""
     root = source_root(files)
     groups = {}
     for entry in files:
@@ -306,7 +306,7 @@ as one.</p>
 <p>Each version's coverage as it was measured, the newest on the right.</p>
 {trend(points)}
 <h2>By folder</h2>
-<p>Each folder opens to its files, and each file to its code, with how many times each line
+<p>Each folder opens to the files in it, and each file to the code, with how many times each line
 ran.</p>
 <div class="folders">{rows}</div>
 </main>

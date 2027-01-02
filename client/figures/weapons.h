@@ -18,7 +18,7 @@ std::vector<Face> ForgeMace(const items::Mace& mace, float length);
 
 std::vector<Face> ForgePickaxe(const items::Pickaxe& pickaxe, float length);
 
-/// Without its gem.
+/// Without the gem.
 std::vector<Face> ForgeStaff(const items::Staff& staff, float length);
 
 /// The gem alone, which glows.

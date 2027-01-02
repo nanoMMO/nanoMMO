@@ -1,4 +1,4 @@
-// Floor plan of a castle, used for collision and for its mesh. Lengths are in
+// Floor plan of a castle, used for collision and for the mesh. Lengths are in
 // meters and colors 0xRRGGBBAA. x is east and z south of the castle's center.
 // Heights are above the courts. Storey 0 is at the courts, -1 a cellar.
 syntax = "proto3";
@@ -248,7 +248,7 @@ message Fitting {
     TREE = 18;
     GLOBE = 19;
     CELL = 20;
-    // Clockwork figure of the automatons file, on its feet or its seat.
+    // Clockwork figure of the automatons file, on the feet or the seat.
     AUTOMATON = 21;
     TOMB = 22;
     // Burial niches in a wall.

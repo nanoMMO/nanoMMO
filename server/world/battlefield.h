@@ -65,7 +65,7 @@ class Battlefield {
  private:
   void SettleStandards(std::chrono::nanoseconds time);
   void Raze();
-  /// Spawns the boss of a standard behind its barrier. Faction 0 has the
+  /// Spawns the boss of a standard behind a barrier. Faction 0 has the
   /// neutral warden.
   void Raise(const campus::Point& point, uint32_t faction);
 

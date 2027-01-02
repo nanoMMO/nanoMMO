@@ -33,7 +33,7 @@ struct Popup {
   float age = 0.0f;
 };
 
-/// How a number is drawn at its age. It lands large, settles and rises. Your
+/// How a number is drawn at an age. It lands large, settles and rises. Your
 /// hits rise at once and are gone after 1.1 s, and the others can be read
 /// before they rise. Your critical hits pop from 1.8 to 0.9 and back to 1 in
 /// 0.22 s, and go on as your other hits do.
@@ -68,7 +68,7 @@ class CombatText {
   static constexpr float kYours = 1.1f;
   /// How long your critical hits pop before they rise.
   static constexpr float kPops = 0.22f;
-  /// Until a number over you has risen by its height.
+  /// Until a number over you has risen by the height of the digits.
   static constexpr float kClears = 0.8f;
   /// Places of the numbers over you.
   static constexpr uint32_t kOverYou = 3;

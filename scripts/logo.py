@@ -43,7 +43,7 @@ COMMANDS = {
 
 
 def letters(text=WORD):
-    """Outline of the text, with its bounding box at the origin."""
+    """Outline of the text, with the bounding box at the origin."""
     font = skia.Font(skia.Typeface.MakeFromFile(FONT), EM)
     word, x = skia.Path(), 0
     for letter in text:
@@ -143,7 +143,7 @@ def main():
     width, height = CLIENT_LETTERS + 2 * room, round(box.height() * scale) + 2 * room
     out = ROOT / "client/assets/images/logo.png"
     draw(whole, width, height, room, room, scale, out)
-    print(f"{out}: {width} by {height}, its letters from {room}, {room} to {width - room}, {height - room}")
+    print(f"{out}: {width} by {height}, letters from {room}, {room} to {width - room}, {height - room}")
     write_svg(whole, ROOT / "docs/assets/logo-letters.svg")
 
 

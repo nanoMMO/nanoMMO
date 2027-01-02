@@ -68,17 +68,17 @@ void CampusMartius::SetListing(std::optional<CampusListing> campus) {
       lobby > 0
           ? MsgN(
                 "The lobbies of Campus Martius are open for $0 minute, and "
-                "its fight starts after them. Each faction's herald in the "
-                "Meadows sends its people there.",
+                "the fight starts after them. Each faction's herald in the "
+                "Meadows sends people there.",
                 "The lobbies of Campus Martius are open for $0 minutes, and "
-                "its fight starts after them. Each faction's herald in the "
-                "Meadows sends its people there.",
+                "the fight starts after them. Each faction's herald in the "
+                "Meadows sends people there.",
                 lobby, lobby)
           : MsgN(
                 "Campus Martius is open for $0 minute. Each faction's herald "
-                "in the Meadows sends its people there.",
+                "in the Meadows sends people there.",
                 "Campus Martius is open for $0 minutes. Each faction's herald "
-                "in the Meadows sends its people there.",
+                "in the Meadows sends people there.",
                 minutes, minutes);
   for (const auto& [copy_id, copy] : copies_.all()) {
     for (const auto& [id, player] : copy.world.players()) {
@@ -111,9 +111,9 @@ void CampusMartius::Greet(uint32_t id) {
     return;
   }
   const int64_t left = std::max<int64_t>(fights_ - UnixMs() / 1000, 0);
-  clients_.Notify(id, MsgN("Your faction gathers in its lobby, and the fight "
+  clients_.Notify(id, MsgN("Your faction gathers in the lobby, and the fight "
                            "starts in $0 minute.",
-                           "Your faction gathers in its lobby, and the fight "
+                           "Your faction gathers in the lobby, and the fight "
                            "starts in $0 minutes.",
                            (left + 59) / 60, (left + 59) / 60));
 }
@@ -329,7 +329,7 @@ Sentence CampusMartius::Closed() const {
         "$0.",
         most);
   }
-  // Translators: $0 is a faction, as "Concordia", and $1 its score.
+  // Translators: $0 is a faction, as "Concordia", and $1 the score.
   return Msg("Campus Martius has closed, with $0 ahead, on a score of $1.",
              Of(faction->second), most);
 }

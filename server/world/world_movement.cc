@@ -281,7 +281,7 @@ void World::Drift(Player& player, std::chrono::nanoseconds time) {
   Position at = At(player);
   Dash& dash = player.air.dash;
   dash.left = 0.0f;
-  // A press in a normal swing waits for its blow.
+  // A press in a normal swing waits for the blow.
   if (player.motion != Motion::kSkill || !player.effect.weapon()) {
     dash.presses = player.input_dashes;
   }

@@ -139,7 +139,7 @@ Mesh CumulusMesh(const std::vector<CloudLobe>& lobes) {
   };
   for (std::size_t i = 0; i < lobes.size(); ++i) {
     const CloudLobe& lobe = lobes[i];
-    // In radians, where the foot cuts the ball, or its lowest point.
+    // In radians, where the foot cuts the ball, or the lowest point.
     const float from = std::asin(-std::min(lobe.at.y / lobe.radius, 1.0f));
     const int rings = std::max(
         static_cast<int>(std::ceil((PI / 2.0f - from) / PI * kRings)), 3);

@@ -39,7 +39,7 @@ paths:
       - label: Try the trained models
         page: ai/models.md
   - title: I want to contribute
-    summary: Build the project, read its code and run the checks that CI runs.
+    summary: Build the project, read the code and run the checks that CI runs.
     links:
       - label: Build locally
         page: getting-started.md
@@ -64,7 +64,7 @@ paths:
       - label: Monitor the game
         page: monitoring.md
 diagram: game
-# The website puts its newest three in their place (compose.py in nanoMMO/nanommo.github.io).
+# The website puts the newest three in their place (compose.py in nanoMMO/nanommo.github.io).
 episodes:
   - id: ep118-spiders-in-the-game
     title: Spiders that walk by reinforcement learning in our C++ MMORPG

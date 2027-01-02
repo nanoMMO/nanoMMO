@@ -1182,7 +1182,7 @@ absl::Status CheckCastle(const Castle& castle, std::string_view land) {
     const castle::Rect& in = wing.in();
     if (wing.wall() <= 0.0f || in.x1() - in.x0() <= 2.0f * wing.wall() ||
         in.z1() - in.z0() <= 2.0f * wing.wall()) {
-      return wrong("a wing, ", wing.name(), ", with no room between its walls");
+      return wrong("a wing, ", wing.name(), ", with no room between the walls");
     }
     if (wing.hall() <= 0.0f && wing.floors() <= 0) {
       return wrong("a wing, ", wing.name(), ", without floors or a hall");

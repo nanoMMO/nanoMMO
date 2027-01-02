@@ -1,4 +1,4 @@
-# 24. Leave out of each world what hasn't changed, by its pieces' hashes
+# 24. Leave out of each world what hasn't changed, by the pieces' hashes
 
 ## Status
 
@@ -18,7 +18,7 @@ server sent each of them 16.8 KB a second, from `nanommo_bytes_sent_total`.
   land each was in, and a hash of each player's and monster's piece, the bytes it serialized for
   them (`Server::Delta`).
 - A piece whose hash is the same in the world the client has, and in each world sent since, goes
-  by its id alone, in `still_players` or `still_monsters`, and the client keeps it as it has it.
+  by id alone, in `still_players` or `still_monsters`, and the client keeps it as it has it.
   The rest go whole, as before. This is called delta compression.
 - A world the server no longer remembers, or from another copy of a land, which has other ids,
   is no help, and everything goes whole. So does a world to a client that says nothing.

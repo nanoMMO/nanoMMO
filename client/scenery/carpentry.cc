@@ -49,7 +49,7 @@ Vector2 PlanOf(const Side& side, float u, float off) {
   }
 }
 
-// A shape's front with its sides, whose corners go round it, without a back.
+// A shape's front with the sides, whose corners go round it, without a back.
 void AddRelief(std::vector<Face>& faces, std::vector<Face>& sides,
                const std::vector<Vector3>& front,
                const std::vector<Vector3>& back, Color color, Color edges) {
@@ -525,7 +525,7 @@ Carpenter::Glazed Carpenter::Window(const Side& side, const Glazing& glazing) {
              ring(low - 0.02f + thick, 0.045f), Shade(kSnowWhite, 0.94f),
              kSnowWhite);
   }
-  // Up to just within the frame, which hides its edge from outside.
+  // Up to just within the frame, which hides the edge from outside.
   constexpr float kWithin = 0.006f;
   return {
       .opening = {.hole = {.left = left + kWithin,
@@ -777,7 +777,7 @@ class RoofBuilder {
   }
 
  private:
-  // Parts of a slope from its eaves to the ridge.
+  // Parts of a slope from the eaves to the ridge.
   static constexpr int kUp = 6;
 
   // `u` along the eaves of a slope, `v` up to the ridge, both from 0 to 1.
@@ -803,7 +803,7 @@ class RoofBuilder {
     const auto share = [across](int k) {
       return static_cast<float>(k) / static_cast<float>(across);
     };
-    // Straight up from the middle of the slope, and out over its eaves.
+    // Straight up from the middle of the slope, and out over the eaves.
     const Vector3 inside_low = Over(slope, 0.5f, 0.5f, -3.0f);
     const Vector3 above = Over(slope, 0.5f, 0.5f, 40.0f);
     const Color under = Shade(boards_, 0.75f);
@@ -1186,7 +1186,7 @@ void AddDormer(Carpenter& carpenter, const RoofShape& roof, float r, float side,
   }
   AddBar(parts.trim, at(0.0f, peak + 0.14f, back),
          at(0.0f, peak + 0.14f, front + 0.2f), 0.06f, Shade(tiles, 0.7f));
-  // Its front, as another side.
+  // The front of the dormer, as another side.
   const int quarter =
       roof.turned ? (side > 0.0f ? 1 : 3) : (side > 0.0f ? 0 : 2);
   // How a side's u runs against r.
@@ -1370,7 +1370,7 @@ WallOpening AddBay(Carpenter& carpenter, const Side& side, const Bay& bay) {
   BuiltParts& parts = carpenter.parts();
   const float half = bay.wide / 2.0f;
   const float cut = std::min(0.75f * bay.out, 0.3f * bay.wide);
-  // Its corners on the plan, along the wall and out from it, grown by `grow`.
+  // Corners on the plan, along the wall and out from it, grown by `grow`.
   const auto plan = [&](float grow) {
     return std::array<Vector2, 4>{Vector2{bay.u - half - grow, -0.03f},
                                   {bay.u - half + cut - grow, bay.out + grow},
@@ -1394,7 +1394,7 @@ WallOpening AddBay(Carpenter& carpenter, const Side& side, const Bay& bay) {
   AddSolid(parts.trim, ring(bay.sill - 0.05f, 0.06f),
            ring(bay.sill + 0.03f, 0.06f), Shade(paint, 1.2f),
            Shade(paint, 1.2f));
-  // A skirt of tiles from its head up to the wall.
+  // A skirt of tiles from the head up to the wall.
   std::vector<Vector3> up;
   for (const float hand : {-1.0f, -0.6f, 0.6f, 1.0f}) {
     up.push_back(carpenter.On(side, bay.u + 0.9f * hand * half,
@@ -1555,7 +1555,7 @@ void AddBracket(Carpenter& carpenter, const Side& side, float u, float top,
 
 namespace {
 
-// Silhouettes in a square a meter across, y up from its middle. A sign can
+// Silhouettes in a square a meter across, y up from the middle. A sign can
 // have more than one, each a convex outline in one color.
 struct Carved {
   std::vector<Vector2> outline;

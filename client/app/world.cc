@@ -62,7 +62,7 @@ constexpr float kThere = 0.6f;
 // Meters. How far others may push a player who arrives through a gate.
 constexpr float kRoundTheGate = 1.0f;
 
-// Meters. How far away a drop shows its name under the pointer.
+// Meters. How far away a drop shows a name under the pointer.
 constexpr float kPointed = 30.0f;
 
 // Heights of the figure of --view that the camera is away from it.
@@ -207,7 +207,7 @@ void App::Arrive(Link& connection) {
   const bool arrived = world.you() != 0;
   const bool new_land =
       arrived && (!arrived_ || !terrain_ || terrain_->seed() != world.seed());
-  // Over a seam on foot or by air. A gate hides its jump behind the screen.
+  // Over a seam on foot or by air. A gate hides the jump behind the screen.
   const bool walked =
       new_land && arrived_ && world.joined() && ground_ && ground_->joined() &&
       !threshold_.taken() && !loading_.covering() &&

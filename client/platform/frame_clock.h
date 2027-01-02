@@ -14,7 +14,7 @@ namespace nanommo {
 ///                          shown            shown            shown
 /// ```
 ///
-/// A frame ends at a multiple of the period however long its work took, and one
+/// A frame ends at a multiple of the period however long the work took, and one
 /// that is late takes the delay off the next.
 ///
 /// The time a frame took is known once it was shown, a frame too late to move
@@ -53,7 +53,7 @@ class FrameClock {
 };
 
 /// Picks the refreshes of a display to draw a frame for, where the display's
-/// rate isn't known and the wait is always for its next refresh.
+/// rate isn't known and the wait is always for the next refresh.
 ///
 /// ```
 ///  refresh   |-----|-----|-----|-----|-----|-----|     144 Hz

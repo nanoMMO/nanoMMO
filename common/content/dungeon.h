@@ -24,7 +24,7 @@ uint32_t AllDevices(const dungeon::Stage& stage);
 /// x and z are from the middle of the land.
 uint32_t DeviceBy(const dungeon::Stage& stage, uint32_t lit, float x, float z);
 
-/// Adds the collision of the devices of a land to its castle.
+/// Adds the collision of the devices of a land to the castle.
 void BlockDevices(const world::Land& land, StoreyPlan& plan);
 
 /// CheckCastle() comes first.

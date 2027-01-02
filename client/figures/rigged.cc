@@ -38,7 +38,7 @@ constexpr float kFollows = 0.25f;
 // Height of a step as a share of the length of the leg.
 constexpr float kStepArc = 0.16f;
 
-// Height of a step as a multiple of its length, for a foot that a blend moves.
+// Height of a step as a multiple of the length, for a foot that a blend moves.
 constexpr float kBlendArc = 1.2f;
 
 // Meters over the ground up to which a foot carries weight.
@@ -53,7 +53,7 @@ constexpr float kLeastLunge = -0.35f;
 constexpr float kMostLunge = 0.5f;
 constexpr float kLungesAside = 0.25f;
 
-// Meters ahead of its start that a foot gets in a turn on the spot.
+// Meters ahead of the start that a foot gets in a turn on the spot.
 constexpr float kPivots = 0.1f;
 
 // Shares of the length of an arm between which it strikes.
@@ -297,7 +297,7 @@ RiggedMove Rigging::Stepping(const skills::Move& move, bool mirrored) const {
       rigged.paths.push_back(std::move(path));
       continue;
     }
-    // Shorter surges rock the body over its feet.
+    // Shorter surges rock the body over the feet.
     const float length = bind_[leg.hip].y;
     if (ahead <= kRocks * length) {
       continue;
@@ -334,7 +334,7 @@ void Rigging::Measure(RiggedMove& move, Vector3 tip, Model& model) const {
   move.blade = blade;
 }
 
-// One call of Rigging::Pose(), step by step. Its order is that of the diagram
+// One call of Rigging::Pose(), step by step. The order is as in the diagram
 // in the header, as the later steps read the pose of the earlier ones.
 class Rigging::Posing {
  public:
@@ -353,7 +353,7 @@ class Rigging::Posing {
   void ReachWithHands();
 
  private:
-  // The arm as it is, for a hand on its way.
+  // The arm as it is, for a hand on the way.
   struct Hanging {
     Vector3 shoulder{};
     // Direction from the shoulder to the fist.
@@ -393,7 +393,7 @@ const RiggedMove::Spot* Rigging::Posing::TargetOf(const RiggedMove& move) {
   return lands != move.blade.end() ? &*lands : nullptr;
 }
 
-// Meters further than the move goes, for a point of it `ahead` of its start.
+// Meters further than the move goes, for a point of it `ahead` of the start.
 Vector3 Rigging::Posing::Further(const RiggedMove& move, float ahead) const {
   const RiggedMove::Spot* lands = TargetOf(move);
   if (mark_ == nullptr || !mark_->at || ahead <= 0.0f || lands == nullptr) {
@@ -585,7 +585,7 @@ float Rigging::Posing::SinkFor(const LegBones& leg, const Sample& foot,
   return carries * (hip.y - ankle.y - down);
 }
 
-// A loose foot follows its leg, by its share.
+// A loose foot follows the leg, by how loose it is.
 void Rigging::Posing::PlaceLeg(std::size_t i, const Sample& foot,
                                const Step& step) {
   const LegBones& leg = rig_.legs_[i];
@@ -678,7 +678,7 @@ void Rigging::Grip(std::span<const PlayedMove> moves, Model& model) const {
 //   shoulder ---- wrist
 //          \         \  blade, from
 //           \         \  the wrist
-//            +-------- tip, on its way to the target
+//            +-------- tip, on the way to the target
 void Rigging::Strike(const PlayedMove& played, const Mark& mark,
                      Model& model) const {
   const ArmBones& arm = arms_[0];

@@ -24,7 +24,7 @@ std::string TimeLeft(uint32_t seconds);
 /// "Victory", "Defeat" or "Draw" for a war that is over.
 const char* ResultOf(const protocol::GuildWar& war);
 
-/// The open ask for a war that `yours` can accept, which its leader has a
+/// The open ask for a war that `yours` can accept, which the leader has a
 /// minute for. now is in seconds since the epoch.
 const protocol::Chat* WarAsk(const std::deque<protocol::Chat>& chat,
                              const protocol::Guild& yours, int64_t now);

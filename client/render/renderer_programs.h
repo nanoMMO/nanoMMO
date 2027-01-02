@@ -10,7 +10,7 @@ struct RendererPrograms {
   /// world.frag, on what a land is built of.
   Program surface{"world.vert", "world.frag"};
   /// With bark.glsl, for the bark at the front of a chunk's mesh. The other
-  /// surfaces go without its cost.
+  /// surfaces go without that cost.
   Program bark{"bark.vert", "bark.frag"};
   /// With a discard, for geometry that Parting dissolves.
   Program parting{"bark.vert", "parting.frag"};

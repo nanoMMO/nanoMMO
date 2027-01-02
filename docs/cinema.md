@@ -3,7 +3,7 @@
 `nanommo_cinema` renders shots of the lands through the client's renderer a frame at a time, at a
 chosen size and as slowly as a frame needs, with the game clock able to run slower than the film's.
 It encodes the shots with the game's sounds, and made the trailer and the weather shots. The game plays the
-same shots in its [cinematics](cinematics.md), with lines of text over them.
+same shots in the [cinematics](cinematics.md), with lines of text over them.
 
 ```sh
 ./build/bin/nanommo_cinema tools/cinema/trailer.txtpb out
@@ -16,7 +16,7 @@ same shots in its [cinematics](cinematics.md), with lines of text over them.
 ./build/bin/nanommo_cinema shores Ashlands                                             # by the sea
 ```
 
-The name of a [cinematic](cinematics.md) in place of the file films its shots, without the lines of text.
+The name of a [cinematic](cinematics.md) in place of the file films the shots, without the lines of text.
 
 The content comes from the folder beside the program, and the shaders are built in. `content=data` and
 `shaders=client/shaders` read them from the repository, which shows a changed color or shader without a build. Two
@@ -40,7 +40,7 @@ a land, a length and a camera.
 | `up`, `sea`, `island` | a point's height above the ground under it, above the still sea, which keeps a camera over hills level, or above the top of a floating island. A player or a monster placed with `island` stands on that top |
 | `tall`, `tall_orbit` | a separate camera for a vertical frame, such as a short's |
 | `sky` | the shot's fog, sun direction, `cloudiness` and `light` |
-| `touch` | a time and the number of a terminal in the land's list, which sets off its wireframe wave |
+| `touch` | a time and the number of a terminal in the land's list, which sets off the wireframe wave |
 | `patches` | corrupted ground, with a place, a `radius`, `fog` for loose cubes over it, and the times `spreads_at` and `spread_at` between which it grows |
 | `fireworks` | shells of a `kind` from `data/fireworks.txtpb`, by the game time at which they burst (`bursts`) and the place, with an optional launch place (`from`), `size`, `colors` by layer and `yaw` for the side a drawing shows, which is toward the camera without it |
 | `battle` | players of different factions fight each other in the uniforms of Campus Martius, in a land of any kind |
@@ -52,8 +52,8 @@ a land, a length and a camera.
   `strength`, and `strength_to` for weather that comes or goes. `wetness` starts the ground wet. The
   shot's fog, sun, light and clouds apply over them each frame. Lightning is seeded from the shot's
   name, which repeats it between renders.
-- A player whose `at` has `sea` flies level, with the heights of its legs above the sea as well. Less than 1.3 m over deep
-  water, a mount with wings [trails its claws](pets-and-mounts.md#flying) in it.
+- A player whose `at` has `sea` flies level, with the heights of the legs above the sea as well. Less than 1.3 m over deep
+  water, a mount with wings [trails the claws](pets-and-mounts.md#flying) in it.
 - A player's `faction` picks the [uniform](factions.md#campus-martius) they wear in Campus Martius. In a `lobby`,
   it's that of `lobby_faction` without it.
 - `follow` films a player with the camera of the game, at a distance and a tilt and with a turn from `yaw` to
@@ -80,10 +80,10 @@ hands the client's animator the world as the server would send it.
   and knocking them back.
 - A cast with a `target_player` turns the player to that rival. In a `battle` the blow shows on the rival, who takes no
   damage from it. A player falls at the game time in `dies` and stays there, and later casts of theirs are left out.
-- A leg with an `up` goes through the air, where a mount with wings opens them, and `speed` sets its m/s.
+- A leg with an `up` goes through the air, where a mount with wings opens them, and `speed` sets the m/s.
 - `gestures` play emotes by their id in `emotes.txtpb`, for `lasts` seconds or until the next leg or gesture.
 - `corrupted` gives a monster the cells and the glow of a [corrupted one](monsters.md#corrupted-monsters).
-- `faction` gives a tower or a guardian the colors of a faction by its id in `factions.txtpb`.
+- `faction` gives a tower or a guardian the colors of a faction by the id in `factions.txtpb`.
 - `npcs` stand, walk and play `gestures` as players do, without the lines and rounds of `npcs.txtpb`.
 - Players dash at the times in their `dashes`, by the numbers of the land's `dash`, which moves what comes
   after in their `legs` along with them. A film doesn't stop them at obstacles.
@@ -103,4 +103,4 @@ A shot with a time of day or weather has the [weather's sounds](sound.md#the-wea
 underneath at the look point, with thunder after each bolt. [Fireworks](sky.md#fireworks) are heard from the
 camera, late by the distance. `music` lays one of the game's songs under
 it all, from 0 to 1 of the game's full volume, starting `music_from` seconds into it and fading in and
-out with the shot. `song` names it by its file, such as `old-europe`, or it's the first in name order.
+out with the shot. `song` names it by the file, such as `old-europe`, or it's the first in name order.

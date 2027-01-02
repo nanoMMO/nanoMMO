@@ -91,7 +91,7 @@ float AngleOf(float cosine) {
   return cosine < 0.0f ? PI - angle : angle;
 }
 
-// Angle at a vertex in radians, the weight of its face's normal.
+// Angle at a vertex in radians, the weight of the normal of the face.
 float AngleAt(const float* vertices, int corner) {
   const int first = corner - corner % 3;
   const auto at = [&](int i) {
@@ -120,7 +120,7 @@ bool Blend(Color a, Color b) {
 constexpr float kOnePlane = 1e-7f;
 
 // In meters over the ground, up to where a corner has the ground's normal, and
-// from where on it keeps its normal.
+// from where on it keeps the normal of the mesh.
 constexpr float kBuried = 0.03f;
 constexpr float kFree = 0.35f;
 
@@ -191,7 +191,7 @@ class Smoothing {
   }
 
   // Whether the faces before a crease are in the plane of the corner's and have
-  // its color, as on a wall or a plank. Their mix is what the corner has.
+  // the same color, as on a wall or a plank. Their mix is what the corner has.
   bool Plain(std::span<const int> joint, int corner) const {
     const Color paint = ColorAt(corner);
     return std::ranges::all_of(joint, [&](int other) {
@@ -243,7 +243,7 @@ class Smoothing {
   const float alike_ = std::cos(kCrease * DEG2RAD);
   const Vector3* normals_;
   const Color* colors_;
-  // Of the joint, by its corners. Empty until one of them needs a mix.
+  // Of the joint, by corner. Empty until one of them needs a mix.
   std::vector<float> angles_;
 };
 

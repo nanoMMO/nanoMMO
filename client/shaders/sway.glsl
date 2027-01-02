@@ -1,6 +1,6 @@
 // What hangs in the wind, as the cloth and the lanterns of Chunks do.
 
-// How far along its swing the wind is, in radians, and its strength.
+// How far along the swing the wind is, in radians, and the strength.
 uniform vec2 swing;
 
 // A corner that the wind swings by this many meters east and south.

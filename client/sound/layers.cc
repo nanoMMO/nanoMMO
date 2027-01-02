@@ -110,7 +110,7 @@ Samples Swish(Noise& noise, float seconds, float low, float high, float peak) {
   Filter edge;
   constexpr float kBodyQ = 1.1f;
   constexpr float kEdgeQ = 5.0f;
-  // How far its pitch drops as it passes.
+  // How far the pitch drops as it passes.
   constexpr float kPast = 0.4f;
   for (std::size_t i = 0; i < swish.size(); ++i) {
     const float t = Seconds(i) / seconds;
@@ -138,7 +138,7 @@ namespace {
 // As many as the processor takes a step of together.
 constexpr std::size_t kLanes = 8;
 
-// A decaying sine by recurrence, from its last two samples, is far cheaper than
+// A decaying sine by recurrence, from the last two samples, is far cheaper than
 // std::sin.
 void AddLanes(Samples& mix, std::size_t start, std::span<const Note> notes) {
   std::array<double, kLanes> before{};
@@ -291,7 +291,7 @@ Samples Intake(Noise& noise, float seconds, float pitch) {
 
 namespace {
 
-/// A line of samples that comes back after its length.
+/// A line of samples that comes back after a set length.
 class Delay {
  public:
   explicit Delay(std::size_t length) : line_(length, 0.0f) {}

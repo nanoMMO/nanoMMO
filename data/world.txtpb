@@ -419,7 +419,7 @@ lands {
     falls { facing: 318 width: 3.5 }
   }
   # The largest, where Wild Griffins nest. North-east of the town, which keeps
-  # its shade off the squares.
+  # the shade off the squares.
   sky_islands {
     x: 112 z: -104 height: 100 across: 132 wide: 0.7 facing: 100 deep: 62
     ragged: 0.3 hills: 9 open: 34 trees: 0.12 rocks: 0.08 bob: 1.6 seed: 55
@@ -441,7 +441,7 @@ lands {
   wild { species: "poplar" weight: 2 }
   wild { species: "maple" weight: 1 }
   wild { species: "fir" weight: 2 }
-  # Meters. The town wall bulges out to 41.7 m at its gates.
+  # Meters. The town wall bulges out to 41.7 m at the gates.
   clearing: 42
   town {
     name: "Kindlewick"
@@ -2117,7 +2117,7 @@ lands {
   }
   wild { species: "charred" weight: 1 }
   volcano { x: 70 z: -120 height: 42 crater: 24 }
-  # Flank of the volcano, 40 m from its center.
+  # Flank of the volcano, 40 m from the center.
   falls { x: 50 z: -85.4 facing: 210 height: 12 width: 4 pool: 10 }
   stones {
     color: 0x1E1B1EFF
@@ -2228,7 +2228,7 @@ lands {
   castle {
     x: 0 z: 0 storey: 5.4 buried: true
     crag { half_x: 60 half_z: 214 corner: 8 height: 8 cliff: 2 bed: -2 shore: 14 }
-    # From south to north. Each wing has its walls, which stand back to back at a door.
+    # From south to north. Each wing has separate walls, which stand back to back at a door.
     wings { name: "the threshold" in { x0: -8.2 z0: -6 x1: 8.2 z1: 14.4 } wall: 1.2 hall: 7.2 roof: HIPPED vault { x: 14 z: 6 spring: 2.8 } }
     wings { name: "the gallery of the dead" in { x0: -5.7 z0: -44.4 x1: 5.7 z1: -6 } wall: 1.2 hall: 6.6 roof: HIPPED vault { x: 9 z: 6 spring: 2.6 } }
     wings { name: "the chapel of the rats" in { x0: -16.7 z0: -21.1 x1: -5.7 z1: -10.1 } wall: 1.2 hall: 5.6 roof: HIPPED vault { x: 8.6 z: 8.6 spring: 2.4 } }
@@ -2249,7 +2249,7 @@ lands {
     doors { x: 5.7 z: -15.6 along_x: true width: 2.8 height: 3.4 }
     doors { x: -5.7 z: -35 along_x: true width: 2.8 height: 3.4 }
     doors { x: 5.7 z: -34.8 along_x: true width: 2.8 height: 3.4 }
-    # The maze, with the way in at the south and a brazier (**) at the end of four of its ways.
+    # The maze, with the way in at the south and a brazier (**) at the end of four of the ways.
     #   +--+--+--+--+--+  +--+--+--+--+--+
     #   |  |              |     |        |
     #   +  +  +--+  +--+  +  +  +  +--+  +
@@ -2331,7 +2331,7 @@ lands {
     fittings { kind: TOMB x: 0 z: -25 facing: 90 }
     fittings { kind: BONES x: -3.4 z: -41.6 }
     fittings { kind: BONES x: 3.2 z: -9 }
-    # Its chapels
+    # The chapels
     fittings { kind: TOMB x: -11.4 z: -12.8 facing: 180 }
     fittings { kind: TORCH x: -11.2 z: -19.9 up: 2.3 }
     fittings { kind: BONES x: -14.6 z: -18.8 }
@@ -2988,7 +2988,7 @@ lands {
     doors { x: 26.3 z: 8 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
     doors { x: 26.3 z: 32 storey: 3 along_x: true width: 1.7 height: 2.6 kind: WOOD }
 
-    # Gallery over the hall's west door, and the dais at its east end.
+    # Gallery over the hall's west door, and the dais at the east end.
     slabs { in { x0: -31.2 z0: -42.4 x1: -25.4 z1: -25.6 } storey: 1 rails: EAST }
     slabs { in { x0: 8.6 z0: -42.4 x1: 18.6 z1: -25.6 } storey: 2 raised: 0.45 }
 
@@ -3806,7 +3806,7 @@ biomes {
 biomes {
   name: "campus"
   climate: CLIMATE_CALM
-  # Its star leaves the land dark at all hours, for which the lamps stay lit.
+  # The star leaves the land dark at all hours, for which the lamps stay lit.
   day {
     horizon: [0.17, 0.23, 0.4]
     fog_near: 45
@@ -3868,7 +3868,7 @@ biomes {
   rock: 0x4A4240FF
   snow: 0xECE4D2FF
   trees: 0xCEC4A0FF
-  # Under the floor of the canyons, which is bare rock. `floor` is in its cracks.
+  # Under the floor of the canyons, which is bare rock. `floor` is in the cracks.
   rock_from: 1
   figure_light: [0.50, 0.53, 0.63]
   glow { bloom: 0.28 soft_bloom: 0.2 bloom_reach: 1.3 haze: 0.25 haze_height: 3 }

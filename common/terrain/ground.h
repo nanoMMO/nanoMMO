@@ -14,7 +14,7 @@
 namespace nanommo {
 
 /// Ground of a World, which is one land or a row of joined tiles. Each place
-/// has one Terrain that answers for it, along with the rules of its land.
+/// has one Terrain that answers for it, along with the rules of the land.
 ///
 /// ```
 ///   north  +----------+
@@ -46,7 +46,7 @@ class WorldGround {
   /// Index into tiles().
   std::size_t IndexAt(float x, float z) const;
 
-  /// The tile of a land by its index into Lands(), or the one there is.
+  /// The tile of a land by the index into Lands(), or the one there is.
   /// CHECK-fails for a land without a tile.
   const Terrain& Of(int land) const;
 
@@ -59,7 +59,7 @@ class WorldGround {
   /// The closest place inside the outer edges.
   Position Inside(Coordinate x, Coordinate z) const;
 
-  /// The place, or the closest one to it on its storey that can be walked on,
+  /// The place, or the closest one on that storey that can be walked on,
   /// to half a meter. Unset without one within `reach` meters.
   std::optional<Position> WalkableBy(Position at, float reach) const;
 

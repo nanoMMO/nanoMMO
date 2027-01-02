@@ -42,7 +42,7 @@ Value* Copied(const std::vector<T>& values) {
   return copy;
 }
 
-// Its faces' corners again, for a mesh with more than an index can count.
+// The corners of the faces again, for a mesh with more than an index can count.
 Skinned Unwelded(const Skinned& welded) {
   Skinned loose;
   for (const unsigned int corner : welded.faces) {
@@ -61,7 +61,7 @@ Skinned Unwelded(const Skinned& welded) {
 }
 
 // Numbers the corners of each face from 0 to 2, for the wires. Where faces that
-// share a corner can't agree on its number, it's kept once for each.
+// share a corner can't agree on the number, it's kept once for each.
 Skinned Numbered(const Skinned& welded) {
   constexpr std::array<std::array<unsigned char, 3>, 6> kWays = {
       {{0, 1, 2}, {1, 2, 0}, {2, 0, 1}, {0, 2, 1}, {2, 1, 0}, {1, 0, 2}}};

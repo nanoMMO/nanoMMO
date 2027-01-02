@@ -374,7 +374,7 @@ void App::OfferKey(Link& connection) {
   } else if (npc != nullptr) {
     const std::string verb = npc->animal
                                  // Translators: The F key beside a cat or a
-                                 // dog, which its name follows.
+                                 // dog, with the pet's name after it.
                                  ? Tr("Pet")
                                  // Translators: The F key beside someone, whose
                                  // name follows, as "Storyteller".

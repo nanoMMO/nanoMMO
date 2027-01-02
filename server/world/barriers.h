@@ -15,7 +15,7 @@ class Field;
 class Scene;
 
 /// The barriers around the bosses of the standards in Campus Martius. While one
-/// stands, its boss takes no damage and doesn't act, and a blow aimed at the
+/// stands, the boss takes no damage and doesn't act, and a blow aimed at the
 /// boss lands on the barrier.
 ///
 /// ```
@@ -31,7 +31,7 @@ class Barriers {
  public:
   Barriers(Scene& scene, Field& field) : scene_(scene), field_(field) {}
 
-  /// Replaces the barrier of a standard. Its faction can't hurt it.
+  /// Replaces the barrier of a standard. `faction` can't hurt it.
   void Raise(const campus::Point& point, uint32_t faction);
 
   /// Opens those at 0 health and announces it in the land.

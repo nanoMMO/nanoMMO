@@ -11,7 +11,7 @@
 
 namespace nanommo {
 
-/// In the stones of its land.
+/// In the stones of the land.
 std::vector<Face> BuildLandmark(const Terrain& terrain,
                                 const world::Stones& stones,
                                 const world::Landmark& landmark);

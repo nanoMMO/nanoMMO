@@ -19,7 +19,7 @@ tests:
             exp_annotations:
               summary: Frost runs 15.0 ticks a second, out of 20
 
-  - name: Ember falls behind beside its Campus Martius
+  - name: Ember falls behind beside Campus Martius
     interval: 2s
     input_series:
       - series: 'nanommo_tick_duration_seconds_count{job="nanommo-server", world="Ember"}'
@@ -77,9 +77,9 @@ tests:
         alertname: ItemsDuplicated
         exp_alerts:
           - exp_annotations:
-              summary: "Serials that more than one item has, as an item and its copy do: 1"
+              summary: "Serials that more than one item has, as an item and a copy of it do: 1"
 
-  - name: Frost freezes, and spends its budget
+  - name: Frost freezes, and spends the error budget
     interval: 2s
     input_series:
       - series: 'nanommo_tick_duration_seconds_bucket{job="nanommo-server", world="Ember", le="0.05"}'
@@ -107,7 +107,7 @@ tests:
         exp_alerts:
           - exp_labels: { world: Frost, severity: page }
             exp_annotations:
-              summary: Frost misses its ticks 242 times as fast as its error budget allows
+              summary: Frost misses ticks 242 times as fast as the error budget allows
 
   - name: A six-second freeze pages nobody
     interval: 2s
@@ -132,7 +132,7 @@ tests:
         alertname: TicksBurningBudget
         exp_alerts: []
 
-  - name: Frost is gone, and spends its budget
+  - name: Frost is gone, and spends the error budget
     interval: 2s
     input_series:
       - series: 'nanommo_tick_duration_seconds_bucket{job="nanommo-server", world="Frost", le="0.05"}'
@@ -145,7 +145,7 @@ tests:
         exp_alerts:
           - exp_labels: { world: Frost, severity: page }
             exp_annotations:
-              summary: Frost misses its ticks 250 times as fast as its error budget allows
+              summary: Frost misses ticks 250 times as fast as the error budget allows
 
   - name: A new Prometheus pages nobody
     interval: 2s
@@ -187,7 +187,7 @@ tests:
         exp_alerts:
           - exp_labels: { severity: page }
             exp_annotations:
-              summary: MySQL has been over 30 seconds behind Redis 242 times as long as its error budget allows
+              summary: MySQL has been over 30 seconds behind Redis 242 times as long as the error budget allows
 
   - name: Logins fail
     interval: 1m

@@ -35,7 +35,7 @@ struct Stature {
   float height = 1.8f;
 };
 
-/// Spot of a cast, fitted to its target.
+/// Spot of a cast, fitted to the target.
 struct Perch {
   /// Arrival in seconds from the start of the cast.
   float at = 0.0f;

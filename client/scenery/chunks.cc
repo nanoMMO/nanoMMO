@@ -164,7 +164,7 @@ void Stand(Triangles& triangles, std::vector<Chunk::Stand>& stands,
 }
 
 Trunk TrunkOf(const std::vector<Face>& bark, Vector3 foot, float girth) {
-  // The stem leans, and its boughs reach further out.
+  // The stem leans, and the boughs reach further out.
   const float room = 2.5f * girth;
   float top = foot.y;
   for (const Face& face : bark) {
@@ -220,7 +220,7 @@ struct Square {
 //   AddCrowns(), AddRocks(), ...     what stands on it
 //     |
 //     v
-//   Load()                           one Chunk per square, with its patches
+//   Load()                           one Chunk per square, with the patches
 class ChunkBuilder {
  public:
   ChunkBuilder(const Terrain& terrain, const Look& look,
@@ -297,7 +297,7 @@ class ChunkBuilder {
   }
 
   // Wet earth under the pool of a fall, and stones around it but for the mouth
-  // of its brook.
+  // of the brook.
   void AddPool(const Brook& brook, int index, const Stones& colours) {
     const Brook::Pool& pool = brook.pool;
     const Vector2 middle{pool.at.x, pool.at.z};
@@ -650,7 +650,7 @@ class ChunkBuilder {
     std::pair<int, int> panes;
   };
 
-  // The lamps of a house go with its front where it's cut open.
+  // The lamps of a house go with the front where it's cut open.
   void HangLamps(const BuiltParts& parts,
                  std::optional<Parting::Of> gives = std::nullopt,
                  int room = -1) {
@@ -681,7 +681,7 @@ class ChunkBuilder {
   }
   Square& At(float x, float z) { return squares_[IndexAt(x, z)]; }
   Square& At(Vector3 at) { return At(at.x, at.z); }
-  // Row and column of its patch.
+  // Row and column of the patch.
   static std::pair<int, int> CellAt(Vector3 at) {
     return {static_cast<int>(std::floor(at.z / kPatch)),
             static_cast<int>(std::floor(at.x / kPatch))};
@@ -916,7 +916,7 @@ Scenery LoadChunks(const Terrain& terrain, const Look& look,
                    Shader shader, bool sketched) {
   ChunkBuilder builder(terrain, look, borderland, paint, own, std::move(town),
                        sketched);
-  // The bark comes first in a mesh, as its places on the limbs are in a buffer
+  // The bark comes first in a mesh, as the places on the limbs are in a buffer
   // that ends with it.
   builder.AddTrees();
   builder.AddTownBark();
@@ -953,7 +953,7 @@ bool InSight(const BoundingBox& box, Vector3 eye, const Matrix& view_projection,
   if (Vector3Distance(eye, nearest) > farthest) {
     return false;
   }
-  // Out of sight with all its corners past the same side of the view.
+  // Out of sight with all the corners past the same side of the view.
   std::array<int, 6> past{};
   for (int corner = 0; corner < 8; ++corner) {
     const Vector3 point{corner & 1 ? box.max.x : box.min.x,

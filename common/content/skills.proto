@@ -46,7 +46,7 @@ message Effect {
   // Multiplier of the weapon's timing and damage. 0 means 1.
   float pace = 11;
   repeated Stride strides = 12;
-  // Damage over time per second, its duration, and the duration of a slow.
+  // Damage over time per second, how long it lasts, and the duration of a slow.
   uint32 burn = 13;
   uint32 burn_ms = 14;
   uint32 chill_ms = 15;
@@ -84,7 +84,7 @@ message Turn {
   float roll = 4;
   // Name of a joint in the rig. Overrides `joint`.
   string bone = 5;
-  // Meters. Moves the joint out of its parent, in idles and swings of monsters.
+  // Meters. Moves the joint out of the parent, in idles and swings of monsters.
   figures.Offset slide = 6;
 }
 
@@ -97,7 +97,7 @@ enum Ease {
   GATHER = 2;
   // Ease out, a tenth past the key and back.
   SETTLE = 3;
-  // At an even speed, for a loop that goes on past its keys.
+  // At an even speed, for a loop that goes on past the keys.
   LINEAR = 4;
 }
 
@@ -115,7 +115,7 @@ message Key {
   uint32 at_ms = 1;
   Ease ease = 2;
   repeated Turn turns = 3;
-  // Offset of the whole body in meters, up, forward and to its left.
+  // Offset of the whole body in meters, up, forward and to the left.
   float lift = 4;
   float ahead = 5;
   float aside = 6;
@@ -130,17 +130,17 @@ message Place {
   // where the hand or foot is without the track.
   string on = 3;
   // Meters. With `on`, a point in the bind pose of the rig, which moves with the
-  // joint in a build and is scaled by its girth.
+  // joint in a build and is scaled by the girth.
   figures.Offset at = 4;
-  // Degrees, for a foot. It pitches down about its toes and up about its
+  // Degrees, for a foot. It pitches down about the toes and up about the
   // heel.
   float pitch = 5;
   float yaw = 6;
   // Direction of the elbow in the frame of the chest.
   figures.Offset bend = 7;
-  // Meters that the path to this place rises in its middle, for a step.
+  // Meters that the path to this place rises in the middle, for a step.
   float arc = 8;
-  // A foot in the air, which follows the turns of its leg.
+  // A foot in the air, which follows the turns of the leg.
   bool loose = 9;
   Repeat repeat = 10;
   // For a blade. `at` is an offset from the feet of the one it swings at, in
@@ -219,7 +219,7 @@ message Fx {
     SHOCK = 24;
     // Broken ground along `count` spokes, with slabs `up` meters high.
     FRACTURE = 25;
-    // Snowflake that grows over the ground and rises as ice. After for_ms its
+    // Snowflake that grows over the ground and rises as ice. After for_ms the
     // crystals dissolve, or break into `count` shards each.
     SNOWFLAKE = 26;
     FIREBIRD = 27;
@@ -244,14 +244,14 @@ message Fx {
     BLOOM = 37;
     // Star polygon {count/3}, one edge per hit.
     POLYGON = 38;
-    // Point light, `count` times as bright as its color. With a stay_ms of 280
+    // Point light, `count` times as bright as the color. With a stay_ms of 280
     // and more it throws out rays, see client/figures/rays.h.
     LIGHT = 40;
     // `count` small fires in the skill's arc.
     FLAMES = 41;
     // Projectile from the blade to the target in for_ms.
     DART = 42;
-    // Fire that turns to smoke, in `count` lobes, `size` from its middle to its
+    // Fire that turns to smoke, in `count` lobes, `size` from the middle to the
     // sides and 1.5 times as tall.
     FIREBALL = 43;
     // `count` pieces thrown up to `size`, which bounce.
@@ -277,7 +277,7 @@ message Fx {
     // the way of the blow.
     STARBURST = 52;
     // Wave that stands up behind the path of the blade, `size` tall, and breaks
-    // outward over stay_ms, with `count` pieces off its crest.
+    // outward over stay_ms, with `count` pieces off the crest.
     SWELL = 53;
     // Jagged bolt from the sky, about `size` wide with `count` branches, that
     // strikes three times. Threads of the first shade wind around it.
@@ -286,14 +286,14 @@ message Fx {
     // for_ms, or all over the target. `size` is how far they stray.
     ARCS = 55;
     // Magic circle on the ground, `size` in radius, that is drawn over for_ms
-    // with an edge of its star for each blow.
+    // with an edge of the star for each blow.
     SIGIL = 56;
     // Arc of air that leaves the blade, tilted by `angle`, and flies `size` meters
     // ahead. It dissolves over stay_ms.
     CRESCENT = 57;
     // Wave that stands up all around, `up` tall, and rolls outward to `size` over
     // for_ms and stay_ms, in three strokes that don't close into a ring. It
-    // carries `count` pieces on its crest.
+    // carries `count` pieces on the crest.
     SURGE = 58;
   }
   enum Piece {
@@ -370,7 +370,7 @@ message Spot {
   uint32 at_ms = 1;
   // Degrees around the target from the player's side, counterclockwise.
   float around = 2;
-  // Meters from the body. Over the target, meters from its middle.
+  // Meters from the body. Over the target, meters from the middle.
   float off = 3;
   float up = 4;
   // Back at the player's place. Set for the last spot alone.
@@ -400,7 +400,7 @@ message Look {
   repeated Cast casts = 10;
   // In order of time. With Effect.hops, one for each blow and the way home.
   repeated Spot spots = 11;
-  // In the corner of the icon of a player's skill, from its element's `icon`
+  // In the corner of the icon of a player's skill, from the element's `icon`
   // and color. Not for the skills file.
   uint32 mark = 12;
   uint32 mark_color = 13;
@@ -409,7 +409,7 @@ message Look {
 message Cast {
   // As in Skill.name of monsters.proto.
   string name = 1;
-  // From the start of the skill, which lands at its telegraph_ms.
+  // From the start of the skill, which lands at telegraph_ms.
   Move move = 2;
 }
 
@@ -465,7 +465,7 @@ message Part {
   uint32 color = 9;
 }
 
-// Times count from the start of the cut. The next one goes on from its last key.
+// Times count from the start of the cut. The next goes on from the last key.
 message Cut {
   // Duration.
   uint32 ms = 1;
@@ -542,7 +542,7 @@ message Emote {
   Ending ending = 5;
   // Font Awesome code point.
   uint32 icon = 6;
-  // Takes a worn pet, which comes to its owner. $1 in `says` is the pet's name.
+  // Takes a worn pet, which comes to the owner. $1 in `says` is the pet's name.
   bool needs_pet = 7;
   // The pose on a seat of that kind, see common/content/seats.h. Players take it
   // with Input.sit, and it has no chat command.

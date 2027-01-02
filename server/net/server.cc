@@ -313,7 +313,7 @@ void Server::Join(const Greeting& greeting, uint32_t id, Loaded loaded) {
   Player& player = loaded.player;
   std::optional<Return> back;
   std::string_view refused;
-  // A world that has handed its players over ticks no more.
+  // A world that has handed the players over ticks no more.
   if (handing_over_ || greeting.session->closed()) {
     refused = "disconnected, or the world is handing over";
   } else if (campus_.runs_here()) {
@@ -405,7 +405,7 @@ int Server::HandOver(const std::string& host, uint16_t port) {
   held_.SaveAll();
   const std::vector<uint32_t> everyone = clients_.Ids();
   const Sentence off =
-      Msg("The duel's off, as the world moves to its next instance.");
+      Msg("The duel's off, as the world moves to the next instance.");
   for (const uint32_t id : everyone) {
     if (const uint32_t other = copies_.WorldOf(id)->dueling().CallOff(id);
         other != 0) {
@@ -496,7 +496,7 @@ void Server::CountBattle() {
   for (const Razing& razing : copies_.TakeRazings()) {
     metrics_.AddTowerTaken(FactionName(copies_.content(), razing.to));
     LOG(INFO) << "faction " << razing.to << " took a tower of faction "
-              << razing.from << (razing.last ? ", its last" : "");
+              << razing.from << (razing.last ? ", the last one" : "");
   }
 }
 

@@ -88,7 +88,7 @@ void Meadow::Sow(const Terrain& terrain, const world::Turf& turf,
                  const Belts& belts, const NoiseOrigin& origin, int first,
                  int last, std::vector<Spot>& spots) const {
   constexpr float kSoft = 0.1f;
-  // In meters, over which it thickens above its lowest and thins out on top.
+  // In meters, over which it thickens above the lowest and thins out on top.
   constexpr float kThickens = 0.12f;
   constexpr float kThins = 1.5f;
   const float share = turf.tall();

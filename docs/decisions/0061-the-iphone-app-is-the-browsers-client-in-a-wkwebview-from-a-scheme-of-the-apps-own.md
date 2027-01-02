@@ -12,21 +12,21 @@ Episodes 110 and 111 had the browser's client play on a phone
 episodes 112 and 113 built the desktop client as an Android app
 ([0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md),
 [0060](0060-on-android-text-fields-type-through-a-bar-the-client-draws-with-the-keyboard-asked-for-over-jni.md)).
-On an iPhone the client was a page in Safari, with Safari's bars round it and its sound waiting for
+On an iPhone the client was a page in Safari, with Safari's bars round it and the sound waiting for
 the first tap. Episode 114 made an app of it on a Mac with Xcode 27.2, and ran it on the iOS 27.2
 simulator.
 
 ## Decision
 
 - **The web build in a `WKWebView`.** `client/ports/ios/App.swift` has one scene, with a window whose view
-  controller is a web view over the whole screen, on its side. The page, its module and its data are
+  controller is a web view over the whole screen, in landscape. The page, the module and the data are
   the web build's, so the client's C++ is the build that a browser plays.
 - **No Xcode project.** `client/ports/ios/build.sh` compiles the Swift with `xcrun -sdk iphonesimulator
   swiftc`, makes `Nanommo.app` by hand from the program, `client/ports/ios/Info.plist.in` and the web
   build's four files, and signs it ad hoc, which is what the simulator asks for.
 - **A custom URL scheme.** A `WKURLSchemeHandler` serves the app's `web/` folder at
   `nanommo://game/`, with the type of each file, `application/wasm` for the module. A page loaded by a
-  file URL stopped at its loading line, as WebKit fetched neither its module nor its data.
+  file URL stopped at the loading line, as WebKit fetched neither the module nor the data.
 - **The gateway from the launch arguments.** `-gateway ws://localhost:8090` goes in the page's
   address as `?gateway=`, which the page reads as it does in a browser, and App Transport Security's
   `NSAllowsLocalNetworking` lets the page reach a gateway on the local network without TLS.
@@ -42,10 +42,10 @@ simulator.
 - A native port, the desktop client built for iOS as Android's is. The arc's plan took the web
   build, which already played on an iPhone, and leaves one client to build for browsers and the app.
 - An Xcode project built with `xcodebuild -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO`. It opens in
-  Xcode and would start a phone's build, and its `project.pbxproj` is hundreds of generated lines.
+  Xcode and would start a phone's build, and the `project.pbxproj` is hundreds of generated lines.
 - A Swift package, which can't make an iOS app's bundle from the command line, as an app
   playground's `.iOSApplication` product belongs to Xcode and Swift Playgrounds.
-- The page from a file URL, with `loadFileURL(_:allowingReadAccessTo:)`. It stopped at its loading
+- The page from a file URL, with `loadFileURL(_:allowingReadAccessTo:)`. It stopped at the loading
   line.
 
 ## Consequences

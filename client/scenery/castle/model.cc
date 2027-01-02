@@ -262,7 +262,7 @@ CastleModel ModelOf(const castle::Castle& castle, const Storeys& storeys,
     Bake(rooms, lamps, windows, plan, blockers, 4.6f);
     const castle::Tower& tower = castle.towers(ring.tower);
     if (tower.top() == castle::Tower::BATTLEMENTS) {
-      // Its top floor is under the sky.
+      // The top floor is under the sky.
       const float open_from =
           FloorOf(castle, tower.lowest() + tower.floors() - 1) - 0.05f;
       for (int k = 0; k < rooms.main.corners(); ++k) {

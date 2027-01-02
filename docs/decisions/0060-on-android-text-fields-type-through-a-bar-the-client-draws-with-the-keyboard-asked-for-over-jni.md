@@ -20,11 +20,11 @@ where the text fields tell the page their places and a bar across the top takes 
 ## Decision
 
 - **JNI where the NDK has no call.** `client/ports/android/` calls Java from the game's thread, with the
-  thread joined to Java's for the length of a call, since raylib joins and leaves around its
+  thread joined to Java's for the length of a call, since raylib joins and leaves around the
   calls. The launching intent's extras, the keyboard, a key's character and the insets come this
   way, which keeps our Java out of the APK.
 - **Episode 111's text fields, with a bar the client draws.** A tap on a field opens a bar across
-  the top (`client/platform/text_bar.h`), above Android's keyboard, with the field's text, its hint and
+  the top (`client/platform/text_bar.h`), above Android's keyboard, with the field's text, the hint and
   stars for a password. The fields are told what's typed as they are in a page.
 - **`InputMethodManager` shows the keyboard.** The NDK's `ANativeActivity_showSoftInput` asks
   on the activity's content view, which Android turns down, since the view with the window's focus
@@ -40,9 +40,9 @@ where the text fields tell the page their places and a bar across the top takes 
 
 ## Alternatives considered
 
-- ImGui's text fields fed with the keyboard's characters. On a phone on its side the keyboard
+- ImGui's text fields fed with the keyboard's characters. On a phone held sideways the keyboard
   covers most of the fields, which the bar across the top had already settled for a page.
-- An activity in Java with an `EditText` over the game, or `GameActivity` with its `GameTextInput`.
+- An activity in Java with an `EditText` over the game, or `GameActivity` with the `GameTextInput`.
   Both read all that a keyboard sends, and both bring Java and Gradle into an APK that decision 59
   kept free of them.
 - raylib's keys for Back and for typing. raylib reads the keys once a frame and keeps no

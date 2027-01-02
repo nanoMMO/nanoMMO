@@ -84,7 +84,7 @@ float Bone(Vector3 p) {
   d = Join(d, Ellipsoid(p, {0.0f, 1.02f, 0.45f}, {0.78f, 0.62f, 0.55f}), 0.2f);
   // Temples.
   d = Cut(d, Ellipsoid(p, {1.04f, 0.7f, 0.62f}, {0.34f, 0.46f, 0.5f}), 0.2f);
-  // Brow, cheekbone with its arch, upper jaw and the bridge of the nose.
+  // Brow, cheekbone with the arch, upper jaw and the bridge of the nose.
   d = Join(d, Bar(p, {0.1f, 0.96f, 1.02f}, {0.68f, 0.93f, 0.78f}, 0.14f, 0.13f),
            0.12f);
   d = Join(d, Bar(p, {0.48f, 0.38f, 0.98f}, {0.85f, 0.5f, 0.52f}, 0.17f, 0.12f),
@@ -96,7 +96,7 @@ float Bone(Vector3 p) {
            0.08f);
   d = Cut(d, Ellipsoid(Tilted(p, kSocket, kDroop), kSocket, kSocketSize),
           0.05f);
-  // The nose, wider at its foot.
+  // The nose, wider at the foot.
   const float nose =
       std::min(Ellipsoid(p, {0.075f, 0.29f, 1.15f}, {0.1f, 0.13f, 0.34f}),
                Ellipsoid(p, {0.0f, 0.4f, 1.15f}, {0.09f, 0.18f, 0.34f}));
@@ -163,7 +163,7 @@ void AddFace(std::vector<SkinCorner>& to, std::array<Vector3, 4> corners,
   }
 }
 
-// Fills a hollow, some way behind its edge.
+// Fills a hollow, some way behind the edge.
 void AddDark(std::vector<SkinCorner>& to, Vector3 middle, Vector3 radii,
              float tilt = 0.0f) {
   constexpr int kAround = 14;

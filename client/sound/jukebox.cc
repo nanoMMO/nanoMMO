@@ -19,7 +19,7 @@ Jukebox::Cue Jukebox::Update(float seconds, const Now& now) {
     return Cue::kNothing;
   }
   if (!now.in_world) {
-    // A player who comes back hears a song from its start, straight away.
+    // A player who comes back hears a song from the start, straight away.
     started_ = false;
     rest_ = 0.0f;
     elsewhere_ = 0.0f;

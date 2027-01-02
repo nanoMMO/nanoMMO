@@ -120,7 +120,7 @@ def drawn(title, rows):
 
 
 def pictures():
-    """The name of each picture and its SVG."""
+    """The name of each picture and the SVG."""
     world = read_text_format(WORLD)
     biomes = {field(value, "name"): value for key, value in world if key == "biomes"}
     out = {}

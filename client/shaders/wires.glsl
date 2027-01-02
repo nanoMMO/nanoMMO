@@ -4,7 +4,7 @@
 // The wave's middle, and in meters how far it has come and how far it goes.
 uniform vec4 wave;
 // The look behind the wave and the look ahead of it, which are 0 for the
-// picture, 1 with its wires and 2 for the wires alone, and then a wire's width
+// picture, 1 with the wires and 2 for the wires alone, and then a wire's width
 // in pixels.
 uniform vec3 wires;
 
@@ -19,7 +19,7 @@ float Behind(vec2 at) {
   return wave.z - distance(at, wave.xy);
 }
 
-// The corner is 1 at one of the triangle's corners and 0 at its other two. The
+// The corner is 1 at one of the triangle's corners and 0 at the other two. The
 // glow is the wave's front, from 0 to 1, and far is the fog, from 0 to 1.
 vec3 WiredAs(vec3 shown, vec3 own, vec3 corner, float look, float glow,
              float far) {
@@ -45,7 +45,7 @@ vec3 Wired(vec3 shown, vec3 own, vec3 corner, float behind, float far) {
   if (wires.x + wires.y <= 0.0) {
     return shown;
   }
-  // The front fades out at the end of its way.
+  // The front fades out at the end of the way.
   float going = 1.0 - smoothstep(0.75 * wave.w, wave.w, wave.z);
   float front = exp(-behind * behind / 5.0);
   // The new look comes in over the 20 m behind the front.

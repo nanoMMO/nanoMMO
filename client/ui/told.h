@@ -13,7 +13,7 @@ namespace nanommo {
 struct Told {
   /// ImGuiID of the control with the focus, 0 without one.
   uint32_t control = 0;
-  /// The words in its outline and its tooltip, separated by commas.
+  /// The words in the outline and the tooltip, separated by commas.
   std::string focus;
   /// Title of the window or the page with the focus.
   std::string window;
@@ -33,12 +33,12 @@ struct Told {
 ///   App::ReadAloud()  <-------TakeTold()----------+
 /// ```
 ///
-/// A label may be drawn before its control, hence the words of a frame are
+/// A label may be drawn before the control, hence the words of a frame are
 /// compared with the outline of the frame before.
 class Telling {
  public:
   void Control(uint32_t id, ImVec2 min, ImVec2 max);
-  /// Ignores words that the control has already, such as the title of its
+  /// Ignores words that the control has already, such as the title of a
   /// tooltip.
   void Words(const std::string& words);
   bool Inside(ImVec2 at) const;
@@ -46,7 +46,7 @@ class Telling {
 
   Told& told() { return told_; }
 
-  /// `focus` is empty for a frame in which the focus or its outline moved.
+  /// `focus` is empty for a frame in which the focus or the outline moved.
   Told Take();
 
  private:
@@ -67,7 +67,7 @@ void TellControl();
 
 void TellWords(ImVec2 at, const std::string& words);
 
-/// Words for the last item that lie outside its outline, or for its icon.
+/// Words for the last item that lie outside the outline, or for the icon.
 void TellAbout(const std::string& words);
 
 /// Of the current window, if it has the focus or if none has.

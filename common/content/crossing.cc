@@ -271,7 +271,7 @@ absl::Status CheckCrossing(const world::Land& land) {
   if (town.radius() > 0.0f &&
       from_town < WallToward(town, crossing.x(), crossing.z()).outside) {
     return absl::InvalidArgumentError(absl::StrCat(
-        whose, " comes within ", from_town, " m of the middle, into its town"));
+        whose, " comes within ", from_town, " m of the middle, into the town"));
   }
   const float half = crossing.across() / 2.0f;
   std::vector<const world::Gate*> on_it;
@@ -287,7 +287,7 @@ absl::Status CheckCrossing(const world::Land& land) {
     if (out + kGatePillars + 1.0f > half || out < kArrival + kGateYard) {
       return absl::InvalidArgumentError(absl::StrCat(
           gate_at(gate), " is ", out,
-          " m from the center of its crossing, "
+          " m from the center of the crossing, "
           "which needs from ",
           kArrival + kGateYard, " to ", half - kGatePillars - 1.0f));
     }
@@ -302,7 +302,7 @@ absl::Status CheckCrossing(const world::Land& land) {
     const float turn = AxesOf(crossing, gate).yaw - Radians(crossing.facing());
     if (std::abs(std::remainder(turn, 2.0f * kPi)) < kPi / 4.0f) {
       return absl::InvalidArgumentError(
-          absl::StrCat(gate_at(gate), " stands in the way in to its crossing"));
+          absl::StrCat(gate_at(gate), " stands in the way in to the crossing"));
     }
     on_it.push_back(&gate);
   }

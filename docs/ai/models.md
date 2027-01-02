@@ -7,7 +7,7 @@ a page each on how it was trained, what it was measured at and what it gets wron
 |---|---|---|---|
 | The storyteller | Writes a tale of the game's lands from three words | 110 million parameters, 441 MB | [nanoMMO-storyteller](https://huggingface.co/nenuadrian/nanoMMO-storyteller) |
 | The creatures | Walk a spider, the Bone Hound and a skeleton in MuJoCo | 46,000 to 59,000 parameters, 1 MB each | [nanoMMO-creatures](https://huggingface.co/nenuadrian/nanoMMO-creatures) |
-| mvGPT | The language model that the storyteller started from | Up to 110 million parameters | [mvGPT](https://huggingface.co/nenuadrian/mvGPT) and its [checkpoints](https://huggingface.co/nenuadrian/mvGPT-checkpoints) |
+| mvGPT | The language model that the storyteller started from | Up to 110 million parameters | [mvGPT](https://huggingface.co/nenuadrian/mvGPT) and the [checkpoints](https://huggingface.co/nenuadrian/mvGPT-checkpoints) |
 
 The repository has the policies of the creatures too, in `machine-learning/`, and leaves the storyteller out because GitHub
 refuses files above 100 MB. A tag on the Hub names a version, such as `v1`, and stays as it is when a newer model
@@ -50,6 +50,6 @@ cmake --preset machine-learning && cmake --build --preset machine-learning
 
 1. Copy the files into a folder with the `README.md` of the model's page, whose first lines have the license, the datasets and the
    base model.
-2. Run its example from that folder, and compare the measurements on the page with the new model.
+2. Run the example from that folder, and compare the measurements on the page with the new model.
 3. Upload the folder with `hf upload <name> <folder>` and add a tag with `hf repo tag create <name> <tag>`.
 4. Change the tag where the game names it, such as `storyteller/Dockerfile`.

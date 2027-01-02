@@ -7,7 +7,7 @@
 | Account | `nanommo_login`, TCP 7778 | Creates accounts and checks passwords against the `accounts` table. Passwords are hashed with Argon2id through libsodium, and the database holds the hashes alone |
 | Login | `nanommo_login` | Opens a Redis session, `session:<hex>`, which lasts 30 minutes after the last request (`kSessionLifetime`), and sends it with the account's characters and the worlds that are up. The client uses the session in place of the password from then on and drops the password |
 | Pick | `nanommo_login` | With the session, makes and deletes characters (see [Characters](#characters)) and checks the picked one is the account's. It puts a single-use token in Redis, valid for 30 seconds (`kLifetime`), and sends it to the client |
-| Enter | `nanommo_server` | Takes the token out of Redis and loads the character when it belongs to this world, with its name, looks and position from the `players` table and the newer Redis state on top |
+| Enter | `nanommo_server` | Takes the token out of Redis and loads the character when it belongs to this world, with the name, looks and position from the `players` table and the newer Redis state on top |
 
 - A client gives up on a login request after five seconds (`kLoginDeadline` in
   `common/protocol/login_client.h`), which covers connecting, the handshake and the reply once it has
@@ -35,8 +35,8 @@
 
 ## Logging in from the client
 
-The client makes its calls to the servers on a separate thread, which keeps the login screen
-drawing while a server takes its time, up to the five seconds of `kLoginDeadline`. The answers come
+The client makes the calls to the servers on a separate thread, which keeps the login screen
+drawing while a server takes time to answer, up to the five seconds of `kLoginDeadline`. The answers come
 back to the main loop through `MainLoopQueue` (`client/platform/main_loop_queue.h`), which the loop
 empties once a frame before it draws, since the login screen and the game state belong to the
 main loop's thread. A queue that some threads add to and another empties later is the
@@ -46,12 +46,12 @@ Patterns, and ours holds functions to call in place of events.
 | Call | Thread | What it does |
 |---|---|---|
 | `Servers::Create` | A separate one | Makes the servers for the address in the Server field, when the address changed or the last attempt failed |
-| `LearnServerAuthority` | A separate one | Fetches the authority of a server the player hasn't met, or of one that changed its authority, for the player to compare |
+| `LearnServerAuthority` | A separate one | Fetches the authority of a server the player hasn't met, or of one with a changed authority, for the player to compare |
 | `Servers::Ask` | A separate one | Sends the login request and waits for the reply |
 | `Servers::Enter` | The main loop's, behind the loading screen | Connects to the world with the token |
 | `Servers::Move` | A separate one | Connects to the next instance a `Move` names (see [Deploying without downtime](deployment.md#deploying-without-downtime)) |
 
-- `MainLoopQueue::Start` counts a call as out from when it starts until its result has run on the
+- `MainLoopQueue::Start` counts a call as out from when it starts until the result has run on the
   main loop, and `Run` joins the threads once none of their calls is out. As the client quits, the
   queue waits for the calls still out to return.
 - The list of worlds is asked for again each 5 s while it's on screen (`kRelist` in
@@ -65,15 +65,15 @@ Patterns, and ours holds functions to call in place of events.
   After a refused password the keyboard is in that field again, and an address that can't be reached
   opens the Server field.
 - After a login, `LoginScreen::Choose` picks the step to go on with, as in the table. The client
-  keeps the last address, username, world and character in the `servers` of its settings file, and
+  keeps the last address, username, world and character in the `servers` of the settings file, and
   writes the last two once the login server accepts that character.
 - Escape, or Back on a phone, goes one step back (`LoginScreen::GoBack`), from a new character to the
   characters and from them to the login. While a field has the keyboard, the first press leaves the
   field.
-- The browser build runs on one thread, where `Start` makes the call at once, and its answer
+- The browser build runs on one thread, where `Start` makes the call at once, and the answer
   reaches the login screen on the next `Run`.
 - A lost connection, to the world or to the next instance of a move, brings the login screen back
-  with "Lost the connection to the server." and a Continue button in place of its step, which stays as
+  with "Lost the connection to the server." and a Continue button in place of the step, which stays as
   the player left it and comes back with Continue.
 - From there the client asks for the list of worlds each 2 s (`LoginScreen::ShowLost`). Once the world is
   missing from it, or the login server doesn't answer, the screen says that the world is restarting, and the
@@ -98,14 +98,14 @@ Patterns, and ours holds functions to call in place of events.
 An account has up to four characters per world (`kCharactersPerWorld` in `common/protocol/limits.h`),
 each a row in `players` with an id and a name other players see.
 
-- A name is unique in its world and follows the account name rules, 3 to 16 letters, digits and
+- A name is unique within a world and follows the account name rules, 3 to 16 letters, digits and
   underscores. `players` has a unique key on world and name, and character creation counts and
   inserts in one statement, which stops two concurrent requests from taking one name or the last
   slot between them.
 - The login server refuses a fifth, and the client reads the same limit.
-- A new character has an empty bag and gets the starting kit as it first enters its world, while the
+- A new character has an empty bag and gets the starting kit as it first enters the world, while the
   client preview dresses it in that kit before then.
-- Deleting a character deletes its skills and bag, and deleting an account deletes its characters.
+- Deleting a character deletes the skills and bag too, and deleting an account deletes the characters in it.
 
 A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 [Making a character](gameplay.md#making-a-character)), written in the creating statement.
@@ -121,7 +121,7 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 | Mouth | the figures file's `mouths` | `mouth` | V24 |
 
 - The login server reads no content, which leaves it unable to count those lists. It keeps a place
-  that fits its column, up to 255 (`Characters::kMostLook`), and refuses one past that.
+  that fits the column, up to 255 (`Characters::kMostLook`), and refuses one past that.
 - Clients wrap each place round to the length of their lists. Clients in a world share the same
   lists, since the figures and the rig are in `ClientHash` (see [Content](content.md)), which makes an
   out-of-range place draw as a real look, identical on all screens
@@ -136,7 +136,7 @@ A new character keeps the looks chosen for it (`LoginRequest`'s `looks`, see
 - A new character's `faction` is NULL (from V18) until it swears to a faction in the world (see
   [Factions](factions.md#factions)).
 
-The world plays a character by its id, which makes its Redis key `player:<world>:<id>`, and its skills
+The world plays a character by id, which makes the Redis key `player:<world>:<id>`, and the skills
 and bag are keyed by that id (see [Saving players](saving.md)). V10 made characters from the existing
 players, one per account and world, named after the account. Ember's kept their account's id, which
 their looks come from, and the others' ids came after the largest account id.
@@ -187,7 +187,7 @@ The certificates come from our certificate authority, made by `scripts/certifica
 | `tls/server.crt` | The servers' certificate, signed by the authority, for `localhost`, `127.0.0.1`, `login` and `server` (their Docker Compose names), followed by `ca.crt`, which the servers send as their chain |
 
 The keys are ECDSA on P-256. Arguments after the folder add names to the certificate, such as a
-server's domain, or its address, which goes on as an IP name. This adds a domain and an address.
+server's domain, or the address, which goes on as an IP name. This adds a domain and an address.
 
 ```bash
 scripts/certificates.sh tls play.example.com 203.0.113.7
@@ -209,7 +209,7 @@ scripts/certificates.sh tls play.example.com 203.0.113.7
 |---|---|---|
 | Servers | certificate and key from `NANOMMO_TLS_CERTIFICATE` and `NANOMMO_TLS_KEY` | `tls/server.crt` and `tls/server.key` in the repository they were built from, or else in the folder they run in, as in Docker |
 | Bots | certificates signed by the authority in `NANOMMO_TLS_CA`, checking the server's name is on the certificate, as the client does | `tls/ca.crt` |
-| Client | the authority its player trusted for the server's address after comparing its fingerprint, kept in `authorities/` beside its settings, otherwise `NANOMMO_TLS_CA`, otherwise the one in the `authorities/` that the client ships ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md), [decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)) | `tls/ca.crt` in a developer's build |
+| Client | the authority the player trusted for the server's address after comparing the fingerprint, kept in `authorities/` beside the settings, otherwise `NANOMMO_TLS_CA`, otherwise the one in the `authorities/` that the client ships ([decision 63](decisions/0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md), [decision 75](decisions/0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md)) | `tls/ca.crt` in a developer's build |
 
 OpenSSL checks the name, and a refused handshake gives the reason, such as a name the certificate
 lacks, an authority from another copy of the repo, or an expired certificate. In Docker Compose the
@@ -218,9 +218,9 @@ mount `tls/` read-only.
 
 The authority's key alone can sign certificates the clients trust, which is why a real server's
 belongs elsewhere, since the servers need `server.crt` and `server.key`, and the players' clients
-need `ca.crt` or its fingerprint.
+need `ca.crt` or the fingerprint.
 
-The world over UDP is unencrypted, as it holds what players see in the game. Its first datagram, the
+The world over UDP is unencrypted, as it holds what players see in the game. The first datagram, the
 hello, carries the login token, which the game server has already taken out of Redis by then, which
 makes it useless for logging in. Someone who can see your traffic could use it to redirect your world
 updates, which someone in that position could also stop by dropping them.

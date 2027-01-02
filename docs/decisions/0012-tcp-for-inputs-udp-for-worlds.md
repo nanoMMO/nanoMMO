@@ -14,9 +14,9 @@ server's packets.
 
 ## Decision
 
-- The client logs in and says hello over TCP, and its input, and anything that has to arrive, goes
+- The client logs in and says hello over TCP, and the input, and anything that has to arrive, goes
   over TCP too, which means chat, bags, quests, events and guild news.
-- The world goes over UDP once the client asks for it, by sending its token again in a datagram to
+- The world goes over UDP once the client asks for it, by sending the token again in a datagram to
   the world's port, four times a second until worlds come back that way. The server sends them to
   the address the datagram came from, which home routers let through, as the client spoke first.
   Until then, or if UDP can't get through, the worlds keep coming over TCP.
@@ -41,13 +41,13 @@ server's packets.
 ## Consequences
 
 - Two transports to keep, and the world split into parts and put back together. A lost part leaves
-  its players and monsters where they were for a tick, which episode 69 smooths over
+  the players and monsters in it where they were for a tick, which episode 69 smooths over
   ([0023](0023-draw-everyone-else-in-the-past.md)).
-- Over UDP, an event can come before the world with its unit, so the client waits for the unit
+- Over UDP, an event can come before the world with the unit, so the client waits for the unit
   before it draws the number (episode 49).
 - TLS needs TCP's stream, so the world over UDP is plain
   ([0014](0014-tls-with-an-authority-of-our-own.md)).
 - Leaving out what hasn't changed needs to know which world a client has whole, every part of it
   ([0024](0024-leave-out-what-has-not-changed.md)).
-- Each world publishes its port for TCP and UDP both, in Compose and on a server, and its next
+- Each world publishes the port for TCP and UDP both, in Compose and on a server, and the next
   instance's as well ([0016](0016-deploy-with-compose-to-one-server.md)).

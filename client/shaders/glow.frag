@@ -4,7 +4,7 @@
 in vec2 at;
 flat in vec4 light;
 flat in vec4 shine;
-// How far a light gets before a wall, as a share of its reach, by the way.
+// How far a light gets before a wall, as a share of the reach, by the way.
 uniform sampler2D sights;
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 from;

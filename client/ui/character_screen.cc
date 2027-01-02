@@ -33,7 +33,7 @@ namespace {
 // Height of the texture, as a fraction of the screen's and at most in pixels.
 constexpr float kPreviewShare = 0.82f;
 constexpr int kMostHigh = 1200;
-// Widths of the texture and of a figure in it, as fractions of its height.
+// Widths of the texture and of a figure in it, as fractions of the height.
 constexpr float kPreviewWide = 0.9f;
 constexpr float kFigureWide = 0.52f;
 
@@ -218,7 +218,7 @@ void CharacterScreen::DrawWorth(const MenuPage& page, const Figure& you,
   const float top = page.max.y - static_cast<float>(rows) * row - Ui(6.0f);
   float left = page.min.x;
   for (std::size_t column = 0; column < kColumns; ++column) {
-    // As wide as its longest number, such as "1639–2045".
+    // As wide as the longest number, such as "1639–2045".
     float wide = Ui(page.small ? 104.0f : 146.0f);
     for (std::size_t i = column; i < shown.size(); i += kColumns) {
       wide = std::max(

@@ -49,7 +49,7 @@ class Threshold {
   int to_ = 0;
 };
 
-/// With its lower edge at `under`. Says so of a gate that doesn't open yet.
+/// With the lower edge at `under`. Says so of a gate that doesn't open yet.
 /// True when it is clicked or tapped.
 bool DrawPrompt(const Land& to, bool opens, Vector2 under, bool touch);
 

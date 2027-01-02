@@ -69,8 +69,8 @@ struct WalkingSpider {
   /// From 0 to 1.
   float rear = 0.0f;
   float stab = 0.0f;
-  /// In a skill, how far the body is over its stance, or under it below 0, and
-  /// how far it is turned to its left on its feet, in radians.
+  /// In a skill, how far the body is over the stance, or under it below 0, and
+  /// how far it is turned to the left on planted feet, in radians.
   float heave = 0.0f;
   float twist = 0.0f;
   float dying = 0.0f;

@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/ccache \
  && ccache --show-stats
 RUN ctest --preset machine-learning
 
-# The sanitizers need Clang's runtime. Clang 18 crashes on a lambda that passes its object to
+# The sanitizers need Clang's runtime. Clang 18 crashes on a lambda that passes the object it's in to
 # Asio.
 FROM toolchain AS clang
 RUN apt-get update \
@@ -239,7 +239,7 @@ FROM build AS debug
 RUN apt-get update \
  && apt-get install -y --no-install-recommends gdb gdbserver libc6-dbg xdotool \
  && rm -rf /var/lib/apt/lists/*
-# gdb ignores a .gdbinit outside of its safe path.
+# gdb ignores a .gdbinit outside of the safe path.
 RUN mkdir -p /root/.config/gdb \
  && echo 'add-auto-load-safe-path /src/.gdbinit' > /root/.config/gdb/gdbinit
 # Separate cache, since objects with -g3 would evict the release build's.

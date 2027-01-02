@@ -177,7 +177,7 @@ void AddWardrobe(const WallSpot& spot, std::vector<Face>& faces,
            {half - 0.03f, body, front}, Shade(wood, 0.85f));
   AddLeaves(spot, faces, half - 0.09f, kFoot + kBase + 0.03f, body - 0.04f,
             front, Shade(wood, 1.05f), paint);
-  // A cornice that spreads up to its edge.
+  // A cornice that spreads up to the edge.
   AddSolid(faces,
            Level(spot, {-half + 0.03f, 0.0f}, {half - 0.03f, front}, body),
            Level(spot, {-half - 0.02f, 0.0f}, {half + 0.02f, front + 0.05f},
@@ -403,7 +403,7 @@ void AddCradle(const WallSpot& spot, std::vector<Face>& faces,
       wood, Shade(kLinen, 0.8f));
   AddQuilt(spot, faces, {-0.3f * half, rim - 0.04f, 0.09f},
            {half - 0.05f, rim + 0.025f, size.deep - 0.09f}, cloth);
-  // The hood over its head.
+  // The hood over the head.
   AddSolid(faces,
            Level(spot, {-half + 0.02f, in}, {-half + 0.05f, size.deep - in},
                  rim - 0.02f),

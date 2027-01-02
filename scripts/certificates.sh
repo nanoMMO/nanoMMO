@@ -79,7 +79,7 @@ if [ -f server.crt ]; then
         exit 1
       fi
       cat ca.crt >> server.crt
-      echo "certificates: server.crt has its authority after it now," \
+      echo "certificates: server.crt has the authority after it now," \
         "which the servers send once they start again"
     fi
     fingerprint
@@ -126,7 +126,7 @@ openssl req -new -key server.key -subj "/CN=nanoMMO servers" \
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key \
   -set_serial "0x$(openssl rand -hex 16)" -days 825 \
   -extfile openssl.cnf -extensions servers -out server.crt
-# The chain includes the CA, so a client can show its fingerprint on first use.
+# The chain includes the CA, so a client can show the fingerprint on first use.
 cat ca.crt >> server.crt
 
 rm openssl.cnf server.csr

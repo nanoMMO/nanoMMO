@@ -86,7 +86,7 @@ Stereo Steps(const Content& content, Ground ground, bool run) {
   return Render(content, stage, ground, 6.0f);
 }
 
-// Walks or runs past the listener at 3 m, from `from` meters along its path.
+// Walks or runs past the listener at 3 m, from `from` meters along the path.
 Stereo Pass(const Content& content, std::string_view name, bool run,
             float from) {
   const Stage stage(

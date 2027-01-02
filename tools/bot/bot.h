@@ -59,7 +59,7 @@ class Bot {
 
   bool connected() const { return connected_; }
 
-  /// Set once the world hands its players over.
+  /// Set once the world hands the players over.
   const std::optional<protocol::Move>& move() const { return move_; }
 
   void Leave();
@@ -73,7 +73,7 @@ class Bot {
 
   /// Sends input once, on top of the held keys. Ignored while disconnected.
   void Act(const protocol::Input& input);
-  /// Strokes its pet in a moment, if it has one and stands.
+  /// Strokes the pet in a moment, if it has one and stands.
   void PetSoon();
 
   /// Follow, Hunt and Challenge apply to bots with set_stroll.
@@ -166,7 +166,7 @@ class Bot {
   bool Fight();
   /// Once the side is complete, or after kMuster if some can't log in.
   bool Charges(const Side& side);
-  /// Sets the trip, with the errand at its end, unless there is one already.
+  /// Sets the trip, with the errand at the end, unless there is one already.
   void Plan();
   std::optional<Errand> ChooseErrand();
   /// Sends the next input of the trip or of the rest after it.

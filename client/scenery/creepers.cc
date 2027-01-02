@@ -317,14 +317,14 @@ class Climber {
                  rolls.Between(0.9f, 1.1f));
   }
 
-  // A place on a leaf that hangs from `at`, `across` and `way` in its sizes and
-  // `down` its way on the wall in radians from straight down.
+  // A place on a leaf that hangs from `at`, `across` and `way` in leaf sizes,
+  // and `down` the way on the wall in radians from straight down.
   static Spot OnLeaf(Spot at, float size, float down, float across, float way) {
     return {at.along + size * (way * std::sin(down) + across * std::cos(down)),
             at.up + size * (across * std::sin(down) - way * std::cos(down))};
   }
 
-  // A leaf from its stalk's end, in two triangles.
+  // A leaf from the end of the stalk, in two triangles.
   //
   //      stalk
   //     /-----\

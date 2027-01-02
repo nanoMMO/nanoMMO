@@ -26,7 +26,7 @@ constexpr float kEases = 0.4f;
 // Rooms ahead at which a turn starts. At a run, 0.3 s before the other.
 constexpr float kLooksAhead = 2.0f;
 
-// How fast the room shrinks with the overlap around a body, and its smallest
+// How fast the room shrinks with the overlap around a body, and the smallest
 // share.
 constexpr float kShrinks = 0.4f;
 constexpr float kLeast = 0.85f;

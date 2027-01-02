@@ -15,7 +15,7 @@ struct Stack {
   float x = 0.0f;
   float z = 0.0f;
   float radius = 4.0f;
-  /// Of the tallest, in its middle.
+  /// Of the tallest, in the middle of the stack.
   float height = 6.0f;
   /// How soon they get lower on the way out, from 0 for a flat top.
   float falls = 1.0f;

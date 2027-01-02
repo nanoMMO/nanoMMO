@@ -1,16 +1,16 @@
 #version 330
-// Places a leaf of a crown by its number, turns it in the wind and finds how it
+// Places a leaf of a crown by number, turns it in the wind and finds how it
 // stands to the light.
 
-// From the middle of a unit ball to the leaf's foot, and its number.
+// From the middle of a unit ball to the leaf's foot, and the leaf's number.
 layout(location = 0) in vec4 grows;
-// Across the leaf from -1 to 1, along it from 0 to 1, its dice, and which
-// corner of its triangle this is.
+// Across the leaf from -1 to 1, along it from 0 to 1, the dice, and which
+// corner of the triangle this is.
 layout(location = 1) in vec4 corner;
-// Of the clump, its middle and its turn, its half axes along x, up, along z and
+// Of the clump, the middle and the turn, the half axes along x, up, along z and
 // down, the crown's middle and the clump's color, and a leaf's length, dice,
 // how many leaves the clump shows, and a leaf's length up close. A tier of a
-// fir has its tip for a middle, and its radius, its height, its boughs and -1.
+// fir has the tip for a middle, and a radius, a height, the boughs and -1.
 layout(location = 10) in vec4 middle;
 layout(location = 11) in vec4 reach;
 layout(location = 12) in vec4 crown;
@@ -37,7 +37,7 @@ out vec3 own;
 // sun behind it comes through.
 out vec4 stands;
 // The light of lamps, and from -1 to 1, how blue or how yellow the leaf is
-// beside its neighbors.
+// beside the neighbors.
 out vec4 lamped;
 out vec3 misted;
 // How high over the sea it is, how far from the camera, how much of the fog it
@@ -83,11 +83,11 @@ void main() {
   bool tier = reach.w < 0.0;
   vec3 root;
   vec3 outward;
-  // How far it stands out of its clump, from -1 to 1.
+  // How far it stands out of the clump, from -1 to 1.
   float raised;
   float crest = 0.0;
   if (tier) {
-    // Down the cone from its tip, to a rim that is further out and lower at the
+    // Down the cone from the tip, to a rim that is further out and lower at the
     // ends of the boughs.
     float down = sqrt(0.08 + 0.92 * (0.5 * grows.y + 0.5));
     vec2 way = normalize(grows.xz + vec2(1e-5, 0.0));
@@ -159,7 +159,7 @@ void main() {
   vec3 point = root + size * (along * t + 0.5 * wide * across * corner.x -
                               face * (0.09 * abs(corner.x) + 0.2 * t * t));
 
-  // A clump is lit as a ball and as a part of its crown.
+  // A clump is lit as a ball and as a part of the crown.
   vec3 round = normalize(root - bow - crown.xyz);
   vec3 facing = normalize(mix(round, outward, 0.45));
   vec3 key = normalize(0.6 * lightFrom + 0.35 * view + vec3(0.0, 1.0, 0.0));

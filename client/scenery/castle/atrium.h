@@ -32,7 +32,7 @@ AtriumHeights HeightsOf(const campus::Room& room, float floor);
 float CeilingAt(const campus::Room& room, const AtriumHeights& heights,
                 float reach);
 
-/// The room as RoomOf() has its walls and columns, under a vault, with the
+/// The room as RoomOf() has the walls and the columns, under a vault, with the
 /// flags of the faction. The outer walls go down to `bottom`.
 CastleModel AtriumOf(const campus::Campus& campus,
                      const factions::Faction& faction, float floor,

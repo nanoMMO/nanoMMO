@@ -16,20 +16,20 @@ constexpr float kWaist = 1.14f;
 constexpr float kShoulder = 1.66f;
 constexpr float kPastShoulder = 0.055f;
 constexpr float kGap = 0.012f;
-// How thick the cloth of a cloak lies, and how far back its mantle goes.
+// How thick the cloth of a cloak lies, and how far back the mantle goes.
 constexpr float kCloth = 0.03f;
 constexpr float kMantle = 0.215f;
 // How high above the feet the low end of a long one stays, and how much higher
-// its grip is.
+// the grip is.
 constexpr float kClear = 0.32f;
 constexpr float kRaised = 0.1f;
-// A guard that sticks out this far reaches behind the head, and its blade is
+// A guard that sticks out this far reaches behind the head, and the blade is
 // wide enough for an elbow to touch it in a run.
 constexpr float kPastHead = 0.2f;
 constexpr float kPastElbow = 0.055f;
 constexpr float kSlant = 34.0f * DEG2RAD;
 constexpr float kLeaning = 42.0f * DEG2RAD;
-// Height of a shield's middle on a back, and its place on an arm, from the
+// Height of a shield's middle on a back, and the place on an arm, from the
 // elbow to the wrist and off the bone and the knuckles.
 constexpr float kShieldAt = 1.16f;
 constexpr float kArmAt = 0.6f;
@@ -122,7 +122,7 @@ Sling ShieldSlingOf(std::span<const Vector3> corners) {
   }
   sling.slim = -back;
   sling.thick = front - back;
-  // Near the top of its rim.
+  // Near the top of the rim.
   sling.take = 0.75f * sling.tip;
   return sling;
 }
@@ -191,7 +191,7 @@ Matrix OnArm(Vector3 elbow, Vector3 wrist, Vector3 out, Vector3 up) {
     return Vector3Subtract(way,
                            Vector3Scale(front, Vector3DotProduct(way, front)));
   };
-  // The way to the elbow keeps it from spinning as its front turns up.
+  // The way to the elbow keeps it from spinning as the front turns up.
   constexpr float kSteady = 0.3f;
   const Vector3 toward = Vector3Normalize(Vector3Subtract(elbow, wrist));
   const Vector3 top = Vector3Normalize(

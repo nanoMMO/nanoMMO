@@ -21,7 +21,7 @@ namespace nanommo::looks {
 ///                 LeaveGround()   back to the enclosing ground
 /// ```
 enum class Ground {
-  /// Paper with dark ink, for the prints of the maps. InkFor() keeps its
+  /// Paper with dark ink, for the prints of the maps. InkFor() keeps the
   /// colors.
   kPaper,
   /// Dark ink directly over the world, for the HUD.

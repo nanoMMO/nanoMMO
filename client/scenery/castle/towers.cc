@@ -18,7 +18,7 @@ namespace {
 
 constexpr int kSides = 32;
 
-// All round a tower's face at a height, but for its doorways.
+// All round a tower's face at a height, but for the doorways.
 void Band(Masonry& masonry, const CastleRing& ring, float radius, float v,
           std::span<const Vector2> profile, const Skin& skin) {
   std::vector<Vector2> turned;
@@ -315,7 +315,7 @@ void AddTower(Works& works, const Quarry& quarry, const castle::Castle& castle,
     const float share =
         (static_cast<float>(k) + 0.5f) / static_cast<float>(gargoyles);
     const float angle = 2.0f * PI * share;
-    // Out far enough under a roof for its head to clear the eaves.
+    // Out far enough under a roof for a gargoyle's head to clear the eaves.
     const float from = upper + (cone ? 0.4f : 0.1f);
     const Vector3 at{middle.x + from * std::cos(angle),
                      cone ? EavesOf(ring) - 1.45f : top_floor - 0.3f,
@@ -443,7 +443,7 @@ class TowerInside {
     float to = 0.0f;
     float height = 0.0f;
     float rise = 0.0f;
-    // Of the soffit at both ends, before its thickness.
+    // Of the soffit at both ends, before the thickness.
     float under = 0.0f;
     float next = 0.0f;
   };
@@ -664,7 +664,7 @@ class TowerInside {
               corner(step.to, stair_, step.next - 0.26f), quarry_.trim.stuff);
   }
 
-  // The side of a step over the well, with its rail.
+  // The side of a step over the well, with the rail.
   void AddOpenSide(const Step& step) {
     const Vector3 in = Vector3Subtract({middle_.x, 0.0f, middle_.z},
                                        At(step.from, stair_, 0.0f));

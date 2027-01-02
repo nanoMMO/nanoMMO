@@ -30,7 +30,7 @@ struct CastleOpening {
   }
 };
 
-/// Straight wall, given by its center line.
+/// Straight wall, given by a center line.
 struct CastleWall {
   enum class Kind { kWing, kPartition, kRampart, kParapet, kRail };
 
@@ -116,7 +116,7 @@ Place WayOf(castle::Side side);
 
 Crag CragOf(const castle::Castle& castle);
 
-/// Meters from an end of the bridge to its first pier, and half the length of a
+/// Meters from an end of the bridge to the first pier, and half the length of a
 /// pier.
 inline constexpr float kAbutment = 3.5f;
 inline constexpr float kPier = 1.1f;

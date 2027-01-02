@@ -27,11 +27,11 @@ constexpr double kPi = std::numbers::pi;
 constexpr int kOver = 4;
 constexpr double kFineRate = kOver * static_cast<double>(kRate);
 
-// Samples synthesized ahead of the loop, 1.5 s for the echo at its start. With
+// Samples synthesized ahead of the loop, 1.5 s for the echo at the start. With
 // kBowSeed it decides how the string catches at the start of a few notes, which
 // moves their level by up to 3 dB.
 constexpr std::size_t kRunUp = 66165;
-// Seconds over which the start of the loop fades in from what follows its end.
+// Seconds over which the start of the loop fades in from what follows the end.
 constexpr double kSeam = 0.03;
 
 // Width of the sums that the compiler vectorizes.
@@ -186,7 +186,7 @@ struct Contact {
 };
 
 /// Digital waveguide of a bowed string, after McIntyre, Schumacher and
-/// Woodhouse. Its two pairs of delay lines carry the velocity of transverse and
+/// Woodhouse. The two pairs of delay lines carry the velocity of transverse and
 /// of torsional waves between the bow and both ends.
 ///
 ///   nut --(1 - beta) * period--> bow --beta * period--> bridge --> body
@@ -403,7 +403,7 @@ double Loud(const Body& body, double hertz) {
 }
 
 /// Factor on the bow's speed for each note, which makes up for 70% of what the
-/// body adds to its level or takes from it.
+/// body adds to the level or takes from it.
 std::vector<double> Lean(std::span<const TuneNote> tune, const Body& body) {
   constexpr int kLow = 60;
   constexpr int kHigh = 84;

@@ -20,7 +20,7 @@ namespace {
 constexpr float kWide = 0.3f;
 constexpr float kTall = 0.6f;
 
-// The hop after its owner's take-off, in seconds and meters.
+// The hop after the owner's take-off, in seconds and meters.
 constexpr float kHopsAfter = 0.12f;
 constexpr float kHopLasts = 0.42f;
 constexpr float kHopHigh = 0.4f;
@@ -41,7 +41,7 @@ float HopAfter(const Leap& leap) {
   return leap.count > 0 ? 4.0f * kHopHigh * t * (1.0f - t) : 0.0f;
 }
 
-// Walks `pet` after its owner, over the ground that it is on.
+// Walks `pet` after the owner, over the ground that it is on.
 void Follow(Figure& pet, const Figure& owner, float seconds,
             const Pets::Frame& frame) {
   Heel(pet, owner, seconds);
@@ -129,7 +129,7 @@ void Pets::Update(std::vector<Figure>& figures, const Frame& frame) {
 
 uint32_t Pets::Wanted(const Figure& owner, const Pet& pet,
                       const Frame& frame) const {
-  // From the first petals of a mount until its rider is on the ground.
+  // From the first petals of a mount until the rider is on the ground.
   if (frame.mounts.WornBy(owner) != 0 || owner.riding ||
       (owner.leap.aloft && !pet.there())) {
     return 0;

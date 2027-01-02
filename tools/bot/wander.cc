@@ -56,7 +56,7 @@ const Gate* RandomGate(std::mt19937& random, int land,
                        const std::set<std::string>& flags) {
   std::vector<const Gate*> gates;
   for (const Gate& gate : Gates()) {
-    // A joined land is reached by its road.
+    // A joined land is reached by road.
     const bool by_road = Lands()[land].joined && Lands()[gate.to].joined;
     if (gate.land == land && !by_road && Opens(gate, flags)) {
       gates.push_back(&gate);
@@ -217,7 +217,7 @@ std::optional<protocol::Input> StepOut(
                  monster.yaw(), {.x = x, .z = z})) {
       continue;
     }
-    // Exit through the far end of a cone, or its side if that is closer.
+    // Exit through the far end of a cone, or the side if that is closer.
     const float dx = x - monster.drawn_x();
     const float dz = z - monster.drawn_z();
     const float away = std::hypot(dx, dz);

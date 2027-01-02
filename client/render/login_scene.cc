@@ -318,7 +318,7 @@ void LoginScene::MoveCamera(const LoginView& view, float seconds,
                terrain_.Height(camera_.position.x, camera_.position.z) + 0.8f);
   renderer_.set_camera(camera_);
   // On the character in front, from over the left shoulder of the camera. The
-  // others are out of its reach.
+  // others are out of reach.
   constexpr float kKey = 2.0f;
   const float key = kKey * close_;
   const Vector3 lamp = Vector3Add(

@@ -4,7 +4,7 @@ A long-term goal, and one of the questions the [README](https://github.com/nanoM
 asks, is a harness through which an AI agent, or a swarm of them, can follow what happens in a world
 and change it while it runs, adding quests, items, NPCs and events on the fly and streaming what the
 players need to them. It isn't built yet, and this page is the plan, with the parts of the game it
-would stand on and what stands in its way.
+would stand on and what stands in the way.
 
 ## A harness as an MCP server
 
@@ -27,7 +27,7 @@ ClickHouse, and act in it with the rights of a game master in the lands it is gi
 | `propose` | A new quest, item, recipe, NPC or monster kind, as an entry with the next id | `CheckContent` and the graph checks ([Content](../content.md#checked-as-a-graph)) |
 
 A swarm would split these by role, with a quest writer that proposes quests from the events, a
-director that times weather, raids and battles over a land, and the storyteller as one of its voices,
+director that times weather, raids and battles over a land, and the storyteller as one of the voices,
 while the harness keeps one queue of changes per land, which stops two agents from changing the same
 land at once.
 
@@ -44,8 +44,8 @@ land at once.
 - An agent needs bounds that a person sets and can read afterwards. These are the lands it may change,
   a rate per tool, as the token buckets on chat and stories limit a player, and a record of each change
   in the `events` stream, which lets a person review a change and undo it.
-- A model that answers in a second or more can't sit in a tick of 50 ms. The harness would send its
-  changes to the world servers as a game master sends commands, which a world applies in its next
+- A model that answers in a second or more can't sit in a tick of 50 ms. The harness would send the
+  changes to the world servers as a game master sends commands, which a world applies in the next
   step, while the model thinks outside the tick.
 
 ## Where it starts

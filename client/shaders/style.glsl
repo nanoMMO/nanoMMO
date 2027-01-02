@@ -9,7 +9,7 @@ uniform vec3 styleShade;
 uniform vec3 styleFull;
 // The way to the sun or the moon.
 uniform vec3 styleSun;
-// Where the light comes from, which a low sun leaves higher than its disc.
+// Where the light comes from, which a low sun leaves higher than the disc.
 uniform vec3 styleFrom;
 uniform vec3 styleEye;
 // In seconds.
@@ -27,7 +27,7 @@ const float kLeaves = 2.0;
 const float kBark = 3.0;
 // Ground that has climbed what stands in it, which is drawn as if it lay flat.
 const float kClimbed = 4.0;
-// Leaves on a wall, which are in its light and its shadows.
+// Leaves on a wall, which are in the light and the shadows of it.
 const float kCreeper = 5.0;
 // Snow on leaves.
 const float kSnowed = 6.0;
@@ -38,7 +38,7 @@ float StyleLuma(vec3 color) {
 
 // From 0 in the open to 1 in a room.
 float styleIndoors = 0.0;
-// How cold the shade of a room is, from 0 in the reach of its torches or by day
+// How cold the shade of a room is, from 0 in the reach of the torches or by day
 // to 1 in a corner at night.
 float styleCold = 0.0;
 
@@ -83,8 +83,8 @@ vec3 StyleFacing(vec3 facing, vec3 rounded) {
   return dot(round, facing) < 0.0 ? -round : round;
 }
 
-// A blade's color as the vertex shader lit and fogged it, and its plain color. The
-// rest is as FlatGrass takes it.
+// A blade's color as the vertex shader lit and fogged it, and the plain one.
+// The rest is as FlatGrass takes it.
 vec3 StyledGrass(vec3 shown, vec3 blade, vec4 mass, float lightly, vec3 lamps,
                  vec2 where, float fogged, vec2 placed) {
   return mix(FlatGrass(shown, blade, mass, lightly, lamps, where), shown,
@@ -105,7 +105,7 @@ vec3 StyledLog(vec3 shown, Bark bark) {
 
 // The alpha of the frame is a mask for the lines of finish.glsl. Grass takes
 // none, and crowns, creepers and the land one round their outline. Water takes
-// none at its folds.
+// none at the folds.
 const float kGrassMark = 0.25;
 const float kOutlineMark = 0.96;
 

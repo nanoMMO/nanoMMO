@@ -27,12 +27,12 @@ constexpr float kTall = 1.5f;
 constexpr float kSwingOver = 0.25f;
 
 // Meters from the middle of the back to a rider's hips, and from the hips of
-// the animal to its neck as a share.
+// the animal to the neck as a share.
 constexpr float kSaddle = 0.24f;
 constexpr float kSaddleAlong = 0.45f;
 
-// Depth in meters from which a mount swims, which keeps its head and its back
-// out of the water, and the radians that it lifts its nose by.
+// Depth in meters from which a mount swims, which keeps the head and the back
+// out of the water, and the radians that it lifts the nose by.
 constexpr float kSwims = 0.8f;
 constexpr float kNoseUp = 0.2f;
 

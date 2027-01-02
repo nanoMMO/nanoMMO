@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// A stone coffin on a plinth. Its lid has a carved knight, or has slid off.
+/// A stone coffin on a plinth. The lid has a carved knight, or has slid off.
 void AddTomb(Works& works, const Quarry& quarry, const CastleFitting& tomb,
              uint32_t seed);
 
@@ -22,7 +22,7 @@ void AddBones(Works& works, const Quarry& quarry, const FittingFrame& frame,
 /// over each other. Empty for a fitting on another face.
 std::vector<Gap> NicheGaps(const WallFrame& frame, const CastleFitting& niches);
 
-/// One shelf from its edge to its back, with what lies on it.
+/// One shelf from the edge to the back, with what lies on it.
 void AddNiche(Works& works, const Quarry& quarry, const WallFrame& frame,
               const Gap& gap, uint32_t seed);
 

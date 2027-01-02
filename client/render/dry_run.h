@@ -9,10 +9,10 @@
 
 namespace nanommo {
 
-/// Draws with shaders before a frame needs them. Until its end, draws go to a
+/// Draws with shaders before a frame needs them. Until it ends, draws go to a
 /// small target with the formats of PostProcess's frame.
 ///
-/// A driver finishes a shader at its first draw, and once more for another
+/// A driver finishes a shader at the first draw, and once more for another
 /// blending, color mask or format of the target. With Chrome on an M4 Pro that
 /// takes 20 to 250 ms a time, in a process that works while the page goes on
 /// to build the land.

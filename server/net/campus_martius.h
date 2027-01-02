@@ -19,8 +19,8 @@
 
 namespace nanommo {
 
-/// Campus Martius, from both sides. Its server opens and closes the
-/// battlefield, and a regular world sends its players there.
+/// Campus Martius, from both sides. The server there opens and closes the
+/// battlefield, and a regular world sends the players there.
 class CampusMartius {
  public:
   /// battles is nullptr in a regular world.
@@ -37,7 +37,7 @@ class CampusMartius {
 
   void SetListing(std::optional<CampusListing> listing);
 
-  /// Instance that Campus Martius sends its players back to.
+  /// Instance that Campus Martius sends the players back to.
   void SetHome(std::optional<protocol::WorldListing> home);
 
   /// Puts an arriving player at the base of their faction. Returns the place

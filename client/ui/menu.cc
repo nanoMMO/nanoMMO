@@ -58,8 +58,8 @@ constexpr std::array kKeys = std::to_array<KeyLine>({
     {Action::kHelp, N_("Help")},
     {Action::kSettings, N_("Settings")},
     {Action::kPhoto, N_("Photo mode, the world without the interface")},
-    {Action::kNumbers, N_("Stats for nerds, and the world as its wires")},
-    {N_("Shift with a key of the hotbar"), N_("The skills of its second row")},
+    {Action::kNumbers, N_("Stats for nerds, and the world as wires")},
+    {N_("Shift with a key of the hotbar"), N_("The skills of the second row")},
     {N_("Click a monster"), N_("Pick it, and swing at it in reach")},
     {N_("Double-click the ground"), N_("Walk there")},
     {N_("Click someone"), N_("Talk, learn or take a quest")},
@@ -69,7 +69,7 @@ constexpr std::array kKeys = std::to_array<KeyLine>({
     {N_("The arrows"), N_("Turn the camera")},
     {N_("Mouse wheel"), N_("Zoom in and out")},
     {"F11", N_("Full screen")},
-    {N_("Cmd or Ctrl with 1 to 9, in the menu"), N_("Its tabs, from the top")},
+    {N_("Cmd or Ctrl with 1 to 9, in the menu"), N_("The tabs, from the top")},
     {N_("Tab, held"), N_("The map")},
     {N_("Enter"), N_("Chat")},
     {N_("Enter, then /g and a space"), N_("Talk to your guild")},
@@ -96,7 +96,7 @@ constexpr std::array kTouch = std::to_array<KeyLine>({
     {N_("The bag's button"), N_("Your bag")},
     {N_("The menu's button"), N_("The other windows, and the settings")},
     {N_("Tap an item twice"), N_("Use it, or wear it")},
-    {N_("Hold an item"), N_("Its menu, with Split for half a stack")},
+    {N_("Hold an item"), N_("A menu, with Split for half a stack")},
 });
 
 constexpr float kRound = 23.0f;

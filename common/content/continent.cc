@@ -55,7 +55,7 @@ std::vector<Place> Between(const std::vector<Place>& line, float north,
   return part;
 }
 
-// A neck as one of its two tiles has it.
+// A neck as one of the two tiles has it.
 struct NeckOf {
   const world::Continent::Neck& neck;
   // The tile's part of the road.
@@ -114,7 +114,7 @@ NeckRelief ReliefBy(const world::World& world,
 }
 
 // The lands that the trees of a neck are from, with a made up one for each of
-// its stretches.
+// the stretches.
 struct Wooded {
   world::Land land;
   float at = 0.0f;
@@ -154,7 +154,7 @@ absl::Status CheckRoad(const world::Road& road, const std::string& where,
   if (road.lanterns() != 0.0f && road.lanterns() < road.width()) {
     return absl::InvalidArgumentError(
         absl::StrCat(where, " has a road with a lantern each ", road.lanterns(),
-                     " m, which needs to be its width or more"));
+                     " m, which needs to be the width or more"));
   }
   for (int k = 0; k < road.through_size(); ++k) {
     const world::Place& place = road.through(k);
@@ -207,7 +207,7 @@ absl::Status CheckNeck(const world::World& world, int index) {
   if (neck.north_z() < first || neck.north_z() >= seam ||
       neck.south_z() <= seam || neck.south_z() > last) {
     return wrong(" goes from ", neck.north_z(), " to ", neck.south_z(),
-                 ", which needs to be along its road from ", first, " to ",
+                 ", which needs to be along the road from ", first, " to ",
                  last, " and over the seam at ", seam);
   }
   float before_it = 0.0f;

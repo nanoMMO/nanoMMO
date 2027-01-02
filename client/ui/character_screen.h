@@ -15,7 +15,7 @@
 
 namespace nanommo {
 
-/// Where the figure stands on the page, between its two columns, in pixels.
+/// Where the figure stands on the page, between the two columns, in pixels.
 struct FigureFit {
   float middle = 0.0f;
   float foot = 0.0f;

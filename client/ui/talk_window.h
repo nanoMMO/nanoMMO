@@ -35,7 +35,7 @@ class TalkWindow {
   /// Reports the NPC as met once the last page shows.
   std::optional<protocol::Input> Build(const Company& company);
 
-  /// The NPC, once the player has asked for its other window.
+  /// The NPC, once the player has asked for the other window.
   std::optional<uint32_t> TakeMore() {
     return std::exchange(more_, std::nullopt);
   }

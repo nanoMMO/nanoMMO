@@ -39,7 +39,7 @@ the Character page of the menu shows their sums.
 | `STAT_ACCURACY` | Lowers the chance that the blows of the player miss | Spear 5 |
 | `STAT_DODGE` | Raises the chance that blows at the player miss | Leather Boots 2, Black Hooded Jacket 3 |
 
-A monster has `accuracy` and `dodge` in its `fight` ([The monsters file](monsters.md)). The Wildcat has 3 and 10, which
+A monster has `accuracy` and `dodge` under `fight` ([The monsters file](monsters.md)). The Wildcat has 3 and 10, which
 makes 15% of the blows at it miss, and the Mossback Tortoise a dodge of −5, which takes the 5% away. The rest have
 0 and 0.
 
@@ -80,8 +80,8 @@ offline play. `Player::calm` is the time since the last moment of a fight, and t
 | A blow that the player lands or misses with | On a monster, a boss, a tower, a barrier or another player |
 | A blow at the player | From a monster or a player, also when it misses |
 | Damage without a blow | Fire, lava and corrupted ground |
-| A monster that hunts the player | For as long as the player is its prey, however far away it is |
-| A duel | From the end of its countdown until it is over |
+| A monster that hunts the player | For as long as the player is the prey, however far away it is |
+| A duel | From the end of the countdown until it is over |
 
 From there, `Recovered` (`common/content/combat.h`) gives the same share of the full health each second, $M$ divided by
 `full_s`, which is 90 seconds. After $t$ seconds without a fight, a player with a full health of $M$ has got this much
@@ -112,9 +112,9 @@ without a target left sounds like a swing through the air.
 
 ## The combat file
 
-`data/combat.txtpb` holds the numbers, with its schema in `common/content/combat.proto`. The world servers and the
+`data/combat.txtpb` holds the numbers, with the schema in `common/content/combat.proto`. The world servers and the
 client read it. It is part of [the content pack](content.md#the-content-pack) and goes into the
-[client hash](content.md#client-hash) without its `recovery`, which can therefore change on the servers alone.
+[client hash](content.md#client-hash) without the `recovery`, which can therefore change on the servers alone.
 
 ??? note "common/content/combat.proto"
 

@@ -58,7 +58,7 @@ void AddBooks(const WallSpot& spot, std::vector<Face>& faces, float wide,
               float room);
 /// Books that lie on one another.
 void AddPile(const WallSpot& spot, std::vector<Face>& faces, int count);
-/// It lies open, with its spine out of the wall.
+/// It lies open, with the spine out of the wall.
 void AddOpenBook(const WallSpot& spot, std::vector<Face>& faces, Color cover);
 void AddBottle(const WallSpot& spot, std::vector<Face>& faces, float tall);
 void AddLoaf(const WallSpot& spot, std::vector<Face>& faces, float radius);
@@ -67,10 +67,10 @@ void AddBoots(const WallSpot& spot, std::vector<Face>& faces);
 /// A jar with a lid, a pile of plates or a mug by the seed of the spot.
 void AddCrockery(const WallSpot& spot, std::vector<Face>& faces);
 void AddMug(const WallSpot& spot, std::vector<Face>& faces);
-/// It lies on its side along the wall.
+/// It lies on one side along the wall.
 void AddFish(const WallSpot& spot, std::vector<Face>& faces, float half);
 void AddCandle(const WallSpot& spot, std::vector<Face>& faces);
-/// In a clay pot, `tall` with its leaves.
+/// In a clay pot, `tall` with the leaves.
 void AddPotPlant(const WallSpot& spot, std::vector<Face>& faces, float radius,
                  float tall);
 /// Split wood in rows along the wall, up to `high`.

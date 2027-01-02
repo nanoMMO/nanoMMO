@@ -69,7 +69,7 @@ constexpr double kPixelRatio = 2.0;
 
 rlRenderBatch LoadBatch() {
   // The default shader has no normals, and WebGL throws on location -1. As
-  // raylib does for its batch.
+  // raylib does for the default batch.
   int& normal = rlGetShaderLocsDefault()[RL_SHADER_LOC_VERTEX_NORMAL];
   const int before = normal;
   normal = RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL;

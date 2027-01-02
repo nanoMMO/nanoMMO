@@ -12,7 +12,7 @@
 
 namespace nanommo {
 
-/// Height of the platform over the ground at the foot of its steps, and the
+/// Height of the platform over the ground at the foot of the steps, and the
 /// width of the steps. Meters.
 inline constexpr float kCrossingRise = 0.5f;
 inline constexpr float kCrossingSteps = 1.8f;

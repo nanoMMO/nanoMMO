@@ -23,7 +23,7 @@ namespace nanommo {
 /// the shader lacks is left out, as GLSL drops uniforms without a use.
 ///
 /// Also leaves out a value that the shader has, which is most of those of a
-/// frame. Because of that, a shader has one object that sets its uniforms.
+/// frame. Because of that, a shader has one object that sets the uniforms.
 class Uniforms {
  public:
   explicit Uniforms(PendingShader shader) : shader_(std::move(shader)) {}

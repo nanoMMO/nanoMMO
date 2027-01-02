@@ -45,7 +45,7 @@ class Mounts {
     Weather& weather;
   };
 
-  /// The body of a mount, by its item.
+  /// The body of a mount, by item.
   void Learn(uint32_t item, LazyCharacters::Build build) {
     looks_.Add(item, std::move(build));
   }
@@ -77,7 +77,7 @@ class Mounts {
     Summons summons;
     /// As last drawn.
     Figure mount;
-    /// Its rider still wore it in this frame.
+    /// The rider still wore it in this frame.
     bool worn = true;
   };
 

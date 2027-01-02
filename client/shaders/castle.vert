@@ -8,7 +8,7 @@ uniform mat4 mvp;
 // Of a moving piece, or the identity.
 uniform mat4 matModel;
 uniform float clock;
-// 1 while drawn into the shadow map, for its glass and flames to leave out.
+// 1 while drawn into the shadow map, for the glass and flames to leave out.
 uniform float casting;
 out vec3 normal;
 out vec4 color;
@@ -17,7 +17,7 @@ out vec3 world;
 out vec3 local;
 out vec3 extent;
 out vec2 still;
-// 1 at one corner of its triangle, for wires.glsl.
+// 1 at one corner of the triangle, for wires.glsl.
 out vec3 corner;
 // Meters along the wall and up it, and the light baked at the corner.
 out vec2 uv;
@@ -35,7 +35,7 @@ bool Is(float stuff) {
 
 void main() {
   vec3 at = vertexPosition;
-  // A flame leans about by its height, which its uv has.
+  // A flame leans about by the height, which the uv has.
   if (Is(kFlame)) {
     float seed = at.x * 1.7 + at.z * 2.3;
     at.x += vertexTexCoord.y * vertexTexCoord.y * 0.05 *

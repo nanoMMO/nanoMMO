@@ -16,7 +16,7 @@ namespace nanommo {
 ///   any         tone over an upper vowel   raised
 ///   ป ฝ ฟ       tone or upper vowel        moved left of the stem
 ///   any         tone and sara am (น้ำ)      nikhahit, raised tone, sara aa
-///   ญ ฐ         vowel below                consonant without its lower part
+///   ญ ฐ         vowel below                consonant without the lower part
 /// ```
 std::string StackThai(std::string_view text);
 

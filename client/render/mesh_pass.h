@@ -16,10 +16,10 @@ namespace nanommo {
 /// before, which for the ground and the houses of a land are their vertices.
 ///
 /// Create it inside BeginMode3D() or a shadow map's Begin(), which set the
-/// camera. Uniforms can change in between. Other drawing waits for its end.
+/// camera. Uniforms can change in between. Other drawing waits until it ends.
 class MeshPass {
  public:
-  /// A part of a mesh, as its first triangle and how many there are.
+  /// A part of a mesh, as the first triangle and how many there are.
   using Run = std::pair<int, int>;
 
   struct Work {

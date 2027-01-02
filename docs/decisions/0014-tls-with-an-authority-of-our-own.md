@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 In episode 14, tcpdump showed a login going over the network with the password as it was typed,
-and the token on its way back. Anyone between a player and our servers could read both.
+and the token on the way back. Anyone between a player and our servers could read both.
 
 ## Decision
 

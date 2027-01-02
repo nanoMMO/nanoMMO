@@ -61,7 +61,7 @@ class WebSocket {
   std::string received_;
 };
 
-/// One request to the login server on a socket of its reply.
+/// One request to the login server on a separate socket.
 class LoginOverWebSocket {
  public:
   LoginOverWebSocket(std::string url, const protocol::LoginRequest& request);

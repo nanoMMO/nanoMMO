@@ -13,7 +13,7 @@ hide that delay for your player.
 
 ## Decision
 
-- The client sends its keys once each of the server's ticks, 20 a second, each numbered from 1
+- The client sends the keys once each of the server's ticks, 20 a second, each numbered from 1
   (`Input.sequence`), where it used to send them when they changed.
 - The server applies a player's numbered inputs in order, one a tick, before the world steps. It
   keeps up to five waiting, and drops the oldest past that. With more than three waiting, it's

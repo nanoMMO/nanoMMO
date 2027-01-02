@@ -26,7 +26,7 @@ ground, while the other rules of the game have a page per topic.
 ## Making a character
 
 A character's looks are indices into lists in the content, chosen once at creation and sent by worlds
-with its name (see [Content](content.md) and
+with the name (see [Content](content.md) and
 [decision 44](decisions/0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)).
 
 ![Choosing a build, skin tone, eyes, mouth and hairstyle for Rowan, who wears the starting clothes](screens/new-character.webp)
@@ -48,12 +48,12 @@ choice of a face.
 
 ## Fighting
 
-Clicking a monster picks it, which draws a target frame with its name, level and health, and hangs a red
-crystal over its head (`Crystal`, `client/ui/looks/crystal.h`). The crystal turns in 3.7 s, floats up and down
-by a few pixels, and breaks into its eight facets as the target dies, which fly apart and fall for 0.7 s. It is
-the mark of the target alone, and other monsters show their name or health as before. A click on the ground, Escape, its death or a change of land clears the
+Clicking a monster picks it, which draws a target frame with the name, level and health, and hangs a red
+crystal over the monster's head (`Crystal`, `client/ui/looks/crystal.h`). The crystal turns in 3.7 s, floats up and down
+by a few pixels, and breaks into eight facets as the target dies, which fly apart and fall for 0.7 s. It is
+the mark of the target alone, and other monsters show their name or health as before. A click on the ground, Escape, the target's death or a change of land clears the
 pick. Each input carries the pick (`Input.target`), which the world keeps as the target of the
-player. The nameplate of a monster shows its level and health over its name, while the nameplate of
+player. The nameplate of a monster shows the level and health over the name, while the nameplate of
 a player shows the name alone, since the target frame and the party's rows show theirs.
 
 R picks a target from the keyboard. The first press takes the nearest monster on the screen within 40 m, or the
@@ -61,17 +61,17 @@ nearest player that you may attack, and further presses go through the others fr
 `NextTarget` (`client/render/next_target.h`) goes by who was picked before, since an order by distance alone would
 swap two monsters that run about and return to the same one. After 4 s without a press the nearest comes first again.
 
-![A skeleton picked with R, with the crystal over its head and its health at the top of the screen](screens/next-target.webp)
+![A skeleton picked with R, with the crystal over the head and the health at the top of the screen](screens/next-target.webp)
 
 [Strike](skills.md#strike) and the other skills are what a player fights with, and
 [Monsters](monsters.md#attacks) has how the monsters fight back.
 
 ### Death, levels and health
 
-A monster at zero health dies, and its killer gets its experience and its drops into their bag (see
-[Loot and aurei](items.md#loot-and-aurei)). A boss shares its death (see [Bosses](monsters.md#bosses)). The dead play their
-death animation and lie for 10 s (`World::kRespawnTime`), or a monster for the `respawn_ms` of its
-kind, after which a monster returns to its spawn at full health. A player comes back when they ask,
+A monster at zero health dies, and the killer gets the experience and the drops into their bag (see
+[Loot and aurei](items.md#loot-and-aurei)). The death of a boss is shared (see [Bosses](monsters.md#bosses)). The dead play their
+death animation and lie for 10 s (`World::kRespawnTime`), or a monster for the `respawn_ms` of the
+kind, after which a monster returns to the spawn at full health. A player comes back when they ask,
 once the wait is over, and the world refuses earlier requests. Respawn puts them in the middle of
 their land at full health. Each world sent to a dead player carries the wait left (`respawn`, in ms),
 which drives the countdown on the Respawn button of the client, and the bots respawn as soon as they
@@ -85,7 +85,7 @@ killed them, such as "You were slain by the Skeleton." The server makes that sen
 the faction of a rival in Campus Martius, where names stay hidden, the corruption, or burning for fire and
 lava.
 
-Levels and health are public. Experience goes to its player alone, as the progress into the level
+Levels and health are public. The experience of a player goes to them alone, as the progress into the level
 and the cost of the next, in the message with their id after the world, or with all parts over UDP.
 Going up a level fills health to the new maximum, and [gold goes up around the player](figures.md#celebrations).
 
@@ -112,7 +112,7 @@ before health was kept joins at full health.
 Patches of corrupted ground come up in the open country, stay a few minutes and go away again. A
 player who stands on one loses a share of their health per second, which stops with the next step off
 it. The server decides where they are (`Blights`, `server/world/blights.h`), per copy of a land and
-with the random generator of its world.
+with the random generator of the world.
 
 ```
   rests_s ----> rises_s ------> stays_s ------> rises_s ----> gone
@@ -126,26 +126,26 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands. 
 | `most` | 2 | patches at once in a copy of the land |
 | `radius` | 5.5 to 7 m | from the middle to the furthest that the edge can be |
 | `rests_s` | 60 to 240 s | the wait before the next one, while fewer than `most` are up |
-| `rises_s` | 9 s | to its full size, and back |
-| `stays_s` | 120 to 300 s | at its full size |
-| `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | the distance that its edge keeps, where `gates` counts for the middle of the land and NPCs as well, and `town` for the crossing |
-| `near_roads` | 45 m | the furthest that its edge is from a road, or 0 for anywhere |
+| `rises_s` | 9 s | to the full size, and back |
+| `stays_s` | 120 to 300 s | at the full size |
+| `clear` | town 14 m, roads 3 m, gates 14 m, buildings 6 m, spawns 11 m | the distance that the edge keeps, where `gates` counts for the middle of the land and NPCs as well, and `town` for the crossing |
+| `near_roads` | 45 m | the furthest that the edge is from a road, or 0 for anywhere |
 | `hurts`, `hurts_ms` | 0.07, 1000 ms | the share of a player's maximum health that it takes, and how often |
 | `fog` | 0.35 | the chance of loose cubes over a patch, on one patch of a land at a time |
 
 - `Blights::Fits` tries one random place per tick until one fits. It has to be walkable and
-  fairly level, to lie at least 0.6 m above the water over its whole width, which keeps patches away
+  fairly level, to lie at least 0.6 m above the water over the whole width, which keeps patches away
   from swimmers, and to keep the distances above from what stands in the land and from other patches.
-- `StrengthAt` (`common/terrain/blight.h`) gives the outline of a patch from its id. A patch creeps in
+- `StrengthAt` (`common/terrain/blight.h`) gives the outline of a patch from the id. A patch creeps in
   from one side, wide and full where it is oldest and narrower with deep bays where it is youngest. The
   server hurts by it and the client draws by it, which makes the ground that hurts the ground that
   shows.
 - `World::Sicken` takes the health. The first loss comes `hurts_ms` after the player steps on it,
   which leaves a second for walking across an edge, and a player on the floor of a building is out of
-  its reach.
+  reach.
 - Paths go round a patch where they can, and round a town's campfires, which burn who walks into them
   (`World::WayTo`). `Paths::Route` takes circles to shun, in which a step costs eight times as much (`kShunned`), as
-  the paths of a land are shared by its copies while the patches are not. A player who walks with the keys goes where
+  the paths of a land are shared by the copies while the patches are not. A player who walks with the keys goes where
   they like.
 - `World.blights` lists the patches of the land once a second, with the place and the radius in
   centimeters and `grown` in percent. A client drops a patch that it hasn't heard of for three seconds.

@@ -13,12 +13,12 @@ where an item mustn't be duplicated or lost halfway through a trade.
 
 ## Decision
 
-- MySQL, from its official image, pinned to a version in `compose.yaml`, with its data on the
+- MySQL, from the official image, pinned to a version in `compose.yaml`, with the data on the
   `mysql` volume, so it outlives the container.
-- The servers talk to it through MySQL's C API, with every statement prepared and its values
+- The servers talk to it through MySQL's C API, with every statement prepared and the values
   sent apart from the SQL, so a name with a quote in it is an odd name and nothing more.
 - What the database can hold, it holds, with unique keys for an account's name, a character's name
-  in its world and a guild's name in its world, foreign keys that take a character's rows with it,
+  in a world and a guild's name in a world, foreign keys that take a character's rows with it,
   and a transaction for each change that has to happen whole, such as a bag's rows (episode 40) or
   a guild's (episode 66).
 - The code that talks to it stays in a few small classes, which are `Database`, `Accounts`,
@@ -34,18 +34,18 @@ where an item mustn't be duplicated or lost halfway through a trade.
 ## Consequences
 
 - MySQL is too slow to take each tick's changes. Each save was two round trips, to prepare the
-  statement and to run it, and a commit that waits for the disk, so the tick went past its 50 ms
+  statement and to run it, and a commit that waits for the disk, so the tick went past 50 ms
   at about fifty players (episode 13). The players reach MySQL through Redis and the saver
   ([0013](0013-save-players-through-redis.md)), and MySQL is up to about five seconds behind the
   game.
 - Once there were players to keep, the tables couldn't be made again from a schema file, so they
   change through migrations ([0015](0015-migrations-with-flyway.md)).
-- Its client library comes inside MySQL's whole source tree, so it comes from the system's
+- The client library comes inside MySQL's whole source tree, so it comes from the system's
   packages, and from Homebrew's `mysql-client` on a Mac (episode 5).
-- The website reads the same tables for its rankings, and hashes passwords the way the login server
+- The website reads the same tables for the rankings, and hashes passwords the way the login server
   does, so an account made on either works on both (episode 12).
-- Data read and written whole with its player, and never looked up apart, goes in a column as
+- Data read and written whole with the player, and never looked up apart, goes in a column as
   JSON, not in another table. That's a player's quests (episode 45), and an item's state,
-  such as its rolls (episode 40).
+  such as the rolls (episode 40).
 - MySQL waits fifty seconds for a lock by default, which a tick can't, so our connections wait two
   ([0021](0021-guilds-in-mysql-transactions.md)).

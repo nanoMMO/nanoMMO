@@ -156,7 +156,7 @@ struct Hewn {
   Color tone = WHITE;
 };
 
-// A stone out of the mortar, with a bevel round its front.
+// A stone out of the mortar, with a bevel round the front.
 void Lay(Masonry& masonry, const WallFrame& frame, const Outline& outline,
          const Hewn& stone) {
   constexpr float kHalfJoint = 0.014f;

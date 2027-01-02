@@ -9,8 +9,8 @@
 
 namespace nanommo {
 
-/// Arched footbridge, the floor of storey 1 between its rails. The client
-/// builds its mesh from the same functions. Meters.
+/// Arched footbridge, the floor of storey 1 between the rails. The client
+/// builds the mesh from the same functions. Meters.
 ///
 /// ```
 ///             ___-----___         rise over the line between the ends
@@ -60,7 +60,7 @@ struct Bridge {
   /// Largest slope of the deck, with ends of the same height.
   float Steepest() const;
 
-  /// Distance to the deck and `before` meters in front of its ends, 0 inside.
+  /// Distance to the deck and `before` meters in front of the ends, 0 inside.
   float Away(float x, float z, float before) const;
 };
 
@@ -70,7 +70,7 @@ using GroundHeight = std::function<float(float x, float z)>;
 /// Positions of the piles, about every 3.5 m where the deck is high enough.
 std::vector<float> PilesOf(const Bridge& bridge, const GroundHeight& ground);
 
-/// Deck, rails and piles. The bridge needs its heights and piles.
+/// Deck, rails and piles. The bridge needs heights and piles.
 StoreyPlan PlanOf(const Bridge& bridge, const GroundHeight& ground);
 
 }  // namespace nanommo

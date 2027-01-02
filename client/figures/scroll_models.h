@@ -7,10 +7,10 @@
 
 namespace nanommo {
 
-/// Meters from the foot of a scroll to its top, open or rolled up.
+/// Meters from the foot of a scroll to the top, open or rolled up.
 inline constexpr float kScrollTall = 0.72f;
 
-/// Meters from the foot of a rolled up scroll to the axis of its roll.
+/// Meters from the foot of a rolled up scroll to the axis of the roll.
 inline constexpr float kRolledMiddle = 0.36f;
 
 /// Half the length of the paper of a rolled up scroll. Meters.
@@ -23,15 +23,15 @@ inline constexpr float kRolledHalf = 0.455f;
 /// ```
 ///           _____                     _____
 ///          |  |  |---.___     ___.---|  |  |
-///   <>=<>==|  |  |       | ,-. |      |  |  |==<>=<>    from its end:
+///   <>=<>==|  |  |       | ,-. |      |  |  |==<>=<>    from the end:
 ///          |  |  |___.---| `-' |---.__|  |  |           the sheet winds 2.6
 ///          |__|__|~~~~~  |/ \|   ~~~~~|__|__|           times around the rod,
-///           band  lip    /   \       band  end          and its lip is loose
+///           band  lip    /   \       band  end          and the lip is loose
 ///                       ribbon
 /// ```
 std::vector<Face> ClosedScroll();
 
-/// Unrolled between two rods, with a '?' on both sides. From its end, one sheet
+/// Unrolled between two rods, with a '?' on both sides. From the end, one sheet
 /// goes through both rolls.
 ///
 /// ```

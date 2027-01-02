@@ -40,7 +40,7 @@ std::vector<CanyonPiece> CanyonPlates(const Terrain& terrain,
                                       const world::Canyons& canyons);
 
 /// The height to draw the ground at. The slope of the rock would stick out
-/// between the columns, whose first row starts at its foot.
+/// between the columns, whose first row starts at the foot of the slope.
 ///
 /// ```
 ///            | | |_____  drawn, from kHides on

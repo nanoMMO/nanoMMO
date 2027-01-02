@@ -85,7 +85,7 @@ Metrics::Metrics()
                              .Add({}, TimeBuckets())),
       delta_seconds_(prometheus::BuildHistogram()
                          .Name("nanommo_delta_duration_seconds")
-                         .Help("Time spent finding what each client has of its "
+                         .Help("Time spent finding what each client has of the "
                                "world already, in each tick")
                          .Register(*registry_)
                          .Add({}, TimeBuckets())),
@@ -131,13 +131,13 @@ Metrics::Metrics()
                    .Register(*registry_)),
       story_seconds_(prometheus::BuildHistogram()
                          .Name("nanommo_story_duration_seconds")
-                         .Help("Time from asking for a story to its telling")
+                         .Help("Time from asking for a story until it is told")
                          .Register(*registry_)
                          .Add({}, StoryBuckets())),
       storage_seconds_(prometheus::BuildHistogram()
                            .Name("nanommo_storage_duration_seconds")
                            .Help("Time from asking the storage thread for a "
-                                 "login or a MySQL change to its answer")
+                                 "login or a MySQL change to the answer")
                            .Register(*registry_)
                            .Add({}, StorageBuckets())),
       dropped_(prometheus::BuildCounter()
@@ -179,7 +179,7 @@ Metrics::Metrics()
   // Shows which worlds a deploy has reached.
   prometheus::BuildGauge()
       .Name("nanommo_build_info")
-      .Help("The server's version, in its label; always 1")
+      .Help("The server's version in the label, always 1")
       .Register(*registry_)
       .Add({{"version", std::string(kVersion)}})
       .Set(1);
@@ -316,7 +316,7 @@ LoginMetrics::LoginMetrics()
   }
   prometheus::BuildGauge()
       .Name("nanommo_build_info")
-      .Help("The server's version, in its label; always 1")
+      .Help("The server's version in the label, always 1")
       .Register(*registry_)
       .Add({{"version", std::string(kVersion)}})
       .Set(1);

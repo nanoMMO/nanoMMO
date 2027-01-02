@@ -25,7 +25,7 @@ constexpr float kDives = 0.7f;
 constexpr float kComesUp = 0.6f;
 constexpr float kKicks = 0.26f;
 
-// Behind each claw of a mount that skims the water, by the second, with its
+// Behind each claw of a mount that skims the water, by the second, with the
 // meters to the side of the middle and ahead of it.
 constexpr float kTrails = 0.26f;
 constexpr float kTrailing = 0.09f;
@@ -70,7 +70,7 @@ float Dice(uint32_t seed, int petal, int die) {
 
 float Eased(float t) { return t * t * (3.0f - 2.0f * t); }
 
-// Height of a crown over its life, with the peak at a third of it.
+// Height of a crown over the time it lasts, with the peak at a third of it.
 float RiseAt(float t) {
   constexpr float kPeak = 0.34f;
   return t < kPeak ? std::sin(0.5f * PI * t / kPeak)
@@ -350,7 +350,7 @@ void Splashes::Add(const Crown& crown) {
   }
 }
 
-// A torn sheet that leans out, highest off its middle.
+// A torn sheet that leans out, highest off the middle.
 //
 //        /\  _
 //     /\/  \/ \    pale

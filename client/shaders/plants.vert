@@ -1,5 +1,5 @@
 #version 330
-// Stands a plant in its place, sways it in the wind and lights it.
+// Stands a plant in place, sways it in the wind and lights it.
 
 // The last is 1 for the color that the plant drew, plus 2 for one that glows,
 // plus 4 for a leaf of a bush.
@@ -8,16 +8,16 @@ in vec3 vertexNormal;
 in vec4 vertexColor;
 // The place on a log, for bark.glsl.
 in vec2 vertexTexCoord;
-// Where it stands and its scale.
+// Where it stands and the scale.
 layout(location = 10) in vec4 place;
-// Its yaw, its dice and its color.
+// The yaw, the dice and the color.
 layout(location = 11) in vec3 own;
 // How the ground rises east and south, and the way feet push it.
 layout(location = 12) in vec4 lay;
 uniform mat4 mvp;
 uniform vec3 eye;
 uniform float clock;
-// Its usual height, whether it bends, and its glow.
+// The usual height, whether it bends, and the glow.
 uniform vec3 nature;
 
 // These are as in world.frag.
@@ -138,7 +138,7 @@ void main() {
     albedo = mix(albedo, snowed.rgb,
                  (tinted ? 0.5 : 0.95) * smoothstep(0.55, 1.15, lies));
   }
-  // Darker at its foot, where the light doesn't reach.
+  // Darker at the foot, where the light doesn't reach.
   float rooted = glows ? 1.0 : mix(0.68, 1.0, smoothstep(0.0, 0.45, up));
 
   vec3 toward = normalize(sun);

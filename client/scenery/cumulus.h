@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// Ball of a cloud that is one meter long in x, from the middle of its foot.
+/// Ball of a cloud that is one meter long in x, from the middle of the foot.
 struct CloudLobe {
   Vector3 at{};
   float radius = 0.0f;

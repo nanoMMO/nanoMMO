@@ -595,7 +595,7 @@ absl::StatusOr<BankNews> Guilds::News(const std::vector<uint64_t>& moves) {
       return absl::InternalError("a payout that isn't numbers");
     }
   }
-  // A query each, since the text of a SELECT keeps its prepared statement.
+  // A query each, since prepared statements are kept by their text.
   for (const uint64_t move : moves) {
     const absl::StatusOr<Result> settled = database_.Run(
         "SELECT id FROM guild_gold WHERE id = ? AND settled_at IS NOT NULL",
@@ -748,7 +748,7 @@ absl::StatusOr<War> Guilds::StartWar(const std::string& world, uint32_t from,
     war.id = static_cast<uint32_t>(inserted->insert_id);
     return absl::OkStatus();
   });
-  // The request is used up. If DEL fails, its TTL removes it.
+  // The request is used up. If DEL fails, the TTL removes it.
   if (!absl::IsAborted(started) && !absl::IsUnavailable(started)) {
     redis_.Command({"DEL", WarAskOf(world, war.challenger, war.challenged)})
         .status()

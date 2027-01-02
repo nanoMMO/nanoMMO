@@ -184,7 +184,7 @@ TEST(Continent, NeedsNecksThatReachBothLands) {
             "which need to be above 0");
   EXPECT_NE(Refusal([](auto& continent) {
               continent.mutable_necks(0)->set_south_z(-100.0f);
-            }).find("which needs to be along its road from -506 to -138"),
+            }).find("which needs to be along the road from -506 to -138"),
             std::string::npos);
   EXPECT_NE(
       Refusal([](auto& continent) {

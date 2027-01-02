@@ -1,5 +1,5 @@
 # ThreadSanitizer doesn't see the synchronization inside Mesa.
 called_from_lib:libgallium
 # LLVM compiles the shaders of Mesa. MCJIT::setObjectCache() unlocks with a tail call that returns to libgallium, which
-# the line above ignores. Its lock then counts as held, and ThreadSanitizer hangs at the 128th shader of a process.
+# the line above ignores. The lock then counts as held, and ThreadSanitizer hangs at the 128th shader of a process.
 called_from_lib:libLLVM

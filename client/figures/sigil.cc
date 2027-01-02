@@ -74,7 +74,7 @@ class Sigil {
                .flat = how.lift < 0.3f});
   }
 
-  /// Dark ground under it, which its light stands out from.
+  /// Dark ground under it, which the light stands out from.
   void DrawShade() const {
     constexpr int kSides = 28;
     constexpr std::array<float, 4> kOut = {0.0f, 0.4f, 0.75f, 1.0f};

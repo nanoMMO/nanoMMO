@@ -46,7 +46,7 @@ class FieldHistory {
   std::string draft_;
 };
 
-/// Completes the last word to the longest common prefix of its matches.
+/// Completes the last word to the longest common prefix of the matches.
 std::string Completed(std::string_view typed,
                       const std::vector<std::string>& commands,
                       const std::vector<std::string>& names);
@@ -74,7 +74,7 @@ class HelpSpot {
   protocol::Chat after_;
 };
 
-/// With its speaker, for the player's voice.
+/// With the speaker, for the player's voice.
 std::string SpokenLine(const protocol::Chat& line, const Content& content);
 
 /// Chat window. Collapses into a button with an unread count.
@@ -178,7 +178,7 @@ class ChatWindow {
                    bool enter);
   /// Sizes the next window, which grows up from the lower left of `home`.
   Box PlaceWindow(const Box& home);
-  /// `bare` for a window that isn't in use, with a shade behind its lines.
+  /// `bare` for a window that isn't in use, with a shade behind the lines.
   void DrawLines(const std::deque<protocol::Chat>& lines,
                  const Content& content, const Box& place, bool bare);
   void DrawHelp();

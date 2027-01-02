@@ -12,7 +12,7 @@ namespace nanommo {
 namespace {
 
 // The oldest place and the furthest reach along the way that the patch crept,
-// and its half width at both, as shares of the radius.
+// and the half width at both, as shares of the radius.
 constexpr float kOldest = -0.5f;
 constexpr float kBehind = 0.42f;
 constexpr float kAhead = 1.4f;

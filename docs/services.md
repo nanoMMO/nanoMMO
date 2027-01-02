@@ -3,7 +3,7 @@
 A world server is one program, in which a single thread runs the sockets, the messages of the clients and
 the 20 ticks a second. `Server` (`server/net/server.h`) accepts the connections, logs the players in and
 passes what they send to a set of classes called services. There is a service for chat, one for guilds,
-one for parties and so on, and each keeps its data private. They share the thread of the game, which lets
+one for parties and so on, and each keeps the data in it private. They share the thread of the game, which lets
 them call each other directly and work without locks.
 
 <!-- diagram: services -->
@@ -21,10 +21,10 @@ them call each other directly and work without locks.
 | `PlayerActions` | Takes what players do with NPCs, items and each other, which covers shops, quests, trades, duels, crafting, fishing and the deliveries from the website | The deliveries that wait for room in a bag | [Trading](trading.md), [quests](quests.md) |
 | `CampusMartius` | Opens and closes the battlefield on the server that runs it, and sends players there from the other worlds | The opening hours, the countdown and the kills by faction | [Campus Martius](factions.md#campus-martius) |
 | `GameMasters` | Takes the commands of game masters and the reports of players | The names of the game masters, and the time and weather they set | [Game masters](game-masters.md) |
-| `Snapshots` | Sends clients the units around their player after a tick, over UDP where it works | What each client has already, and its UDP address | [What each player gets](networking.md#what-each-player-gets) |
+| `Snapshots` | Sends clients the units around their player after a tick, over UDP where it works | What each client has already, and the UDP address | [What each player gets](networking.md#what-each-player-gets) |
 | `Updates` | Sends bags, quests, trades and drops over TCP when they change | The revisions sent last | [Networking](networking.md) |
 
-The code of a service is in `server/net/`, in a header and a source file with its name, such as
+The code of a service is in `server/net/`, in a header and a source file with the name of the class, such as
 `server/net/chat_service.h` for `ChatService`. [The servers](servers.md) has the parts around them, among
 them the monsters, the storage and the programs that run beside the worlds.
 
@@ -75,7 +75,7 @@ offer.
 Say the game gets mail between players, which needs a `MailService`.
 
 1. Add the message that a client sends for it to `Input` in `common/protocol/nanommo.proto`.
-2. Write the class in `server/net/mail_service.h` and `server/net/mail_service.cc`. Its constructor takes
+2. Write the class in `server/net/mail_service.h` and `server/net/mail_service.cc`. The constructor takes
    `Copies`, to look players up, and `Clients`, to send them messages.
 3. List the source file in `server/CMakeLists.txt`.
 4. Add a `MailService` to `Server` as a member, beside the other services.

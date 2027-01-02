@@ -1,7 +1,7 @@
 # proto-file: common/content/automatons.proto
 # proto-message: nanommo.automatons.Automatons
 
-# Clockwork figures of Kindlewick, which its clockmaker built. World.Town.buildings places them.
+# Clockwork figures of Kindlewick, which the clockmaker there built. World.Town.buildings places them.
 
 # --8<-- [start:sets]
 # Shared by those that are people. The joints are the players' rig's.
@@ -150,7 +150,7 @@ automatons {
   joints { name: "Key" parent: "Spine2" at { y: 1.33 z: -0.1 } }
   joints { name: "WheelA" parent: "Spine2" at { x: -0.013 y: 1.343 z: 0.118 } }
   joints { name: "WheelB" parent: "Spine2" at { x: 0.027 y: 1.318 z: 0.12 } }
-  # Turns and slides where its bristles are on the ground.
+  # Turns and slides where the bristles are on the ground.
   joints { name: "Broom" at { x: -0.02 z: 0.6 } }
   sets: ["frame", "forearms", "legs", "head"]
   # Broom of twigs.
@@ -254,7 +254,7 @@ automatons {
   spins { joint: "Key" axis { z: 1 } per_minute: 7 }
   spins { joint: "WheelA" axis { z: 1 } per_minute: 18 }
   spins { joint: "WheelB" axis { z: -1 } per_minute: 24 }
-  # From its left to its right, and back over the ground.
+  # From left to right, and back over the ground.
   moves {
     name: "sweeps"
     move {
@@ -476,7 +476,7 @@ automatons {
     from { x: 0.045 y: 0.758 z: 0.105 } to { x: 0.045 y: 0.848 z: 0.105 }
     radii: [0.028, 0.024, 0.011, 0.012, 0.02, 0.006] sides: 6 color: 0x7A2E2AFF
   }
-  # Its stool, and a chair for whoever sits down to play.
+  # The stool, and a chair for whoever sits down to play.
   pieces {
     from { z: -0.66 } to { y: 0.45 z: -0.66 } radii: [0.17, 0.14, 0.05, 0.05, 0.15, 0.19] sides: 8
     color: 0x8A5E3AFF worn: 0.15
@@ -565,7 +565,7 @@ automatons {
   spins { joint: "Key" axis { z: 1 } per_minute: 5 }
   spins { joint: "WheelA" axis { z: 1 } per_minute: 14 }
   spins { joint: "WheelB" axis { z: -1 } per_minute: 19 }
-  # On its stool.
+  # On the stool.
   moves {
     name: "sits"
     move {
@@ -612,7 +612,7 @@ automatons {
       }
     }
   }
-  # Chin on its hand.
+  # Chin on one hand.
   moves {
     name: "ponders"
     move {
@@ -962,7 +962,7 @@ automatons {
     to { x: 0.102 y: 1.515 z: 0.159 } size { x: 0.05 y: 0.024 } up { x: -0.264 y: 0.936 z: 0.234 }
     color: 0x2E2A2CFF
   }
-  # Bow, with its frog by the strings.
+  # Bow, with the frog by the strings.
   pieces {
     shape: BOX joint: "Bow" from { x: 0.141 y: 1.514 z: 0.307 } to { x: 0.672 y: 1.75 z: -0.037 }
     size { x: 0.009 y: 0.004 } up { x: -0.264 y: 0.936 z: 0.234 } color: 0xEDE6D6FF

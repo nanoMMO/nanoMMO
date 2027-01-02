@@ -20,13 +20,13 @@ struct Atmosphere {
   float fog_near = 0.0f;
   float fog_far = 0.0f;
   std::array<float, 3> sun = {};
-  /// Where its light comes from, when that isn't where the disc is.
+  /// Where the light comes from, when that isn't where the disc is.
   std::optional<std::array<float, 3>> light_from;
   std::array<float, 3> sunlight = {};
   std::array<float, 3> ambient = {};
   /// Overhead.
   std::array<float, 3> zenith = {};
-  /// Its color is past white, and its size is in degrees across.
+  /// The color is past white, and the size is in degrees across.
   std::array<float, 3> disc = {};
   float disc_size = 2.5f;
   /// On the horizon, with swell as a multiple of the width overhead.
@@ -51,7 +51,7 @@ struct Atmosphere {
   float stars = 0.0f;
   /// On the clouds from below, by a low sun or by lava.
   std::array<float, 3> under = {};
-  /// Low on its curtains and at their tops, with a strength of 0 for none.
+  /// Low on the curtains and at their tops, with a strength of 0 for none.
   std::array<float, 3> aurora_low = {};
   std::array<float, 3> aurora_high = {};
   float aurora = 0.0f;
@@ -100,7 +100,7 @@ struct Atmosphere {
 /// With a fog that is full by `sight` meters, and nearer in step with it.
 Atmosphere Nearer(Atmosphere atmosphere, float sight);
 
-/// A light such as a campfire's, with its reach in meters.
+/// A light such as a campfire's, with the reach in meters.
 struct PointLight {
   Vector3 at;
   std::array<float, 3> color;
@@ -122,7 +122,7 @@ struct Liquid {
   Color edge;
   /// In meters, from the still surface to the top of a wave.
   float height = 0.0f;
-  /// In meters, of the longest of its three waves.
+  /// In meters, of the longest of the three waves.
   float wavelength = 10.0f;
   /// 1 is as fast as water's.
   float pace = 1.0f;

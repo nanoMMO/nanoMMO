@@ -13,7 +13,7 @@ namespace nanommo {
 ///   localStorage <---KeepFile()---- file <-- SaveSettings()
 /// ```
 ///
-/// A browser that refuses its storage to a page, or to the page in a frame of
+/// A browser that refuses storage to a page, or to the page in a frame of
 /// another site, leaves the file as it is.
 void RestoreFile(const std::string& path);
 void KeepFile(const std::string& path);

@@ -15,7 +15,7 @@ BuiltParts BuildLamp(const Placed& placed, float snow);
 
 BuiltParts BuildProp(const Placed& placed, float snow);
 
-/// Each hangs from its two ends and sways in the wind.
+/// Each hangs from two ends and sways in the wind.
 std::vector<Raised> HangGarlands(const Terrain& terrain,
                                  const world::Town& town);
 

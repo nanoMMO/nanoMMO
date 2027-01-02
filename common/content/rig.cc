@@ -24,7 +24,7 @@ absl::Status CheckGait(const rig::Gait& gait, std::string_view name) {
   }
   if (gait.stance() <= 0.0f || gait.stance() >= 1.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
-        "the ", name, "'s feet are down for none of its cycle, or all of it"));
+        "the ", name, "'s feet are down for none of the cycle, or all of it"));
   }
   return absl::OkStatus();
 }
@@ -160,12 +160,12 @@ absl::Status CheckLeg(const rig::Leg& leg,
   }
   if (leg.ball().empty() && !leg.tip().empty()) {
     return absl::InvalidArgumentError(absl::StrCat(
-        "the leg from ", leg.hip(), " has the tip of its toes without a ball"));
+        "the leg from ", leg.hip(), " has the tip of the toes without a ball"));
   }
   if (leg.has_bend() && leg.bend().x() == 0.0f && leg.bend().y() == 0.0f &&
       leg.bend().z() == 0.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
-        "the leg from ", leg.hip(), " bends its knee no way at all"));
+        "the leg from ", leg.hip(), " bends the knee no way at all"));
   }
   return absl::OkStatus();
 }
@@ -314,7 +314,7 @@ absl::Status CheckRig(const rig::Rig& rig) {
       if (lands < 0.0f || lands >= 1.0f) {
         return absl::InvalidArgumentError(
             absl::StrCat("the ", name, " lands a leg at ", lands,
-                         " of its cycle, which is from 0 to under 1"));
+                         " of the cycle, which is from 0 to under 1"));
       }
     }
     const std::string move = absl::StrCat(name, "'s move");

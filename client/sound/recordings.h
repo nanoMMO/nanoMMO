@@ -17,9 +17,9 @@ namespace nanommo {
 ///   phantom-rush-hits.ogg  |          |--cut---|  left out by a miss
 struct Recording {
   std::string cast;
-  /// Empty for a skill without a sound for its hits.
+  /// Empty for a skill without a sound for the hits.
   std::string hits;
-  /// Seconds from the start of the skill to each of its hits.
+  /// Seconds from the start of the skill to each hit.
   std::vector<float> beats;
 };
 

@@ -17,7 +17,7 @@ namespace nanommo {
 
 namespace {
 
-// Leaves the shape inside its mesh, whose far side is then in its shade.
+// Leaves the shape inside the mesh, whose far side is then in the shade.
 constexpr float kInside = 0.9f;
 
 float Smooth(float t) {
@@ -125,7 +125,7 @@ class Refiner {
       Keep(a.corner, b.corner, c.corner, stuff);
       return;
     }
-    // Turned for its split edges to come first.
+    // Turned for the split edges to come first.
     std::size_t first = 0;
     while (!bends[first] || (split == 2 && bends[(first + 2) % 3])) {
       ++first;
@@ -280,7 +280,7 @@ Shadow::Shadow(Vector3 light, float wide, float reach,
 }
 
 int Shadow::WayOf(Vector2 way) {
-  // Grows with the angle as its tangent does in each quarter, from 0 to 4.
+  // Grows with the angle as the tangent does in each quarter, from 0 to 4.
   const float across = std::abs(way.x) + std::abs(way.y);
   const float share = across > 0.0f ? way.y / across : 0.0f;
   const float quarters = way.x < 0.0f   ? 2.0f - share
@@ -355,7 +355,7 @@ void AddBlockers(const CastleFitting& fitting, std::vector<Blocker>& blockers) {
       put(0.0f, 0.95f * tall, x, x, true);
       break;
     case castle::Fitting::STATUE: {
-      // A plinth and a figure that narrows to its hood.
+      // A plinth and a figure that narrows to the hood.
       constexpr float kPlinth = 0.84f;
       const float size = (tall - kPlinth) / 2.28f;
       put(0.0f, kPlinth, x, z, false);
@@ -392,7 +392,7 @@ float Beside(const std::vector<Blocker>& blockers, Vector3 at, Vector3 normal) {
       continue;
     }
     const float off = Vector3Length(way);
-    // None on its faces, which turn away from it.
+    // None on the faces, which turn away from it.
     const bool under =
         normal.y > 0.9f && at.y < blocker.middle.y - blocker.half.y + 0.1f;
     const float turned =

@@ -38,7 +38,7 @@ of the episodes that take it to the servers the way a computer's client goes.
 ## Alternatives considered
 
 - Gradle with the Android Gradle Plugin and an activity in Java. It's the usual way, and it brings
-  a second build system with its wrapper and its downloads for an app whose code is all C++. A
+  a second build system with a wrapper and downloads for an app whose code is all C++. A
   store's bundle format asks for it, which brings it back with the release builds.
 - The web build inside a WebView. It's the page's client again, through the gateway and without
   UDP, in a browser engine that varies from phone to phone.

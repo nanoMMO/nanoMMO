@@ -40,7 +40,7 @@ void BakeWithin(Masonry& masonry, const std::vector<Lamp>& lamps,
 /// The light of what burns in the open, which shows once it's dark.
 void BakeNight(Masonry& masonry, const std::vector<Lamp>& lamps);
 
-/// A wall walk's paving between its parapets, or a flat roof's.
+/// A wall walk's paving between the parapets, or a flat roof's.
 void AddWalks(Works& works, const Quarry& quarry, const castle::Castle& castle);
 
 }  // namespace nanommo

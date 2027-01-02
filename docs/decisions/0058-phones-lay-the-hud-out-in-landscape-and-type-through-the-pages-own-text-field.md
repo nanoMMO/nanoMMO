@@ -14,20 +14,20 @@ off the screen, to keep clear of the thumbs. A phone's notch, rounded corners an
 the screen's edges, and a canvas brings up no keyboard, which left the login and the chat without
 words and a phone playing offline.
 
-Episode 111 laid the HUD out for a phone held on its side, and gave it a way to type.
+Episode 111 laid the HUD out for a phone held sideways, and gave it a way to type.
 
 ## Decision
 
 - **Landscape alone.** The HUD and the windows are laid out for a wide screen, and a phone held
-  upright gets a card asking for it on its side.
+  upright gets a card asking to turn it sideways.
 - **A layout and safe areas.** `LayOut` (`client/ui/layout.h`) places each piece of the HUD, where it
   was on a computer and in a phone's places on a touch screen, inside the safe area the page
-  reads from `env(safe-area-inset-*)`, with its canvas under the notch. On a phone the chat's, the
+  reads from `env(safe-area-inset-*)`, with the canvas under the notch. On a phone the chat's, the
   bag's and the menu's buttons are in a row under you, the chat opens under them, the compass fits
   between you and a smaller minimap, and the bottom corners are the thumbs'.
 - **The page's text field.** On a touch screen the seven text fields tell the page their
-  places, and the page's `touchend` listener focuses its `<input>`, across the top, inside the
-  tap, which is when a phone opens its keyboard. What's typed goes back to the field, and Enter or
+  places, and the page's `touchend` listener focuses the `<input>`, across the top, inside the
+  tap, which is when a phone opens the keyboard. What's typed goes back to the field, and Enter or
   Done ends it.
 
 ## Alternatives considered
@@ -40,7 +40,7 @@ Episode 111 laid the HUD out for a phone held on its side, and gave it a way to 
 
 - The client runs on a phone's browser, offline or through the gateway, and an Android or iPhone app
   that shows the same client takes the same layout and, in a page, the text bar.
-- The HUD's pieces take their places from the layout, and a new piece goes in `LayOut` too, with its
+- The HUD's pieces take their places from the layout, and a new piece goes in `LayOut` too, with the
   size, and `layout_test` lays it out on four phones.
 - A phone's canvas has one pixel per CSS pixel, as a computer's browser has, which is soft on a
-  phone's screen. More would cost a phone its frame rate, so it's measured before it changes.
+  phone's screen. More would cost a phone frames per second, so it's measured before it changes.

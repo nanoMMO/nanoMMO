@@ -23,7 +23,7 @@ struct HeardLoop {
   float away = 0.0f;
   /// In [-1, 1], left to right.
   float pan = 0.0f;
-  /// Position in the loop, which wraps around at its end.
+  /// Position in the loop, which wraps around at the end.
   double seconds = 0.0;
 };
 
@@ -31,13 +31,13 @@ struct HeardLoop {
 float Carries(float away);
 
 /// Loops that sound from places in the world, such as a fountain and a violin.
-/// Each follows the position its source gives, which keeps it in step with what
+/// Each follows the position the source gives, which keeps it in step with what
 /// is drawn there.
 ///
 ///   Make() --thread--> made_ --Hear()--> loops_ --Fill()--> channels
 class Loops {
  public:
-  /// Returns early once its argument is true.
+  /// Returns early once the argument is true.
   using Synth = std::function<Samples(const std::atomic<bool>& stop)>;
 
   /// Has the loop "fountain".
@@ -84,7 +84,7 @@ class Loops {
   std::map<std::string, Take> loops_;
   std::map<std::string, Voice> voices_;
   std::atomic<bool> stop_ = false;
-  /// Declared after stop_, since a future of std::async() joins its thread as
+  /// Declared after stop_, since a future of std::async() joins the thread as
   /// it is destroyed.
   std::map<std::string, std::future<Take>> made_;
 };

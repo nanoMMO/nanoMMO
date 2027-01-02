@@ -35,7 +35,7 @@ constexpr uint32_t kRough = 6207;
 // Added to the seed of a land.
 constexpr uint32_t kWoods = 2000;
 
-// Meters from a seam over which its height gives way to that of the land.
+// Meters from a seam over which the height gives way to that of the land.
 constexpr float kSewn = 32.0f;
 
 // Meters over which the crease between a neck and a land is rounded, up from 0
@@ -43,7 +43,7 @@ constexpr float kSewn = 32.0f;
 constexpr float kCrease = 3.0f;
 constexpr float kCreaseRises = 6.0f;
 
-// Meters from the shore of a neck to its top, and down to the sea floor.
+// Meters from the shore of a neck to the top, and down to the sea floor.
 constexpr float kNeckRises = 24.0f;
 constexpr float kNeckFalls = 36.0f;
 
@@ -53,7 +53,7 @@ constexpr float kShoreNoise = 0.3f;
 constexpr float kInletNoise = 2.5f;
 constexpr float kTopNoise = 0.45f;
 
-// Share of a land's hills that a neck has, and the lowest that its top gets.
+// Share of a land's hills that a neck has, and the lowest that the top gets.
 constexpr float kNeckHills = 0.5f;
 constexpr float kLowestTop = 1.7f;
 // Meters from the road over which the hills and dunes of a neck come up to
@@ -61,7 +61,7 @@ constexpr float kLowestTop = 1.7f;
 constexpr float kFromRoad = 18.0f;
 constexpr float kOnTheRoad = 0.3f;
 
-// Meters from the way through a dyke to where it has its full size.
+// Meters from the way through a dyke to where it has full size.
 constexpr float kDykeGrows = 120.0f;
 // Meters along a dyke from one group of high rocks to the next, and between
 // the places where it goes far to the north or to the south, with how far.
@@ -70,13 +70,13 @@ constexpr float kNorthBend = 34.0f;
 constexpr float kSouthBend = 29.0f;
 constexpr float kNorthReach = 20.0f;
 constexpr float kSouthReach = 30.0f;
-// Meters from the foot of a dyke to its crest and for each meter of its height,
+// Meters from the foot of a dyke to the crest and for each meter of height,
 // and down to the sea floor.
 constexpr float kDykeRises = 2.5f;
 constexpr float kDykeLeans = 0.8f;
 constexpr float kDykeFalls = 16.0f;
 constexpr float kSpurNoise = 13.0f;
-// Steps in the rock and the share of them in its height.
+// Steps in the rock and the share of them in the height.
 constexpr float kStep = 2.1f;
 constexpr float kStepped = 0.6f;
 
@@ -95,11 +95,11 @@ constexpr float kCoreNoise = 0.5f;
 constexpr float kSlits = 8.0f;
 
 // Meters over which the rock comes up beside the gap for the road, and the
-// share of the spurs' noise that its sides have.
+// share of the spurs' noise that the sides have.
 constexpr float kGapRises = 9.0f;
 constexpr float kGapNoise = 0.6f;
 
-// Meters above the ground from which a dyke stands in the way, and past its
+// Meters above the ground from which a dyke stands in the way, and past the
 // foot.
 constexpr float kTooSteep = 0.8f;
 constexpr float kFoot = 1.0f;
@@ -172,7 +172,7 @@ bool NearDyke(const Seam& seam, float z) {
 }
 
 struct Wall {
-  // Meters from its foot at sea level, negative on the rock.
+  // Meters from the foot at sea level, negative on the rock.
   float out = std::numeric_limits<float>::infinity();
   // Above the neck, 0 where there's none.
   float rise = 0.0f;

@@ -1,4 +1,4 @@
-# 47. A faction is sworn to once, at its herald, guilds have none, and it means nothing in a fight yet
+# 47. A faction is sworn to once, at the herald, guilds have none, and it means nothing in a fight yet
 
 ## Status
 
@@ -18,12 +18,12 @@ what a faction does before the zone exists, and where a faction is kept.
 
 ## Decision
 
-- A faction is content. `content/factions.txtpb`, with its schema, `factions.proto`, has each
+- A faction is content. `content/factions.txtpb`, with the schema, `factions.proto`, has each
   faction's `id`, `name`, `color` and `herald`, a kind of NPC. `CheckContent` refuses a faction
-  whose herald isn't in the NPCs file, and the content graph has a faction its herald `ENLISTS`
+  whose herald isn't in the NPCs file, and the content graph has a faction the herald `ENLISTS`
   players in, so one whose herald stands nowhere is out of reach. The factions are in
   `ClientHash`.
-- A new character is in none. A player swears to one at its herald, in the Meadows. A click opens
+- A new character is in none. A player swears to one at the herald, in the Meadows. A click opens
   the herald's window (`client/ui/herald_window.h`), Enlist asks once more, as it's for good, and Swear
   sends `Input`'s `enlist`, the herald's id. `World::Enlist` checks that it's an NPC in the player's
   land, within talking reach (`kTalkReach`), who's a herald, as it checks a trainer.
@@ -33,11 +33,11 @@ what a faction does before the zone exists, and where a faction is kept.
   tick's save, and the saver takes it to `players.faction`, from V18, as it takes their skills, with
   `COALESCE(players.faction, saved.faction)`, so it writes one only where the row has none.
 - A faction goes to everyone near a player in `Player`'s `faction`, with their name, once a second,
-  and the client draws a diamond of its colour before their name, and its name under their
+  and the client draws a diamond of the faction's colour before their name, and the faction's name under their
   frame.
 - Guilds have no faction. Guildmates can be in different factions, and a guild war is between two
   guilds, whatever their players' factions.
-- A faction means nothing in a fight yet. `World::Hostile` doesn't read it, so its players can't
+- A faction means nothing in a fight yet. `World::Hostile` doesn't read it, so the players of one can't
   hurt another faction's, or be hurt by them, outside a duel or a guild war, as before.
 
 ## Alternatives considered
@@ -46,12 +46,12 @@ what a faction does before the zone exists, and where a faction is kept.
   ([0044](0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md)). A
   new player knows nothing of the world yet, and the login server, which makes characters, reads no
   content. A herald in the world is a choice made in the world, by a player who's seen it, and it
-  goes through the world's rules and its saves, which the offline world runs too.
+  goes through the world's rules and the saves, which the offline world runs too.
 - Leaving a faction, or swearing to another (left out of episode 97). Sides that a battle zone
   counts on would empty and refill between battles, and changing needs a rule for how often and at
   what cost, which can come once the zone shows what a change should cost. Refusing for good is
   the simplest rule that can be loosened later.
-- Factions of guilds, where a guild swears and its members follow. A guild is a few friends, and
+- Factions of guilds, where a guild swears and the members follow. A guild is a few friends, and
   friends can want different sides; and a player leaving or joining a guild would change their
   faction, which is meant to be for good. A war between guilds stays between guilds.
 - Factions hostile to each other everywhere, as soon as they exist. It's open player against
@@ -64,8 +64,8 @@ what a faction does before the zone exists, and where a faction is kept.
   character, but a player's state goes through Redis and the saver, so that a handover's next
   instance loads it from Redis, and the tick never waits on MySQL for one player
   ([0013](0013-save-players-through-redis.md)). The guard is the saver's `COALESCE` instead.
-- A faction by its name on the wire, as a guild is. The content has the names, and the client
-  translates content by its id, so it's one small number, and a sentence's arg is `Arg`'s
+- A faction by name on the wire, as a guild is. The content has the names, and the client
+  translates content by id, so it's one small number, and a sentence's arg is `Arg`'s
   `faction`.
 
 ## Consequences
@@ -80,5 +80,5 @@ what a faction does before the zone exists, and where a faction is kept.
 - A faction changes nothing in a fight, so for now it's a colour and a name, which a battle zone,
   or anything else that reads `faction`, can give a meaning later.
 - The bots swear to each faction in turn, by their numbers, so a load test's crowd has all three.
-- A new faction is another entry in the factions file, with its herald in the NPCs file, a new
-  client for `ClientHash`, and its name in the translations.
+- A new faction is another entry in the factions file, with a herald in the NPCs file, a new
+  client for `ClientHash`, and the name in the translations.

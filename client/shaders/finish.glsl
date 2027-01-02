@@ -1,6 +1,6 @@
 // The look of the whole frame once the world is drawn, which is fine lines
 // where the depth breaks, the paper and the strength of the colors. The values
-// come from Style in style.h. The view for nerds stays as it is where its wires
+// come from Style in style.h. The view for nerds stays as it is where the wires
 // stand alone.
 
 // How far each pixel is, as OpenGL keeps it.
@@ -51,7 +51,7 @@ float FinishNoise(vec2 p) {
 }
 
 // From 0 to 1, the line at a pixel. The depth OpenGL keeps is even across a
-// flat face however it leans, so twice a pixel's depth less its neighbors' is
+// flat face however it leans, so twice a pixel's depth less the neighbors' is
 // zero on one, and more where two faces fold or one thing ends before another.
 // `folds` is 0 for a pixel that takes a line at a break alone.
 float FinishEdge(vec2 at, float depth, float away, float wide, float folds) {
@@ -67,7 +67,7 @@ float FinishEdge(vec2 at, float depth, float away, float wide, float folds) {
   vec2 back = (vec2(left, below) - depth) * turns;
   vec2 on = (vec2(right, above) - depth) * turns;
   // How far a face leans away that goes on through the pixel. Seen at a flat
-  // angle its slope turns far at a fold that is hardly there, which would hatch
+  // angle the slope turns far at a fold that is hardly there, which would hatch
   // the ground in the distance.
   vec2 leans = min(abs(back), abs(on)) * vec2(lessThan(back * on, vec2(0.0)));
   vec2 turned = back + on;
@@ -105,7 +105,7 @@ float FinishShown(vec3 place, float depth) {
 // `mark` is the frame's alpha, which is low on a blade of grass and a little
 // short of 1 on a tree's leaves.
 vec3 Finished(vec3 color, vec2 at, float mark) {
-  // A bent place lies between pixels, where the nearest texels on its two
+  // A bent place lies between pixels, where the nearest texels on the two
   // sides aren't equally far and a flat slope would take lines.
   at = (floor(at / finishPixel) + 0.5) * finishPixel;
   float depth = texture(depthMap, at).r;
@@ -125,7 +125,7 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
                                           max(finishFog.y - finishFog.x, 1.0));
   float drawn = finishLine.x * gone * smoothstep(0.55, 0.75, mark);
   if (drawn > 0.0) {
-    // Wider up close, and a drawn line swells and thins along its way.
+    // Wider up close, and a drawn line swells and thins along the way.
     float wide = finishLine.y * mix(1.7, 1.0, smoothstep(2.0, 16.0, away));
     float taper = 0.6 + 0.7 * FinishNoise(place.xz * 1.3 + place.y * 1.9);
     // A cut line is wide in one place and fine in the next.
@@ -143,7 +143,7 @@ vec3 Finished(vec3 color, vec2 at, float mark) {
     graded = mix(graded, ink, line * drawn);
   }
   if (finishPaper > 0.0) {
-    // The paper's fibers, its tooth, and how unevenly a block lays its ink,
+    // The paper's fibers and tooth, and how unevenly a block lays the ink,
     // which are still on the screen as the paper is. In pixels of a frame
     // 1080 high.
     vec2 p = at * vec2(finishPixel.y / finishPixel.x, 1.0) * 1080.0;

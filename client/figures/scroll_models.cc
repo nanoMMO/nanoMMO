@@ -94,7 +94,7 @@ void AddQuad(std::vector<Face>& faces, const std::array<Vector3, 4>& corners,
   AddFacing(faces, corners[0], corners[2], corners[3], inside, color);
 }
 
-/// A sheet of rows and columns of points, which are in the middle of its
+/// A sheet of rows and columns of points, which are in the middle of the
 /// thickness.
 struct Sheet {
   std::size_t rows = 0;
@@ -216,7 +216,7 @@ void AddFinial(std::vector<Face>& faces, Vector2 axis, float from, float rod,
   AddHoops(faces, hoops, axis, side, 12);
 }
 
-/// A stroke of a broad pen, in the plane of the sign, with its width at each
+/// A stroke of a broad pen, in the plane of the sign, with the width at each
 /// point.
 struct PenPoint {
   Vector2 at;
@@ -255,7 +255,7 @@ void AddStroke(std::vector<Face>& faces, const std::vector<PenPoint>& stroke,
   }
 }
 
-// The dot of a sign, as a pen sets it down on its corner.
+// The dot of a sign, as a pen sets it down on a corner.
 std::vector<PenPoint> DotOf(float tall) {
   return {{{0.0f, 0.19f * tall}, 0.004f},
           {{0.0f, 0.095f * tall}, 0.2f * tall},
@@ -279,7 +279,7 @@ std::vector<std::vector<PenPoint>> Question(float tall) {
   return {hook, DotOf(tall)};
 }
 
-// Of a scroll that is rolled up. Meters. The radius of the roll, and of its
+// Of a scroll that is rolled up. Meters. The radius of the roll, and of the
 // rod.
 constexpr float kRoll = 0.106f;
 constexpr float kRod = 0.023f;
@@ -288,7 +288,7 @@ constexpr float kBandTo = 0.374f;
 // Half the width of the ribbon.
 constexpr float kTied = 0.037f;
 
-// The ribbon draws the roll together, and its ends stand open.
+// The ribbon draws the roll together, and the ends stand open.
 float Girth(float x) {
   const float far = std::abs(x);
   const float waist = std::exp(-(x * x) / (0.12f * 0.12f));
@@ -303,7 +303,7 @@ float Loose(float x) {
   return share < 1.0f ? std::pow(std::sin(PI * share), 2.0f) : 0.0f;
 }
 
-// Darker beside what is tied around it, and brown toward its ends.
+// Darker beside what is tied around it, and brown toward the ends.
 Color Worn(Color paper, float x) {
   const float far = std::abs(x);
   const float near = std::min({std::abs(far - kTied), std::abs(far - kBandFrom),
@@ -474,7 +474,7 @@ void AddRibbon(std::vector<Face>& faces) {
   AddHoops(faces, hoops, {0.0f, kRolledMiddle});
 }
 
-// Pressed onto the ribbon, in front for 1 and behind for -1. Its rim ran a
+// Pressed onto the ribbon, in front for 1 and behind for -1. The rim ran a
 // little, and a star is in the middle of it.
 void AddSeal(std::vector<Face>& faces, float front) {
   constexpr int kSides = 18;
@@ -491,7 +491,7 @@ void AddSeal(std::vector<Face>& faces, float front) {
                    kRolledMiddle + kWide * share * ran * std::sin(turn),
                    front * (foot + high)};
   };
-  // Of its width, and meters over the ribbon.
+  // Of the seal's width, and meters over the ribbon.
   constexpr std::array<Vector2, 6> kSteps = {{{0.97f, -0.012f},
                                               {1.0f, 0.004f},
                                               {0.9f, 0.013f},
@@ -566,7 +566,7 @@ std::vector<Face> OpenScroll() {
   const auto down = [](std::size_t row) {
     return static_cast<float>(row - (kWound - 1)) / static_cast<float>(kHangs);
   };
-  // Seen from its end, in z and y.
+  // Seen from the end, in z and y.
   const auto profile = [&](std::size_t row) {
     const auto wound = [&](float share, float middle, float way) {
       const float turn = PI + way * 2.0f * PI * kTurns * (1.0f - share);

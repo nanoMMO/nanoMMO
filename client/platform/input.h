@@ -60,7 +60,7 @@ class Press {
 };
 
 /// Camera-relative, x to the right, z toward the camera, of a movement key by
-/// its index.
+/// index.
 Vector3 MovementOf(int key);
 
 /// Whether a movement, camera-relative as Input::Movement(), walks backwards.

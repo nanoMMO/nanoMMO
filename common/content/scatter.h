@@ -15,7 +15,7 @@ namespace nanommo {
 /// 32-bit FNV-1a.
 uint32_t SeedOf(std::string_view name);
 
-/// The middle of its size. Meters.
+/// The middle of the plant's size. Meters.
 float UsualSize(const world::Plant& plant);
 
 /// Seed and origin of the noise in a land's ground and plants.
@@ -40,7 +40,7 @@ struct Sprout {
   float scale = 1.0f;
   /// Radians.
   float yaw = 0.0f;
-  /// Uniform random numbers in [0, 1). The tint picks one of its colors.
+  /// Uniform random numbers in [0, 1). The tint picks one of the colors.
   float dice = 0.0f;
   float tint = 0.0f;
 };
@@ -74,7 +74,7 @@ class Scatter {
   /// Cells in a row that Grows() is for.
   static constexpr int kStretch = 16;
   /// Whether the plant can grow in the cells from `i` to before `i` + kStretch,
-  /// by the ground and its height. Skips the sea around an island and the air
+  /// by the ground and the height. Skips the sea around an island and the air
   /// around floating ones.
   bool Grows(int i, int j) const;
 
@@ -93,7 +93,7 @@ class Scatter {
   NoiseOrigin origin_;
   uint32_t seed_;
   int across_;
-  /// Lower bound of the noise in its drifts.
+  /// Lower bound of the noise in the drifts.
   float over_ = 0.0f;
 };
 

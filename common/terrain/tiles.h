@@ -67,9 +67,9 @@ struct Neck {
   float height = 0.0f;
 };
 
-/// What a land has in its middle and by share on the necks to it too.
+/// What a land has in the middle and by share on the necks to it too.
 struct NeckRelief {
-  /// Land::seed and Tile::middle of the land, which its noise starts from.
+  /// Land::seed and Tile::middle of the land, which the noise starts from.
   uint32_t land_seed = 0;
   Place middle;
   /// See Relief in common/content/world.proto.
@@ -96,7 +96,7 @@ struct NeckRoad {
   std::vector<Place> through;
 };
 
-/// What a tile has that the separate land hasn't. Its places are in the
+/// What a tile has that the separate land hasn't. The places are in the
 /// world, which gives both tiles of a seam the same numbers to compute with.
 struct TileJoin {
   /// Index into Lands().
@@ -116,7 +116,7 @@ struct TileJoin {
 /// place in the world alone. Both tiles have it at their seam, to the bit.
 float SeamHeight(uint32_t world_seed, const Seam& seam, Place at);
 
-/// `land` with the seams of its tile. `seed` is the terrain's.
+/// `land` with the seams of the tile. `seed` is the terrain's.
 ///
 /// ```
 ///   land ----.                                .---- land of the next tile
@@ -138,7 +138,7 @@ float FromDyke(uint32_t seed, const TileJoin& join, Place at);
 
 /// Noise of a land's woods, which grow where it's high.
 float WoodsNoise(uint32_t seed, LocalPlace at);
-/// The same in the band of a seam, from both of its lands.
+/// The same in the band of a seam, from both lands.
 float JoinedWoods(uint32_t seed, const TileJoin& join, Place at);
 
 /// Meters to the edge of the closest road over a neck, negative on it.

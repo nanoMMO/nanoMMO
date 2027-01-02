@@ -1,4 +1,4 @@
-# 63. A downloaded client asks for its server, and trusts a server's authority once its player has compared its fingerprint
+# 63. A downloaded client asks for a server, and trusts the server's authority once the player has compared the fingerprint
 
 ## Status
 
@@ -8,9 +8,9 @@ Accepted
 
 [0014](0014-tls-with-an-authority-of-our-own.md) has the clients trust our authority and no
 other, from `tls/ca.crt` in the repository they were built from, or from the file
-`NANOMMO_TLS_CA` names, and the client took its server's host from the command line. Episode 116
+`NANOMMO_TLS_CA` names, and the client took the server's host from the command line. Episode 116
 makes the client a download, built on Ubuntu 24.04, and there it fails both ways. Unpacked, it
-stopped before its window opened, on `/src/tls/ca.crt`, the folder of the Docker build that made
+stopped before the window opened, on `/src/tls/ca.crt`, the folder of the Docker build that made
 it, and a server run from a release ([0062](0062-a-version-tag-builds-the-release-on-github-actions-with-the-servers-as-images-for-amd64-and-arm64.md))
 makes a new authority the first time it starts, which no download can carry.
 
@@ -28,9 +28,9 @@ makes a new authority the first time it starts, which no download can carry.
   the SHA-256 fingerprint of the authority at the end of `server.crt` in four lines, which `docker
   compose logs certificates` shows, and warns when `ca.crt` isn't that authority.
 - **The client learns it, and the player compares it.** For an address without an authority,
-  `LearnAuthority` (`protocol/tls.h`) makes a handshake that checks the server holds its
+  `LearnAuthority` (`protocol/tls.h`) makes a handshake that checks the server holds the
   certificate's key and closes before a login. The chain has to be two certificates, the servers',
-  which names the address typed, and an authority's that signed its and the servers', with the
+  which names the address typed, and an authority's that signed both, with the
   authority as the one issuer the check can find, which refuses one between them. The login screen
   shows the address and the fingerprint in the same four lines, with Cancel and Trust, and the login
   waits for the answer. The authority's name stays off the panel, as the server picks it.
@@ -43,7 +43,7 @@ makes a new authority the first time it starts, which no download can carry.
   server is checked as a typed address is, and the client refuses to check a certificate for a name
   that's empty or holds a NUL.
 - **A changed authority is asked about again.** A server whose certificate comes from another
-  authority than the one trusted for its address is refused, and the login screen shows the day it
+  authority than the one trusted for that address is refused, and the login screen shows the day it
   was trusted, the fingerprint trusted and the one sent now, with Cancel and Trust. Trust puts the
   new one in the old one's place in one rename, while Cancel, or a handshake that fails, leaves the
   old one where it is. A saved file that holds no certificate gets the same panel.
@@ -62,7 +62,7 @@ makes a new authority the first time it starts, which no download can carry.
   developer and the bots more than a player.
 - An authority that browsers trust, such as Let's Encrypt, read from the system's store. It suits a
   server with a domain, and a server at an address on a home network can't have one.
-- Trusting the server's certificate in place of its authority. The servers' certificate is
+- Trusting the server's certificate in place of the authority. The servers' certificate is
   signed again when a name is added or it expires, which would ask the player again, where the
   authority lasts ten years.
 
@@ -72,7 +72,7 @@ makes a new authority the first time it starts, which no download can carry.
   the fingerprint. A player who trusts without comparing trusts whoever answered at that address
   the first time.
 - A stack whose certificates are made from scratch, as after `docker compose down -v`, has a new
-  authority, and its players see the changed authority's panel, with the fingerprint they trusted
+  authority, and the players see the changed authority's panel, with the fingerprint they trusted
   and the new one.
 - An APK packed without `tls/ca.crt` plays online, as a download does, in place of playing offline
   ([0059](0059-the-android-client-is-the-desktop-client-built-with-the-ndk-in-an-apk-made-without-gradle.md)).

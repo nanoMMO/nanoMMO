@@ -12,7 +12,7 @@ uniform vec2 northwest;
 uniform float cell;
 // Whether necks and dykes go up to the terrain's edge.
 uniform bool joined;
-// Its borders to the west, north, east and south, far out where it's open.
+// The borders to the west, north, east and south, far out where it's open.
 uniform vec4 territory;
 // The borders at which the waves end, and the meters over which they go down.
 uniform vec4 stilled;
@@ -23,7 +23,7 @@ out float depth;
 out float gap;
 // Of the still sea.
 out float under;
-// From 0 at the bottom of its wave to 1 at the top.
+// From 0 at the bottom of the wave to 1 at the top.
 flat out float crest;
 out vec3 corner;
 

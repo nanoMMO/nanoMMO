@@ -65,7 +65,7 @@ absl::StatusOr<ServerAddress> ParseServerAddress(std::string_view text) {
         })) {
       return Refused(
           N_("A server's address is letters, digits, dots and dashes, with "
-             "a colon before its port."));
+             "a colon before the port."));
     }
   }
   address.host = absl::AsciiStrToLower(host);

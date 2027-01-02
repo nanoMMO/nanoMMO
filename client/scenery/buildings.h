@@ -58,7 +58,7 @@ struct Mover {
   factions::Emblem emblem = factions::EMBLEM_NONE;
 };
 
-/// All that stands in a town but for its wall.
+/// All that stands in a town but for the wall.
 struct Townscape {
   std::vector<Raised> pieces;
   std::vector<Mover> movers;
@@ -72,7 +72,7 @@ Townscape RaiseTown(const Terrain& terrain, const std::vector<Placed>& placed,
 std::vector<Bulk> BulksOf(const Terrain& terrain,
                           const std::vector<Placed>& placed);
 
-/// The same for the wall round the town, open at its ways in.
+/// The same for the wall round the town, open at the ways in.
 std::vector<Bulk> WallBulks(const Terrain& terrain);
 
 /// The middle of each fir that wears a string of lights.

@@ -106,7 +106,7 @@ float Away(const Region& region, Vector3 at) {
   return Vector3Length(off);
 }
 
-// 1 in the middle of the region, 0 at its edge and negative outside.
+// 1 in the middle of the region, 0 at the edge and negative outside.
 float StrengthAt(const Region& region, Vector3 at) {
   // Bays in the outline.
   const float bay = 0.35f * region.radius;
@@ -221,7 +221,7 @@ int BoneOf(const Filled& cell, std::span<const SkinPoint> points) {
       ->first;
 }
 
-// Outward axis of a normal, and its sign.
+// Outward axis of a normal, and the sign.
 std::pair<int, int> Outward(const Vector3& n) {
   const int axis =
       std::abs(n.x) >= std::abs(n.y) && std::abs(n.x) >= std::abs(n.z) ? 0
@@ -236,7 +236,7 @@ float PitchFor(float reach) { return std::clamp(0.055f * reach, 0.04f, 0.25f); }
 
 namespace {
 
-// A corner of a piece of a triangle, by its shares of the three corners.
+// A corner of a piece of a triangle, by the shares of the three corners.
 using Shares = std::array<float, 3>;
 using Piece = std::vector<Shares>;
 

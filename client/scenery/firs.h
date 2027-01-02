@@ -18,7 +18,7 @@ namespace nanommo {
 /// Where the decorations of a tree or a building go, in the land's meters.
 struct Dressing {
   Vector3 top{};
-  /// From its tier's top to its tip, with the middle of the tier.
+  /// From the tier's top to the bough's tip, with the middle of the tier.
   struct Bough {
     Vector3 top{};
     Vector3 tip{};
@@ -27,7 +27,7 @@ struct Dressing {
     int round = 0;
   };
   std::vector<Bough> boughs;
-  /// The tiers of a fir, for its needles.
+  /// The tiers of a fir, for the needles.
   std::vector<LeafClump> tiers;
   /// The presents lie from presents to presents + spread out.
   float presents = 1.0f;
@@ -36,7 +36,7 @@ struct Dressing {
   Butt butt;
 };
 
-/// Length of a spray of its needles, in meters.
+/// Length of a spray of needles, in meters.
 float SprayOf(const world::Fir& fir);
 
 /// In meters, the ground lies `under` the frame, players come as near as
@@ -45,7 +45,7 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
                 const Frame& frame, float under, float solid, uint32_t seed,
                 float lift = 0.0f);
 
-/// The index sets it twinkling out of step with its neighbors.
+/// The index sets it twinkling out of step with the neighbors.
 void AddBulb(std::vector<Face>& faces, Vector3 at, float radius, Color color,
              int index);
 

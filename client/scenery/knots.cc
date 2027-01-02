@@ -34,7 +34,7 @@ constexpr float kUp = 2.05f;
 constexpr float kAngry = 2.5f;
 constexpr float kCalm = 11.0f;
 
-// Share of its size, over a gate that doesn't open yet.
+// Share of the full size, over a gate that doesn't open yet.
 constexpr float kAsleep = 0.4f;
 
 // Meters kept free round the line from the camera to the player's chest, and
@@ -250,7 +250,7 @@ float Knots::Drawn(float seconds) {
 }
 
 Vector3 Knots::Path(Vector3 knot, Vector3 from, float drawn) {
-  // A figure's position is at its feet.
+  // A figure's position is at the feet.
   const Vector3 into{knot.x, knot.y - 0.9f, knot.z};
   return Vector3Lerp(from, into, drawn);
 }

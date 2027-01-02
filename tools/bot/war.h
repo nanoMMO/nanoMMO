@@ -42,8 +42,8 @@ uint32_t NearestEnemy(const Side& side, const protocol::World& seen, float x,
                       float z,
                       float within = std::numeric_limits<float>::max());
 
-/// Battlefield of two guilds of the town in the Meadows. Each gathers at its
-/// camp for a moment, where its members change places, and both charge at the
+/// Battlefield of two guilds of the town in the Meadows. Each gathers at a
+/// camp for a moment, where the members change places, and both charge at the
 /// same time, by the clock of the machine.
 ///
 /// ```
@@ -58,7 +58,7 @@ struct Battlefield {
   static constexpr float kReach = 24.0f;
   static constexpr std::chrono::seconds kWave{40};
   static constexpr std::chrono::seconds kGather{9};
-  /// Of a bot in the lines of its camp.
+  /// Of a bot in the lines of the camp.
   static constexpr std::chrono::seconds kStands{3};
 };
 
@@ -68,7 +68,7 @@ bool Charges(std::chrono::system_clock::time_point now);
 /// One of the places in the lines of a guild's camp.
 Place CampOf(const Side& side, uint32_t number);
 
-/// Place of a bot in its camp now, a new one each `Battlefield::kStands`.
+/// Place of a bot in the camp now, a new one each `Battlefield::kStands`.
 Place PostOf(const Side& side, uint32_t number,
              std::chrono::system_clock::time_point now);
 

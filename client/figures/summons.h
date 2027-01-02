@@ -15,7 +15,7 @@ inline constexpr float kGathering = 0.35f;
 /// Meters from the camera's target up to which petals show who comes and goes.
 inline constexpr float kPetalsShow = 40.0f;
 
-/// A mount or a pet beside its player, by the clock of the renderer in seconds.
+/// A mount or a pet beside the player, by the clock of the renderer in seconds.
 ///
 /// ```
 ///  clock   since       + kGathering        + kForming
@@ -34,7 +34,7 @@ struct Summons {
   float since = 0.0f;
   std::optional<float> left;
 
-  /// `there` for one that its player brings into view, which has formed.
+  /// `there` for one that the player brings into view, which has formed.
   static Summons Of(uint32_t item, float clock, bool there) {
     return {.item = item,
             .since = there ? clock - 2.0f * (kGathering + kForming) : clock};

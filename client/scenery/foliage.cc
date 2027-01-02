@@ -41,7 +41,7 @@ Detail DetailOf(LeafDetail detail) {
 }
 
 constexpr float kThinning = 1.25f;
-// To where a leaf has its rounder edge, for a leaf 1 long.
+// To where a leaf has the rounder edge, for a leaf 1 long.
 constexpr float kRounded = 34.0f;
 // Across, for 1 along, of a leaf and of a spray of needles. foliage.vert has
 // the same.
@@ -51,7 +51,7 @@ constexpr float kSprayWide = 0.36f;
 constexpr float kLayers = 1.5f;
 
 // A corner of the pattern. A leaf is a kite of two triangles from afar, and has
-// a rounder edge of four up close, both with a crease from its foot to its tip.
+// a rounder edge of four up close, both with a crease from foot to tip.
 //
 //         5               5
 //        /|\             /|\  tip
@@ -61,9 +61,9 @@ constexpr float kLayers = 1.5f;
 //        \|/            \ | /
 //         0               0
 struct LeafCorner {
-  // From the middle of a unit ball to the leaf's foot, and its number.
+  // From the middle of a unit ball to the leaf's foot, and the leaf's number.
   Vector4 grows;
-  // Across the leaf, along it, its dice, and which corner of its triangle this
+  // Across the leaf, along it, the dice, and which corner of a triangle this
   // is, for the wires.
   Vector4 corner;
 };

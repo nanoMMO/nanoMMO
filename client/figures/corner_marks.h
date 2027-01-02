@@ -11,9 +11,9 @@ namespace nanommo {
 ///
 /// ```
 ///   2        skin and hair, which show no wear
-///   3        hide, bone, and what wear.glsl tells by its color
+///   3        hide, bone, and what wear.glsl tells by the color
 ///   4, 5, 6  cloth, leather and steel
-///   7, 8, 9  a cloak, whose other numbers are its place on the cut, with the
+///   7, 8, 9  a cloak, whose other numbers are the place on the cut, with the
 ///            corner of the face in the last one
 /// ```
 constexpr unsigned char kCleanMark = 2;

@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// Runs work on other threads and its callbacks on the main thread.
+/// Runs work on other threads and the callbacks on the main thread.
 ///
 /// ```
 ///  on a computer   Start() --> thread: work, which may block --> Run(): done
@@ -34,7 +34,7 @@ class MainLoopQueue {
   /// Work posted during Run() waits for the next call.
   void Run();
 
-  /// Runs work on a new thread, then done with its result in a later Run().
+  /// Runs work on a new thread, then done with the result in a later Run().
   /// work returns a std::optional, and is called again after a nullopt.
   template <typename Work, typename Done>
   void Start(Work work, Done done) {

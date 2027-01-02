@@ -129,7 +129,7 @@ absl::Status CheckLiquid(const world::Land& land) {
   };
   if (liquid.floats() <= land.wading()) {
     return wrong("floats of ", liquid.floats(),
-                 ", which needs to be deeper than its wading of ",
+                 ", which needs to be deeper than the wading of ",
                  land.wading());
   }
   if (liquid.pace() <= 0.0f || liquid.pace() > 1.0f) {
@@ -291,7 +291,7 @@ absl::Status CheckWoods(const world::Land& land) {
   if (land.trees().tall() + land.trees().giants() > 1.0f ||
       land.old_wood().tall() + land.old_wood().giants() > 1.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
-        name, " has more than all of its trees growing tall or into giants"));
+        name, " has more than all of the trees growing tall or into giants"));
   }
   return absl::OkStatus();
 }
@@ -315,7 +315,7 @@ absl::Status CheckCorners(const world::Land& land) {
   return absl::OkStatus();
 }
 
-// The seed picks the direction of a lake, which leaves its distance to check.
+// The seed picks the direction of a lake, which leaves the distance to check.
 absl::Status CheckCampfires(const world::Land& land) {
   const world::Lake& lake = land.lake();
   const world::Town& town = land.town();
@@ -325,11 +325,11 @@ absl::Status CheckCampfires(const world::Land& land) {
                                            fire.x(), ", ", fire.z());
     if (lake.across() > 0.0f && std::abs(out - lake.out()) < ReachOf(lake)) {
       return absl::InvalidArgumentError(
-          absl::StrCat(where, ", where its lake can be"));
+          absl::StrCat(where, ", where the lake can be"));
     }
     if (out >= WallToward(town, fire.x(), fire.z()).inside) {
       return absl::InvalidArgumentError(
-          absl::StrCat(where, ", outside its town"));
+          absl::StrCat(where, ", outside the town"));
     }
   }
   return absl::OkStatus();
@@ -352,13 +352,13 @@ absl::Status CheckTerminals(const world::Land& land) {
     if (town.radius() > 0.0f &&
         std::hypot(terminal.x(), terminal.z()) <
             WallToward(town, terminal.x(), terminal.z()).outside) {
-      return absl::InvalidArgumentError(absl::StrCat(where, " is in its town"));
+      return absl::InvalidArgumentError(absl::StrCat(where, " is in the town"));
     }
     if (land.has_crossing() && std::hypot(terminal.x() - land.crossing().x(),
                                           terminal.z() - land.crossing().z()) <
                                    GuardedBy(land.crossing()).radius) {
       return absl::InvalidArgumentError(
-          absl::StrCat(where, " is at its crossing"));
+          absl::StrCat(where, " is at the crossing"));
     }
   }
   return absl::OkStatus();
@@ -394,21 +394,21 @@ absl::Status CheckFalls(const world::Land& land) {
           reach + kGateRadius + kArrival) {
         return absl::InvalidArgumentError(absl::StrCat(
             where, ", whose hill and pool reach ", reach,
-            " m from it, over its gate at ", gate.x(), ", ", gate.z()));
+            " m from it, over the gate at ", gate.x(), ", ", gate.z()));
       }
     }
     if (lake.across() > 0.0f &&
         std::abs(out - lake.out()) < ReachOf(lake) + reach) {
       return absl::InvalidArgumentError(
           absl::StrCat(where, ", whose hill and pool reach ", reach,
-                       " m from it, to where its lake can be"));
+                       " m from it, to where the lake can be"));
     }
   }
   return absl::OkStatus();
 }
 
-// Whether a dais leaves room to walk round it, between its pillars and up its
-// stairs, and its posts stand along its sides.
+// Whether a dais leaves room to walk round it, between the pillars and up the
+// stairs, and the posts stand along the sides.
 bool Fits(const world::Canyons::Court& court) {
   constexpr float kAround = 3.0f;
   constexpr float kSteepest = 0.6f;
@@ -424,8 +424,8 @@ bool Fits(const world::Canyons::Court& court) {
              court.radius();
 }
 
-// Whether a fort leaves room to fight in its yard, to pass its gate and to go
-// up its stairs.
+// Whether a fort leaves room to fight in the yard, to pass the gate and to go
+// up the stairs.
 bool Holds(const Fort& fort) {
   constexpr float kYard = 8.0f;
   constexpr float kSteepest = 0.6f;
@@ -494,7 +494,7 @@ absl::Status CheckWall(const world::Land& land) {
   }
   if (town.bulge() >= 1.0f) {
     return absl::InvalidArgumentError(absl::StrCat(
-        name, "'s town bulges in by its whole radius, to the middle"));
+        name, "'s town bulges in by the whole radius, to the middle"));
   }
   if (town.has_palisade() &&
       (town.palisade().bundle() < 1 || town.palisade().stake_gap() <= 0.0f)) {
@@ -508,7 +508,7 @@ absl::Status CheckWall(const world::Land& land) {
   if (lake.across() > 0.0f && shore <= farthest) {
     return absl::InvalidArgumentError(
         absl::StrCat(name, "'s town, out to ", farthest,
-                     " m, runs into its lake, from ", shore, " m out"));
+                     " m, runs into the lake, from ", shore, " m out"));
   }
   return absl::OkStatus();
 }
@@ -526,7 +526,7 @@ absl::Status CheckGates(const world::Land& land) {
     if (out + reach > inside && out - reach < outside) {
       return absl::InvalidArgumentError(absl::StrCat(
           land.name(), "'s town wall, from ", inside, " to ", outside,
-          " m out, runs across its gate at ", gate.x(), ", ", gate.z()));
+          " m out, runs across the gate at ", gate.x(), ", ", gate.z()));
     }
   }
   return absl::OkStatus();
@@ -581,11 +581,11 @@ absl::Status CheckBridges(const world::Land& land) {
     }
     if (!bridges[k].whole) {
       return absl::InvalidArgumentError(
-          absl::StrCat(where, ", where its road ends on the way over"));
+          absl::StrCat(where, ", where the road ends on the way over"));
     }
     if (bridges[k].bend > kStraight) {
       return absl::InvalidArgumentError(absl::StrCat(
-          where, ", which its road leaves by ", bridges[k].bend,
+          where, ", which the road leaves by ", bridges[k].bend,
           " m on the way over, where ", kStraight, " is the most"));
     }
     if (deck.Steepest() > kSteepest) {
@@ -615,7 +615,7 @@ absl::Status CheckBridges(const world::Land& land) {
           std::hypot(x, z) <
               WallToward(land.town(), x, z).outside + kFromTown) {
         return absl::InvalidArgumentError(
-            absl::StrCat(where, ", which reaches the wall of its town"));
+            absl::StrCat(where, ", which reaches the wall of the town"));
       }
       for (std::size_t other = 0; other < k; ++other) {
         if (bridges[other].deck.Away(x, z, 0.0f) < deck.width + kApart) {
@@ -723,14 +723,14 @@ absl::Status CheckWays(const world::Land& land, const LandsByName& lands,
         magic.strands() == 0 || magic.shade() == 0 || magic.sparks() == 0) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", to->second->biome(),
-          " biome's magic needs the colors of its strands, shade and sparks, "
+          " biome's magic needs the colors of the strands, shade and sparks, "
           "for the gate from ",
           land.name()));
     }
   }
   if (land.dungeon() && land.gates().empty()) {
     return absl::InvalidArgumentError(absl::StrCat(
-        land.name(), " is a dungeon without a gate, which is its way out"));
+        land.name(), " is a dungeon without a gate, which is the way out"));
   }
   return absl::OkStatus();
 }

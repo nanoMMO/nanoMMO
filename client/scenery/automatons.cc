@@ -486,7 +486,7 @@ void Automatons::Update(double clock, float day, Vector3 eye) {
     if (figure.near) {
       drawn_.Add(figure.mesh, figure.bones, figure.place, {.rimmed = 1.0f});
       for (int m = 0; m < figure.skeleton.meshCount; ++m) {
-        // Its bones are the joints alone.
+        // The bones are the joints alone.
         drawn_.Add(figure.skeleton.meshes[m],
                    std::span(figure.bones).subspan(1), figure.place,
                    {.rimmed = 1.0f});

@@ -20,7 +20,7 @@ hairstyles, builds and lands), login server errors and world chat lines, which a
 
 Translations are gettext PO files in `client/assets/po/`, the English template `nanommo.pot` and a file per
 language such as `ro.po`. The build copies the folder next to the client, and the web build preloads
-it (see [The client in a browser](web.md)). The client parses them with its reader, `Catalog`
+it (see [The client in a browser](web.md)). The client parses them with the reader, `Catalog`
 (`client/i18n/translations.h`), which handles contexts, plurals, multi-line strings, escapes and comments,
 and skips fuzzy and untranslated entries, which show in English.
 
@@ -36,7 +36,7 @@ The code is in English and translates strings at display time with these calls.
 
 - Placeholders `$0` to `$9` are filled by `absl::Substitute`, as in
   `absl::Substitute(Tr("$0 asks you to join $1."), from, guild)`, and translations can reorder them.
-  A translation with a placeholder its English lacks is dropped for the English.
+  A translation with a placeholder that the English lacks is dropped for the English.
 - Plural forms follow the header's `Plural-Forms`. English has two, and Romanian three ("1 galben",
   "3 galbeni", "20 de galbeni"), by
   `nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2);`. `PluralRule`
@@ -45,7 +45,7 @@ The code is in English and translates strings at display time with these calls.
 - `GameButton` and `WarmButton` labels, `BeginPanel` titles, help lines, bottom-right button tooltips
   and the character creation steppers and swatches are translated by the helpers, and callers pass
   English.
-- A widget keeps its English label as its ID (`TrLabel("Mute")` is `Fără sunet###Mute` in Romanian),
+- A widget keeps the English label as the ID (`TrLabel("Mute")` is `Fără sunet###Mute` in Romanian),
   which keeps windows in place on a language change and IDs distinct when translations coincide.
 - Content names stay English in the content files, since `ClientHash` hashes them and the servers
   send them. They are translated at display in a context of kind and id (`client/i18n/names.h`), outside
@@ -63,7 +63,7 @@ them for the letters they lack, then Noto Sans Thai for Thai (`LoadFonts` in `cl
 
 ## Thai
 
-Thai writes vowels and tone marks above and below a consonant, and a font moves them apart with its layout
+Thai writes vowels and tone marks above and below a consonant, and a font moves them apart with layout
 tables. ImGui draws a glyph per code point without those tables, which would put a tone mark on top of the
 vowel under it, as in ตั้งค่า (Settings).
 
@@ -83,7 +83,7 @@ vowel under it, as in ตั้งค่า (Settings).
 ## The servers' sentences
 
 A world has players in many languages and the servers don't track them, which leads them to send
-text as a `Message` (`common/protocol/nanommo.proto`), its English with `$0` to `$9` as the key and an
+text as a `Message` (`common/protocol/nanommo.proto`), the English with `$0` to `$9` as the key and an
 arg per placeholder. The chat translates it while drawing, with `Translated` (`client/i18n/messages.h`),
 and the login screen on the reply.
 
@@ -92,28 +92,28 @@ and the login screen on the reply.
 | `number` | A number | As it is |
 | `name` | A name a player gave, a character's, a guild's or a world's, or a version | As it is, in all languages |
 | `phrase` | A phrase inside the sentence, such as a number of aurei, or the rest of a list | Translated separately |
-| `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction`, `point` | The content's, by its id, or a slot of the bag | `NameOf`, in its context, such as `item 8` |
+| `item`, `monster`, `npc`, `quest`, `skill`, `slot`, `faction`, `point` | The content's, by id, or a slot of the bag | `NameOf`, in a context, such as `item 8` |
 | `count`, with an `item` or a `monster` | So many of it | A plural written for the item, "a Bone" and `$0 Bones`, or for the monster, `$0 Spiders` |
 
 - Servers build sentences with `Msg` and plurals with `MsgN` (`common/protocol/messages.h`) from the
   English and a part per placeholder (a number, a `Name`, `Of` a content entry, or another sentence),
   as in `Msg("Your bag is full. Make room for $0 first.", Of(items, cap, 1))`. Each part also renders
   as English ("a Cap", "3 Bones") for the server tests, and `English` renders a whole message.
-- A refusal is a `Refusal`, an `absl::Status` with the English as its message and the sentence as its
+- A refusal is a `Refusal`, an `absl::Status` with the English as the message and the sentence as the
   payload, recovered by `SentenceOf`, which lets the world, bag and guild rules return statuses
   unchanged. A MySQL failure in a guild action reaches the player as "That didn't work. Try again."
   and the logs as it is.
-- A plural carries its English for one and for more, and a count that picks the form as `TrN` does
+- A plural carries the English for one and for more, and a count that picks the form as `TrN` does
   (`$0 aurei`, "a minute" and `$0 minutes`).
 - Lists ("2 Bones, a Sword and 5 aurei") are built from `$0 and $1`, with `$0, $1` before the rest,
   which each language joins differently.
-- Item counts use a plural per item in its context ("a Bone", `$0 Bones`), which `scripts/po.py`
+- Item counts use a plural per item in a context ("a Bone", `$0 Bones`), which `scripts/po.py`
   generates from the items file as `Counted` does on the servers, letting a language inflect counts
   with the item's gender.
-- A login server reply has `why`, the sentence, and `error`, its English, which clients before
+- A login server reply has `why`, the sentence, and `error`, the English, which clients before
   0.96.0 show. It stays because clients of other versions read it to learn which version to get (see
   [Versions](releases.md#versions)).
-- A speaking NPC such as a storyteller comes with its kind (`Chat.npc`), named in the player's
+- A speaking NPC such as a storyteller comes with the kind (`Chat.npc`), named in the player's
   language over an English story.
 - The offline world runs the servers' rules and sends the same sentences.
 
@@ -133,13 +133,13 @@ scripts/po.py check
 - `extract` collects strings passed to `Tr`, `TrN`, `TrLabel`, `N_` or a translating helper, sentences
   built with `Msg` or `MsgN` in `common/protocol/` and `server/`, the sentences of the emotes in
   `data/emotes.txtpb`, and content names with a plural per item, and writes `client/assets/po/nanommo.pot`
-  deterministically with source locations. A `// Translators:` comment above a call goes with its
+  deterministically with source locations. A `// Translators:` comment above a call goes with the
   string, and on the servers says what fills the placeholders. A sentence shared by servers and client, such as `$0 aurei`, is one entry.
 - `update` merges the template into each `client/assets/po/*.po` like gettext's `msgmerge`. A slightly
-  changed string keeps its old translation marked fuzzy, and removed strings stay at the end as
+  changed string keeps the old translation marked fuzzy, and removed strings stay at the end as
   obsolete in case they return.
 - Translate new strings by hand or in a PO editor such as Poedit. A fuzzy entry shows in English
-  until its mark is removed.
+  until the mark is removed.
 - `check` runs in CI's lint stage (see [Code style and checks](checks.md)) and prints each language's
   translated count. The client tests also read each PO file with the client's reader.
 
@@ -155,15 +155,15 @@ scripts/po.py check
 
 ## Another language
 
-1. Copy `client/assets/po/nanommo.pot` to `client/assets/po/<code>.po`, with the language's code, such as `fr`, and in its
+1. Copy `client/assets/po/nanommo.pot` to `client/assets/po/<code>.po`, with the language's code, such as `fr`, and in the
    header, `Language:` the code, and `Plural-Forms:` the language's rule, from
    [gettext's list](https://www.gnu.org/software/gettext/manual/html_node/Plural-forms.html).
 2. Translate it, and run `scripts/po.py update` and `scripts/po.py check`.
-3. Add it to `kLanguages`, in `client/i18n/translations.h`, with its name in that language.
-4. Check the fonts have its letters. Alegreya Sans covers Latin, Greek and Cyrillic, Noto Sans
+3. Add it to `kLanguages`, in `client/i18n/translations.h`, with the name in that language.
+4. Check the fonts have the letters for it. Alegreya Sans covers Latin, Greek and Cyrillic, Noto Sans
    Thai covers Thai, and the other fonts take their missing letters from them. Another script
    needs a font that covers it, merged in `LoadFonts`. The test `HasAGlyphForEachLetterOfTheTranslations`
-   checks the languages on its list.
+   checks the languages on the list.
 
 ## Pseudo
 
@@ -174,7 +174,7 @@ translation (plain English), strings a longer language would cut off, and letter
 
 ## What stays English
 
-- The storyteller's stories, which mvGPT tells in English, and the words it's given. Its name over
+- The storyteller's stories, which mvGPT tells in English, and the words it's given. The name over
   them is translated.
 - Connection failure details from the system, after `Couldn't reach the server:`.
 - Chat commands (`/g`, `/s`, `/trade`, `/duel`, `/invite`, `/war`), emotes such as `/wave`, the

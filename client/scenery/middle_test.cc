@@ -84,7 +84,7 @@ bool Beside(Vector2 home, Vector2 moved) {
 // Gates() has them in the world, where they don't move with this middle.
 constexpr int kWithoutGates = -1;
 
-/// A land around a middle, with what the client works out for its scene before
+/// A land around a middle, with what the client works out for the scene before
 /// it needs a window.
 struct Scene {
   Scene(int land, Place middle)
@@ -312,7 +312,7 @@ TEST_P(MiddleTest, HasTheSameFlocksCloudsAndFires) {
     }
     return at;
   };
-  // Meters. The bends of a way can move the fires along its wall by a step.
+  // Meters. The bends of a way can move the fires along the wall by a step.
   constexpr float kStep = 1.5f;
   const std::vector<Vector3> lit = fires(home_);
   const std::vector<Vector3> burning = fires(moved_);

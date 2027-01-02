@@ -8,8 +8,8 @@
 
 namespace nanommo {
 
-/// From y = 0 at its foot to y = `length` at its highest point, in meters, with
-/// its front toward z and its rim at z = 0.
+/// From y = 0 at the foot to y = `length` at the highest point, in meters, with
+/// the front toward z and the rim at z = 0.
 std::vector<Face> ForgeShield(const items::Shield& shield, float length);
 
 }  // namespace nanommo

@@ -51,7 +51,7 @@ namespace {
 
 constexpr float kFar = std::numeric_limits<float>::max();
 constexpr float kFallReach = 12.0f;
-// Meters. A campfire with its flames.
+// Meters. A campfire with the flames.
 constexpr float kFireTall = 3.0f;
 /// Meters. Draw distance of small castle details, in the view and in shadows.
 constexpr float kCastleFine = 95.0f;
@@ -919,7 +919,7 @@ Atmosphere LandScene::OnFigures(Atmosphere atmosphere) const {
   for (float& light : atmosphere.sunlight) {
     light *= std::lerp(1.0f, kSun, indoors_);
   }
-  // The hall of a lobby is lit by its colors and not by those of the land.
+  // The hall of a lobby is lit by the faction's colors and not by the land's.
   const auto& share = BiomeOf(land_).figure_light();
   if (!hall_ && !share.empty()) {
     for (int c = 0; c < share.size(); ++c) {
@@ -1569,7 +1569,7 @@ void LandScene::DrawFaded(const RenderFrame& frame, DepthLayer& layer) {
     layer.End();
     layer.Shade(parting);
     rlDisableDepthMask();
-    // The marks of what's behind fade with it, and its lines in finish.glsl.
+    // The marks of what's behind fade with it, and the lines in finish.glsl.
     rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ZERO,
                               RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
     rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);

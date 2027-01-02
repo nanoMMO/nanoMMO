@@ -7,12 +7,12 @@ Accepted
 ## Context
 
 By episode 107, the servers had logs, metrics, traces, profiles, Tracy and the sanitizers, and each
-says what the code chose to say or how long it took. None stops a process to show its threads, its
-stacks and its variables at a moment, which is what a debugger does.
+says what the code chose to say or how long it took. None stops a process to show the threads, the
+stacks and the variables at a moment, which is what a debugger does.
 
 The servers ship in Linux containers, built with GCC 15 on Ubuntu 26.04
 ([0004](0004-build-test-and-check-in-docker.md)), and the release build has no debug information.
-Its server is 8.5 MB, with no `.debug_` sections. The game is made on Macs with Apple's chips, where
+The server in it is 8.5 MB, with no `.debug_` sections. The game is made on Macs with Apple's chips, where
 gdb doesn't run, and LLDB is Apple's debugger.
 
 ## Decision
@@ -23,7 +23,7 @@ gdb doesn't run, and LLDB is Apple's debugger.
 - The `debug` preset builds what we debug at `-O0`, with `-g3` and `-gz`, in `build-debug/`. Every
   build has frame pointers already, from `CMakeLists.txt`.
 - `.gdbinit` holds gdb's settings for the game, and `scripts/gdb/nanommo.py` prints our types,
-  a player, a monster and a world as a line each and a protobuf message as its name, with `pb` to
+  a player, a monster and a world as a line each and a protobuf message by name, with `pb` to
   print one as text. The printers read memory alone, so they work on a core. As the image is
   built, gdb runs a test and checks what they say (`GdbPrinters.Server`).
 - `compose.debug.yaml` runs the worlds from that image, with `SYS_PTRACE`, which attaching needs on
@@ -34,9 +34,9 @@ gdb doesn't run, and LLDB is Apple's debugger.
 
 - LLDB everywhere, as on the Mac. Apple's lldb reaches a Linux build through gdbserver, but on
   GCC's debug information, in a small program built the way the game is, a breakpoint on a
-  function's name stopped before the function had stored its arguments, and printed them wrong,
+  function's name stopped before the function had stored the arguments, and printed them wrong,
   and lldb couldn't read GCC 15's `std::string`. gdb reads GCC's output.
-- The release images built with `-g`, so that a production core has its symbols. Every image would
+- The release images built with `-g`, so that a production core has symbols. Every image would
   carry the debug information to each server, for crashes we haven't had, and `-O2`'s code moves
   and drops variables, so stepping through it says less. Keeping the release build's debug
   information apart is the better way to that, and it's left for later.
@@ -49,9 +49,9 @@ gdb doesn't run, and LLDB is Apple's debugger.
 ## Consequences
 
 - The debug image is about 6.4 GB, a second build of the game, which CI builds with the slow
-  checks, at night in a private repository. Its objects have a second ccache.
+  checks, at night in a private repository. The objects have a second ccache.
 - At `-O0`, the debug server is slower than the release one, so it runs with a few dozen bots.
-- A breakpoint in a live world stops all of it. Past ten seconds, its players' leases run out and
+- A breakpoint in a live world stops all of it. Past ten seconds, the players' leases run out and
   Consul's check goes critical, which [Debugging](../debugging.md#what-a-stop-does-to-the-world)
   says.
 - The printers read libstdc++'s strings and maps as GCC 15 lays them out, and a later GCC could

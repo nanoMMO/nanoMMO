@@ -17,7 +17,7 @@
 namespace nanommo {
 
 /// Draws the barriers of Campus Martius (server/world/barriers.h) as walls of
-/// light on a hexagon, open at the top. A wall is a mesh of tiles, moved in its
+/// light on a hexagon, open at the top. A wall is a mesh of tiles, moved in the
 /// vertex shader, and one draw call.
 ///
 /// ```
@@ -35,13 +35,13 @@ class ForceFields {
   static constexpr float kBursts = 1.6f;
   static constexpr float kRings = 0.9f;
 
-  /// Corners of the tiles of a hexagon that is `side` meters from its middle to
-  /// its sides, around the middle of its foot. Tiles at a corner of the hexagon
+  /// Corners of the tiles of a hexagon that is `side` meters from the middle to
+  /// the sides, around the middle of the foot. Tiles at a corner of the hexagon
   /// are folded round it.
   struct Wall {
     std::vector<Vector3> at;
     std::vector<Vector3> normals;
-    /// Within the tile. Its edge is at Hexagon::Out(y, x) = 1.
+    /// Within the tile. The edge is at Hexagon::Out(y, x) = 1.
     std::vector<Vector2> within;
     /// The middle of the tile, with a number from 0 to 1 that it goes dark at.
     std::vector<Vector4> tiles;
@@ -81,7 +81,7 @@ class ForceFields {
     float side = 0.0f;
     float height = 0.0f;
     Color color = WHITE;
-    /// Of its health, which `lit` follows.
+    /// Of the health, which `lit` follows.
     float share = 0.0f;
     float lit = 0.0f;
     bool stands = false;

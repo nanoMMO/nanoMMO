@@ -1,4 +1,4 @@
-// Bark in the coordinates of its limb, which stay on the wood as the camera
+// Bark in the coordinates of the limb, which stay on the wood as the camera
 // moves. BarkGrain in bark.h packs them.
 //
 //   grain.x   64 * kind + grooves around the limb, 1 to 62
@@ -109,7 +109,7 @@ Bark Grooved(vec2 at, float wide, float deep, float bold) {
                             pixel));
   }
   float edge = BarkLine(abs(off - half_wide - 0.07), 0.5 * half_wide, pixel);
-  // A ridge lies between two cuts, and its tone changes slowly along it.
+  // A ridge lies between two cuts, and the tone changes slowly along it.
   float ridge = nth + step(0.0, off);
   return Bark(mix(cut, ring, knot), edge * (1.0 - knot),
               clamp(1.6 * BarkWave(place.y * 0.7, ridge + 80.0), -1.0, 1.0));
@@ -125,7 +125,7 @@ Bark Scaled(vec2 at, float wide, float deep, float bold) {
   float across = x - nth;
   float first = BarkDice(vec2(nth, 21.0 + wide));
   float up = at.y / size.y;
-  // Its lower end is ragged, slants one way or the other and hangs a little.
+  // The lower end is ragged, slants one way or the other and hangs a little.
   float y = up * mix(0.6, 1.35, first) + 7.0 * first +
             0.45 * BarkWave(up * 0.45, nth + 50.0) +
             0.7 * (across - 0.5) * BarkWave(up * 0.6, nth + 60.0) +
@@ -180,7 +180,7 @@ Bark BarkOf(float kind, vec2 at, float wide, float deep, float bold) {
   return Grooved(at, wide, deep, bold);
 }
 
-// The end of a log, in meters from its heart. Its rings are uneven and run out
+// The end of a log, in meters from the heart. The rings are uneven and run out
 // in places, and the cracks of dry wood open toward the bark.
 Bark Sawn(vec2 at) {
   float pixel = max(barkPixel.z, 1e-4);

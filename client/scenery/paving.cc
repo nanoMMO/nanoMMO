@@ -22,7 +22,7 @@ namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
 constexpr uint32_t kSeed = 7300;
 
-// Share of its width that a lane has lost where it ends.
+// Share of the width that a lane has lost where it ends.
 constexpr float kNarrows = 0.6f;
 
 Vector2 Bent(Vector2 before, Vector2 from, Vector2 to, Vector2 after,
@@ -121,7 +121,7 @@ class Mason {
     return {at.x, bed_.Height(at.x, at.y) + lift, at.y};
   }
 
-  // A quarter of the way in from its corners it's as wide as it gets.
+  // A quarter of the way in from the corners it's as wide as it gets.
   void Cobble(const std::array<Vector2, 4>& corners, int i, float worn,
               float shade) {
     const Vector2 middle = {
@@ -174,7 +174,7 @@ class Mason {
     } else if (tint > 0.88f) {
       own = ColorLerp(own, {96, 104, 122, 255}, 0.35f);
     }
-    // Feet polish the middle of a street, and moss takes its edges.
+    // Feet polish the middle of a street, and moss takes the edges.
     own = Shade(own, (1.0f + 0.1f * worn) * (1.0f + 3.0f * high));
     if (Roll(kSeed, i, 7) <
         std::max(0.5f - 0.6f * edge + 0.3f * frayed, bed_.Moss(middle))) {
@@ -292,7 +292,7 @@ class Mason {
     }
   }
 
-  // Whether an earlier lane or a square has a place in its pattern.
+  // Whether an earlier lane or a square has a place in the pattern of the lane.
   bool Taken(std::size_t lane, Vector2 at) const {
     for (const Paved::Round& square : paved_.squares()) {
       if (Vector2Distance(at, square.at) < square.radius) {

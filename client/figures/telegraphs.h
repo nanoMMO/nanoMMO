@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// A monster's skill on its way, with the time left in seconds.
+/// A monster's skill on the way, with the time left in seconds.
 struct Telegraph {
   monsters::Skill skill;
   Place at;

@@ -190,7 +190,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
         page.wide() - looks::Extent(fonts.text, Ui(19.0f), price).x - Ui(12.0f);
     const bool beside = room >= Ui(120.0f);
     const float wide = std::min(field, beside ? room : page.wide());
-    if (AskBox("##name", Tr("Its name"), name_, N_("Found the guild"),
+    if (AskBox("##name", Tr("A name for it"), name_, N_("Found the guild"),
                {left, y}, wide, gold >= fee)) {
       action.emplace().set_create(name_.data());
     }
@@ -213,7 +213,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildPage(
                        {left, y}, lines);
       SayWithIcon("sword",
                   Tr("The leader can take the guild to war with another one, "
-                     "with /war and its name."),
+                     "with /war and that guild's name."),
                   {left, y}, lines);
     }
     return action;
@@ -369,7 +369,7 @@ std::optional<protocol::GuildAction> GuildWindow::BuildBank(
     looks::SayRight(
         inner, fonts.text, Ui(16.0f), {at.x + wide, at.y + Ui(5.0f)},
         looks::kAsh,
-        entry.at() == 0 ? Tr("on its way") : DayAndTime(entry.at()));
+        entry.at() == 0 ? Tr("on the way") : DayAndTime(entry.at()));
     looks::Hairline(inner, {at.x, at.y + row - Ui(1.0f)},
                     {at.x + wide, at.y + row - Ui(1.0f)},
                     Faded(looks::kChalk, 0.14f));

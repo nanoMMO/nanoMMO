@@ -23,10 +23,10 @@ struct RoadStep {
 std::vector<RoadStep> RoadPath(const world::Road& road);
 
 struct Lantern {
-  /// Its post's foot on the ground, and its flame.
+  /// The post's foot on the ground, and the flame.
   Vector3 foot{};
   Vector3 flame{};
-  /// The way its arm reaches, over the road.
+  /// The way the arm reaches, over the road.
   Vector2 arm{};
   uint32_t seed = 0;
 };
@@ -35,7 +35,7 @@ struct Lantern {
 std::vector<Lantern> RoadLanterns(const Terrain& terrain,
                                   const world::Land& own);
 
-/// Its post, with the lamp that hangs from its arm.
+/// The post, with the lamp that hangs from the arm.
 BuiltParts BuildLantern(const Lantern& lantern);
 
 }  // namespace nanommo

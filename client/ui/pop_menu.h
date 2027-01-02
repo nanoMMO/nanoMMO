@@ -9,7 +9,7 @@
 namespace nanommo {
 
 /// A short menu on a slab of wood at the pointer, for what a click on a name, a
-/// person or an item offers. ImGui::OpenPopup() with its id opens it, and a
+/// person or an item offers. ImGui::OpenPopup() with the id opens it, and a
 /// click beside it or on a line closes it.
 class PopMenu {
  public:

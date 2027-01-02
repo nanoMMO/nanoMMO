@@ -13,7 +13,7 @@
 
 namespace nanommo {
 
-/// Clouds around the coast of a land, lower than its floating islands, for the
+/// Clouds around the coast of a land, lower than the floating islands, for the
 /// view from above. See Sky for those over the islands.
 class LowClouds {
  public:

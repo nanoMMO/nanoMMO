@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-A world is more than one process while its Campus Martius runs
+A world is more than one process while a Campus Martius runs
 ([0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md)) and during a
 handover ([0016](0016-deploy-with-compose-to-one-server.md)). Until 0.118.69 the chat was sent to the
 players of one process. Guild members in the Meadows and in Campus Martius didn't read each other's lines
@@ -20,13 +20,13 @@ shared chat a muted player could talk to the whole world from Campus Martius.
 ## Decision
 
 - **An instance writes what the others need to know into a Redis stream**, `chat:<world>:live`, cut to about
-  a thousand entries. A line to the world or a guild goes in with its text, and a mute with its end. For a
+  a thousand entries. A line to the world or a guild goes in with the text, and a mute with the end. For a
   whisper it is the name of the character, since the text waits in the list it already had.
 - **The entry goes in with the transaction that keeps the line**, which leaves a line at the one round trip
   to Redis that it took before.
 - **Each instance reads the stream from the last id it saw**, on a thread with a separate connection that
   blocks in `XREAD` (`ChatFeed`, `server/net/chat_feed.h`). It posts what it read to the thread of the
-  game, as the storage thread does with its answers
+  game, as the storage thread does with the answers
   ([0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md)), and skips the entries it wrote.
 - **The lease says who is offline.** The sender of a whisper gets the notice about it when no instance has
   the lease of the character ([0031](0031-a-character-is-leased-to-one-instance-at-a-time.md)).

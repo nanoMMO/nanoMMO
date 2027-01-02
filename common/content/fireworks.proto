@@ -34,13 +34,13 @@ message Layer {
   uint32 turns = 5;
   // Seconds that a star burns.
   float lasts = 6;
-  // Seconds of its path that a star's tail shows.
+  // Seconds of the path that a star's tail shows.
   float tail = 7;
   // Meters.
   float wide = 8;
   // Speed at which stars sink once they've lost their launch speed, in m/s.
   float sinks = 9;
-  // Sparkles per star, late in its life and shortly after.
+  // Sparkles per star, late in the star's life and shortly after.
   uint32 glints = 10;
   repeated Line lines = 11;
 }
@@ -81,7 +81,7 @@ message Show {
   float low = 13;
   float high = 14;
   // Names of fireworks. A shell takes one of `kinds`, and the last volley has
-  // all of `finale`, with its first one in the middle.
+  // all of `finale`, with the first one in the middle.
   repeated string kinds = 15;
   repeated string finale = 16;
 }

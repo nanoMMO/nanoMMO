@@ -502,7 +502,7 @@ void Soundboard::Burst(const Scene& scene, const Figure& tower) {
 }
 
 void Soundboard::Fall(const Scene& scene, const Topple& tower) {
-  // Meters at which it has half its volume.
+  // Meters at which it has half the volume.
   constexpr float kHalf = 25.0f;
   const float away = Vector3Distance(tower.foot, scene.ears);
   mixer_.Play({.take = takes_.Now({kCollapse, 0, 0, 0}),
@@ -530,7 +530,7 @@ Takes::Key Soundboard::WantDevice(Mechanisms::Heard::Kind kind, float size) {
 }
 
 void Soundboard::Move(const Scene& scene, const Mechanisms::Heard& device) {
-  // Meters at which it has half its volume.
+  // Meters at which it has half the volume.
   constexpr float kHalf = 14.0f;
   const float away = Vector3Distance(device.at, scene.ears);
   mixer_.Play({.take = takes_.Now(WantDevice(device.kind, device.size)),
@@ -605,7 +605,7 @@ void Soundboard::Cast(const Scene& scene, const Figure& figure) {
   if (volume < kFaintest) {
     return;
   }
-  // The fx of a basic attack have a fixed time, its hit that of the weapon.
+  // The fx of a basic attack have a fixed time, the hit that of the weapon.
   const float late =
       skill->effect().weapon() ? first.at - FirstCut(*skill) : 0.0f;
   mixer_.Play({.take = takes_.Now(WantCast(VoicingOf(*skill, figure))),
@@ -918,7 +918,7 @@ void Soundboard::Firework(const Fireworks::Report& report, Vector3 ears,
                           Vector3 right) {
   enum Part { kLiftoff, kShellBurst, kSparkles };
   constexpr float kSoundSpeed = 343.0f;
-  // Meters at which a burst has half its volume.
+  // Meters at which a burst has half the volume.
   constexpr float kHalf = 130.0f;
   const float away = Vector3Distance(report.at, ears);
   const float volume = 1.0f / (1.0f + away / kHalf);

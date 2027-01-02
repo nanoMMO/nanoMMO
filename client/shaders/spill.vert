@@ -16,7 +16,7 @@ out vec2 flow;
 out vec2 middle;
 // Radius at which water lands in the pool, in meters.
 out float lands;
-// [0, 1], for 1 m down the fall, the edge of a ribbon, a pool, and its part
+// [0, 1], for 1 m down the fall, the edge of a ribbon, a pool, and the part
 // that no water lands in.
 out float fallen;
 out float side;

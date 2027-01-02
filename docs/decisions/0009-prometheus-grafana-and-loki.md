@@ -13,12 +13,12 @@ alerts, and episode 35 the logs.
 
 ## Decision
 
-- Each world serves its metrics in Prometheus's text format, over HTTP, with prometheus-cpp.
+- Each world serves metrics in Prometheus's text format, over HTTP, with prometheus-cpp.
   Prometheus pulls them every two seconds, and finds the worlds in Consul
   ([0018](0018-find-the-worlds-through-consul.md)).
 - Durations are histograms, so the dashboards show the p50 and the p99, as an average would hide
   the slow ticks among the fast ones (episode 4).
-- Grafana draws them, with its data sources and dashboards provisioned from files in
+- Grafana draws them, with the data sources and dashboards provisioned from files in
   `monitoring/`, so they come up the same on any machine, and change through git.
 - Prometheus checks the rules in `monitoring/alerts.yml`, and Alertmanager emails each alert,
   through Mailpit while developing. The rules have tests, which CI runs (episode 30).
@@ -37,15 +37,15 @@ alerts, and episode 35 the logs.
 
 ## Consequences
 
-- Each world serves its metrics on a different port, which it registers with Consul, as two
+- Each world serves metrics on a different port, which it registers with Consul, as two
   worlds on one machine can't share one (episode 21).
 - A world that stops leaves Consul, and Prometheus stops scraping it, so `up == 0` misses it.
   Episode 30's first `WorldDown` resolved with the world still down, and the rule now looks for a
   world that was a target in the last day.
-- The saver keeps going while MySQL is down, and nothing in the metrics shows it, so a rule on its
+- The saver keeps going while MySQL is down, and nothing in the metrics shows it, so a rule on the saver's
   logs, `SaverFailing`, does (episode 35).
 - Alloy reads Docker's socket, which gives it as much power as root on the machine, to read logs.
-- On a server, Prometheus, Grafana, Loki and Alertmanager listen on its localhost, and we reach
+- On a server, Prometheus, Grafana, Loki and Alertmanager listen on localhost, and we reach
   them through SSH ([Deployment](../deployment.md)).
 - The same stack took more in later, with the version, as `nanommo_build_info` (0.59.0), and
   Pyroscope's profiles all the time (episode 46). The game's analytics went to a separate store,

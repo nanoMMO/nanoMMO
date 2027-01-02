@@ -30,7 +30,7 @@ quests {
   id: 3
   name: "Rest for the Crypt"
   giver: 3
-  text: "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
+  text: "Whoever was buried in the Crypt deserves to rest. Four of the skeletons, and I'll make sure you have something to drink on the way back."
   kill { monster: 3 count: 4 }
   thanks: "Then they can lie still again. I've wanted that for them since I went down there to look for moss and heard one of them walking about. I've put three potions aside for you, and please drink one before your hands start to shake."
   experience: 600
@@ -60,7 +60,7 @@ quests {
   meet {
     npc: 3
     stage: 1
-    text: "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one does its work. If you do fall out there, you'll wake up back here in town."
+    text: "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one works. If you do fall out there, you'll wake up back here in town."
     text: "I used to pick my herbs out past the gate. Last week I found the corruption in the grass there, a black patch with corners too square for a hand to have made them. The elders say the corruption isn't magic, and they have no better answer. I've been picking closer to the wall since."
   }
   meet {
@@ -68,7 +68,7 @@ quests {
     stage: 1
     text: "Come and have a look, looking is free! The monsters out there carry aurei, don't ask me why, and I'll happily take them off your hands."
     text: "Most people start with a cloak, since it's cold on the road and they look good in one. I've got pets as well, and a horse once you've saved up for it."
-    text: "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry its dinner home."
+    text: "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry dinner home."
   }
   thanks: "There you are! Now you know who to ask when you need something, and they know your face. Here are a few aurei to start you off. Come by when you've got time and give me a few words, and I'll make you a story out of them."
   experience: 100
@@ -125,7 +125,7 @@ quests {
   name: "What Walks in Circles"
   giver: 1
   land: "Meadows"
-  text: "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on its hide, don't fight it alone."
+  text: "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on the hide, don't fight it alone."
   kill { monster: 14 count: 4 }
   thanks: "The path is quiet again. One of the hunters told me the stags had worn a ring into the grass, and it was the same size as the one the horse left. I measured both, and I'd have been happier if they had been different."
   experience: 300
@@ -276,7 +276,7 @@ quests {
   name: "The Standing Glass"
   giver: 4
   land: "Ashlands"
-  text: "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised its hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
+  text: "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised a hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
   visit {
     land: "Ashlands"
     x: -58.9
@@ -299,7 +299,7 @@ quests {
   name: "Forty Stops"
   giver: 5
   land: "Meadows"
-  text: "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+  text: "The Warden's page came this morning with all the lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk the same round past the crossroads and see who's out there?"
   visit {
     land: "Meadows"
     x: -4.8

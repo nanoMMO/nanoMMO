@@ -338,7 +338,7 @@ message Fountain {
   }
   enum Ornament {
     NONE = 0;
-    // Bronze heron with a lantern in its beak, lit at night.
+    // Bronze heron with a lantern in the beak, lit at night.
     HERON = 1;
   }
   // To the outside of the basin's rim.
@@ -362,7 +362,7 @@ message Fountain {
 // Clockwork figure of automatons.txtpb.
 message Automaton {
   string name = 1;
-  // Of its feet above the ground. Above 0 it hangs on a wall, and has no
+  // Of the feet above the ground. Above 0 it hangs on a wall, and has no
   // footprint.
   optional float lift = 2;
   // Size of the footprint. Round without `deep`.
@@ -440,7 +440,7 @@ message Stall {
 
 message Flag {
   optional float height = 1;
-  // Length of the cloth, and its drop along the pole.
+  // Length of the cloth, and the drop along the pole.
   optional float fly = 2;
   optional float drop = 3;
   // 1 for a straight end.
@@ -457,7 +457,7 @@ message Flag {
 // The pattern of a trunk's bark.
 message Bark {
   enum Kind {
-    // As its species has it, SCALED for a fir and GROOVED for the others.
+    // As the species has it, SCALED for a fir and GROOVED for the others.
     USUAL = 0;
     // Long grooves that fork around knots, such as on an oak.
     GROOVED = 1;
@@ -515,7 +515,7 @@ message Species {
   }
 }
 
-// `shape` has to be of the species' kind. Its fields override the species.
+// `shape` has to be of the species' kind. Fields in it override the species.
 message Tree {
   string species = 1;
   oneof shape {
@@ -696,10 +696,10 @@ message Rocks {
 
 message Stones {
   uint32 color = 1;
-  // Color of upward faces, such as moss, and its coverage in [0, 1].
+  // Color of upward faces, such as moss, and the coverage in [0, 1].
   uint32 top = 2;
   float top_share = 3;
-  // Color near the ground, such as earth, and its coverage in [0, 1].
+  // Color near the ground, such as earth, and the coverage in [0, 1].
   uint32 foot = 4;
   float foot_share = 5;
 }
@@ -711,7 +711,7 @@ message Gate {
   float z = 3;
   // Color of the path to the gate across a crossing. Client-side.
   uint32 inlay = 4;
-  // Scenery behind a gate of a crossing. Client-side, except its collision.
+  // Scenery behind a gate of a crossing. Client-side, except the collision.
   oneof mark {
     Basalt basalt = 5;
     Ruin ruin = 6;
@@ -751,7 +751,7 @@ message Banners {
 }
 
 // Round platform with gates of the land, outside the town. Monsters stay off
-// it. The gates on it face its center, which is where players arrive looking.
+// it. The gates on it face the center, which is where players arrive looking.
 message Crossing {
   // User-visible, translated in client/assets/po.
   string name = 1;
@@ -759,7 +759,7 @@ message Crossing {
   float z = 3;
   // Degrees clockwise from north. Side of the way in, without a gate.
   float facing = 4;
-  // Diameter of the platform without its steps.
+  // Diameter of the platform without the steps.
   float across = 5;
   // Height of the platform above the sea.
   float height = 6;
@@ -838,7 +838,7 @@ message SkyIsland {
   float facing = 6;
   // From the top to the lowest tip.
   float deep = 7;
-  // Amplitude of the bays and points of the outline, as a fraction of its
+  // Amplitude of the bays and points of the outline, as a fraction of the
   // radius.
   float ragged = 8;
   // Amplitude of the hills on top.
@@ -854,7 +854,7 @@ message SkyIsland {
   repeated SkyFall falls = 15;
 }
 
-// Waterfall over the edge of a sky island, from a stream on its top.
+// Waterfall over the edge of a sky island, from a stream on top of it.
 message SkyFall {
   // Side of the island. Degrees clockwise from north.
   float facing = 1;
@@ -876,7 +876,7 @@ message Pasture {
 }
 
 // Path of bare earth without grass and plants.
-// Arched footbridge at each place where its road crosses a channel with a
+// Arched footbridge at each place where the road crosses a channel with a
 // route. The deck is a straight line between two points of the road, and the
 // ground at both ends is leveled to it.
 message Bridge {
@@ -890,7 +890,7 @@ message Bridge {
   // Height of the middle above the line between the ends.
   float rise = 2;
   Style style = 3;
-  // 0 for one that reaches over the channel and most of its banks.
+  // 0 for one that reaches over the channel and most of the banks.
   float length = 4;
   uint32 wood = 5;
   // Lanterns on posts at both ends.
@@ -944,7 +944,7 @@ message Lighthouse {
   uint32 light = 4;
 }
 
-// Skeleton of a giant animal on its back.
+// Skeleton of a giant animal, belly up.
 message Carcass {
   uint32 bones = 1;
   // Pairs, [3, 12].
@@ -958,7 +958,7 @@ message Columns {
   float across = 3;
 }
 
-// Hull on its side.
+// Hull that lies on one side.
 message Wreck {
   uint32 planks = 1;
   uint32 sail = 2;
@@ -991,15 +991,15 @@ enum Cover {
 }
 
 // Broken apparatus with a dark pane, about 1.8 m high. Solid. A click sets off
-// the client's wireframe view for a while. The seed picks its shape, its cracks
-// and its missing panels.
+// the client's wireframe view for a while. The seed picks the shape, the cracks
+// and the missing panels.
 message Terminal {
   float x = 1;
   float z = 2;
   // Degrees clockwise from north, of the pane.
   float facing = 3;
   uint32 seed = 4;
-  // Degrees to its right, [-25, 25].
+  // Degrees to the terminal's right, [-25, 25].
   float lean = 5;
   // Meters of it in the ground, up to 0.8.
   float sunk = 6;
@@ -1079,7 +1079,7 @@ message Flight {
   // Upward speed of a flyer below the lowest level.
   float lift = 5;
   float thins = 6;
-  // Lowest level over the town, above its highest roof. It rises to that from
+  // Lowest level over the town, above the highest roof. It rises to that from
   // the ground at `town_slope` outside the wall.
   float over_town = 7;
   float town_slope = 8;
@@ -1102,7 +1102,7 @@ message Dash {
 }
 
 // A square platform of volcanic glass in the middle of a court, with stairs on
-// its four sides and a pillar on each corner. Meters.
+// the four sides and a pillar on each corner. Meters.
 message Dais {
   // From the middle to an edge.
   float half = 1;
@@ -1125,8 +1125,8 @@ message Direction {
   float z = 2;
 }
 
-// The walled home of a faction. The rock closes its sides and its back, and a
-// wall with a gate its front. Meters. See common/terrain/fort.h for a plan.
+// The walled home of a faction. The rock closes the sides and the back, and a
+// wall with a gate the front. Meters. See common/terrain/fort.h for a plan.
 message Fort {
   // Out of the gate, of a length above 0.
   Direction ahead = 1;
@@ -1136,7 +1136,7 @@ message Fort {
   // Of the front wall.
   float thick = 4;
   float tall = 5;
-  // Width of the gate, and its height up to the lintel.
+  // Width of the gate, and the height up to the lintel.
   float gate = 6;
   float lintel = 7;
   // Side and height of the two square towers beside the gate.
@@ -1171,7 +1171,7 @@ message Canyons {
     float radius = 3;
     // Round and level, without the noise.
     bool even = 4;
-    // Of the faction whose fort this is, with its flags.
+    // Of the faction whose fort this is, with the flags.
     factions.Emblem emblem = 5;
     uint32 cloth = 6;
     uint32 stone = 7;
@@ -1263,7 +1263,7 @@ message Land {
   // As songs, in the lobbies of a battle. Empty for the songs of the land.
   repeated string lobby_songs = 65;
   // Of a dungeon. Seconds from the first player who goes in until it closes and
-  // puts everyone out at its gate. 0 for a dungeon that stays open.
+  // puts everyone out at the gate. 0 for a dungeon that stays open.
   uint32 open_s = 64;
   // Of a dungeon with a castle, in order.
   repeated dungeon.Stage stages = 66;
@@ -1596,7 +1596,7 @@ message Mushrooms {
   uint32 count = 4;
 }
 
-// Fallen trunk or stump. Plant.size is its length or height.
+// Fallen trunk or stump. Plant.size is the length or height.
 message Log {
   uint32 bark = 1;
   uint32 wood = 2;
@@ -1631,7 +1631,7 @@ message Bones {
   uint32 color = 1;
 }
 
-// Crack in the ground. Plant.size is its length.
+// Crack in the ground. Plant.size is the length.
 message Crack {
   uint32 color = 1;
   uint32 rim = 2;
@@ -1672,9 +1672,9 @@ message Plant {
   bool inland = 29;
   // Emission. Blooms above 1.
   float glow = 30;
-  // Tint of the ground in its patches, [0, 1].
+  // Tint of the ground in the patches, [0, 1].
   float blush = 31;
-  // Radius of its point light. 0 for none.
+  // Radius of a point light. 0 for none.
   float light = 33;
   // Draw distance. Default 45.
   optional float seen = 32;
@@ -1812,9 +1812,9 @@ message Continent {
   // stands in groups with low rock between them, wider and higher with the
   // distance from the road, and with single rocks around it.
   message Dyke {
-    // At sea level where it's at its narrowest.
+    // At sea level where it's narrowest.
     float width = 1;
-    // Range of its crest, which noise picks.
+    // Range of the crest, which noise picks.
     float lowest = 2;
     float highest = 3;
     // Width of the way through it for the road.

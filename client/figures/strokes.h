@@ -36,7 +36,7 @@ class Strokes {
     kVoid,
     /// Lit by the land's light and gives off none.
     kDust,
-    /// Bends what's behind it, the way its red and green say.
+    /// Bends what's behind it, the way the red and the green say.
     kBend,
     /// Burnt ground, by u and v from -1 to 1 across the star.
     kSoot,
@@ -85,7 +85,7 @@ class Strokes {
   /// a and b are across from c and d.
   void Quad(const Corner& a, const Corner& b, const Corner& c, const Corner& d);
   void Strip(std::span<const Rib> ribs);
-  /// With across and up from its middle to its sides.
+  /// With across and up from the middle to the sides.
   void Sheet(Vector3 at, Vector3 across, Vector3 up, Color color);
 
   /// How much has been added, for BringForward().
@@ -95,7 +95,7 @@ class Strokes {
   };
   Mark mark() const { return {corners_.size(), inks_.size()}; }
   /// Moves what was added since the mark toward the eye, out of the cover. It
-  /// keeps its place and its size in the picture. What is lower than `floor`
+  /// keeps the place and the size in the picture. What is lower than `floor`
   /// stays on the ground.
   void BringForward(const Mark& since, const Viewpoint& sight,
                     const HiddenDepths& cover, float floor);

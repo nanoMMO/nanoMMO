@@ -11,7 +11,7 @@ code. These pages have the parts.
 | [Buildings and streets](buildings.md) | Towns, with their walls, houses, fountains, bridges and gates |
 | [Grass, plants and islands](scenery.md) | What grows in the lands, corrupted ground, floating islands and birds |
 | [Sky and weather](sky.md) | The sun, the moon and the clouds, the time of day, rain, storms and ash |
-| [Art style](art-styles.md) | The woodblock print, its light, lines and inks, and the quality in the settings |
+| [Art style](art-styles.md) | The woodblock print, with the light, the lines and the inks, and the quality in the settings |
 | [Shaders](shaders.md) | The shader files, how they load, and what runs over the whole frame |
 
 ## Drawn from code
@@ -31,7 +31,7 @@ phone clients draw the world from the same files.
 | Polearms, axes, maces and staffs | `client/figures/weapons.cc` | An item's look in `data/items.txtpb` ([Weapons](figures.md#weapons)) |
 | Spiders | `client/figures/spiders.cc` | Legs and balls placed in code ([Spiders](ai/spiders.md)) |
 | Skill effects | `client/figures/fx.cc` | The skill's fx in `data/skills.txtpb` ([Fx](figures.md#fx)) |
-| Terrain, its trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `foliage.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
+| Terrain, with trees and rocks | `client/scenery/chunks.cc`, `trees.cc`, `firs.cc`, `foliage.cc`, `roots.cc`, `bark.cc`, `rocks.cc` | A land in `data/world.txtpb` ([The world file](world.md)) |
 | Floating islands, their falls and the land seen from them | `client/scenery/sky_land.cc`, `falls.cc`, `far_land.cc`, `low_clouds.cc` | A land's `sky_islands` in `data/world.txtpb` ([Floating islands](scenery.md#floating-islands)) |
 | Sea and fish | `client/scenery/sea.cc`, `fish.cc` | [Fish](island.md#fish) |
 | Towers, gates, standards, the palisade, campfires and lobbies | `client/scenery/` | `data/world.txtpb`, `data/campus.txtpb` |
@@ -39,8 +39,8 @@ phone clients draw the world from the same files.
 | Castles, with their rooms, stairs, furniture and gargoyles | `client/scenery/castle/` | A castle in `data/world.txtpb` ([Castles](castles.md#drawing)) |
 | Sky, sun, moon, clouds and weather | `client/scenery/sky.cc`, `weather.cc` | [The sky](sky.md#the-sky), [The weather](sky.md#the-weather) |
 | Fireworks | `client/scenery/fireworks.cc` | A kind in `data/fireworks.txtpb` ([Fireworks](sky.md#fireworks)) |
-| The interface, its icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](interface.md#the-interface)) |
-| Pictures of items | `client/ui/item_previews.cc` | The item's model ([Its picture](items.md#its-picture)) |
+| The interface, the icons and the maps | `client/ui/`, `client/ui/looks/` | Paths cut in code and drawn through ImGui ([The interface](interface.md#the-interface)) |
+| Pictures of items | `client/ui/item_previews.cc` | The item's model ([The picture of an item](items.md#its-picture)) |
 | The logo | `scripts/logo.py`, into a picture the client ships | Cinzel Bold ([The logo](interface.md#the-logo)) |
 | Hits, swings, designed skills and footsteps | `client/sound/soundboard.cc`, `mixer.cc`, `boom.cc`, `bones.cc`, `impacts.cc`, `swings.cc`, `strikes.cc`, `foley.cc` | [Sound effects](sound.md#sound-effects) |
 

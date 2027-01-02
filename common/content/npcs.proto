@@ -19,7 +19,7 @@ message Look {
   string body = 8;
   // Meters, of an animal.
   float height = 9;
-  // Of the trunk of an animal, as a multiple of its body's, [1, 2.5]. 1 if 0.
+  // Of the trunk of an animal, as a multiple of the body's, [1, 2.5]. 1 if 0.
   // Read by the client only.
   float girth = 10;
   // 0-based indexes into Rig.builds, and Figures.eyes, eye_lines and mouths.
@@ -59,7 +59,7 @@ message Kind {
 // Walked again and again, from the place of the NPC through the stops and back.
 message Route {
   repeated Stop stops = 1;
-  // Milliseconds at its place. A rest lasts up to half as long again.
+  // Milliseconds where the NPC stands. A rest lasts up to half as long again.
   uint32 rest_ms = 2;
   // m/s. 1.4 if 0.
   float pace = 3;
@@ -94,7 +94,7 @@ message Spawn {
   Way way = 6;
   // Castle storey. 0 for the ground.
   sint32 storey = 7;
-  // Landmark beside the NPC, shown after its name by the quest tracker, such as
+  // Landmark beside the NPC, shown after the name by the quest tracker, such as
   // "by the bookshop".
   string where = 8;
   Route route = 9;

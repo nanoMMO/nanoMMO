@@ -54,7 +54,7 @@ namespace {
 // Splash of the softest landing in water, as a share of the hardest.
 constexpr float kSmallSplash = 0.3f;
 
-// Meters of water at the claws of a mount that skims it, for its wake.
+// Meters of water at the claws of a mount that skims it, for the wake.
 constexpr float kClawsDip = 0.1f;
 
 constexpr std::array<float, 3> kPreviewBackground = {0.1f, 0.04f, 0.05f};
@@ -1742,7 +1742,7 @@ void Renderer::DrawGroundMarks(const RenderFrame& frame) const {
         const LandScene& land = *lands_.At(at.x, at.z);
         const Terrain& terrain = land.terrain();
         const Vector3 below{at.x, terrain.HeightUnder(at.x, at.y, at.z), at.z};
-        // The shadow map has the sun alone, and a room its torches.
+        // The shadow map has the sun alone, and a room has torches.
         const std::optional<Vector2> thrown =
             land.castle() != nullptr ? land.castle()->ThrownShade(at)
                                      : std::nullopt;
@@ -1834,7 +1834,7 @@ void Renderer::DrawEffects(const RenderFrame& frame) const {
   fx_->DrawGhosts(*characters_, programs_.instanced.shader());
   if (here != nullptr) {
     fx_->DrawLight(frame.atmosphere);
-    // The alpha of a distortion is its kind, read by combine.frag.
+    // The alpha of a distortion holds the kind, read by combine.frag.
     const AlphaMask mask(true);
     fx_->DrawBends(heat_);
     work_.triangles += fx_->triangles();
@@ -2098,7 +2098,7 @@ Stature Renderer::StatureOf(const Figure& figure) const {
   Stature mark{.at = Vector3Add(figure.position, {0.0f, figure.lift, 0.0f}),
                .yaw = figure.yaw,
                .height = height};
-  // Shares of the height. A spider has most of its width in the legs.
+  // Shares of the height. The legs make up most of the width of a spider.
   constexpr float kPerson = 0.17f;
   constexpr float kSpider = 0.6f;
   constexpr float kTower = 0.25f;

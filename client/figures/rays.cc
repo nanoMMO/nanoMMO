@@ -17,7 +17,7 @@ constexpr float kRayLife = 0.4f;
 constexpr float kPillarLife = 0.55f;
 constexpr float kRibbonLife = 0.55f;
 
-// Without the alpha of a light, which is its strength.
+// Without the alpha of a light, which is the strength.
 Color ColorOf(const Moment& m) {
   Color color = m.Main();
   color.a = 255;
@@ -177,7 +177,7 @@ void DrawRibbons(const Moment& m, Canvas& canvas, float age, float heft) {
   }
 }
 
-// How heavy a blow is, by the seconds that its light takes to go out.
+// How heavy a blow is, by the seconds that the light takes to go out.
 float HeftOf(float stay) {
   constexpr float kPlain = 0.2f;
   constexpr float kHeavy = 0.7f;

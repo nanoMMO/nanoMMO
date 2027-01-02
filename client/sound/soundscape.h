@@ -28,13 +28,13 @@ constexpr float kFar = 40.0f;
 /// right is the camera's right.
 Heard Hear(Vector3 source, Vector3 ears, Vector3 right);
 
-/// The times its clip has looped, and how far into a loop each foot comes down.
+/// The times the clip has looped, and how far into a loop each foot comes down.
 struct Gait {
   float loops = 0.0f;
   std::array<float, 2> footfalls{0.0f, 0.5f};
 };
 
-/// Where each foot's bone drops to near its lowest, from 0 to 1.
+/// Where each foot's bone drops to near the lowest, from 0 to 1.
 std::array<float, 2> Footfalls(const ModelAnimation& clip, int left, int right);
 
 /// Which figures put a foot down since the last update.
@@ -58,7 +58,7 @@ class Casts {
 
  private:
   std::map<uint32_t, std::pair<uint32_t, float>> skills_;
-  /// By kind, the swing skill and its length in milliseconds.
+  /// By kind, the swing skill and the length in milliseconds.
   std::map<uint32_t, std::pair<uint32_t, uint32_t>> swings_;
   std::map<uint32_t, uint32_t> swung_;
 };

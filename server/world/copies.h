@@ -27,7 +27,7 @@ struct Copy {
   Copy(int index, const CopyGround& ground,
        std::shared_ptr<const Content> content);
 
-  /// Whether a land, by its index into Lands(), is here.
+  /// Whether a land, by the index into Lands(), is here.
   bool Has(int index) const;
 
   /// The land at a place in `world`.
@@ -57,7 +57,7 @@ struct Copy {
 /// ```
 ///
 /// A dungeon with an open_s closes that long after it was made. Close() carries
-/// its players out, and the next step drops the copy.
+/// the players out, and the next step drops the copy.
 ///
 /// Server::Move() moves players to another server.
 class Copies {
@@ -150,7 +150,7 @@ class Copies {
   uint32_t Lobby(uint32_t faction);
   void Carry(uint32_t id, uint32_t to, Position at,
              std::optional<float> yaw = std::nullopt);
-  /// Puts the players of a dungeon out at its gate.
+  /// Puts the players of a dungeon out at the gate.
   void Close(const Copy& copy);
 
   std::shared_ptr<const Content> content_;

@@ -91,7 +91,7 @@ std::string Text(const redisReply& reply) {
   return reply.str != nullptr ? std::string(reply.str, reply.len) : "";
 }
 
-// Runs the commands in ARGV if each key in KEYS has its value in ARGV, else
+// Runs the commands in ARGV if each key in KEYS has the value in ARGV, else
 // returns the keys that don't. A command is a word count, then the words.
 constexpr char kIf[] = R"lua(
 local wrong = {}

@@ -41,7 +41,7 @@ class PartyService {
   void Accept(uint32_t id);
   void Decline(uint32_t id);
   void Quit(uint32_t id);
-  /// Puts players who share a dungeon in one party until its copy is gone.
+  /// Puts players who share a dungeon in one party until that copy is gone.
   void ShareDungeons();
   /// Puts the members of each guild at war in one party until the war is over.
   void MusterGuilds();

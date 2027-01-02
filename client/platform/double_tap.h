@@ -20,7 +20,7 @@ class DoubleTap {
   static constexpr float kWithin = 0.22f;
 
   /// Once per frame, with the keys that are down. Returns the index of the key,
-  /// in the frame of its second press.
+  /// in the frame of the second press.
   std::optional<int> Update(const std::array<bool, kKeys>& down, float seconds);
 
  private:

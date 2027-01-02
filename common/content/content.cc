@@ -86,7 +86,7 @@ absl::Status CheckCasts(const Content& content) {
       if (!HasEntryAt(cast.move(), skill->telegraph_ms())) {
         return absl::InvalidArgumentError(absl::StrCat(
             "the ", kind.name(), "'s ", cast.name(), " lands at ",
-            skill->telegraph_ms(), " ms, where its move has no key"));
+            skill->telegraph_ms(), " ms, where the move has no key"));
       }
     }
   }
@@ -95,7 +95,7 @@ absl::Status CheckCasts(const Content& content) {
       if (!used.contains({id, cast.name()})) {
         return absl::InvalidArgumentError(
             absl::StrCat("the ", skill.name(), " has a move for a ",
-                         cast.name(), ", which its monsters don't have"));
+                         cast.name(), ", which no monster that uses it has"));
       }
     }
   }
@@ -117,7 +117,7 @@ absl::Status CheckRoutes(const Content& content) {
       if (std::hypot(stop.x(), stop.z()) > kFarthestStop) {
         return absl::InvalidArgumentError(
             absl::StrCat(who, " has a stop at ", where, ", further than ",
-                         kFarthestStop, " m from its place"));
+                         kFarthestStop, " m from where it stands"));
       }
       if (spawn.way() != npcs::Spawn::NONE) {
         continue;
@@ -136,7 +136,7 @@ absl::Status CheckRoutes(const Content& content) {
   return absl::OkStatus();
 }
 
-// Checks that the people a quest needs exist and stand in its land.
+// Checks that the people a quest needs exist and stand in the land.
 absl::Status CheckPeople(const Content& content, const quests::Quest& quest) {
   const auto stands = [&](uint32_t kind) {
     return std::ranges::any_of(
@@ -346,7 +346,7 @@ absl::Status CheckStageUnits(const Content& content) {
   return absl::OkStatus();
 }
 
-// The joints that a figure's parts are on have to be in its rig.
+// The joints that a figure's parts are on have to be in the rig.
 absl::Status CheckJoints(
     const std::set<std::string>& joints,
     const google::protobuf::RepeatedPtrField<figures::Part>& parts,
@@ -402,7 +402,7 @@ absl::Status CheckParts(const Content& content) {
   return rigged;
 }
 
-// The moves of a monster's swing have to fit the rig of its body.
+// The moves of a monster's swing have to fit the rig of the body.
 absl::Status CheckSwing(const monsters::Kind& kind, const skills::Skill& swing,
                         const rig::Rig& rig) {
   const std::set<std::string> bones = JointNames(rig);
@@ -418,7 +418,7 @@ absl::Status CheckSwing(const monsters::Kind& kind, const skills::Skill& swing,
       if (!bones.contains(bone)) {
         return absl::InvalidArgumentError(absl::StrCat(
             "the ", kind.name(), " swings with the ", swing.name(),
-            ", which turns a bone ", bone, " its rig doesn't have"));
+            ", which turns a bone ", bone, " the rig doesn't have"));
       }
     }
     if (const absl::Status checked = CheckMove(*move, "move", rig);
@@ -536,8 +536,8 @@ absl::Status CheckPets(const Content& content) {
     if (pet != item.look().has_pet()) {
       return absl::InvalidArgumentError(absl::StrCat(
           "the ", item.name(),
-          pet ? " goes in the pet slot, but its look has no pet"
-              : " has a pet in its look, but doesn't go in the pet slot"));
+          pet ? " goes in the pet slot, but the look has no pet"
+              : " has a pet in the look, but doesn't go in the pet slot"));
     }
     if (!pet) {
       continue;
@@ -566,7 +566,7 @@ absl::Status CheckPlaces(const Content& content, const quests::Quest& quest) {
     if (!TakesPlaceIn(quest, visit.land())) {
       return absl::InvalidArgumentError(
           absl::StrCat("the ", quest.name(), " asks to visit ", visit.where(),
-                       " in the ", visit.land(), ", outside its land"));
+                       " in the ", visit.land(), ", outside the quest's land"));
     }
   }
   return absl::OkStatus();
@@ -691,7 +691,7 @@ absl::Status CheckUniform(const factions::Faction& faction,
     if (!slots.insert(slot).second) {
       return absl::InvalidArgumentError(
           absl::StrCat("the uniform of ", faction.name(), " has the ",
-                       item->second.name(), " over another of its items"));
+                       item->second.name(), " over another of the items"));
     }
   }
   return absl::OkStatus();
@@ -732,7 +732,7 @@ absl::Status CheckBases(const Content& content) {
     if (std::hypot(base.x(), base.z()) >= field) {
       return absl::InvalidArgumentError(
           absl::StrCat(content.factions.at(base.faction()).name(),
-                       "'s base in Campus Martius is past its field"));
+                       "'s base in Campus Martius is past the field"));
     }
   }
   return absl::OkStatus();
@@ -764,7 +764,7 @@ absl::Status CheckStandards(const Content& content) {
   for (const campus::Point& point : content.campus.points()) {
     if (std::hypot(point.x(), point.z()) >= field) {
       return absl::InvalidArgumentError(absl::StrCat(
-          "Campus Martius's ", point.name(), " is past its field"));
+          "Campus Martius's ", point.name(), " is past the field"));
     }
     if (point.barrier() != 0) {
       const auto barrier = content.monsters.kinds.find(point.barrier());
@@ -863,7 +863,7 @@ absl::Status CheckStart(const Content& content,
       quest->second.land() != cinematic.land()) {
     return absl::InvalidArgumentError(absl::StrCat(
         "it starts with ", quest->second.name(), " in ", quest->second.land(),
-        ", while its land is ", cinematic.land()));
+        ", while the cinematic is in ", cinematic.land()));
   }
   return absl::OkStatus();
 }

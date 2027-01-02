@@ -52,11 +52,11 @@ struct Hands {
   uint32_t npc = 0;
   /// An NPC that walked or turned before it stood.
   bool stopped = false;
-  /// How far an NPC has left its idles for a player, [0, 1].
+  /// How far an NPC has left the idles for a player, [0, 1].
   float heed = 0.0f;
 };
 
-/// How far a hand has let go of a weapon that is on its way to the back, from 0
+/// How far a hand has let go of a weapon that is on the way to the back, from 0
 /// to 1.
 float LetsGo(const Stow& stow);
 
@@ -95,13 +95,13 @@ class Idles {
   /// Has a ready stance, which the others wait for.
   bool readies() const { return !ready_.empty(); }
 
-  /// In order of application. A function of its arguments alone.
+  /// In order of application. A function of the arguments alone.
   std::vector<Playing> At(uint32_t id, float seconds, const Hands& hands) const;
 
-  /// The stance of that name on its last key. Empty for an unknown name.
+  /// The stance of that name on the last key. Empty for an unknown name.
   std::vector<Playing> Held(std::string_view name) const;
 
-  /// The idle of a pet under its owner's hand. Empty once it's over.
+  /// The idle of a pet under the owner's hand. Empty once it's over.
   std::vector<Playing> Petted(float seconds) const;
 
   PlayedMove MoveOf(const Playing& playing) const;

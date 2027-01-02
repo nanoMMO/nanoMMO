@@ -11,7 +11,7 @@ namespace nanommo {
 
 namespace {
 
-// A line bends round the head at the ends of its pieces.
+// A line bends round the head at the ends of the pieces.
 constexpr int kLinePieces = 3;
 
 void AddLine(std::vector<FacePiece>& pieces, const figures::EyeLine& line,

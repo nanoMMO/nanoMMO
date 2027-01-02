@@ -49,7 +49,7 @@ A heavy blow moves and lights up the whole picture, which can bring on dizziness
   | Linux and Android | None yet, and the switch in the game does it |
 
 - WCAG 2.3.1 allows three flashes within a second. Stormcaller, Scorched Earth and Heart of Stone have one
-  each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of its player alone.
+  each and take 20, 35 and 40 s to be ready again, and a client draws the flashes of the local player alone.
   A bolt lights the land up twice in 0.45 s, and the next one comes 3.3 s later or more (`Weather::Update`).
 
 ## Text
@@ -91,7 +91,7 @@ red and green (protanopia and deuteranopia) and one for blue and yellow (tritano
 | Color | Also told by | Usual | Red and green | Blue and yellow |
 |---|---|---|---|---|
 | Name of an enemy player | Crossed blades over it | `#F05C3E` | `#CE624A` | `#F04E40` |
-| Name of a monster | Its level in front | `#EB7858` | `#F8EC54` | `#C482EC` |
+| Name of a monster | The level in front | `#EB7858` | `#F8EC54` | `#C482EC` |
 | Name of an NPC | | `#B2C26E` | `#9884F0` | `#8CAC60` |
 | Damage that you take | A minus in front | `#E24A3A` | `#D65C38` | `#E24A3A` |
 | Healing | A plus in front | `#96CE68` | `#78B0FF` | `#6ECE82` |
@@ -106,7 +106,7 @@ red and green (protanopia and deuteranopia) and one for blue and yellow (tritano
   [Machado, Oliveira and Fernandes](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
   and measures how far apart two of them are in CIE76. It fails under 20. In the usual colors an enemy and a monster are
   9 apart for someone with protanopia, and 67 in the set for red and green.
-- The colors of the factions stay, as each faction has an emblem on its flags, and the ones for the rarity of an item
+- The colors of the factions stay, as each faction has flags with an emblem, and the ones for the rarity of an item
   stay as well.
 
 ## Keys, mouse and touch
@@ -132,7 +132,7 @@ The list on the Controls page changes the keys as well. A click on an action, fo
 and the action that had the key gets the old one in return. That way each action keeps one key, and a key has one
 action.
 
-![The list of keys on the Controls page, where Walk to the right waits for its new key](screens/choose-a-key.webp)
+![The list of keys on the Controls page, where Walk to the right waits for a new key](screens/choose-a-key.webp)
 
 ```
   settings.txtpb           ControlSettings::keys          KeysInUse()
@@ -165,7 +165,7 @@ it (`client/ui/control.h`).
 |---|---|
 | Tab, and with Shift | Goes to the next control, or to the one before |
 | Arrows | Go to the control beside this one, or move a slider and a choice to the left and the right |
-| Enter or Space | Presses it. On an item of the bag this opens its menu, to use, wear, split or drop it |
+| Enter or Space | Presses it. On an item of the bag this opens a menu, to use, wear, split or drop it |
 | 1 to 9 and 0 | Put the skill with the focus on the hotbar, on the Skills page |
 | Escape | Closes the window |
 
@@ -177,7 +177,7 @@ it (`client/ui/control.h`).
   in front Tab goes into it, and M opens the map there.
 - A part of a window that can be pressed is a `Control`, which is `ImGui::InvisibleButton` with
   `ImGuiButtonFlags_EnableNav`. A plain `InvisibleButton` is left for what the mouse alone does, such as turning the
-  figure on the Character page. A scrolling part needs `ImGuiChildFlags_NavFlattened`, or the arrows stop at its edge.
+  figure on the Character page. A scrolling part needs `ImGuiChildFlags_NavFlattened`, or the arrows stop at the edge.
 - Trading with another player and moving an item to a chosen slot still take the mouse, as both drag the item.
 
 ### A gamepad
@@ -185,9 +185,9 @@ it (`client/ui/control.h`).
 A gamepad plays the whole game, and with it the devices that reach a computer as one, such as the Xbox Adaptive
 Controller. Up to four are read as one, since a player may use two devices at a time, or play with a helper.
 
-| Button, by its name on an Xbox controller | In the world | In a window |
+| Button, by the name on an Xbox controller | In the world | In a window |
 |---|---|---|
-| Left stick | Walks, and runs at its edge | Walks, except in the menu |
+| Left stick | Walks, and runs at the edge | Walks, except in the menu |
 | Right stick | Turns the camera, and zooms with LT held | The same, except in the menu |
 | A | Jumps, and rises in water or on wings | Presses the control with the focus |
 | B | Dashes, and dives | Closes the window |
@@ -238,13 +238,13 @@ read slowly. Somebody who is blind still can't find the way, since the game has 
 | Reading speed | 50% to 300%, 100% at the start | macOS reads no slower than about 90% |
 | Read the chat | Off at the start | Adds what other players write |
 
-![Read aloud, Reading speed and Read the chat on the Accessibility page, with the focus on its name in the list](screens/read-aloud.webp)
+![Read aloud, Reading speed and Read the chat on the Accessibility page, with the focus on the name of the page in the list](screens/read-aloud.webp)
 
 | What is read | When |
 |---|---|
-| The window, and the control in it with its value and its tooltip | Tab or the arrows reach it, or the value changes. This cuts off the line before |
+| The window, and the control in it with the value and the tooltip | Tab or the arrows reach it, or the value changes. This cuts off the line before |
 | What an NPC says, the text of a quest, and an error of the login | It appears |
-| The target with its level, and its health | R or a click picks it, and at 75, 50, 25 and 10% |
+| The target, with level and health | R or a click picks it, and at 75, 50, 25 and 10% |
 | Your health | At 50, 25 and 10% |
 | The key that does something here, as "F, Talk to Storyteller" or "F, Go on" | You come into reach, or a talk opens |
 | Places, levels, finished quests, what you pick up and what the server refuses | They happen |
@@ -281,7 +281,7 @@ The page of the browser client, the website and these docs are HTML, which a scr
 | Page | What helps |
 |---|---|
 | The browser client, `client/ports/web/shell.html` | The canvas has the role `application` and a name, Tab reaches it, and "Loading" is told as it changes. The page can be zoomed from the menu of the browser, while a pinch on the canvas zooms the camera |
-| The website, `web/resources/views` | Each page has a title with its name, and the keyboard scrolls a table that is wider than a phone |
+| The website, `web/resources/views` | Each page has a title that names it, and the keyboard scrolls a table that is wider than a phone |
 | The docs, `docs/theme` | Links in a text are underlined, the search and the progress bar have names, and the arrows scroll wide tables |
 
 `tools/accessibility/check.mjs` runs [axe](https://github.com/dequelabs/axe-core) on eight pages of the docs and on the

@@ -123,7 +123,7 @@ bool Habitat::Allows(float x, float z) const {
 
 namespace {
 
-// One kind of plant and its number of PlantsOf().
+// One kind of plant and the number that PlantsOf() gives it.
 class Sower {
  public:
   Sower(const Terrain& terrain, const Survey& survey, const world::Plant& plant,

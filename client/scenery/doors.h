@@ -14,7 +14,7 @@ namespace nanommo {
 /// A body near a door.
 struct Passer {
   Vector3 at{};
-  /// False for an NPC that stands still, which would hold the door by its place
+  /// False for an NPC that stands still, which would hold the door beside it
   /// open all day, and for a monster. They push it where they walk into it.
   bool opens = true;
 };
@@ -32,7 +32,7 @@ float Swung(const HungDoor& door, float angle, std::span<const Passer> passers,
             float seconds);
 
 /// A place on a door at an angle, by where it is when closed. Turns it round
-/// the hinge line, which leans with the wall, and keeps its height.
+/// the hinge line, which leans with the wall, and keeps the height.
 Vector3 Turned(const HungDoor& door, Vector3 at, float angle);
 
 /// The doors of a town, as one mesh.

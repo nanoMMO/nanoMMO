@@ -37,7 +37,7 @@ inline bool Fights(uint32_t side, uint32_t faction) {
   return side == 0 || faction != side;
 }
 
-/// Damage dealt by one faction, with the step and the player of its last hit.
+/// Damage dealt by one faction, with the step and the player of the last hit.
 struct Taken {
   int health = 0;
   uint64_t last = 0;
@@ -87,7 +87,7 @@ struct Spawned {
   /// The standards that it came from and marches to, which is 0 for none.
   uint32_t point = 0;
   uint32_t goal = 0;
-  /// Its place among those of its standard, from 0. They stand side by side at
+  /// The place among those of the standard, from 0. They stand side by side at
   /// both ends of the way.
   uint32_t place = 0;
   /// Time to live, and the time since it fell.
@@ -117,7 +117,7 @@ enum class Phase { kLobby, kFight };
 
 class Field {
  public:
-  /// Time a dead boss stays, for its death animation.
+  /// Time a dead boss stays, for the death animation.
   static constexpr std::chrono::seconds kLies{5};
 
   /// A tower without a hit for this long is restored to full health.

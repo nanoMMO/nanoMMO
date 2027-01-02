@@ -32,7 +32,7 @@ struct Keys {
   bool may_dash = true;
 };
 
-/// What a body in the air has besides its Position. All zero on foot, apart
+/// What a body in the air has besides a Position. All zero on foot, apart
 /// from `tired`, `presses` and `dash`.
 struct Air {
   /// m/s, up. Below 0 in deep water during the dive after a long fall.

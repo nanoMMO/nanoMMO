@@ -1,9 +1,9 @@
 #version 330
 // Prints a model for a dark ground, with a light line round it, and ink where
-// its parts meet and in cuts down the side that's turned from the light.
+// the parts meet and in cuts down the side that's turned from the light.
 
 in vec2 fragTexCoord;
-// Its colors, unlit, and how deep it is in widths of the picture.
+// The colors, unlit, and how deep it is in widths of the picture.
 uniform sampler2D texture0;
 uniform sampler2D depths;
 uniform float deepest;
@@ -42,7 +42,7 @@ float Deep(vec2 at) {
   return texture(depths, at).r * deepest;
 }
 
-// From the lesser of the two slopes beside it, which keeps to its part.
+// From the lesser of the two slopes beside it, which keeps to one part.
 vec3 Facing(vec2 at) {
   const float kStep = 0.005;
   float here = Deep(at);
@@ -97,7 +97,7 @@ void main() {
   }
   facing = normalize(facing + vec3(0.0, 0.0, 0.001));
 
-  // Its edge away from the light is in shade on a flat thing as well.
+  // The edge away from the light is in shade on a flat thing as well.
   float light = dot(facing, normalize(kLight));
   float brink = 1.0 - texture(texture0, at + vec2(0.6, -0.7) * 0.075).a;
   float shade = max(1.0 - smoothstep(0.08, 0.52, light), 0.62 * brink);

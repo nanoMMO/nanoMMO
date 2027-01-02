@@ -10,7 +10,7 @@
 
 namespace nanommo {
 
-/// What stands in a HouseRoom with its back to a wall. Meters.
+/// What stands in a HouseRoom with the back to a wall. Meters.
 struct Furniture {
   enum class Kind : uint8_t {
     kShelf,
@@ -55,7 +55,7 @@ struct Furniture {
   bool Overlaps(const Furniture& other) const;
 };
 
-/// Ground floor of a house that players enter by its door. Meters, `across` to
+/// Ground floor of a house that players enter by the door. Meters, `across` to
 /// the right of the front and `ahead` out of it.
 ///
 /// ```
@@ -79,7 +79,7 @@ struct HouseRoom {
   float yaw = 0.0f;
   float half_x = 0.0f;
   float half_z = 0.0f;
-  /// Middle of the doorway across the front, its half width as drawn, and its
+  /// Middle of the doorway across the front, the half width as drawn, and the
   /// height at the jambs.
   float door = 0.0f;
   float opening = 0.0f;
@@ -107,7 +107,7 @@ struct HouseRoom {
   bool Has(float at_x, float at_z, float grow = 0.0f) const;
 };
 
-/// Floor, walls, furniture, steps and roof. The room needs its level.
+/// Floor, walls, furniture, steps and roof. The room needs a level.
 StoreyPlan PlanOf(const HouseRoom& room, const GroundHeight& ground);
 
 }  // namespace nanommo

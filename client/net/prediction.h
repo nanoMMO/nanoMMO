@@ -33,7 +33,7 @@ namespace nanommo {
 ///
 /// error_ is the old minus the new prediction, which Settle() blends out over
 /// two ticks. A dash starts from the drawn position of the frame before, with
-/// the way of its first part of a tick as an error.
+/// the way of the first part of a tick as an error.
 class Prediction {
  public:
   /// Applies one tick of input and queues it for replay.

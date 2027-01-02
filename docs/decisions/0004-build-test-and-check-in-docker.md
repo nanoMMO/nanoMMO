@@ -12,7 +12,7 @@ that's where it should be built and tested, the same way on any machine, CI's in
 ## Decision
 
 - One multi-stage `Dockerfile`, from Ubuntu's long-term support release, which the servers run
-  on too. It has a toolchain, a build, and the tests. Each server's image copies its program from
+  on too. It has a toolchain, a build, and the tests. Each server's image copies the program from
   the test stage, so an image builds only when every test passes.
 - Each check is a stage, which `docker build --target <stage> .` runs. They are `lint`,
   clang-format and cpplint, pinned, in a slim Python image, and `docs` (episode 1), then
@@ -42,7 +42,7 @@ that's where it should be built and tested, the same way on any machine, CI's in
   ([Code style and checks](../checks.md)).
 - Each build compiled protobuf and the rest again, until episode 43 put ccache in a cache mount
   that outlives the build, which CI moves in and out of GitHub's cache.
-- A private repository pays for CI's minutes, so from episode 43 its pushes get the tests, and the
+- A private repository pays for CI's minutes, so from episode 43 pushes there get the tests, and the
   slow checks run at night. Either way, a check that passed on the same tree doesn't run again.
 - The images build on the server for a deploy, and run the tests there first
   ([0016](0016-deploy-with-compose-to-one-server.md)).

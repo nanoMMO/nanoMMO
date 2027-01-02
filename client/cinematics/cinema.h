@@ -20,7 +20,7 @@
 namespace nanommo {
 
 /// Plays a cinematic in the renderer of the game, over the land that the player
-/// is in. The game goes on behind it, and its figures come back at the end.
+/// is in. The game goes on behind it, and the figures come back at the end.
 ///
 /// ```
 ///   Reel      phase, shot, film time -----> CinemaScreen, Sounds

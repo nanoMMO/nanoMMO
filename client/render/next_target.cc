@@ -26,7 +26,7 @@ bool OnScreen(const Camera3D& camera, float aspect, Vector3 at) {
 
 const Figure* NextTarget::Pick(std::span<const Figure> figures,
                                const View& view, double now) {
-  // Of a figure, over its feet.
+  // Of a figure, over the feet.
   constexpr float kMiddle = 1.0f;
   if (now - pressed_at_ > kForgets) {
     picked_.clear();

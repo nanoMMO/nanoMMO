@@ -72,7 +72,7 @@ class Characters {
   Characters(const rig::Rig& rig, Shader shader,
              const figures::Figures& figures);
 
-  /// A kind of monster on its rig, drawn in the tint it's given.
+  /// A kind of monster on a rig, drawn in the tint it's given.
   Characters(const rig::Rig& rig, const monsters::Body& body, float height,
              Shader shader);
   ~Characters();
@@ -85,10 +85,10 @@ class Characters {
   /// Of a kind of monster, in meters.
   float height() const { return height_; }
 
-  /// Half of its width and length, in meters.
+  /// Half of the width and length, in meters.
   Vector2 half() const { return half_; }
 
-  /// The color of most of a monster's body, without its tint.
+  /// The color of most of a monster's body, without the tint.
   Color coat() const { return coat_; }
 
   bool winged() const {
@@ -115,10 +115,10 @@ class Characters {
   /// Has the body's pieces ready to come off.
   void Loosen(const monsters::Body& body);
 
-  /// A bone by its joint's name, or -1.
+  /// A bone by the joint's name, or -1.
   int BoneOf(std::string_view joint) const;
 
-  /// The corners of what comes off at a bone, in meters from its joint and
+  /// The corners of what comes off at a bone, in meters from the joint and
   /// unturned. None for a bone that no piece comes off at.
   std::vector<Vector3> CornersOf(int bone) const;
 
@@ -141,7 +141,7 @@ class Characters {
   /// Grows the hairstyles that nobody has shown yet.
   void GrowHairs() const;
 
-  /// Poses the figure and adds its meshes, to draw with others. `cells` gets
+  /// Poses the figure and adds the meshes, to draw with others. `cells` gets
   /// those of a corrupted figure, for cells_instanced.vert.
   void Draw(const Figure& figure, Color color, Instances& into,
             Instances* cells = nullptr) const;
@@ -178,7 +178,7 @@ class Characters {
     items::Slot slot = items::SLOT_NONE;
   };
 
-  /// Clothes that fit one character, with models that share its bones.
+  /// Clothes that fit one character, with models that share the bones.
   struct Garment {
     const Cut* cut = nullptr;
     Model model{};
@@ -191,7 +191,7 @@ class Characters {
     Rear hood_rear;
   };
 
-  /// A hand, how many straps lie under its strap, and the garments under them.
+  /// A hand, how many straps lie under the strap, and the garments under them.
   struct StrapKey {
     std::size_t hand = 0;
     int layer = 0;
@@ -227,7 +227,7 @@ class Characters {
     float beat_ms = 0.0f;
   };
 
-  /// The move of rig::Rig.dash, with the times of its last two keys.
+  /// The move of rig::Rig.dash, with the times of the last two keys.
   struct Darting {
     RiggedMove move;
     float held_ms = 0.0f;
@@ -321,7 +321,7 @@ class Characters {
 
   static void Unload(Character& character);
 
-  /// How much slower than its clip a gait plays.
+  /// How much slower than the clip a gait plays.
   static float Pace(const Character& character, protocol::Motion motion);
   static Pose PoseFor(const Character& character, protocol::Motion motion,
                       float time);
@@ -330,7 +330,7 @@ class Characters {
 
   void PoseBody(const Character& character, const Figure& figure) const;
 
-  /// Turns the right hand back along its forearm, as the stance has it bent
+  /// Turns the right hand back along the forearm, as the stance has it bent
   /// for a blade that points ahead.
   static void RestHand(const Character& character, float share);
 
@@ -357,12 +357,12 @@ class Characters {
   void PoseFight(const Character& character, const Figure& figure) const;
 
   /// Adds what an idle figure does to the current pose, without the matrices.
-  /// `leaving` is for the figure's `from`. One that comes has its moves by
+  /// `leaving` is for the figure's `from`. One that comes has the moves by
   /// `moved` from the start.
   void PoseIdle(const Character& character, const Figure& figure, bool leaving,
                 float share, float moved = 1.0f) const;
 
-  /// Puts what the hands hold in them, on the back or on its way there, along
+  /// Puts what the hands hold in them, on the back or on the way there, along
   /// with the arms.
   void Carry(const Character& character, const Figure& figure) const;
 
@@ -408,14 +408,14 @@ class Characters {
 
   struct Weapon {
     Model model;
-    /// A staff's gem, with its brightness for the shader's emission.
+    /// A staff's gem, with the brightness for the shader's emission.
     std::optional<Model> glow;
-    /// What its picture shows in the model's place.
+    /// What the picture shows in the model's place.
     std::optional<Model> picture;
-    /// Leather around it while it hangs on the back, in meters from its grip.
+    /// Leather around it while it hangs on the back, in meters from the grip.
     std::optional<Mesh> bands;
     float light = 0.0f;
-    /// From the model's units to meters from its grip, and from there to
+    /// From the model's units to meters from the grip, and from there to
     /// each of the hands.
     Matrix sized;
     std::array<Matrix, 2> grips;
@@ -455,7 +455,7 @@ class Characters {
   const Weapon* HeldIn(std::size_t hand, const Figure& figure) const;
 
   struct Swing {
-    /// Variants, each followed by its mirror image where the hands are empty.
+    /// Variants, each followed by a mirror image where the hands are empty.
     std::vector<RiggedMove> moves;
     /// Moves per variant.
     std::size_t sides = 1;
@@ -480,7 +480,7 @@ class Characters {
   Vector2 half_{0.3f, 0.3f};
   Color coat_ = WHITE;
   mutable Outfits outfits_;
-  /// Of the figure posed last, from its space to the model's.
+  /// Of the figure posed last, from the space of that figure to the model's.
   mutable std::array<Matrix, 2> carried_{};
   std::map<uint32_t, Weapon> weapons_;
   std::map<uint32_t, Cut> cuts_;

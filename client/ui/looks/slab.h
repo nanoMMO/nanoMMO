@@ -15,7 +15,7 @@ void Slab(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed, float alpha,
 /// Light in a Hollow() that is empty.
 inline constexpr float kEmptyLight = 0.12f;
 
-/// A place cut into a slab, with a pool of light in its middle for what lies
+/// A place cut into a slab, with a pool of light in the middle for what lies
 /// in it. lights is the share of that light.
 void Hollow(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t seed,
             float lights);

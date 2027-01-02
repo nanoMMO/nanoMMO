@@ -1,6 +1,6 @@
-{#- The home page. Its front matter has the tagline, the buttons, the ways in, the diagram and the episodes, and
-    its text is the lead. The pages of the docs come from the navigation, a group of pages inside a section as a
-    single link to its first. -#}
+{#- The home page. The front matter has the tagline, the buttons, the ways in, the diagram and the episodes, and
+    the text is the lead. The pages of the docs come from the navigation, a group of pages inside a section as a
+    single link to the first. -#}
 {% extends "main.html" %}
 
 {% macro first_page(item) -%}
@@ -13,7 +13,7 @@
   {%- endfor -%}
 {%- endmacro %}
 
-{#- Where a button leads, to a page of the docs, named by its file with a heading's `anchor` if it has one, or to an address. -#}
+{#- Where a button leads, to a page of the docs, named by the file with a heading's `anchor` if it has one, or to an address. -#}
 {% macro href(action) -%}
   {%- if action.page -%}
     {%- for p in nav.pages if p.file.src_uri == action.page -%}{{ p.url | url }}{%- endfor -%}

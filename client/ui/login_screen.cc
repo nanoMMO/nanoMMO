@@ -121,7 +121,7 @@ Column ColumnNow() {
   return column;
 }
 
-// Darkens the picture round the column, less the further from its texts, which
+// Darkens the picture round the column, less the further from the texts, which
 // have a contrast of 4.5 or more with what's behind them.
 void DrawShade(ImDrawList* draw, const Column& column) {
   constexpr int kAcross = 16;
@@ -217,7 +217,7 @@ std::string FourLines(const std::string& fingerprint) {
   return absl::StrJoin(lines, "\n");
 }
 
-// What the login server refuses, by its text in English.
+// What the login server refuses, by the text in English.
 LoginScreen::About AboutOf(std::string_view refusal) {
   using About = LoginScreen::About;
   for (const auto& [text, about] : {
@@ -896,7 +896,7 @@ void LoginScreen::BuildQuestion() {
     Space(12.0f);
     say(kAsh, Tr("Trusted"));
     say(kChalk, question.trusted.empty()
-                    ? std::string(Tr("Its file holds no certificate."))
+                    ? std::string(Tr("The saved file holds no certificate."))
                     : FourLines(question.trusted));
     Space(12.0f);
     say(kAsh, Tr("Sent now"));
@@ -904,7 +904,7 @@ void LoginScreen::BuildQuestion() {
     Space(12.0f);
     say(kAsh, Tr("New certificates on the server bring a new authority, and "
                  "so would someone between this client and the server. Trust "
-                 "the new one if its fingerprint is the one the server's "
+                 "the new one if the fingerprint is the one the server's "
                  "owner gave you."));
   } else {
     say(kChalk,

@@ -10,7 +10,7 @@ The code says what the game does, and a commit says what changed. Neither says w
 and not another, and that's what gets lost first.
 
 - The why survives the people who knew it. A choice made in episode 13 still shapes the game,
-  and its record keeps the reasons and the numbers for whoever comes after the people who weighed
+  and the record keeps the reasons and the numbers for whoever comes after the people who weighed
   it.
 - Newcomers learn the shape of the code. Read top to bottom, the records are the game's
   architecture in the order it was built, each with the problem it answered.
@@ -30,7 +30,7 @@ one commit could undo, or that the code makes plain, needs none.
 
 - One file for each decision, named with the next number and a short title, such as
   `0025-a-short-title.md`, from [template.md](template.md).
-- Its sections are the status, the context, with the episode it came up in, the decision, the
+- The sections are the status, the context, with the episode it came up in, the decision, the
   alternatives considered, and the consequences. An alternative goes in only if it was weighed,
   or if it's the obvious one, and then it says it wasn't weighed. Name the files, the settings and
   the numbers, with where each number was measured.
@@ -38,7 +38,7 @@ one commit could undo, or that the code makes plain, needs none.
   ([0005](0005-the-history-is-the-curriculum.md)) or a migration that has run
   ([0015](0015-migrations-with-flyway.md)). To change a decision, write a new record, and set the
   old one's status to `Superseded by` the new one. That line is the only edit an accepted record
-  gets, apart from its wording, which 0.97.7 changed in the records up to 0047 without changing
+  gets, apart from the wording, which 0.97.7 changed in the records up to 0047 without changing
   what they say.
 - Add it to the index below, in the group it's about, or in a new group if none fits.
 
@@ -80,14 +80,14 @@ The records by what they're about, each group in the order they were written.
 | [0012](0012-tcp-for-inputs-udp-for-worlds.md) | TCP for inputs and messages, UDP for the worlds | Accepted | 3, 9 |
 | [0022](0022-numbered-inputs-and-client-side-prediction.md) | Numbered inputs, and client-side prediction | Accepted | 68 |
 | [0023](0023-draw-everyone-else-in-the-past.md) | Draw everyone else 100 milliseconds in the past | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 69 |
-| [0024](0024-leave-out-what-has-not-changed.md) | Leave out of each world what hasn't changed, by its pieces' hashes | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 70 |
+| [0024](0024-leave-out-what-has-not-changed.md) | Leave out of each world what hasn't changed, by the pieces' hashes | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 70 |
 | [0032](0032-the-browser-reaches-the-servers-through-a-gateway.md) | A browser reaches the servers through a WebSocket gateway | Accepted | 80 |
 | [0046](0046-the-servers-send-their-sentences-as-their-english-and-args-for-the-client-to-translate.md) | The servers send their sentences as their English and args, which the client translates | Accepted | 96 |
-| [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes its nearest first, under a budget of bytes a tick | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 103 |
-| [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | A unit's place goes apart from the rest of it, and a world is its changes alone | Accepted | 0.118.63 |
+| [0052](0052-each-clients-world-takes-its-nearest-first-under-a-budget-of-bytes-a-tick.md) | Each client's world takes the nearest first, under a budget of bytes a tick | Accepted, amended by [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | 103 |
+| [0066](0066-a-units-place-goes-apart-and-a-world-is-its-changes-alone.md) | A unit's place goes apart from the rest of it, and a world is the changes alone | Accepted | 0.118.63 |
 | [0067](0067-a-place-has-a-storey-and-a-step-finds-the-floor-it-lands-on.md) | A place has a storey, and a step finds the floor it lands on | Accepted | 0.118.63 |
 | [0069](0069-loot-lies-on-the-ground-in-the-worlds-memory-and-goes-to-clients-over-tls-when-it-changes.md) | Loot lies on the ground in the world's memory, and goes to clients over TLS when it changes | Accepted | 0.118.63 |
-| [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings its floors, and a land holds several | Accepted | 0.118.63 |
+| [0070](0070-a-structure-brings-its-own-floors-and-a-land-holds-several.md) | A structure brings floors with it, and a land holds several | Accepted | 0.118.63 |
 | [0073](0073-the-instances-of-a-world-share-their-chat-through-a-redis-stream.md) | The instances of a world share their chat through a Redis stream | Accepted | 0.118.70 |
 
 ### Saving
@@ -98,7 +98,7 @@ The records by what they're about, each group in the order they were written.
 | [0013](0013-save-players-through-redis.md) | Save the players through Redis, and a saver that takes them to MySQL | Accepted | 13 |
 | [0015](0015-migrations-with-flyway.md) | Change the tables with Flyway's migrations | Accepted | 18 |
 | [0021](0021-guilds-in-mysql-transactions.md) | Guild changes as MySQL transactions, and invitations in Redis | Accepted, amended by [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | 66, 67 |
-| [0027](0027-gold-in-the-bag.md) | Gold in the bag's message, with its revision | Accepted | 74 |
+| [0027](0027-gold-in-the-bag.md) | Gold in the bag's message, with the same revision | Accepted | 74 |
 | [0028](0028-a-trade-is-checked-against-the-bags-and-saved-as-one.md) | A trade is checked against the bags, and saved as one | Accepted | 75 |
 | [0071](0071-mysql-and-the-logins-on-a-thread-beside-the-tick.md) | MySQL and the logins run on a thread beside the tick | Accepted | 0.118.64 |
 | [0074](0074-gold-for-a-guilds-bank-travels-in-the-bag-until-mysql-has-it.md) | Gold for a guild's bank travels in the bag until MySQL has it | Accepted | 0.118.77 |
@@ -110,15 +110,15 @@ The records by what they're about, each group in the order they were written.
 | [0011](0011-a-login-server-of-its-own.md) | A separate login server, with Argon2id and one-time tokens | Accepted | 5, 6 |
 | [0014](0014-tls-with-an-authority-of-our-own.md) | TLS 1.3 between the clients and the servers, with a private certificate authority | Accepted, amended by [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | 14 |
 | [0025](0025-the-server-checks-what-a-client-asks-for.md) | The server checks what a client asks for, and a red-team client tries it | Accepted | 72 |
-| [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | A downloaded client asks for its server, and trusts a server's authority once its player has compared its fingerprint | Accepted, amended by [0075](0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md) | 116 |
-| [0075](0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md) | A downloaded client starts at our server and ships its authority | Accepted | 0.118.79 |
+| [0063](0063-a-downloaded-client-asks-for-its-server-and-trusts-a-servers-authority-once-its-player-has-compared-its-fingerprint.md) | A downloaded client asks for a server, and trusts the server's authority once the player has compared the fingerprint | Accepted, amended by [0075](0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md) | 116 |
+| [0075](0075-a-downloaded-client-starts-at-our-server-and-ships-its-authority.md) | A downloaded client starts at our server and ships the server's authority | Accepted | 0.118.79 |
 
 ### The client
 
 | Number | Title | Status | Episode |
 |---|---|---|---|
 | [0006](0006-draw-the-client-with-vulkan.md) | Draw the client with Vulkan | Superseded by [0007](0007-draw-the-client-with-raylib-and-imgui.md) | 2, as first written |
-| [0007](0007-draw-the-client-with-raylib-and-imgui.md) | Draw the client with raylib, and its interface with Dear ImGui | Accepted | 2 |
+| [0007](0007-draw-the-client-with-raylib-and-imgui.md) | Draw the client with raylib, and the interface with Dear ImGui | Accepted | 2 |
 | [0029](0029-the-client-in-a-browser-with-emscripten.md) | The client in a browser, with Emscripten and WebGL 2 | Accepted | 76 |
 | [0030](0030-offline-the-client-runs-the-worlds-rules.md) | Offline, the client runs the world's rules | Accepted | 78 |
 | [0044](0044-looks-are-chosen-once-and-names-show-over-whoever-is-pointed-at-or-picked.md) | Looks are chosen once, as places in the content's lists, and names show over whoever's pointed at or picked | Accepted | 94 |
@@ -139,19 +139,19 @@ The records by what they're about, each group in the order they were written.
 | [0033](0033-players-fight-each-other-in-duels-that-end-at-one-health.md) | Players fight each other in duels, which end at one health | Accepted | 81 |
 | [0034](0034-duel-blows-are-checked-where-the-attacker-saw-the-target.md) | Duel blows are checked where the attacker saw the target, up to 200 milliseconds back | Accepted | 82 |
 | [0035](0035-a-monsters-skill-lands-where-it-was-aimed.md) | A monster's skill lands where it was aimed, after a telegraph players can step out of | Accepted | 83 |
-| [0036](0036-a-boss-fights-who-hurt-it-most-and-shares-its-death.md) | A boss fights whoever's hurt it most, and its death is everyone's who took 5% of its health | Accepted | 84 |
+| [0036](0036-a-boss-fights-who-hurt-it-most-and-shares-its-death.md) | A boss fights whoever's hurt it most, and the death is everyone's who took 5% of the boss's health | Accepted | 84 |
 | [0040](0040-check-the-content-as-a-graph-with-smollergraph.md) | Check the content as a graph, with smollerGraph, in the tests | Accepted | 90 |
 | [0041](0041-guilds-at-war-hurt-each-other-anywhere.md) | Guilds at war hurt each other anywhere, for half an hour, and count their kills | Accepted | 91 |
 | [0042](0042-a-war-kill-counts-once-and-nobody-leaves-a-war.md) | A war kill counts once, a victim scores once every five minutes, and nobody leaves a war | Accepted | 92 |
 | [0043](0043-craft-from-the-bag-without-a-station-and-a-recipe-needs-all-it-takes.md) | Craft from the bag, without a station, and a recipe needs all it takes | Accepted | 93 |
-| [0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md) | A faction is sworn to once, at its herald, guilds have none, and it means nothing in a fight yet | Accepted | 97 |
-| [0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md) | Campus Martius is its world's instance, with one land, open on a schedule | Accepted | 98 |
+| [0047](0047-a-faction-is-sworn-to-once-at-its-herald-and-means-nothing-in-a-fight-yet.md) | A faction is sworn to once, at the herald, guilds have none, and it means nothing in a fight yet | Accepted | 97 |
+| [0048](0048-campus-martius-is-its-worlds-instance-with-one-land-open-on-a-schedule.md) | Campus Martius is an instance of the world, with one land, open on a schedule | Accepted | 98 |
 | [0049](0049-players-go-to-campus-martius-by-their-herald-are-saved-by-them-and-sent-home-as-it-closes.md) | Players go to Campus Martius by their herald, with a Move, are saved by them, and are sent home as it closes | Accepted | 99 |
-| [0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions are enemies in Campus Martius alone, and its kills are kept in memory | Accepted | 100 |
-| [0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | A standard goes to the faction that hurt its boss most, and a guardian holds it for them | Accepted | 104 |
+| [0050](0050-factions-are-enemies-in-campus-martius-alone-and-its-kills-are-kept-in-memory.md) | Factions are enemies in Campus Martius alone, and the kills there are kept in memory | Accepted | 100 |
+| [0054](0054-a-standard-goes-to-the-faction-that-hurt-its-boss-most-and-a-guardian-holds-it-for-them.md) | A standard goes to the faction that hurt the boss most, and a guardian holds it for them | Accepted | 104 |
 | [0055](0055-towers-fall-to-the-faction-that-hurt-them-most-and-the-board-ranks-by-a-score.md) | Towers fall to the faction that hurt them most, and the board ranks by a score | Accepted | 106 |
 | [0072](0072-resource-nodes-come-from-the-seed-and-the-server-sends-those-that-are-gone.md) | Resource nodes come from the seed of the land, and the server sends those that are gone | Accepted | 0.118.69 |
-| [0076](0076-the-guardian-of-a-standard-sends-out-small-guardians-for-its-faction.md) | The guardian of a standard sends out small guardians for its faction | Accepted | 0.118.80 |
+| [0076](0076-the-guardian-of-a-standard-sends-out-small-guardians-for-its-faction.md) | The guardian of a standard sends out small guardians for the faction that holds it | Accepted | 0.118.80 |
 
 ### Deployment and monitoring
 

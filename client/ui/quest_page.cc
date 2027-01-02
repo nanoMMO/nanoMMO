@@ -79,7 +79,7 @@ std::string Hunted(const Content& content, const quests::Kill& kill) {
                                 kill.count());
 }
 
-/// The next step of a quest in progress, for its row in the list.
+/// The next step of a quest in progress, for the row in the list.
 std::string NextStep(const Content& content, const quests::Quest& quest,
                      uint32_t saved) {
   if (Finished(quest, saved)) {

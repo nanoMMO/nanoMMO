@@ -109,7 +109,7 @@ TEST(SkyIslandContent, RefusesSizesThatDontAddUp) {
             "deep above 0");
   EXPECT_EQ(Refusal([](auto& island) { island.set_wide(1.5f); }),
             "Meadows has a sky island at 40, -20 with a wide of 1.5, which is "
-            "a share of its length above 0 and up to 1");
+            "a share of the length above 0 and up to 1");
   EXPECT_EQ(Refusal([](auto& island) { island.set_ragged(1.0f); }),
             "Meadows has a sky island at 40, -20 with a ragged of 1, which is "
             "a share below 1");
@@ -118,7 +118,7 @@ TEST(SkyIslandContent, RefusesSizesThatDontAddUp) {
             "which are shares");
   EXPECT_EQ(Refusal([](auto& island) { island.set_open(36.0f); }),
             "Meadows has a sky island at 40, -20, whose level circle of 36 m "
-            "comes too close to its edge");
+            "comes too close to the edge");
 }
 
 TEST(SkyIslandContent, RefusesAnIslandTooLowOrPastTheEdgeOfTheLand) {

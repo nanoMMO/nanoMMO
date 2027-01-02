@@ -156,7 +156,7 @@ std::optional<Interpolation::Place> Interpolation::At(
     if (to == snapshots_.cend()) {
       return std::nullopt;
     }
-    // First seen after `then`. Hold it at its first position.
+    // First seen after `then`. Hold it at the first position.
     const Position& at = places(*to).at(id);
     return Place{.x = at.x.metres(),
                  .z = at.z.metres(),

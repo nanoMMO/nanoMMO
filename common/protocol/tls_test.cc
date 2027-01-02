@@ -345,16 +345,16 @@ TEST(LearnAuthority, RefusesAChainThatDoesntEndWithTheAuthorityThatSignedIt) {
 
   EXPECT_TRUE(absl::StrContains(
       nanommo::LearnAuthority("127.0.0.1", without.port()).status().message(),
-      "without its authority"));
+      "without the authority"));
   EXPECT_TRUE(absl::StrContains(
       nanommo::LearnAuthority("127.0.0.1", twice.port()).status().message(),
       "isn't an authority's"));
   EXPECT_TRUE(absl::StrContains(
       nanommo::LearnAuthority("127.0.0.1", theirs.port()).status().message(),
-      "fails a check with the authority it sends"));
+      "fails a check with the authority that"));
   EXPECT_TRUE(absl::StrContains(
       nanommo::LearnAuthority("127.0.0.1", impostor.port()).status().message(),
-      "fails a check with the authority it sends"));
+      "fails a check with the authority that"));
   EXPECT_TRUE(nanommo::LearnAuthority("127.0.0.1", ours.port()).ok());
 }
 

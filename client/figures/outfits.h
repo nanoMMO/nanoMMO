@@ -17,11 +17,11 @@ struct Skinned {
   std::vector<Color> colors;
   std::vector<std::array<unsigned char, 4>> bones;
   std::vector<Vector4> weights;
-  /// Which corner of its faces each is, from 0 to 2.
+  /// Which corner of the faces each is, from 0 to 2.
   std::vector<unsigned char> nths;
   /// As corner_marks.h has them.
   std::vector<unsigned char> marks;
-  /// A rounded normal and a color among its neighbors, as PackRounded in
+  /// A rounded normal and a color among the neighbors, as PackRounded in
   /// triangles.h packs them, or empty for a mesh without them.
   std::vector<Vector2> rounded;
   std::vector<unsigned int> faces;
@@ -29,7 +29,7 @@ struct Skinned {
 
 Skinned Weld(const Mesh& mesh);
 
-/// What figures wear, each outfit in one mesh with its colors in it, which
+/// What figures wear, each outfit in one mesh with the colors in it, which
 /// takes one draw call for the lot.
 class Outfits {
  public:

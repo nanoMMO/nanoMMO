@@ -53,7 +53,7 @@ class Filter {
   float g_ = 0.0f;
 };
 
-/// A sine whose frequency can glide without a click, as it keeps its phase.
+/// A sine whose frequency can glide without a click, as it keeps the phase.
 class Oscillator {
  public:
   float Next(float hertz);

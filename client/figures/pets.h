@@ -25,7 +25,7 @@ class Weather;
 /// stroke. The server sends what a player wears, and each client moves the
 /// pets separately.
 ///
-/// A pet stays away while its owner rides, flies or swims, and forms again next
+/// A pet stays away while the owner rides, flies or swims, and forms again next
 /// to them on the ground.
 class Pets {
  public:
@@ -43,7 +43,7 @@ class Pets {
     Weather& weather;
   };
 
-  /// The body of a pet, by its item.
+  /// The body of a pet, by item.
   void Learn(uint32_t item, LazyCharacters::Build build) {
     looks_.Add(item, std::move(build));
   }
@@ -69,9 +69,9 @@ class Pets {
   struct Pet {
     Summons summons;
     Figure figure;
-    /// Radians that its owner has turned to it.
+    /// Radians that the owner has turned to it.
     float turned = 0.0f;
-    /// Risen since its owner began to stroke it.
+    /// Risen since the owner began to stroke it.
     int hearts = 0;
 
     bool there() const { return summons.item != 0; }

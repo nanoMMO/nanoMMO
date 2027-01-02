@@ -35,27 +35,27 @@ constexpr float kDrop = 0.3f;
 // In m/s², and in m/s across the hill's top.
 constexpr float kPull = 9.8f;
 constexpr float kRunning = 1.2f;
-// In meters along the stream's top before its lip, where the water speeds up
-// to Falls::kLeaving, and where its curve over the lip begins.
+// In meters along the stream's top before the lip, where the water speeds up
+// to Falls::kLeaving, and where the curve over the lip begins.
 constexpr float kRushing = 4.0f;
 constexpr float kBends = 0.7f;
-// Around the body of a fall. Even, for its two sides to meet.
+// Around the body of a fall. Even, for the two sides to meet.
 constexpr int kRound = 20;
-// Depth of the body to the front and to the back, as shares of its width, and
+// Depth of the body to the front and to the back, as shares of the width, and
 // the meters down in which it gets there.
 constexpr float kFront = 0.3f;
 constexpr float kBack = 0.12f;
 constexpr float kFills = 1.6f;
-// In meters, how far the lip's middle is ahead of its two ends.
+// In meters, how far the lip's middle is ahead of the two ends.
 constexpr float kBowed = 0.8f;
 // In meters over the water it lands in, where the body spreads into foam.
 constexpr float kFoot = 2.2f;
-// Of a fall from an island that lands, how much is spray at its foot.
+// Of a fall from an island that lands, how much is spray at the foot.
 constexpr float kLands = 0.5f;
 // In m/s, where the drag of the air holds the fall.
 constexpr float kFastest = 15.0f;
 // Of the way to the edge of a sheet, where the shader lets the water end. The
-// body of a fall is as wide as that at its lip.
+// body of a fall is as wide as that at the lip.
 constexpr float kEnds = 0.85f;
 
 // The time is in seconds.
@@ -67,7 +67,7 @@ struct Step {
   bool falls;
 };
 
-// Speed of a stream in m/s, `left` meters before its curve begins.
+// Speed of a stream in m/s, `left` meters before the curve begins.
 float RushAt(float left) {
   return std::lerp(Falls::kLeaving, kRunning,
                    std::clamp(left / kRushing, 0.0f, 1.0f));
@@ -87,7 +87,7 @@ float FastAt(float speed) {
 // Meters ahead of where the water left, in the drag of the air.
 float AheadAt(float t) { return Falls::kLeaving * t / (1.0f + 0.35f * t); }
 
-// The middle of the stream, from its source to under the sea.
+// The middle of the stream, from the source to under the sea.
 std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
                          const std::vector<float>& acrosses) {
   const auto ground = [&](float out) {
@@ -149,7 +149,7 @@ std::vector<Step> Course(const Terrain& terrain, const Fall& fall,
   return course;
 }
 
-// Mesh of a stream and its fall, a grid of rows along the water:
+// Mesh of a stream and the fall, a grid of rows along the water:
 //
 //   on the land                 in the air
 //   -----*----*----*-----        .-*--*--*-.      front
@@ -162,7 +162,7 @@ class Sheets {
     Vector3 at{};
     Vector3 normal{};
     // From the middle, in meters, which counts the depth of a fall's body too,
-    // for strokes and foam to keep their width around its sides.
+    // for strokes and foam to keep their width around the sides.
     float across = 0.0f;
     // From the middle at 0 to the edge at 1.
     float side = 0.0f;
@@ -257,7 +257,7 @@ class Sheets {
     return box;
   }
 
-  // `nth` is the corner of its triangles.
+  // `nth` is the corner of the triangles.
   void Add(const Drop& drop, const Row& row, int nth) {
     positions_.insert(positions_.end(), {drop.at.x, drop.at.y, drop.at.z});
     uvs_.insert(uvs_.end(), {row.since, drop.across});
@@ -283,7 +283,7 @@ class Sheets {
   std::vector<BoundingBox> boxes_;
 };
 
-// Where the middle of a fall is after it left the land, in the plane of its
+// Where the middle of a fall is after it left the land, in the plane of the
 // way out.
 struct Drip {
   Vector3 at;
@@ -293,8 +293,8 @@ struct Drip {
   float foot = 0.0f;
 };
 
-// The edge that a stream runs over, in meters ahead of its middle, by the
-// columns from its left to its right end.
+// The edge that a stream runs over, in meters ahead of the middle, by the
+// columns from the left to the right end.
 using Lip = std::array<float, kRound / 2 + 1>;
 
 // From where the water ends on the left, at -kEnds, to the right.
@@ -316,8 +316,8 @@ float SpeedAt(float t) {
                     kFastest * std::tanh(kPull * t / kFastest));
 }
 
-// Of its width at the lip. A fall draws together as it speeds up, and spreads
-// where it thins out and over its foot.
+// Of the width at the lip. A fall draws together as it speeds up, and spreads
+// where it thins out and over the foot.
 float WideAt(float fallen, const Drip& drip) {
   constexpr float kDrawn = 0.22f;
   constexpr float kWithin = 9.0f;
@@ -325,7 +325,7 @@ float WideAt(float fallen, const Drip& drip) {
          0.45f * drip.thinned + 0.5f * drip.foot * drip.foot;
 }
 
-// The body of a fall around `drips`. `out` is its way on the ground, and it's
+// The body of a fall around `drips`. `out` is the way on the ground, and it's
 // `width` wide at the lip.
 std::vector<Sheets::Row> BodyOf(const std::vector<Drip>& drips, Vector2 out,
                                 float width, const Lip& lip) {
@@ -404,7 +404,7 @@ Lip LipOf(const SkyIslands& sky, const SkyStream& stream) {
   return lip;
 }
 
-// The water on top of a floating island, from its spring to where its fall
+// The water on top of a floating island, from the spring to where the fall
 // begins, cut out of a fine grid:
 //
 //     .-------.
@@ -487,7 +487,7 @@ class SkyWater {
   float lasts() const { return Since(all_); }
 
  private:
-  // Meters past the banks, which hide its sides.
+  // Meters past the banks, which hide the sides.
   static constexpr float kPastBanks = 0.5f;
   // Meters it stays inside of the edge beside the lip.
   static constexpr float kInside = 0.45f;
@@ -614,7 +614,7 @@ class SkyWater {
   float all_;
 };
 
-// The fall of a floating island, from the bend of its stream at `since`, into
+// The fall of a floating island, from the bend of the stream at `since`, into
 // the water under it or the pool of `brook`. Without one it parts into spray
 // in the air.
 std::vector<Drip> FallOf(const Terrain& terrain, const SkyStream& stream,
@@ -681,8 +681,8 @@ float SideAt(const Brook& brook, float x, float z) {
   return std::min(kEnds * side, 1.0f);
 }
 
-// The pool of a brook, in rings out from where the fall comes down. Its foam
-// goes the same way. It's level up to its banks, and over the ground past them.
+// The pool of a brook, in rings out from where the fall comes down. The foam
+// goes the same way. It's level up to the banks, and over the ground past them.
 std::vector<Sheets::Row> PoolOf(const Terrain& terrain, const Brook& brook) {
   constexpr int kSides = 36;
   constexpr float kRing = 0.4f;
@@ -720,7 +720,7 @@ std::vector<Sheets::Row> PoolOf(const Terrain& terrain, const Brook& brook) {
   return rows;
 }
 
-// A brook over the ground, from inside its pool.
+// A brook over the ground, from inside the pool.
 std::vector<Sheets::Row> RowsOf(const Terrain& terrain, const Brook& brook) {
   constexpr int kColumns = 6;
   constexpr float kIn = 0.8f;
@@ -977,7 +977,7 @@ int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
     thinned.clear();
   }
 
-  // Its alpha goes into the mask of the outlines as it is.
+  // The alpha goes into the mask of the outlines as it is.
   rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE,
                             RL_ZERO, RL_FUNC_ADD, RL_FUNC_ADD);
   rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
@@ -988,7 +988,7 @@ int Falls::Draw(std::span<const Raised> sheets, const Atmosphere& atmosphere,
   }
   if (!thinned.empty()) {
     rlDisableDepthMask();
-    // Takes the square of its alpha off the mask, which keeps the outlines of
+    // Takes the square of the alpha off the mask, which keeps the outlines of
     // what shows through and leaves none at the rim.
     rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
                               RL_SRC_ALPHA, RL_ONE, RL_FUNC_ADD,

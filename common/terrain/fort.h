@@ -20,7 +20,7 @@ struct TurnedBox {
   Place At(float aside, float along) const;
   /// {aside, along} of a place, the inverse of At().
   std::pair<float, float> From(Place at) const;
-  /// From its edge, negative inside.
+  /// From the edge, negative inside.
   float Away(Place at) const;
 };
 

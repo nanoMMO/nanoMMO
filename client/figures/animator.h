@@ -30,7 +30,7 @@ bool Going(protocol::Motion motion);
 
 /// A part that has come off a monster, where it fell.
 struct Loose {
-  /// The bone it came off at, in its kind's model.
+  /// The bone it came off at, in the model of the kind.
   int bone = 0;
   Placing where;
   /// From 0 to 1, as a figure's.
@@ -84,7 +84,7 @@ struct Leap {
   float open = 0.0f;
   /// Seconds of level flight.
   float level = 0.0f;
-  /// From 0 to 1, how far the mount dips its claws into the water below.
+  /// From 0 to 1, how far the mount dips the claws into the water below.
   float dips = 0.0f;
 
   static constexpr float kFell = 1.0f;
@@ -109,7 +109,7 @@ struct Rush {
   float due = 0.0f;
 };
 
-/// The foot of the plant or crystal that a player harvests, and its color.
+/// The foot of the plant or crystal that a player harvests, with a color.
 struct Reaped {
   Vector3 at{};
   Color color{};
@@ -119,13 +119,13 @@ struct Figure {
   uint32_t id = 0;
   std::string name;
   std::string guild;
-  /// A player's, a herald's or a guardian's faction, by its id, or 0.
+  /// A player's, a herald's or a guardian's faction, by id, or 0.
   uint32_t faction = 0;
   Color faction_color = BLANK;
   bool you = false;
   bool monster = false;
   bool npc = false;
-  /// A monster's or an NPC's kind, by its id in the content folder.
+  /// A monster's or an NPC's kind, by the id in the content folder.
   uint32_t kind = 0;
   Color color = WHITE;
   /// Without them, the id picks the looks.
@@ -155,7 +155,7 @@ struct Figure {
   /// In seconds, with the hit as the moment in the swing that the blow lands.
   float swing = 0.0f;
   float hit = 0.0f;
-  /// Of a monster's last skill, the seconds to its blow, and the radians that
+  /// Of a monster's last skill, the seconds to the blow, and the radians that
   /// the blow covers around it.
   float cast = 0.0f;
   float cast_arc = 0.0f;
@@ -188,7 +188,7 @@ struct Figure {
   /// Radians that the head is turned to the left, ahead of the body in a turn
   /// and by Attention.
   float glance = 0.0f;
-  /// Of an NPC, its yaw without its turns to the players that talk to it.
+  /// Of an NPC, the yaw without the turns to the players that talk to it.
   float bearing = 0.0f;
   /// From 0 to 1, for an NPC that has stopped for a player.
   float heed = 0.0f;
@@ -225,8 +225,8 @@ struct Figure {
   float hangs = 0.0f;
   /// Cycles of the swimming moves, continuous when the motion changes.
   float strokes = 0.0f;
-  /// The surface around a swimmer as a plane, by its slope along x, its height
-  /// at the origin and its slope along z.
+  /// The surface around a swimmer as a plane, by the slope along x, the height
+  /// at the origin and the slope along z.
   Vector3 water{};
   /// From 1 in the water to 0 once dry, up to `soaked` meters over the soles.
   float wet = 0.0f;
@@ -247,25 +247,25 @@ struct Figure {
   uint32_t from_skill = 0;
   float from_time = 0.0f;
   protocol::Motion to = protocol::MOTION_IDLE;
-  /// For a monster, the number of the cast in the look of its swing, from 1.
+  /// For a monster, the number of the cast in the look of the swing, from 1.
   uint32_t to_skill = 0;
   /// A new count is a new cast, even of the skill before.
   uint32_t casts = 0;
-  /// Index of a monster's swing in the look of its attack, in place of those
-  /// that its id picks.
+  /// Index of a monster's swing in the look of the attack, in place of those
+  /// that the id picks.
   std::optional<uint32_t> variant;
   float to_time = 0.0f;
   float blend = 1.0f;
-  /// Name of the idle it holds in place of those that its id picks, kAtRest or
+  /// Name of the idle it holds in place of those that the id picks, kAtRest or
   /// empty.
   std::string_view pose;
   std::optional<Vector3> fishing;
   /// A skill whose move an idle figure holds, such as fishing's wait, or 0.
   uint32_t stance = 0;
   uint32_t emote = 0;
-  /// Its emote is for its pet.
+  /// The emote is for the pet.
   bool pets = false;
-  /// A pet under its owner's hand.
+  /// A pet under the owner's hand.
   bool petted = false;
   /// What the figure held before `to`, if `from` is idle.
   uint32_t from_stance = 0;
@@ -307,7 +307,7 @@ Color ClothColor(const std::vector<uint32_t>& wearing, const ItemTable& items);
 Features FeaturesOf(const figures::Figures& figures,
                     const protocol::Looks& looks);
 
-/// Moves a pet after its owner, or to the hand of one who `pets`. Its strides
+/// Moves a pet after the owner, or to the hand of one who `pets`. The strides
 /// run on the clock of the distance that it covers.
 void Heel(Figure& pet, const Figure& owner, float seconds);
 
@@ -336,7 +336,7 @@ const Figure* PettedBy(const Figure& owner, const std::vector<Figure>& figures);
 /// Raises an animal to the hand of a player while it is `petted`.
 void RaiseToHand(Figure& animal, Petting& petting, bool petted, float seconds);
 
-/// Where a pet takes its place, behind its owner.
+/// Where a pet takes a place, behind the owner.
 Vector3 HeelOf(const Figure& owner);
 
 /// By the depth of the water in meters. A pet that has left comes back in
@@ -357,13 +357,13 @@ bool PetWades(bool there, float depth);
 void Immerse(Figure& figure, const Terrain& terrain, float elevation,
              float seconds);
 
-/// Updates the figure's leap from its x, z, storey and elevation.
+/// Updates the figure's leap from the x, z, storey and elevation.
 /// winged is for a rider whose mount has wings. seated is for somebody on a
 /// seat, whose height isn't a leap where the seat has no surface under it.
 void Soar(Figure& figure, const Terrain& terrain, float seconds,
           bool winged = false, bool seated = false);
 
-/// Updates the figure's rush from the dashes in the snapshot and from its place
+/// Updates the figure's rush from the dashes in the snapshot and from the place
 /// in the last frame. The client's player sets off at once. Turns the figure
 /// faster than Animator::kTurnRate.
 void SetOff(Figure& figure, uint32_t dashes, float yaw, Vector3 was,
@@ -376,7 +376,7 @@ inline constexpr float kWaist = 1.1f;
 /// a figure of 1.8 m.
 Vector3 OnBody(const Figure& figure, float along);
 
-/// Speed and direction of a swimmer in its vertical plane, with the weights of
+/// Speed and direction of a swimmer in the vertical plane, with the weights of
 /// the rig's moves.
 ///
 /// ```
@@ -416,7 +416,7 @@ class Animator {
   /// Radians, at most.
   static constexpr float kGlance = 1.0f;
 
-  /// Seconds in which an NPC leaves its idles for a player.
+  /// Seconds in which an NPC leaves the idles for a player.
   static constexpr float kHeeds = 0.4f;
 
   /// In seconds, from the start of the fall and after the landing.

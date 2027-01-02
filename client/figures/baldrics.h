@@ -42,7 +42,7 @@ std::vector<SkinSpot> SpotsOf(const Mesh& mesh, const std::set<int>& without);
 std::vector<SkinCorner> BaldricRound(std::span<const SkinSpot> torso,
                                      float side, int layer);
 
-/// The two bands that hold a weapon to its strap, in the space of Sling.
+/// The two bands that hold a weapon to the strap, in the space of Sling.
 std::vector<SkinCorner> BandsRound(std::span<const SkinSpot> weapon,
                                    const Sling& sling);
 

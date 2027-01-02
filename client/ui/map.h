@@ -57,7 +57,7 @@ struct MapView {
   }
 };
 
-/// The square of a land on the map, with half its width in meters.
+/// The square of a land on the map, with half the width in meters.
 struct MapTile {
   int land = 0;
   Place middle;
@@ -153,7 +153,7 @@ class LandMap {
     /// With the names as the world file has them.
     looks::ChartSite site;
     float half = 0.0f;
-    /// Unset for a land under the ground, which shows its rooms alone.
+    /// Unset for a land under the ground, which shows the rooms alone.
     looks::LandPrint print;
   };
 

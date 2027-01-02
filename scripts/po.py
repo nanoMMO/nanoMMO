@@ -12,7 +12,7 @@
                                                                              v
                                                                        <language>.po
 
-A changed string keeps its closest old translation, marked fuzzy. Removed ones
+A changed string keeps the closest old translation, marked fuzzy. Removed ones
 stay at the end of the file as obsolete."""
 
 import argparse
@@ -429,7 +429,7 @@ def from_content():
                 for key, line in each:
                     if key == "lines" and field(line, "text"):
                         add(path, context, field(line, "text"),
-                            "What an NPC says, over its quests.")
+                            "What an NPC says, over the quests.")
     return found
 
 
@@ -461,7 +461,7 @@ def from_lands():
             entry = Entry(crossing, "crossing")
             entry.references = [LANDS]
             entry.extracted = [
-                "A stone circle with the gates to other lands. Its tall "
+                "A stone circle with the gates to other lands. The tall "
                 "stones have fires on top, like candles."]
             found.append(entry)
     return found
@@ -524,7 +524,7 @@ def quote(text):
 
 
 def po_string(keyword, text):
-    """A keyword with its string, split after each line break like gettext does."""
+    """A keyword with a string, split after each line break like gettext does."""
     lines = text.splitlines(keepends=True)
     if len(lines) < 2:
         return [f"{keyword} {quote(text)}"]
@@ -558,7 +558,7 @@ def write_po(header, entries):
 
 
 def read_po(path):
-    """Returns the header's text, its entry, and all other entries in file order,
+    """Returns the header's text, the header entry, and all other entries in file order,
     obsolete ones included."""
     entries = []
     # last is the string that a quoted line continues.
@@ -835,7 +835,7 @@ def problems_in(path, template):
     header_text, header, entries = read_po(path)
     problems = []
     if header_field(header, "Language") != path.stem:
-        problems.append(f"{name}: its header says it's Language: "
+        problems.append(f"{name}: the header says it's Language: "
                         f"{header_field(header, 'Language')}")
     forms = plural_forms(header)
     if write_po(header_text, merge(template, header, entries)) != \

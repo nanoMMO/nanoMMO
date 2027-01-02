@@ -80,7 +80,7 @@ msgstr "Clopot"
 msgid "Brazier"
 msgstr "Vas cu jar"
 
-#. The F key beside a cat or a dog, which its name follows.
+#. The F key beside a cat or a dog, with the pet's name after it.
 #: client/app/hud.cc
 msgid "Pet"
 msgstr "Mângâiere pentru"
@@ -95,7 +95,7 @@ msgstr "Discuție cu"
 msgid "Sit"
 msgstr "Așezare pe"
 
-# To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
+# To check: "Făurit:" before the item, as "S-a făcut" would agree with the count.
 #. $0 is a tool, as "a Pickaxe".
 #: client/app/hud.cc
 msgid "You need $0"
@@ -106,7 +106,7 @@ msgstr "E nevoie de $0"
 msgid "$0, level $1"
 msgstr "$0, nivelul $1"
 
-#. Read aloud in a fight. $0 is the name of the target, $1 its health in percent.
+#. Read aloud in a fight. $0 is the name of the target, $1 the health in percent.
 #: client/app/reading.cc
 msgid "$0 is at $1%"
 msgstr "$0 mai are $1%"
@@ -300,7 +300,7 @@ msgid "That's longer than a server's name can be."
 msgstr "Textul e mai lung decât poate fi numele unui server."
 
 #: client/net/server_address.cc
-msgid "A server's address is letters, digits, dots and dashes, with a colon before its port."
+msgid "A server's address is letters, digits, dots and dashes, with a colon before the port."
 msgstr "Adresa unui server conține litere, cifre, puncte și cratime, cu două puncte înaintea portului."
 
 #: client/net/servers.cc
@@ -475,7 +475,7 @@ msgid "Cleared"
 msgstr "Terminat"
 
 # The lands' names are titles already, with their articles.
-#. Read aloud on a face that sets all looks at once. $0 is its place in the row.
+#. Read aloud on a face that sets all looks at once. $0 is the place in the row.
 #: client/ui/character_looks.cc
 msgid "Face $0"
 msgstr "Fața $0"
@@ -1019,8 +1019,8 @@ msgid "Disband $0, for everyone in it, for good?"
 msgstr "Se desființează breasla $0, pentru toți cei din ea, pentru totdeauna?"
 
 #: client/ui/guild_window.cc
-msgid "The $0 aureus in its bank goes to you."
-msgid_plural "The $0 aurei in its bank go to you."
+msgid "The $0 aureus in the bank goes to you."
+msgid_plural "The $0 aurei in the bank go to you."
 msgstr[0] "Aureusul din banca ei ajunge la lider."
 msgstr[1] "Cei $0 aurei din banca ei ajung la lider."
 msgstr[2] "Cei $0 de aurei din banca ei ajung la lider."
@@ -1118,7 +1118,7 @@ msgid "The magic over a gate leads to another land. Press $0 beside it, or click
 msgstr "Magia de deasupra unei porți duce într-un alt ținut. Tasta $0 lângă ea sau un clic pe ea trece prin poartă."
 
 #: client/ui/help.cc
-msgid "Tap a monster to pick it. Its name and health show over it, and in the frame at the top, which a tap lets go of."
+msgid "Tap a monster to pick it. The name and health show over it, and in the frame at the top, which a tap lets go of."
 msgstr "Un monstru se alege atingându-l. Numele și viața lui apar deasupra lui și în chenarul de sus, iar o atingere pe chenar renunță la el."
 
 #: client/ui/help.cc
@@ -1134,7 +1134,7 @@ msgid "The potion beyond them heals you. It's the one in your bag that fits the 
 msgstr "Poțiunea de dincolo de ele vindecă. E cea din rucsac care se potrivește cu viața pierdută."
 
 #: client/ui/help.cc
-msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
+msgid "A monster stands still and glows before a skill lands. Step out of reach in time, or jump over a sweep along the ground."
 msgstr "Înainte să lovească abilitatea lui, un monstru stă pe loc și strălucește. E de ieșit la timp din raza ei sau, dacă mătură pământul, de sărit peste ea."
 
 #: client/ui/help.cc
@@ -1142,7 +1142,7 @@ msgid "When you die, wait for the count, then tap Respawn."
 msgstr "După moarte, se așteaptă numărătoarea, apoi se atinge Renaștere."
 
 #: client/ui/help.cc
-msgid "Click a monster to pick it, or press $0 for the nearest and again for the next. Its name and health show over it, and in the frame at the top."
+msgid "Click a monster to pick it, or press $0 for the nearest and again for the next. The name and health show over it, and in the frame at the top."
 msgstr "Un monstru se alege cu un clic, sau cu $0 cel mai apropiat, iar încă o apăsare trece la următorul. Numele și viața lui apar deasupra lui și în chenarul de sus."
 
 #: client/ui/help.cc
@@ -1150,7 +1150,7 @@ msgid "Strike, on $0 until you move it, swings what you hold at the monster you 
 msgstr "Lovitură, pe tasta $0 până la o mutare pe altă tastă, lovește cu ce e în mână monstrul ales sau pe cel mai apropiat. Dacă e prea departe, personajul aleargă întâi până la el. Un clic pe un monstru aflat în rază lovește și el."
 
 #: client/ui/help.cc
-msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
+msgid "The keys on the hotbar use the skills there, and with Shift, those on the second row. Trainers teach you more of them."
 msgstr "Tastele de pe bara de abilități folosesc abilitățile din ea, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
 
 #: client/ui/help.cc
@@ -1166,7 +1166,7 @@ msgid "What a monster drops goes into your bag ($0)."
 msgstr "Ce lasă în urmă un monstru ajunge în rucsac ($0)."
 
 #: client/ui/help.cc
-msgid "Tap an item twice to use it, wear it, or take it off. Hold it for its menu, where Split moves half a stack."
+msgid "Tap an item twice to use it, wear it, or take it off. Hold it for a menu, where Split moves half a stack."
 msgstr "Cu două atingeri, un obiect se folosește, se îmbracă sau se scoate. Ținut apăsat, își deschide meniul, unde Împărțire mută jumătate din stivă."
 
 #: client/ui/help.cc
@@ -1210,7 +1210,7 @@ msgid "The quests you're on show in the top right, under the minimap."
 msgstr "Misiunile în curs apar în dreapta sus, sub harta mică."
 
 #: client/ui/help.cc
-msgid "$0 opens your quests: how far you've got with each, what it gives, and a way to give one up, which its giver then gives again."
+msgid "$0 opens your quests: how far you've got with each, what it gives, and a way to give one up, which the giver then gives again."
 msgstr "$0 deschide misiunile: cât s-a avansat cu fiecare, ce aduce și cum se renunță la una, pe care cel care a dat-o o oferă apoi din nou."
 
 #: client/ui/help.cc
@@ -1222,7 +1222,7 @@ msgid "To ask someone to a duel, type /duel and their name in the chat."
 msgstr "Pentru un duel cu cineva, se scrie în chat /duel și numele lui."
 
 #: client/ui/help.cc
-msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. Its players' names are red, and you can fight them anywhere."
+msgid "A guild's leader can type /war and another guild's name, to ask it to war for 30 minutes. The other guild's players have red names, and you can fight them anywhere."
 msgstr "Liderul unei bresle poate scrie /war și numele altei bresle, ca s-o provoace la război pentru 30 de minute. Numele jucătorilor ei apar cu roșu și pot fi atacați oriunde."
 
 #: client/ui/help.cc
@@ -1294,7 +1294,7 @@ msgid "You're sworn to $0 already."
 msgstr "Personajul a jurat deja credință facțiunii $0."
 
 #: client/ui/herald_window.cc
-msgid "Swear to $0, and its color goes by your name, for everyone to see."
+msgid "Swear to $0, and the faction's color goes by your name, for everyone to see."
 msgstr "Cu jurământul față de $0, culoarea facțiunii apare lângă numele personajului, la vedere pentru toți."
 
 #: client/ui/herald_window.cc
@@ -1403,11 +1403,11 @@ msgid "Pad"
 msgstr "Num"
 
 #: client/ui/keys_page.cc
-msgid "The left stick walks, and runs at its edge. The right one turns the camera, and with LT held it zooms. Up, Down, Left and Right are on the d-pad. In a window the d-pad goes to a button, A presses it and B closes the window. Start opens this menu, and LB and RB turn its pages."
+msgid "The left stick walks, and runs at the edge. The right one turns the camera, and with LT held it zooms. Up, Down, Left and Right are on the d-pad. In a window the d-pad goes to a button, A presses it and B closes the window. Start opens this menu, and LB and RB turn the pages."
 msgstr "Joystickul din stânga mută personajul, care aleargă când joystickul e împins până la margine. Cel din dreapta rotește camera, iar cu LT apăsat o apropie sau o depărtează. Sus, Jos, Stânga și Dreapta sunt pe cruce. Într-o fereastră crucea alege un buton, A îl apasă și B închide fereastra. Start deschide acest meniu, iar LB și RB îi schimbă paginile."
 
 #: client/ui/keys_page.cc
-msgid "Click an action and press its new key. The action that had the key gets the old one in return."
+msgid "Click an action and press the new key. The action that had the key gets the old one in return."
 msgstr "Un clic pe o acțiune și o apăsare pe tasta nouă o schimbă. Acțiunea care avea tasta o primește în schimb pe cea veche."
 
 #: client/ui/keys_page.cc
@@ -1423,7 +1423,7 @@ msgid "Turn the phone"
 msgstr "Rotirea telefonului"
 
 #: client/ui/layout.cc
-msgid "nanoMMO is played with the phone on its side."
+msgid "nanoMMO is played with the phone held sideways."
 msgstr "nanoMMO se joacă cu telefonul ținut pe o parte."
 
 #: client/ui/login_screen.cc
@@ -1530,7 +1530,7 @@ msgid "Trusted"
 msgstr "Acceptată"
 
 #: client/ui/login_screen.cc
-msgid "Its file holds no certificate."
+msgid "The saved file holds no certificate."
 msgstr "Fișierul autorității nu conține niciun certificat."
 
 #: client/ui/login_screen.cc
@@ -1538,7 +1538,7 @@ msgid "Sent now"
 msgstr "Trimisă acum"
 
 #: client/ui/login_screen.cc
-msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if its fingerprint is the one the server's owner gave you."
+msgid "New certificates on the server bring a new authority, and so would someone between this client and the server. Trust the new one if the fingerprint is the one the server's owner gave you."
 msgstr "Certificatele noi de pe server aduc o autoritate nouă, la fel ca cineva aflat între acest client și server. Încrederea în cea nouă se acordă doar dacă amprenta ei este cea primită de la proprietarul serverului."
 
 #: client/ui/login_screen.cc
@@ -1829,7 +1829,7 @@ msgid "Photo mode, the world without the interface"
 msgstr "Modul foto, lumea fără interfață"
 
 #: client/ui/menu.cc
-msgid "Stats for nerds, and the world as its wires"
+msgid "Stats for nerds, and the world as wires"
 msgstr "Statistici pentru tocilari și lumea ca rețea de sârme"
 
 #: client/ui/menu.cc
@@ -1837,7 +1837,7 @@ msgid "Shift with a key of the hotbar"
 msgstr "Shift cu o tastă a barei de abilități"
 
 #: client/ui/menu.cc
-msgid "The skills of its second row"
+msgid "The skills of the second row"
 msgstr "Abilitățile de pe al doilea rând"
 
 #: client/ui/menu.cc
@@ -1905,7 +1905,7 @@ msgid "Cmd or Ctrl with 1 to 9, in the menu"
 msgstr "Cmd sau Ctrl cu 1 până la 9, în meniu"
 
 #: client/ui/menu.cc
-msgid "Its tabs, from the top"
+msgid "The tabs, from the top"
 msgstr "Filele lui, de sus în jos"
 
 #: client/ui/menu.cc
@@ -2061,7 +2061,7 @@ msgid "Hold an item"
 msgstr "Un obiect ținut apăsat"
 
 #: client/ui/menu.cc
-msgid "Its menu, with Split for half a stack"
+msgid "A menu, with Split for half a stack"
 msgstr "Meniul lui, cu Împărțire pentru jumătate din stivă"
 
 # To check: or "Fierăria armelor"?
@@ -2270,11 +2270,11 @@ msgid "Show the world as"
 msgstr "Lumea se arată ca"
 
 #: client/ui/nerd_window.cc
-msgid "Its picture"
+msgid "The picture"
 msgstr "Imagine"
 
 #: client/ui/nerd_window.cc
-msgid "Its picture with the wires"
+msgid "The picture with the wires"
 msgstr "Imagine cu sârme"
 
 #: client/ui/nerd_window.cc
@@ -2747,7 +2747,7 @@ msgid "Modifier"
 msgstr "Modificator"
 
 #: client/ui/skill_creator.cc client/ui/social_page.cc
-msgid "Its name"
+msgid "A name for it"
 msgstr "Numele ei"
 
 #: client/ui/skill_creator.cc
@@ -2878,7 +2878,7 @@ msgid "All members can put aurei in the bank, and the leader takes them out."
 msgstr "Toți membrii pot depune aurei în bancă, iar liderul îi retrage."
 
 #: client/ui/social_page.cc
-msgid "The leader can take the guild to war with another one, with /war and its name."
+msgid "The leader can take the guild to war with another one, with /war and that guild's name."
 msgstr "Liderul poate porni un război cu altă breaslă, cu /war și numele ei."
 
 #: client/ui/social_page.cc
@@ -2934,7 +2934,7 @@ msgid "Someone who is gone"
 msgstr "Cineva care nu mai e"
 
 #: client/ui/social_page.cc
-msgid "on its way"
+msgid "on the way"
 msgstr "pe drum"
 
 #: client/ui/social_page.cc
@@ -2961,7 +2961,7 @@ msgstr "Mai departe"
 msgid "Give me a few words, and I'll tell you a story."
 msgstr "Câteva cuvinte, și din ele fac o poveste."
 
-# The storyteller tells its stories in English, so the words it's given stay English.
+# The storyteller tells stories in English, so the words it's given stay English.
 #: client/ui/talk_window.cc
 msgid "dragon, castle, gold"
 msgstr "dragon, castle, gold"
@@ -2988,7 +2988,7 @@ msgid "Hold $0 to jump higher, and let go early for a low jump."
 msgstr "Cu $0 ținut apăsat săritura e mai înaltă, iar cu $0 lăsat devreme e joasă."
 
 #: client/ui/tips.cc
-msgid "$0, or a key that walks tapped twice, dashes out of a monster's reach before its skill lands."
+msgid "$0, or a key that walks tapped twice, dashes out of a monster's reach before the skill lands."
 msgstr "$0, sau o tastă de mers apăsată de două ori, scoate personajul din raza unui monstru înainte ca abilitatea lui să lovească."
 
 #: client/ui/tips.cc
@@ -2996,7 +2996,7 @@ msgid "A sweep or a stomp along the ground misses whoever is in the air as it la
 msgstr "O lovitură care mătură pământul nu atinge pe nimeni aflat în aer în acel moment."
 
 #: client/ui/tips.cc
-msgid "A monster stands still and glows before it uses its skill. Step away before it lands."
+msgid "A monster stands still and glows before it uses a skill. Step away before it lands."
 msgstr "Înainte să-și folosească abilitatea, un monstru stă pe loc și strălucește. E momentul pentru un pas înapoi."
 
 #: client/ui/tips.cc
@@ -3012,7 +3012,7 @@ msgid "Going up a level fills your health, even in the middle of a fight."
 msgstr "Un nivel nou umple viața, chiar și în mijlocul unei lupte."
 
 #: client/ui/tips.cc
-msgid "A second weapon in the off hand adds half its damage to your blows."
+msgid "Your blows gain half the damage of a second weapon in the off hand."
 msgstr "O a doua armă, în mâna cealaltă, adaugă jumătate din daunele ei la fiecare lovitură."
 
 #: client/ui/tips.cc
@@ -3297,22 +3297,22 @@ msgid "The server couldn't list the worlds. Try again later."
 msgstr "Serverul n-a putut afla lumile. Se poate încerca din nou mai târziu."
 
 #: server/net/campus_martius.cc
-msgid "The lobbies of Campus Martius are open for $0 minute, and its fight starts after them. Each faction's herald in the Meadows sends its people there."
-msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and its fight starts after them. Each faction's herald in the Meadows sends its people there."
+msgid "The lobbies of Campus Martius are open for $0 minute, and the fight starts after them. Each faction's herald in the Meadows sends people there."
+msgid_plural "The lobbies of Campus Martius are open for $0 minutes, and the fight starts after them. Each faction's herald in the Meadows sends people there."
 msgstr[0] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 minut, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[1] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 minute, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[2] "Sălile de așteptare ale Câmpului lui Marte sunt deschise timp de $0 de minute, iar lupta începe după ele. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 
 #: server/net/campus_martius.cc
-msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends its people there."
-msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends its people there."
+msgid "Campus Martius is open for $0 minute. Each faction's herald in the Meadows sends people there."
+msgid_plural "Campus Martius is open for $0 minutes. Each faction's herald in the Meadows sends people there."
 msgstr[0] "Câmpul lui Marte e deschis timp de $0 minut. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[1] "Câmpul lui Marte e deschis timp de $0 minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 msgstr[2] "Câmpul lui Marte e deschis timp de $0 de minute. Vestitorul fiecărei facțiuni din Pajiști își trimite acolo oamenii."
 
 #: server/net/campus_martius.cc
-msgid "Your faction gathers in its lobby, and the fight starts in $0 minute."
-msgid_plural "Your faction gathers in its lobby, and the fight starts in $0 minutes."
+msgid "Your faction gathers in the lobby, and the fight starts in $0 minute."
+msgid_plural "Your faction gathers in the lobby, and the fight starts in $0 minutes."
 msgstr[0] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minut."
 msgstr[1] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 minute."
 msgstr[2] "Facțiunea personajului se adună în sala ei de așteptare, iar lupta începe peste $0 de minute."
@@ -3353,7 +3353,7 @@ msgstr "Câmpul lui Marte s-a închis, cu conducerea împărțită, cu scorul $0
 
 # To check: "cu scorul $1" after "cu facțiunea $0 în frunte", two "cu" in a
 # row; or "la scorul de $1"?
-#. $0 is a faction, as "Concordia", and $1 its score.
+#. $0 is a faction, as "Concordia", and $1 the score.
 #: server/net/campus_martius.cc
 msgid "Campus Martius has closed, with $0 ahead, on a score of $1."
 msgstr "Câmpul lui Marte s-a închis, cu facțiunea $0 în frunte, cu scorul $1."
@@ -3437,7 +3437,7 @@ msgstr[1] "Câmpul lui Marte a fost deschis pentru $0 minute."
 msgstr[2] "Câmpul lui Marte a fost deschis pentru $0 de minute."
 
 #: server/net/game_masters.cc
-msgid "You've called the lobbies of Campus Martius open for $0, and its fight for $1 after them."
+msgid "You've called the lobbies of Campus Martius open for $0, and the fight for $1 after them."
 msgstr "Sălile de așteptare ale Câmpului lui Marte au fost deschise pentru $0, iar lupta pentru $1 după ele."
 
 #: server/net/game_masters.cc
@@ -3598,7 +3598,7 @@ msgid "Your guild is at war, and you've left your party for the guild's."
 msgstr "Breasla e în război, iar grupul ei îl înlocuiește pe cel de până acum."
 
 #: server/net/party_service.cc
-msgid "Your guild is at war, and you're in its party."
+msgid "Your guild is at war, and you're in the war party."
 msgstr "Breasla e în război, iar membrii ei sunt acum în același grup."
 
 #: server/net/player_actions.cc
@@ -3636,7 +3636,7 @@ msgid "You're harvesting too fast."
 msgstr "Se recoltează prea repede."
 
 #: server/net/server.cc
-msgid "The duel's off, as the world moves to its next instance."
+msgid "The duel's off, as the world moves to the next instance."
 msgstr "Duelul se anulează, fiindcă lumea trece pe următoarea instanță."
 
 #: server/storage/friends.cc
@@ -3710,7 +3710,7 @@ msgstr "Liderul îi face pe membri ofițeri, și pe ofițeri membri."
 msgid "Only the leader changes ranks."
 msgstr "Doar liderul schimbă rangurile."
 
-# The guild window's button, "Ieșire din breaslă", by its name.
+# The guild window's button, "Ieșire din breaslă", by name.
 #: server/storage/guilds.cc
 msgid "To go, leave the guild."
 msgstr "Pentru plecare: Ieșire din breaslă."
@@ -4139,7 +4139,7 @@ msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru $0."
 msgid "You couldn't make $0. $1"
 msgstr "Nu s-a putut face $0. $1"
 
-# To check: "Făurit:" before the item, as "S-a făcut" would agree with its count.
+# To check: "Făurit:" before the item, as "S-a făcut" would agree with the count.
 #: server/world/professions.cc
 msgid "You made $0."
 msgstr "Făurit: $0."
@@ -4241,7 +4241,7 @@ msgstr "Misiunea „$0” cere $1, iar până acum sunt $2."
 msgid "Your bag is full. Make room for the prizes first."
 msgstr "Rucsacul e plin. Întâi trebuie făcut loc pentru răsplăți."
 
-#. $0 is the quest, and $1 its prizes, as "100 experience and a Bone".
+#. $0 is the quest, and $1 the prizes, as "100 experience and a Bone".
 #: server/world/quests.cc
 msgid "You've done $0, for $1."
 msgstr "Misiunea „$0” e gata, cu răsplata: $1."
@@ -4331,7 +4331,7 @@ msgid "Nobody here sends players to Campus Martius."
 msgstr "Nimeni de aici nu trimite jucători pe Câmpul lui Marte."
 
 # To check: "pe Câmpul lui Marte", onto the field; or "la"?
-#. $0 is a faction, as "Concordia", and $1 its herald.
+#. $0 is a faction, as "Concordia", and $1 the herald.
 #: server/world/townsfolk.cc
 msgid "Only those sworn to $0 go to Campus Martius with the $1."
 msgstr "Doar cei care au jurat credință facțiunii $0 pleacă pe Câmpul lui Marte cu $1."
@@ -4472,13 +4472,13 @@ msgid "The $0 has fallen. It rises again in $1."
 msgstr "$0 a căzut. Se ridică din nou peste $1."
 
 # To check: "învins" agrees with the boss, whose names are masculine.
-#. $1 is who took the most of its health, and $2 how long until it's back.
+#. $1 is who took the most health off it, and $2 how long until it's back.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1. It rises again in $2."
 msgstr "$0 a căzut, învins de $1. Se ridică din nou peste $2."
 
 # To check: "învins" agrees with the boss, whose names are masculine.
-#. $1 is who took the most of its health, $2 how many others helped, and $3 how long until it's back.
+#. $1 is who took the most health off it, $2 how many others helped, and $3 how long until it's back.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1 and $2 other. It rises again in $3."
 msgid_plural "The $0 has fallen to $1 and $2 others. It rises again in $3."
@@ -4492,13 +4492,13 @@ msgstr "$0 a căzut."
 
 # To check: "Facțiunea $0", as the close line has "cu facțiunea $0 în
 # frunte", and "a cucerit" for taken.
-#. $1 is who took the most of its health.
+#. $1 is who took the most health off it.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1."
 msgstr "$0 a căzut, învins de $1."
 
 # To check: "învins" agrees with the boss, whose names are masculine.
-#. $1 is who took the most of its health, and $2 how many others helped.
+#. $1 is who took the most health off it, and $2 how many others helped.
 #: server/world/world_combat.cc
 msgid "The $0 has fallen to $1 and $2 other."
 msgid_plural "The $0 has fallen to $1 and $2 others."
@@ -4635,7 +4635,7 @@ msgstr "În aer nu se poate încăleca."
 msgid "Your mount is tired and has to land."
 msgstr "Montura a obosit și trebuie să aterizeze."
 
-# Each land's name with its article, as a title: "The $0" is just "$0".
+# Each land's name with the article, as a title: "The $0" is just "$0".
 #. A land's name, which "The $0" makes a title.
 #: data/world.txtpb
 msgctxt "land"
@@ -4648,7 +4648,7 @@ msgctxt "town"
 msgid "Kindlewick"
 msgstr "Kindlewick"
 
-#. A stone circle with the gates to other lands. Its tall stones have fires on top, like candles.
+#. A stone circle with the gates to other lands. The tall stones have fires on top, like candles.
 #: data/world.txtpb
 msgctxt "crossing"
 msgid "The Tapers"
@@ -4881,13 +4881,13 @@ msgstr "Arăta de parcă ar fi fost spartă de secole, iar cenușa din jur era n
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 3"
-msgid "The Ash Warden's reflection had raised its hand a moment after the Warden did."
+msgid "The Ash Warden's reflection had raised a hand a moment after the Warden did."
 msgstr "Reflexia Paznicului cenușii ridicase mâna o clipă după el."
 
 #. A line of a cinematic.
 #: data/cinematics.txtpb
 msgctxt "cinematic 3"
-msgid "Yours raised its hand first."
+msgid "Yours raised a hand first."
 msgstr "Reflexia de acum a ridicat-o prima."
 
 #. A line of a cinematic.
@@ -6948,13 +6948,13 @@ msgctxt "npc 1"
 msgid "Guard"
 msgstr "Străjer"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
 msgid "Spiders keep spinning their webs by the road, and the town doesn't sleep well while they do."
 msgstr "Păianjenii tot țes pânze lângă drum, iar orașul nu mai doarme liniștit."
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 1"
 msgid "The road's been quiet since you saw to those spiders, and the town sleeps better for it."
@@ -6984,7 +6984,7 @@ msgctxt "npc 5"
 msgid "Storyteller"
 msgstr "Povestitor"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 5"
 msgid "The Librarian at Candlemere is expecting you. Take the gate at the Tapers, and ask about the two copies."
@@ -7021,7 +7021,7 @@ msgctxt "npc 10"
 msgid "Gate Guard"
 msgstr "Străjer de la poartă"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 10"
 msgid "The road's yours, and the gate stays open for you, though the creatures out past it don't keep the same hours."
@@ -7033,13 +7033,13 @@ msgctxt "npc 11"
 msgid "Librarian"
 msgstr "Bibliotecar"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 11"
 msgid "Read what you like in here, and there's more on the gallery, up the stair in the star tower. Please keep your voice down, since the armor in the corridors wakes easily."
 msgstr "Aici se poate citi orice, iar pe galerie mai sunt cărți, sus pe scara din turnul stelei. Se vorbește în șoaptă, pentru că armurile de pe coridoare se trezesc ușor."
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 11"
 msgid "The Ash Warden is waiting for you in the Ashlands. Go back to the Meadows, and take the gate to the Ashlands at the Tapers. Tell the Warden that I've kept all three copies open at the same page."
@@ -7051,7 +7051,7 @@ msgctxt "npc 12"
 msgid "Steward"
 msgstr "Intendent"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 12"
 msgid "Sit anywhere but the high table. The library is up the stair by the west door, and the cellar is where the scholars go who never finish their books."
@@ -7069,13 +7069,13 @@ msgctxt "npc 14"
 msgid "Farmer"
 msgstr "Plugar"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 14"
 msgid "I'm Osric Penn, and I plow the field beyond the lake. I did until last week, that is, and I'll go back to it once somebody can tell me what I hit."
 msgstr "Sunt Osric Penn și ar câmpul de dincolo de lac. Adică până săptămâna trecută, și mă întorc la el când o să-mi poată spune cineva de ce m-am lovit."
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 14"
 msgid "I'm plowing again. I go around the line, which makes for a crooked field, and I've decided that I can live with a crooked field."
@@ -7087,19 +7087,19 @@ msgctxt "npc 15"
 msgid "Villager"
 msgstr "Săteancă"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "Good morning! I only went out for candles. Is this still the road to Wenfold? It used to be a lot longer."
 msgstr "Bună dimineața! Am ieșit doar după lumânări. Ăsta mai e drumul spre Wenfold? Era mult mai lung."
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "Did you ask them? The Merchant is behind the counter at this hour, the Trainer is by the armory, and Osric will be on the way to the east gate, looking at his boots."
 msgstr "Au spus ceva? La ora asta Negustorul e la tejghea, Antrenorul e lângă armurărie, iar Osric e pe drumul spre poarta de est și se uită la cizmele lui."
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 15"
 msgid "I've got a room over the bookshop for the nights. In the daytime I like to be out here. It's my front step, after all."
@@ -7111,7 +7111,7 @@ msgctxt "npc 16"
 msgid "Bread Carrier"
 msgstr "Purtător de pâine"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 16"
 msgid "The clockwork ticks, looks at you, and holds out a loaf. There's a label on the basket that says forty, Wenfold, before sunrise."
@@ -7123,7 +7123,7 @@ msgctxt "npc 17"
 msgid "Sexton"
 msgstr "Groparul"
 
-#. What an NPC says, over its quests.
+#. What an NPC says, over the quests.
 #: data/npcs.txtpb
 msgctxt "npc 17"
 msgid "I shut the doors below, and I can tell you how they open. Light the four braziers in the maze and the gate to the bells goes up. Get past the Ringer, and then toll the bells from the smallest to the largest. I tried another order once, and the whole floor got up."
@@ -7174,7 +7174,7 @@ msgstr "Odihnă pentru Criptă"
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 3"
-msgid "Whoever was buried in the Crypt deserves to rest. Four of its skeletons, and I'll make sure you have something to drink on the way back."
+msgid "Whoever was buried in the Crypt deserves to rest. Four of the skeletons, and I'll make sure you have something to drink on the way back."
 msgstr "Oricine a fost îngropat în Criptă merită să se odihnească. Patru dintre scheletele ei, și am grijă să fie ceva de băut la întoarcere."
 
 #. What a quest's giver says once it's done.
@@ -7228,7 +7228,7 @@ msgstr "Afară e altă poveste. Păianjenii ies din iarbă dincolo de poartă, i
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one does its work. If you do fall out there, you'll wake up back here in town."
+msgid "Keep a few Health Potions in your bag, and drink one early, because it takes a while before the next one works. If you do fall out there, you'll wake up back here in town."
 msgstr "E bine să fie câteva Poțiuni de viață în rucsac, iar una se bea din timp, fiindcă durează până când își face efectul următoarea. Cine cade acolo se trezește înapoi aici, în oraș."
 
 #. What someone says once the quest's player comes to meet them.
@@ -7252,7 +7252,7 @@ msgstr "Cei mai mulți încep cu o pelerină, pentru că pe drum e frig și le s
 #. What someone says once the quest's player comes to meet them.
 #: data/quests.txtpb
 msgctxt "quest 4"
-msgid "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry its dinner home."
+msgid "Save up for longer, and there's a griffin. The wild ones nest on the big island up in the sky. That's how the stags got up there as well, because a griffin likes to carry dinner home."
 msgstr "Pentru cine strânge și mai mult, am și un grifon. Cei sălbatici își fac cuib pe insula cea mare din cer. Așa au ajuns și cerbii acolo sus, fiindcă unui grifon îi place să își ducă cina acasă."
 
 #. What a quest's giver says once it's done.
@@ -7336,7 +7336,7 @@ msgstr "Ce umblă în cerc"
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 7"
-msgid "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on its hide, don't fight it alone."
+msgid "The horse was the first, and now it's the stags. They come down to the edge of the wood and walk the same circle until somebody gets close, and then they charge. Four fewer of them would let people use the path again. If one has squares on the hide, don't fight it alone."
 msgstr "Calul a fost primul, iar acum e rândul cerbilor. Coboară la marginea pădurii și merg în același cerc până se apropie cineva, iar atunci atacă. Cu patru mai puțini, oamenii ar putea umbla iar pe potecă. Cu unul care are pătrate pe blană nu se luptă nimeni singur."
 
 #. What a quest's giver says once it's done.
@@ -7534,7 +7534,7 @@ msgstr "Sticla neagră"
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 14"
-msgid "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised its hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
+msgid "It's a frame of dark metal, sunk halfway into the ash, with a pane of black glass in it, and it looks as if it has been broken for centuries. The ground there was empty last year. I raised my hand in front of it, and the reflection raised a hand a moment after me. Go and stand in front of it, and then come back and tell me what yours did."
 msgstr "E o ramă de metal întunecat, pe jumătate îngropată în cenușă, cu o placă de sticlă neagră în ea, și arată de parcă ar fi spartă de secole. Anul trecut locul acela era gol. Am ridicat mâna în fața ei, iar reflexia și-a ridicat mâna o clipă după mine. Vreau să știu ce face reflexia altcuiva."
 
 #. A place that a quest asks to visit.
@@ -7558,7 +7558,7 @@ msgstr "Patruzeci de opriri"
 #. What a quest's giver says, giving it.
 #: data/quests.txtpb
 msgctxt "quest 15"
-msgid "The Warden's page came this morning with all its lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk its round past the crossroads and see who's out there?"
+msgid "The Warden's page came this morning with all the lines on it. There's something else, though. The clockmaker's bread carrier still goes out to Wenfold with forty loaves, and today it came home with thirty-nine. Would you walk the same round past the crossroads and see who's out there?"
 msgstr "Pagina de la Paznicul cenușii a ajuns azi-dimineață, cu toate rândurile pe ea. Mai e însă ceva. Purtătorul de pâine al ceasornicarului tot pleacă spre Wenfold cu patruzeci de pâini, iar azi s-a întors cu treizeci și nouă. Aș vrea să meargă cineva pe drumul lui, după răscruce, să vadă cine e acolo."
 
 #. A place that a quest asks to visit.
@@ -8160,7 +8160,7 @@ msgstr "Masiv"
 #~ msgid "Pick up what lies near you"
 #~ msgstr "Ridicarea lucrurilor de jos din apropiere"
 
-#~ msgid "F at a gate, or a click on its magic"
+#~ msgid "F at a gate, or a click on the magic"
 #~ msgstr "F lângă o poartă sau clic pe magia ei"
 
 #~ msgid "Keys"
@@ -8403,7 +8403,7 @@ msgstr "Masiv"
 #~ msgid "Menu"
 #~ msgstr "Meniu"
 
-#~ msgid "On top of its size for your screen, which grows with it."
+#~ msgid "On top of the size for your screen, which grows with it."
 #~ msgstr "Peste mărimea potrivită ecranului, care crește odată cu el."
 
 #~ msgid "Drag a skill onto another to swap them."
@@ -8446,7 +8446,7 @@ msgstr "Masiv"
 #~ msgid "+$0 more"
 #~ msgstr "+încă $0"
 
-#~ msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of its shape."
+#~ msgid "A monster's attack shows on the ground before it lands, filling as it comes: step out of the shape."
 #~ msgstr "Atacul unui monstru apare pe pământ înainte să lovească și se umple pe măsură ce vine: din forma lui trebuie ieșit la timp."
 
 #~ msgid "Loading"
@@ -8469,7 +8469,7 @@ msgstr "Masiv"
 #~ msgid "Someone with a ! over them has a quest for you."
 #~ msgstr "Cine are un ! deasupra are o misiune de oferit."
 
-# Without "în": the land's name has its article, as a title, and "în Pajiștile" isn't Romanian.
+# Without "în": the land's name has the article, as a title, and "în Pajiștile" isn't Romanian.
 #~ msgid "Level $0, in the $1"
 #~ msgstr "Nivelul $0, $1"
 

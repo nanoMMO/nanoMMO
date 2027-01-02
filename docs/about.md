@@ -51,8 +51,8 @@ The other thing I'm striving for is code driving the entire graphics pipeline, w
 their animations, the buildings, the weapons and the rest of the game's assets are made by maths and C++ in
 the repository, in place of models, textures and animations made in an editor and downloaded. The game started
 on Mixamo's characters and a sword and a skeleton by Quaternius, and all three have been replaced by code (the
-swords still keep the proportions of that first one). Today a sword is its blade, guard and grip as a few
-numbers, a person is a rig of joints with limbs between them, and a town is its palisade, campfires and lake,
+swords still keep the proportions of that first one). Today a sword is a blade, guard and grip as a few
+numbers, a person is a rig of joints with limbs between them, and a town is a palisade, campfires and a lake,
 all turned into meshes as the game loads. I think this is worth doing because a change to how the game looks
 becomes a diff you can review and test like the rest of the code, and a look made of numbers is one an AI
 agent could write for a world while it runs. The fonts, the icons, the music and the weather's sound effects
@@ -69,9 +69,9 @@ Some C++ helps, and every change is typed out on screen, with the reasons behind
 
 The game's code is [on GitHub](https://github.com/nanoMMO/nanoMMO), under the MIT licence. Every step of every
 episode is a tag in the repository, so you can check out the code at any point in a video, build it and run it
-yourself. Each episode's page lists its steps, with links to browse the code at each one and to see what
+yourself. Each episode's page lists the steps, with links to browse the code at each one and to see what
 changed since the step before. Why the game is built the way it is, and what we weighed and turned down, is
-written up in its [decision records](decisions/README.md).
+written up in the [decision records](decisions/README.md).
 
 ## Reading around it
 

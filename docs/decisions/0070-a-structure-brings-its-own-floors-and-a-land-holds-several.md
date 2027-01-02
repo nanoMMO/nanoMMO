@@ -1,4 +1,4 @@
-# 70. A structure brings its floors, and a land holds several
+# 70. A structure brings floors with it, and a land holds several
 
 ## Status
 
@@ -18,8 +18,8 @@ should keep their walking to the millimeter, their traffic and the cost of their
   bridge or an island, together with the places at ground level where one walks in (`ways_in`). A land's
   shape has a list of plans, and `Storeys` builds a site from each, with bounds and a grid of cells that
   cover that structure alone.
-- **A floor has a shape and a slope of its choice.** Besides the rectangle and the ring sector a floor can
-  be a polygon (`outline`), and its height can follow a line in a direction, given as evenly spaced heights
+- **A floor has a shape and a slope to choose.** Besides the rectangle and the ring sector a floor can
+  be a polygon (`outline`), and the height can follow a line in a direction, given as evenly spaced heights
   (`Rise::kAlong` with `profile`). A ramp takes two heights, an arch more. A box that blocks can be turned
   as well (`Obstacle::along`), which gives a rail beside such a deck.
 - **Sites overlap where their storeys differ.** An island over a bridge takes another storey than the
@@ -37,7 +37,7 @@ should keep their walking to the millimeter, their traffic and the cost of their
 ## Alternatives considered
 
 - One grid over the whole land, which is what the castle's code would have done with a bridge at each end
-  of the river. Most of its cells would be empty, and all walkers of the land would follow the rules of a
+  of the river. Most of the cells would be empty, and all walkers of the land would follow the rules of a
   castle.
 - A bridge as raised ground, a dam in the height field. It takes no code, and the river would end at it.
 - Bridges as a separate kind in the terrain, with a height function and a rail. It would be less code

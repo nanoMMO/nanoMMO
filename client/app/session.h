@@ -24,7 +24,7 @@ struct PendingLogin {
   ServerAuthority learned;
 };
 
-/// Login, connection to a world and travel between its instances.
+/// Login, connection to a world and travel between the instances.
 ///
 /// ```
 ///  login --token in LoginReply--> entering --cover opaque, Enter()--> in world

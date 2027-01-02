@@ -35,7 +35,7 @@ constexpr int kStacked = 2;
 // In characters.
 constexpr std::size_t kRow = 30;
 constexpr std::size_t kRows = 3;
-// In meters. Nearer than kNear a bubble has its full size.
+// In meters. Nearer than kNear a bubble has the full size.
 constexpr float kFarthest = 40.0f;
 constexpr float kNear = 12.0f;
 constexpr float kSmallest = 0.6f;

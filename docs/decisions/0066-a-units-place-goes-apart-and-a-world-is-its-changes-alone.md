@@ -1,4 +1,4 @@
-# 66. A unit's place goes apart from the rest of it, and a world is its changes alone
+# 66. A unit's place goes apart from the rest of it, and a world is the changes alone
 
 ## Status
 
@@ -20,17 +20,17 @@ Everyone else was drawn 100 ms in the past
 
 ## Decision
 
-- A unit has three parts that are hashed separately, which are its place, its name with what rarely
+- A unit has three parts that are hashed separately, which are the place, the name with what rarely
   changes, and the rest. A unit whose place alone changed goes as four packed numbers in
   `World.moved_players` or `World.moved_monsters`.
-- Once the client has a world from its copy of the land, the server sends changes alone
+- Once the client has a world from the client's copy of the land, the server sends changes alone
   (`World.changes`), and says who is gone in place of who is still there.
 - The client says which of the last worlds came whole (`Input.seen` and `Input.seen_before`), and the
   server keeps, in 32 bits per part, which of the last 32 worlds had it (`Remembered`). A name or the
-  rest goes once and again when its world is lost, a place until a world with it has come.
+  rest goes once and again when the world with it is lost, a place until a world with it has come.
 - Under the budget, places go first for three quarters of the room, and then whole units.
 - A client says it takes these worlds in `Hello.changes`. One that doesn't gets worlds as before.
-- The client draws everyone else 60 to 150 ms in the past, by how evenly the worlds come, and its
+- The client draws everyone else 60 to 150 ms in the past, by how evenly the worlds come, and the
   drawing clock goes at most 5% faster or slower while it changes over.
 
 ## Alternatives considered
@@ -41,7 +41,7 @@ Everyone else was drawn 100 ms in the past
   can't read.
 - Taking the newest world alone as acknowledged, as before. A part sent in one world and left out of
   the next then didn't count as having come, and with a round trip of 50 ms the server sent whole
-  units again until it had used up its budget.
+  units again until it had used up the budget.
 - Several datagrams to a system call with `sendmmsg`. It wasn't measured, as it is for Linux alone,
   and a world in one datagram where it took three or four has most of what it would save.
 - A fixed delay of 60 ms, which wasn't measured. A lost world leaves 100 ms between the two around it,
@@ -54,7 +54,7 @@ Everyone else was drawn 100 ms in the past
   under 1%.
 - A lost datagram is now often a whole world, where it was a third of one. The next world has the
   places again, and the loss shows as little as before in the benchmark.
-- A client that says it has a world it doesn't have draws units wrong on its screen alone.
+- A client that says it has a world it doesn't have draws units wrong on that screen alone.
 - A new field of a unit has to go in one of the three parts (`server/net/serialized.cc`). It's in the
   rest unless it's taken out.
 - A bot or a tool that reads datagrams with separate code no longer finds all units in each of them, and

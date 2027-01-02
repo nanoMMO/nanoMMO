@@ -10,7 +10,7 @@
 #include <imgui.h>
 #include "google/protobuf/repeated_field.h"
 
-/// The parts of the login's form, which take the width of its column.
+/// The parts of the login's form, which take the width of the column.
 namespace nanommo::form {
 
 /// Between ash and chalk, for a contrast of 4.5 in the lightest places.

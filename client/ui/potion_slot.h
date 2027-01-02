@@ -10,13 +10,13 @@
 namespace nanommo {
 
 /// The healing potion that Action::kDrink would take at `missing` health, with
-/// the count of all its stacks. The server may pick another one, since it
+/// the count of all the stacks. The server may pick another one, since it
 /// knows which ones have cooled down.
 std::optional<items::Stack> PotionShown(const ItemTable& items,
                                         const protocol::Inventory& carried,
                                         int missing);
 
-/// To the right of the hotbar, on the line of its first row. Empty without a
+/// To the right of the hotbar, on the line of the first row. Empty without a
 /// potion. True on a click.
 bool BuildPotionSlot(const ItemTable& items,
                      const std::optional<items::Stack>& potion,

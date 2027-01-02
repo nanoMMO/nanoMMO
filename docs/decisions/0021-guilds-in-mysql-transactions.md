@@ -16,7 +16,7 @@ each player was saved by their world, into Redis
 - Guilds are in MySQL alone, from V11, in `guilds`, with a unique key on the world and the name,
   which MySQL's default collation compares without case, and `guild_members`, keyed by the
   character, so a character is in one guild at most.
-- Each change is a transaction. Founding inserts the guild and its leader together. Every other
+- Each change is a transaction. Founding inserts the guild and the leader together. Every other
   change locks the guild's row first, `SELECT ... FOR UPDATE`, then the member's (`LockFor` in
   `server/storage/guilds.cc`), so changes to one guild happen one at a time, always in that order.
 - A statement waits two seconds at most for a lock, and fails then as `Aborted`, and the player is
@@ -28,11 +28,11 @@ each player was saved by their world, into Redis
 
 ## Alternatives considered
 
-- A guild in Redis, with its players. Any world that had it could write it back stale (episode 66).
+- A guild in Redis, with the players. Any world that had it could write it back stale (episode 66).
 - A check in our code that a name is free. Two players founding one name at once, on two
   instances, could both pass it, where MySQL's unique key refuses the second (episode 66).
 - Invitations in MySQL, with an expiry column and a job to clear them out, where Redis deletes a
-  key for us when its time is up (episode 66).
+  key for us when the time is up (episode 66).
 
 ## Consequences
 
@@ -45,4 +45,4 @@ each player was saved by their world, into Redis
   in the world, whose levels it has as they are.
 - An invitation outlives a failed join. Joining deletes it only once the player has joined or
   can't, so a MySQL that fails for a moment leaves it to try again.
-- Deleting a character takes its membership with it, and a guild's rows go with the guild.
+- Deleting a character takes the membership with it, and a guild's rows go with the guild.

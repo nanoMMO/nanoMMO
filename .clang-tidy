@@ -1,4 +1,4 @@
-# VirtualCall is off because asio's resolver calls a virtual shutdown() in its destructor.
+# VirtualCall is off because asio's resolver calls a virtual shutdown() in the destructor.
 # PureVirtualCall still catches calls to pure virtual functions.
 Checks: >
   -*,

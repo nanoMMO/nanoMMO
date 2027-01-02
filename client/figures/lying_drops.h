@@ -38,7 +38,7 @@ struct LyingDrop {
 /// Moves the drops on the client.
 ///
 /// ```
-///   new, with its monster --hop kHop, bounce--> lies --taken--> flies, kFlight
+///   new, with a monster ----hop kHop, bounce--> lies --taken--> flies, kFlight
 ///   new, from a bag ------- falls ------------>  |
 ///   first seen older than kHopWithin ----------->+--gone--> erased
 /// ```

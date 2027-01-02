@@ -8,7 +8,7 @@
 
 namespace nanommo {
 
-/// What a hand holds, on its way to the back and from it.
+/// What a hand holds, on the way to the back and from it.
 struct Stow {
   /// In seconds, from when a hand last needed it to when it's put away.
   static constexpr float kRest = 6.0f;
@@ -30,7 +30,7 @@ struct Stow {
 
   bool hung() const { return share >= kHung; }
 
-  /// How far up its way to the back the hand is, from 0 to 1.
+  /// How far up the way to the back the hand is, from 0 to 1.
   float Climb() const;
 
   bool operator==(const Stow&) const = default;
@@ -42,19 +42,19 @@ inline constexpr Stow kKept{.rest = -1.0f};
 /// On the back, for one that comes into sight.
 inline constexpr Stow kStowed{.rest = Stow::kRest, .share = 1.0f};
 
-/// A weapon's shape as it lies on a back, in meters. It's along y, with its
-/// grip at 0 and its flat along z.
+/// A weapon's shape as it lies on a back, in meters. It's along y, with the
+/// grip at 0 and the flat along z.
 struct Sling {
   float foot = 0.0f;
   float tip = 0.0f;
-  /// Half its width, and half its thickness near the grip and near the tip.
+  /// Half the width, and half the thickness near the grip and near the tip.
   float wide = 0.0f;
   float slim = 0.0f;
   float thick = 0.0f;
   float guard = 0.0f;
-  /// With its tip up, as what's held by its middle goes.
+  /// With the tip up, as what's held by the middle goes.
   bool upright = false;
-  /// A shield, with its foot down and its front, z, away from the back.
+  /// A shield, with the foot down and the front, z, away from the back.
   bool flat = false;
   /// Where a hand takes it on the back.
   float take = 0.0f;
@@ -81,7 +81,7 @@ struct Rear {
   void Cloak();
 };
 
-/// What of a mesh lies on the back, by its corners as the rig stands.
+/// What of a mesh lies on the back, by the corners as the rig stands.
 Rear RearOf(const Mesh& mesh);
 
 /// From the weapon's space to the rig's as it stands. `side` is -1 for
@@ -89,7 +89,7 @@ Rear RearOf(const Mesh& mesh);
 Matrix OnBack(const Sling& sling, const Rear& rear, float side);
 
 /// From a shield's space to that of the forearm between two joints. `out`
-/// is the way its front faces and `up` the chest's, which it keeps to as the
+/// is the way the front faces and `up` the chest's, which it keeps to as the
 /// arm turns.
 Matrix OnArm(Vector3 elbow, Vector3 wrist, Vector3 out, Vector3 up);
 
@@ -101,11 +101,11 @@ struct Slung {
   float thick;
 };
 
-/// What a hand takes to the back, from its space to the model's.
+/// What a hand takes to the back, from item space to the model's.
 struct Load {
   Matrix held;
   Matrix hung;
-  /// In its space, where the hand has it now and where it takes it there.
+  /// In item space, where the hand has it now and where it takes it there.
   Vector3 grip;
   Vector3 take;
 };

@@ -13,8 +13,8 @@
 
 namespace nanommo {
 
-/// Whether a point lies within the picture of a camera. aspect is its width
-/// over its height.
+/// Whether a point lies within the picture of a camera. aspect is the width
+/// over the height.
 bool OnScreen(const Camera3D& camera, float aspect, Vector3 at);
 
 /// Goes through the targets on the screen with one key, from the nearest to the
@@ -48,7 +48,7 @@ class NextTarget {
   static constexpr double kForgets = 4.0;
 
  private:
-  /// Whether it's a monster, and its id.
+  /// Whether it's a monster, and the id.
   using Who = std::pair<bool, uint32_t>;
 
   std::vector<Who> picked_;

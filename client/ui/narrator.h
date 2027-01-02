@@ -16,7 +16,7 @@ namespace nanommo {
 /// ```
 ///   window, focus         --Follow()--> cuts off the line being read
 ///   target, health, hint  --Follow()--> replaces the one that waits
-///   news, chat            --Say()-----> waits its turn, 4 at most
+///   news, chat            --Say()-----> waits in line, 4 at most
 ///                                                |
 ///                                Update(): Voice::Speak() when it's quiet
 /// ```

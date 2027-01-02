@@ -49,7 +49,7 @@ class SeenDrops {
   std::vector<Taken> taken_;
 };
 
-/// Whether the player may take it, by its owner alone.
+/// Whether the player may take it, by the owner alone.
 bool MayTake(const SeenDrop& drop, uint32_t player,
              SeenDrops::Clock::time_point now);
 

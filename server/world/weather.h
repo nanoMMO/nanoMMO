@@ -9,7 +9,7 @@
 
 namespace nanommo {
 
-/// Milliseconds. A slot has at most one weather spell, at its start.
+/// Milliseconds. A slot has at most one weather spell, at the start.
 inline constexpr int64_t kSlotMs = 15 * 60 * 1000;
 inline constexpr int64_t kShortestSpellMs = 6 * 60 * 1000;
 

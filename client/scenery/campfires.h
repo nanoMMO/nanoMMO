@@ -35,7 +35,7 @@ void DrawCampfireSmoke(const std::vector<Vector3>& spots,
                        const Camera3D& camera, const Atmosphere& atmosphere,
                        const protocol::Sky& sky, float wetness, float clock);
 
-/// The place of its pot, and its smoke's color.
+/// The place of the pot, and the color of the smoke.
 struct Chimney {
   Vector3 at{};
   Color smoke = GRAY;

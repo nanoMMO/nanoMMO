@@ -8,13 +8,13 @@ Accepted
 
 Episode 1's architecture leans towards a thin client, where the server does the simulation, and the
 client takes the input and draws, as we can't trust a client running on someone else's machine. In
-episode 2 the client still moved its cube. Episode 3 gave the game its server, and had to
+episode 2 the client still moved the cube. Episode 3 gave the game a server, and had to
 decide which side says where a player is.
 
 ## Decision
 
-- The world server decides what happens in the world, and the clients show it. A client sends its
-  input, `Input` in `protocol/nanommo.proto`. That's the direction its keys give, whether it runs or
+- The world server decides what happens in the world, and the clients show it. A client sends
+  input, `Input` in `protocol/nanommo.proto`. That's the direction the keys give, whether it runs or
   swings, a skill, a monster it picked, a place it asks to walk to. It never says where it is.
 - The world steps at a fixed tick, 20 a second (`TickInterval(20)`), on a steady timer, whose clock
   doesn't jump when the time of day is changed. After each tick, the server sends each client the
@@ -25,8 +25,8 @@ decide which side says where a player is.
 
 ## Alternatives considered
 
-- The client decides where its player stands, as in episode 2. A modified client could then put
-  its player anywhere, and the other clients would have no way to tell (episode 3).
+- The client decides where the player stands, as in episode 2. A modified client could then put
+  that player anywhere, and the other clients would have no way to tell (episode 3).
 - Reacting to each packet the moment it arrives, where an MMO server steps the world in fixed
   ticks (episode 1).
 - A database that runs the server's logic, as SpacetimeDB does for Elegon, which episode 1 points

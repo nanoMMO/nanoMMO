@@ -16,7 +16,7 @@ namespace {
 
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 
-// As a share of a rock's width, where the ground is looked at for its foot.
+// As a share of a rock's width, where the ground is looked at for the foot.
 constexpr float kFoot = 0.25f;
 
 float Smooth(float t) {
@@ -93,7 +93,7 @@ Matrix RockTransform(const Rock& rock, const Terrain& terrain) {
     ground = std::min(ground, terrain.Height(rock.x + out * std::cos(angle),
                                              rock.z + out * std::sin(angle)));
   }
-  // Lodged in a cliff, its foot goes into the face and not straight down.
+  // The foot of one lodged in a cliff goes into the face and not straight down.
   constexpr float kCliff = 1.0f;
   constexpr float kSheer = 1.6f;
   constexpr float kLodged = 0.12f;

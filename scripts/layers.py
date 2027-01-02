@@ -10,7 +10,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-# A folder, and the folders whose headers its files may not include.
+# A folder, and the folders whose headers files in it may not include.
 LAYERS = {
     "common": ["client", "gateway", "server", "tools"],
     "server": ["client", "gateway", "tools"],

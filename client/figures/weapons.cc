@@ -21,7 +21,7 @@ namespace {
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
 constexpr float kPi = std::numbers::pi_v<float>;
 
-// The corners of a square bar's side are this much further out than its middle.
+// The corners of a square bar's side are this much further out than the middle.
 constexpr float kCorner = std::numbers::sqrt2_v<float>;
 
 // Toward black, or past 1 toward white.
@@ -36,7 +36,7 @@ Color Toned(Color color, float share) {
   return {by(color.r), by(color.g), by(color.b), color.a};
 }
 
-// Leaves out a triangle with no area, as where a blade narrows to its point.
+// Leaves out a triangle with no area, as where a blade narrows to the point.
 void AddQuad(std::vector<Face>& faces, Vector3 a, Vector3 b, Vector3 c,
              Vector3 d, Vector3 inside, Color color) {
   for (const auto& [p, q, r] :
@@ -166,7 +166,7 @@ void AddSpike(std::vector<Face>& faces, Vector3 foot, Vector3 tip, float width,
          4, kTurn / 8.0f, {steel, point});
 }
 
-// Its half-width at shares of its length, thickest along the rib.
+// The half-width at shares of the length, thickest along the rib.
 void AddLeaf(std::vector<Face>& faces, float from, float length, float rib,
              float (*half)(float), float width, Color steel, Color edge) {
   constexpr int kRows = 14;

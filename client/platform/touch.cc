@@ -34,7 +34,7 @@ constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
 constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
 constexpr float kDrinkArc = kOuterArc + 2.0f * kSkillRadius + 6.0f;
 // Degrees around the attack button, counterclockwise from up.
-// The first of the inner arc is the dash button and its last the jump button.
+// The first of the inner arc is the dash button and the last the jump button.
 // The last of the outer one is the page.
 constexpr std::array<float, 3> kInner = {92.2f, 45.0f, -2.2f};
 constexpr std::array<float, 5> kOuter = {99.0f, 72.0f, 45.0f, 18.0f, -9.0f};

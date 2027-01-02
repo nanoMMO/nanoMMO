@@ -53,7 +53,7 @@ int CourseOf(int midi) {
   return course;
 }
 
-// A note rings until its course is plucked again.
+// A note rings until the course is plucked again.
 std::vector<Pluck> PlucksOf(std::span<const LuteBar> tune) {
   Noise hand(kSeed);
   std::vector<Pluck> plucks;
@@ -141,7 +141,7 @@ class String {
   }
 
  private:
-  // The quill bends the string at a sixth of its length and lets it go.
+  // The quill bends the string at a sixth of the length and lets it go.
   Samples Push(const Pluck& pluck, Noise& noise) const {
     constexpr float kPlace = 0.17f;
     // Peaks after `rises` samples, louder plucks sooner.
@@ -169,7 +169,7 @@ class String {
 };
 
 // The air in the bowl and the lowest modes of the soundboard. `loop` goes round
-// twice, which has them ring over its end into its start.
+// twice, which has them ring over the end into the start.
 Samples Bodied(const Samples& loop) {
   struct Mode {
     float hertz;

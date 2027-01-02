@@ -148,7 +148,7 @@ int Scout(const std::string& name, float radius) {
   return 0;
 }
 
-// `name` is a file of shots, or a cinematic of the game, without its lines.
+// `name` is a file of shots, or a cinematic of the game, without the lines.
 absl::StatusOr<nanommo::cinema::Film> FilmOf(const std::string& name,
                                              const nanommo::Content& content) {
   for (const auto& [id, cinematic] : content.cinematics) {
