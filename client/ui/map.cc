@@ -442,10 +442,11 @@ void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
 }
 
 void LandMap::PointAtNpc(const looks::ChartView& chart,
-                         const std::vector<Figure>& figures) {
+                         const std::vector<Figure>& figures,
+                         const looks::ChartMarks& marks) {
   const Figure* npc =
       walk_ || pointed_
-          ? looks::NpcOnChart(chart, figures, level_, ImGui::GetMousePos())
+          ? looks::NpcOnChart(chart, figures, marks, ImGui::GetMousePos())
           : nullptr;
   if (npc == nullptr || ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
     return;
@@ -542,17 +543,17 @@ void LandMap::BuildPage(const MenuPage& page,
     const looks::Chalked chalked(draw, true, fade);
     DrawSheets(draw, view, min, max);
   }
+  const looks::ChartMarks marks =
+      MarksOf(marked_.target, marked_.destination, marked_.standards, true);
   {
     const looks::Chalked chalked(draw, false, fade);
     draw->PushClipRect(min, max, true);
     chart.fade = fade;
-    looks::DrawChartMarks(
-        draw, chart, figures,
-        MarksOf(marked_.target, marked_.destination, marked_.standards, true));
+    looks::DrawChartMarks(draw, chart, figures, marks);
     draw->PopClipRect();
   }
   draw->ChannelsMerge();
-  PointAtNpc(chart, figures);
+  PointAtNpc(chart, figures, marks);
 }
 
 }  // namespace nanommo

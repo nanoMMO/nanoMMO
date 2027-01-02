@@ -248,6 +248,32 @@ TEST_F(MapPage, AsksForThePersonWhoseMarkIsClicked) {
   EXPECT_EQ(map_->TakeNpc(), 0u);
 }
 
+TEST_F(MapPage, PutsANameOverItsMarkWhenAnotherMarkIsBelow) {
+  constexpr ImVec2 kMiddle{770.0f, 470.0f};
+  constexpr ImVec2 kOver{kMiddle.x, kMiddle.y - 24.0f};
+  Frame(kMiddle);
+  const std::optional<Place> ground = Click(kMiddle);
+  const std::optional<Place> below = Click({kMiddle.x, kMiddle.y + 26.0f});
+  ASSERT_TRUE(ground && below);
+  const auto add = [this](uint32_t id, const Place& at) {
+    nanommo::Figure npc;
+    npc.id = id;
+    npc.npc = true;
+    npc.talks = true;
+    npc.mark = '!';
+    npc.name = "Storyteller";
+    npc.position = {at.x, 0.0f, at.z};
+    figures_.push_back(npc);
+  };
+  add(9, *ground);
+  EXPECT_TRUE(Click(kOver));
+  EXPECT_EQ(map_->TakeNpc(), 0u);
+
+  add(10, *below);
+  EXPECT_FALSE(Click(kOver));
+  EXPECT_EQ(map_->TakeNpc(), 9u);
+}
+
 TEST_F(MapPage, TakesAClickOnTheNameOfATraderOnceTheMapIsClose) {
   constexpr ImVec2 kMiddle{770.0f, 400.0f};
   constexpr ImVec2 kName{kMiddle.x + 14.0f, kMiddle.y + 22.0f};
