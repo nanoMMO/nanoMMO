@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -328,6 +329,47 @@ TEST(FollowCamera, SeesThePlayerPastTheRoofsOfTheTown) {
   EXPECT_GT(places, 2000);
   EXPECT_LE(covered, places / 15);
   EXPECT_LE(hidden, places / 50);
+}
+
+TEST(FollowCamera, SeesThePlayerOverTheCrestsOfHills) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  constexpr int kAshlands = 1;
+  const nanommo::Terrain terrain(nanommo::LandOf(world, kAshlands).seed() + 1,
+                                 nanommo::ShapeOf(world, kAshlands));
+  const auto seen = [&terrain](Vector3 eye, Vector3 head) {
+    constexpr int kSteps = 60;
+    return std::ranges::all_of(std::views::iota(1, kSteps), [&](int step) {
+      const Vector3 at = Vector3Lerp(
+          eye, head, static_cast<float>(step) / static_cast<float>(kSteps));
+      return terrain.Height(at.x, at.z) < at.y;
+    });
+  };
+  const nanommo::Place middle = terrain.middle();
+  const int across = static_cast<int>(terrain.half_size() / 24.0f);
+  int places = 0;
+  int hidden = 0;
+  for (int i = -across; i <= across; ++i) {
+    for (int j = -across; j <= across; ++j) {
+      const float x = middle.x + 24.0f * static_cast<float>(i);
+      const float z = middle.z + 24.0f * static_cast<float>(j);
+      if (!terrain.Walkable(x, z)) {
+        continue;
+      }
+      const Vector3 player = {x, terrain.Height(x, z), z};
+      for (const float yaw : {0.0f, 90.0f, 180.0f, 270.0f}) {
+        nanommo::FollowCamera camera;
+        camera.Face(yaw * DEG2RAD);
+        for (int step = 0; step < 60; ++step) {
+          camera.Update(player, 0.0f, 0.0f, 0.0f, terrain, {}, 1.0f / 30.0f);
+        }
+        ++places;
+        hidden += !seen(camera.camera().position,
+                        Vector3Add(player, {0.0f, 1.7f, 0.0f}));
+      }
+    }
+  }
+  EXPECT_GT(places, 500);
+  EXPECT_EQ(hidden, 0);
 }
 
 TEST(FollowCamera, SeesThePlayerUnderTheClockTower) {

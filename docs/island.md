@@ -399,6 +399,30 @@ The edge stops players, monsters and paths on foot (`Terrain::OnTheCliff`). A ju
 face at 5 m/s into the lake, whose swimmers can't get back up that way. A [mount with wings](pets-and-mounts.md#flying)
 passes over the face as over other ground.
 
+## The camera on hills
+
+A player who walks down a dune or a bank soon has its crest between them and the camera. `FollowCamera::OverHills`
+(`client/render/camera.cc`) goes back from the chest of the player in strides of 0.6 m and keeps the steepest line that
+clears the ground by 1 m, and by less in the first 3 m.
+
+```
+                    * raised
+                /  ___________
+            /    /     * set pitch, over the ground but out of sight
+        /      /
+    o  _______/
+```
+
+- The camera rises to that line in about 0.3 s and sinks back more slowly once the ground is lower, with the tilt the
+  player has set as the lowest.
+- It rises up to 68° (`kClimbs`). Behind a steeper bank it also comes in, up to 4 m from the player.
+- It is off in lands with canyons, where the camera passes through the rock (`kThroughRock`), and in the cellars of a
+  castle, which have all of the crag over them. Floating islands are left out, since it reads the ground of the land.
+- `FollowCamera.SeesThePlayerOverTheCrestsOfHills` looks at the player from four sides in places 24 m apart all over
+  the Ashlands.
+
+![A player behind a bank in Candlemere, seen over its crest](screens/over-hills.webp)
+
 ## Canyons
 
 A land with `canyons` ([The world file](world.md#fields-of-an-island)) is a plateau of rock with ways
