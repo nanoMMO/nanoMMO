@@ -27,10 +27,13 @@ constexpr float kCrown = 1.3f;
 constexpr int kLooks = 8;
 constexpr int kForgotten = 120;
 
-// Meters. 0 for stalls, wells and posts, which are too low to occlude.
+// Meters. 0 for what leaves most of the view free, which are stalls and posts,
+// and round ones lower than a tower, such as a well, a fountain or a rock.
 float HeightOf(const Footprint& building) {
+  constexpr float kTower = 6.0f;
   if (building.round) {
-    return building.half_x > 1.4f ? 8.0f : 0.0f;
+    return building.half_x > 1.4f && building.top > kTower ? building.top
+                                                           : 0.0f;
   }
   const float narrow = std::min(building.half_x, building.half_z);
   return narrow > 1.6f ? 2.6f + 0.8f * narrow : 0.0f;
