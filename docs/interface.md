@@ -280,6 +280,8 @@ events have windows over the world as well.
   it, and red where the login found a mistake. The chat and a small screen have less over and under the text.
 - Escape closes one thing at a time, which is the menu, then the window of whoever you're talking to,
   then the bag. After that it drops the picked target, and then it opens the menu.
+- A target goes by 50 m away, where its name ends too (`InSight`, `client/render/picking.h`). Its frame would
+  otherwise stay over the town that the player has gone back to, and the bars wouldn't draw back.
 
 ### The HUD
 

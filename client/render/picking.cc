@@ -137,10 +137,16 @@ const Figure* NearestFoe(std::span<const Figure> figures, const Figure& you,
   return nearest;
 }
 
+bool InSight(const Figure& figure, Vector3 you) {
+  constexpr float kFar = 50.0f;
+  return std::hypot(figure.position.x - you.x, figure.position.z - you.z) <=
+         kFar;
+}
+
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
-                          const Hostility& hostility) {
-  return Pick(figures, ray, [&hostility](const Figure& figure) {
-    return Attackable(figure, hostility);
+                          Vector3 you, const Hostility& hostility) {
+  return Pick(figures, ray, [you, &hostility](const Figure& figure) {
+    return Attackable(figure, hostility) && InSight(figure, you);
   });
 }
 

@@ -91,8 +91,8 @@ TEST(Picking, PicksTheNearestLivingMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  ASSERT_NE(nanommo::PickMonster(figures, ahead), nullptr);
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead)->id, 2u);
+  ASSERT_NE(nanommo::PickMonster(figures, ahead, kHere), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere)->id, 2u);
 }
 
 TEST(Picking, PicksATallMonsterAnywhereOnIt) {
@@ -105,12 +105,28 @@ TEST(Picking, PicksATallMonsterAnywhereOnIt) {
                   .direction = {0.0f, 0.0f, -1.0f}};
   const Ray beside{.position = {0.8f, 0.5f, 0.0f},
                    .direction = {0.0f, 0.0f, -1.0f}};
-  EXPECT_EQ(nanommo::PickMonster(figures, chest), nullptr);
-  EXPECT_EQ(nanommo::PickMonster(figures, beside), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, chest, kHere), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, beside, kHere), nullptr);
 
   figures[0].height = 4.5f;
-  EXPECT_EQ(nanommo::PickMonster(figures, chest), &figures[0]);
-  EXPECT_EQ(nanommo::PickMonster(figures, beside), &figures[0]);
+  EXPECT_EQ(nanommo::PickMonster(figures, chest, kHere), &figures[0]);
+  EXPECT_EQ(nanommo::PickMonster(figures, beside, kHere), &figures[0]);
+}
+
+TEST(Picking, LeavesMonstersOutOfSight) {
+  std::vector<nanommo::Figure> figures(1);
+  figures[0].id = 1;
+  figures[0].monster = true;
+  figures[0].position = {0.0f, 0.0f, -49.0f};
+  const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
+                  .direction = {0.0f, 0.0f, -1.0f}};
+  constexpr Vector3 kAtTheOrigin{0.0f, 0.0f, 0.0f};
+  EXPECT_TRUE(nanommo::InSight(figures[0], kAtTheOrigin));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kAtTheOrigin), &figures[0]);
+
+  figures[0].position.z = -51.0f;
+  EXPECT_FALSE(nanommo::InSight(figures[0], kAtTheOrigin));
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kAtTheOrigin), nullptr);
 }
 
 TEST(Picking, PicksTheOpponentInADuelAsAMonster) {
@@ -125,9 +141,11 @@ TEST(Picking, PicksTheOpponentInADuelAsAMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
-  ASSERT_NE(nanommo::PickMonster(figures, ahead, {.opponent = 8}), nullptr);
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.opponent = 8}), &figures[1]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere), nullptr);
+  ASSERT_NE(nanommo::PickMonster(figures, ahead, kHere, {.opponent = 8}),
+            nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere, {.opponent = 8}),
+            &figures[1]);
   EXPECT_TRUE(nanommo::Picked(figures[1], 0, 8));
   EXPECT_FALSE(nanommo::Picked(figures[2], 0, 8));
   EXPECT_TRUE(nanommo::Picked(figures[2], 8, 0));
@@ -196,14 +214,16 @@ TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere), nullptr);
   EXPECT_FALSE(nanommo::Enemy(figures[0], {.guild = "Stone Bears"}));
   EXPECT_TRUE(nanommo::Enemy(figures[1], {.guild = "Stone Bears"}));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.guild = "Stone Bears"}),
-            &figures[1]);
+  EXPECT_EQ(
+      nanommo::PickMonster(figures, ahead, kHere, {.guild = "Stone Bears"}),
+      &figures[1]);
   figures[1].to = nanommo::protocol::MOTION_DEAD;
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.guild = "Stone Bears"}),
-            nullptr);
+  EXPECT_EQ(
+      nanommo::PickMonster(figures, ahead, kHere, {.guild = "Stone Bears"}),
+      nullptr);
 }
 
 TEST(Picking, TellsWhoThePlayerMayAttack) {
@@ -231,12 +251,12 @@ TEST(Picking, LeavesPeacefulMonstersToThePointer) {
   grazing.position = {0.0f, 0.0f, -5.0f};
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
-  EXPECT_NE(nanommo::PickMonster({grazing}, ahead), nullptr);
+  EXPECT_NE(nanommo::PickMonster({grazing}, ahead, kHere), nullptr);
 
   grazing.peaceful = true;
 
   EXPECT_FALSE(nanommo::Attackable(grazing, {}));
-  EXPECT_EQ(nanommo::PickMonster({grazing}, ahead), nullptr);
+  EXPECT_EQ(nanommo::PickMonster({grazing}, ahead, kHere), nullptr);
   const std::vector<nanommo::Figure> figures = {grazing};
   EXPECT_EQ(nanommo::PickAnyone(figures, ahead), figures.data());
 }
@@ -287,11 +307,12 @@ TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
   const Ray ahead{.position = {0.0f, 0.5f, 0.0f},
                   .direction = {0.0f, 0.0f, -1.0f}};
 
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead), nullptr);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere), nullptr);
   EXPECT_FALSE(nanommo::Enemy(figures[0], {.rival_of = 1}));
   EXPECT_TRUE(nanommo::Enemy(figures[1], {.rival_of = 1}));
   EXPECT_FALSE(nanommo::Enemy(figures[2], {.rival_of = 1}));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.rival_of = 1}), &figures[1]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere, {.rival_of = 1}),
+            &figures[1]);
   figures[1].you = true;
   EXPECT_FALSE(nanommo::Enemy(figures[1], {.rival_of = 1}));
 }
@@ -311,8 +332,10 @@ TEST(Picking, LeavesOutAGuardianOfYourOwnInCampusMartius) {
   EXPECT_TRUE(nanommo::Ours(figures[0], 1));
   EXPECT_FALSE(nanommo::Ours(figures[1], 1));
   EXPECT_FALSE(nanommo::Ours(figures[2], 1));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.rival_of = 1}), &figures[1]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere, {.rival_of = 1}),
+            &figures[1]);
   EXPECT_FALSE(nanommo::Ours(figures[0], 0));
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead), &figures[0]);
-  EXPECT_EQ(nanommo::PickMonster(figures, ahead, {.rival_of = 3}), &figures[0]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere), &figures[0]);
+  EXPECT_EQ(nanommo::PickMonster(figures, ahead, kHere, {.rival_of = 3}),
+            &figures[0]);
 }
