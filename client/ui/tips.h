@@ -23,21 +23,26 @@ struct Tip {
 
 std::span<const Tip> LoadingTips();
 std::span<const Tip> DeathTips();
+/// For a player who dies with a healing potion in the bag.
+const Tip& PotionTip();
 
 /// Starts at a random tip and advances each time a screen opens.
 class Tips {
  public:
   explicit Tips(std::span<const Tip> tips) : tips_(tips) {}
 
-  void Follow(bool up, bool touch);
+  /// `fitting` takes the place of the next one, unless it was the last one or
+  /// is about keys on a touch screen.
+  void Follow(bool up, bool touch, const Tip* fitting = nullptr);
 
-  const char* text() const { return at_ ? tips_[*at_].text : nullptr; }
+  const char* text() const { return shown_ ? shown_->text : nullptr; }
   /// Translated and with the player's keys. Empty before the first one.
   std::string Words() const;
 
  private:
   std::span<const Tip> tips_;
   std::optional<std::size_t> at_;
+  const Tip* shown_ = nullptr;
   bool up_ = false;
 };
 

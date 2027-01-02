@@ -21,11 +21,12 @@ std::string NameOfDrop(const LyingDrop& drop, const ItemTable& items);
 /// Moves the boxes up until none overlaps, the lowest first.
 void SpreadUp(std::vector<Box>& boxes, float gap);
 
-/// Over the player's drops within a few meters and the one pointed at.
+/// Over the player's drops within a few meters and the one pointed at. `alpha`
+/// is for all of them, [0, 1].
 void DrawDropNames(const std::vector<LyingDrop>& drops,
                    const DropModels& models, const Camera3D& camera,
                    Vector3 here, std::optional<uint32_t> pointed,
-                   const ItemTable& items);
+                   const ItemTable& items, float alpha);
 
 }  // namespace nanommo
 

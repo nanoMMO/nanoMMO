@@ -402,8 +402,10 @@ events have windows over the world as well.
   player is back.
 - The death screen (`client/ui/death_screen.cc`) says under the title what killed the player, and darkens the
   world over the three seconds of its [slow motion](networking.md#slow-motion-on-a-death). The numbers of the last
-  hits fade in half a second, before they'd lie across the title. The Respawn button and a tip show at the end of
-  the slow motion.
+  hits and the names of drops fade in half a second, before they'd lie across the title. The Respawn button and a
+  tip show at the end of the slow motion, and the key that answers people presses the button once the wait is
+  over. The tips take turns (`kDeath`, `client/ui/tips.cc`). A player who dies with a healing potion in the bag
+  reads which key drinks one, and one of the others at the death after that.
 
 ![The health over the hotbar and the experience along the foot of the screen, with a mark for each tenth of the level](screens/experience-bar.webp)
 

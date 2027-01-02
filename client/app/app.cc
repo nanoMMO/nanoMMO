@@ -310,7 +310,7 @@ void App::Frame() {
   }
 
   // Before Draw(), since a respawn is hidden by a dark frame.
-  death_screen_.Update(window_.step(), now_.dead);
+  death_screen_.Update(window_.step(), now_.dead, now_.dead && HasPotion());
   frame_.logic = static_cast<float>(GetTime() - began);
   Draw();
   loading_.Update(window_.step());

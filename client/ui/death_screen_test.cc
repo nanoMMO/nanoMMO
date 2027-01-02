@@ -1,6 +1,9 @@
 #include "client/ui/death_screen.h"
 
+#include <imgui.h>
 #include "gtest/gtest.h"
+
+#include "client/ui/theme.h"
 
 namespace {
 constexpr float kFrame = 1.0f / 60.0f;
@@ -59,4 +62,28 @@ TEST(DeathScreen, ClearsTheNumbersBeforeTheTitleIsAllIn) {
   EXPECT_EQ(screen.numbers(), 0.0f);
   screen.Update(kFrame, false);
   EXPECT_EQ(screen.numbers(), 1.0f);
+}
+
+TEST(DeathScreen, TheKeyBringsThemBackOnceTheWaitIsOver) {
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  nanommo::DeathScreen screen;
+  const auto asks = [&screen](uint32_t wait_ms, bool down) {
+    ImGui::GetIO().DeltaTime = kFrame;
+    ImGui::NewFrame();
+    const bool asked = screen.Build(true, wait_ms, down);
+    ImGui::Render();
+    return asked;
+  };
+  Wait(screen, 0.5f, true);
+  EXPECT_FALSE(asks(0, true));
+  Wait(screen, 4.0f, true);
+  EXPECT_FALSE(asks(2000, true));
+  EXPECT_FALSE(asks(0, false));
+  EXPECT_TRUE(asks(0, true));
+  ImGui::DestroyContext();
 }

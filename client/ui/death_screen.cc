@@ -10,6 +10,7 @@
 
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/ui/key_prompt.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/grounds.h"
 #include "client/ui/looks/hand.h"
@@ -67,14 +68,14 @@ void DeathScreen::Tell(std::string cause) {
   told_ = 0.0f;
 }
 
-void DeathScreen::Update(float seconds, bool dead) {
+void DeathScreen::Update(float seconds, bool dead, bool potion) {
   const float time = std::min(seconds, kLongestFrame);
   clock_ += seconds;
   if (dead && !was_dead_) {
     words_.Proclaim(Tr("carpe diem"), clock_);
   }
   words_.Hold(dead, clock_);
-  tips_.Follow(dead, TouchScreen());
+  tips_.Follow(dead, TouchScreen(), potion ? &PotionTip() : nullptr);
   numbers_ = dead ? std::max(numbers_ - time / kClearing, 0.0f) : 1.0f;
   if (dead) {
     dark_ = std::min(dark_ + time * kDim / kDarken, kDim);
@@ -92,7 +93,7 @@ void DeathScreen::Update(float seconds, bool dead) {
   was_dead_ = dead;
 }
 
-bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
+bool DeathScreen::Build(bool dead, uint32_t wait_ms, bool down) const {
   if (dark_ > 0.0f) {
     ImGui::GetBackgroundDrawList()->AddRectFilled(
         {0.0f, 0.0f}, ImGui::GetIO().DisplaySize,
@@ -119,15 +120,18 @@ bool DeathScreen::Build(bool dead, uint32_t wait_ms) const {
                ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                    ImGuiWindowFlags_NoSavedSettings);
-  const uint32_t seconds = (wait_ms + 999) / 1000;
-  const bool ready = wait_ms == 0;
-  // GameButton passes a label without a translation through.
-  const std::string label =
-      ready ? N_("Respawn") : absl::Substitute(Tr("Respawn in $0"), seconds);
-  const bool clicked = GameButton(label.c_str(), Ui(kButtonWidth), true, ready);
+  bool asked = false;
+  if (wait_ms == 0) {
+    asked = KeyedButton(N_("Respawn"), TouchScreen(), Ui(kButtonWidth)) || down;
+  } else {
+    // GameButton passes a label without a translation through.
+    GameButton(
+        absl::Substitute(Tr("Respawn in $0"), (wait_ms + 999) / 1000).c_str(),
+        Ui(kButtonWidth), true, false);
+  }
   ImGui::End();
   ImGui::PopStyleVar();
-  return clicked && ready;
+  return asked;
 }
 
 }  // namespace nanommo
