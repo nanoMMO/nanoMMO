@@ -13,6 +13,7 @@
 #include "client/render/steps.h"
 #include "common/content/npcs.h"
 #include "common/terrain/storeys.h"
+#include "common/terrain/terrain.h"
 
 namespace nanommo {
 namespace {
@@ -134,9 +135,8 @@ bool Picked(const Figure& figure, uint32_t target, uint32_t target_player) {
 }
 
 // First floor above the ground that the ray crosses downward.
-std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
-  const Storeys* storeys = terrain.storeys();
-  if (storeys == nullptr || ray.direction.y >= 0.0f) {
+std::optional<Vector3> PickFloor(const WorldGround& ground, const Ray& ray) {
+  if (ray.direction.y >= 0.0f) {
     return std::nullopt;
   }
   constexpr float kFine = 0.1f;
@@ -145,11 +145,12 @@ std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
   for (const float along : Steps(kFine, kFar, kFine)) {
     const Vector3 at =
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
-    if (storeys->Has(at.x, at.z)) {
-      const float ground = terrain.Height(at.x, at.z);
+    const Terrain& terrain = ground.At(at.x, at.z);
+    const Storeys* storeys = terrain.storeys();
+    if (storeys != nullptr && storeys->Has(at.x, at.z)) {
       // Cancels the step tolerance of Under().
-      const Storeys::Footing under =
-          storeys->Under(before - Storeys::kStep, at.x, at.z, ground);
+      const Storeys::Footing under = storeys->Under(
+          before - Storeys::kStep, at.x, at.z, terrain.Height(at.x, at.z));
       if (under.height >= at.y && under.height <= before) {
         return Vector3{at.x, under.height, at.z};
       }
@@ -159,13 +160,13 @@ std::optional<Vector3> PickFloor(const Terrain& terrain, const Ray& ray) {
   return std::nullopt;
 }
 
-std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray) {
-  const auto below = [&terrain, &ray](float along) {
+std::optional<Vector3> PickGround(const WorldGround& ground, const Ray& ray) {
+  const auto below = [&ground, &ray](float along) {
     const Vector3 at =
         Vector3Add(ray.position, Vector3Scale(ray.direction, along));
-    return at.y < terrain.Height(at.x, at.z);
+    return at.y < ground.At(at.x, at.z).Height(at.x, at.z);
   };
-  if (const std::optional<Vector3> floor = PickFloor(terrain, ray)) {
+  if (const std::optional<Vector3> floor = PickFloor(ground, ray)) {
     return floor;
   }
   float near = 0.0f;
@@ -183,9 +184,9 @@ std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray) {
   return std::nullopt;
 }
 
-std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray) {
-  const std::optional<Vector3> ground = PickGround(terrain, ray);
-  if (!ground || ground->y >= Terrain::kSeaLevel ||
+std::optional<Vector3> PickWater(const WorldGround& ground, const Ray& ray) {
+  const std::optional<Vector3> bed = PickGround(ground, ray);
+  if (!bed || bed->y >= Terrain::kSeaLevel ||
       ray.position.y <= Terrain::kSeaLevel) {
     return std::nullopt;
   }

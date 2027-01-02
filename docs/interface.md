@@ -512,5 +512,6 @@ the place of nobody else at that distance.
   ([Lands and gates](world.md#lands-and-gates)). The Map tab says there that nobody has drawn a map of
   the land, and the quests move up into the corner. A phone's battle board takes the minimap's room this
   way (`HudParts::minimap` in `client/ui/layout.h`).
-- A double click on the minimap opens the Map tab, and a click on the map walks you there (see
-  [Walking by yourself](worlds.md#walking-by-yourself)).
+- A double click on the minimap opens the Map tab, and a click on the map walks you there, into a
+  [joined land](worlds.md#joined-lands) too (see [Walking by yourself](worlds.md#walking-by-yourself)). On a bridge
+  the walk ends on the deck, for as wide as the map draws it (`StandingOnMap`).

@@ -18,6 +18,8 @@
 #include "common/content/content.h"
 #include "common/content/continent.h"
 #include "common/content/world.h"
+#include "common/terrain/bridges.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
@@ -174,6 +176,40 @@ TEST_F(MapPage, PointsNowhereOverTheTabsAndPastTheEdgeOfTheLands) {
   Frame(kMiddle, false, -20.0f);
   Frame({1270.0f, 400.0f});
   EXPECT_FALSE(map_->pointed());
+}
+
+TEST_F(MapPage, WalksOntoTheDeckOfABridgeItShows) {
+  const nanommo::WorldGround ground(terrains_);
+  const nanommo::Terrain& meadows = ground.Of(nanommo::LandNamed("Meadows"));
+  ASSERT_FALSE(meadows.bridges().empty());
+  for (const nanommo::Bridge& bridge : meadows.bridges()) {
+    const auto standing = [&](float along, float across) {
+      const auto [x, z] = bridge.At(along, across);
+      return nanommo::StandingOnMap(ground, {.x = x, .z = z});
+    };
+    for (float along = 1.0f; along < bridge.length() - 1.0f; along += 1.0f) {
+      for (const float across : {-1.8f, 0.0f, 1.8f}) {
+        const std::optional<nanommo::Position> deck = standing(along, across);
+        ASSERT_TRUE(deck) << along;
+        EXPECT_EQ(deck->storey, nanommo::Bridge::kStorey) << along;
+      }
+    }
+    const std::optional<nanommo::Position> bank = standing(1.0f, 4.0f);
+    EXPECT_TRUE(!bank || bank->storey == 0);
+  }
+}
+
+TEST_F(MapPage, WalksToEachOfTheJoinedLandsFromAnother) {
+  const nanommo::WorldGround ground(terrains_);
+  for (const nanommo::Terrain& land : ground.tiles()) {
+    int found = 0;
+    for (float aside = -60.0f; aside <= 60.0f; aside += 20.0f) {
+      const nanommo::Position at{.x = land.middle().x + aside,
+                                 .z = land.middle().z + 70.0f};
+      found += nanommo::StandingOnMap(ground, at).has_value() ? 1 : 0;
+    }
+    EXPECT_GT(found, 0) << land.middle().z;
+  }
 }
 
 TEST_F(MapPage, OpensOnAllRoomsOfADungeonUnderTheGround) {

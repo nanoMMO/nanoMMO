@@ -203,7 +203,7 @@ void App::Learn(const protocol::World& world) {
   }
 }
 
-void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
+void App::DrawUnderMenu(Link& connection) {
   const protocol::World& world = connection.world();
   Learn(world);
   const std::optional<Vector3> pin = Pin();
@@ -226,9 +226,9 @@ void App::DrawUnderMenu(Link& connection, const Terrain& terrain) {
     const Gate* gate =
         at.storey == 0 ? GateInReach(land_, place->x, place->z) : nullptr;
     if (gate != nullptr) {
-      GoThrough(connection, terrain, *gate);
-    } else if (const std::optional<Position> to = terrain.Standing(at)) {
-      WalkTo(connection, terrain, *to);
+      GoThrough(connection, *gate);
+    } else if (const auto to = StandingOnMap(*ground_, at)) {
+      WalkTo(connection, *to);
     }
   }
   if (windows_.game_menu.tab() == MenuTab::kSkills && !now_.layout.touch) {
@@ -301,7 +301,7 @@ void App::DrawOverWorld(Link& connection, const Terrain& terrain) {
       content_.items);
 }
 
-void App::OfferKey(Link& connection, const Terrain& terrain) {
+void App::OfferKey(Link& connection) {
   const Layout& layout = now_.layout;
   const Vector2 over =
       layout.touch
@@ -339,7 +339,7 @@ void App::OfferKey(Link& connection, const Terrain& terrain) {
     const bool opens = gate != nullptr && Opens(*gate, flags_);
     const bool clicked = DrawPrompt(Lands()[*to], opens, over, layout.touch);
     if (gate != nullptr && (clicked || pressed)) {
-      GoThrough(connection, terrain, *gate);
+      GoThrough(connection, *gate);
     }
   } else if (near) {
     // Translators: The F key with a hand laid on something, which "Standing
@@ -627,7 +627,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   }
   looks::Stir(Busy(world), window_.step());
   if (windows_.game_menu.open()) {
-    DrawUnderMenu(connection, terrain);
+    DrawUnderMenu(connection);
     return;
   }
   const float cooldown = terrain.shape().dash.cooldown;
@@ -639,7 +639,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
     DrawTouchControls(dash_cooling);
   }
   DrawOverWorld(connection, terrain);
-  OfferKey(connection, terrain);
+  OfferKey(connection);
   if (death_screen_.Build(now_.dead, world.respawn())) {
     protocol::Input respawn = sent_;
     respawn.set_respawn(true);

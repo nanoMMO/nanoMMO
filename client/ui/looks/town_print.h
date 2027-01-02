@@ -10,6 +10,10 @@
 namespace nanommo::looks {
 
 void CutRoads(Woodblock& block, const world::Land& entry);
+/// Half the width of a bridge on the maps, in meters. Wider than the bridge, to
+/// be legible on the minimap.
+inline constexpr float kBridgeHalf = 1.9f;
+
 /// Over the roads and the water.
 void CutBridges(Woodblock& block, const Terrain& land);
 
