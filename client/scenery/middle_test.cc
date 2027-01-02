@@ -45,6 +45,7 @@
 #include "client/scenery/terminals.h"
 #include "client/scenery/trees.h"
 #include "client/scenery/undergrowth.h"
+#include "client/scenery/waymarks.h"
 #include "common/content/castle.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
@@ -460,6 +461,12 @@ TEST_P(MiddleTest, HasTheSameLandmarks) {
   for (int k = 0; k < home_.own.terminals_size(); ++k) {
     SameFaces(BuildTerminal(home_.terrain, home_.own.terminals(k)),
               BuildTerminal(moved_.terrain, moved_.own.terminals(k)));
+  }
+  for (int k = 0; k < home_.own.waymarks_size(); ++k) {
+    SameFaces(
+        BuildWaymark(home_.terrain, home_.own.stones(), home_.own.waymarks(k)),
+        BuildWaymark(moved_.terrain, moved_.own.stones(),
+                     moved_.own.waymarks(k)));
   }
   for (int k = 0; k < home_.own.plowed_fields_size(); ++k) {
     SameFaces(

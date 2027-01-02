@@ -127,6 +127,7 @@ a land.
 | `pastures` | | none | client | round places where the grass grows tall, low or not at all, below |
 | `roads` | | none | terrain, client | trodden ground between places, below, and bridges where it crosses a river |
 | `plowed_fields` | | none | terrain, client | ground with furrows, a line across it and grass in rows, below |
+| `waymarks` | | none | terrain, client | staffs in piles of stones beside a trail, below |
 | `landmarks` | | none | client | what shows from afar where nobody can walk, below |
 | `terminals` | | none | terrain, client | broken apparatus that stands in the wild, below |
 | `crossing` | | none | terrain, server, client | a round platform outside the town with gates of the land on it, below ([Crossings](#crossings)) |
@@ -641,6 +642,17 @@ gentle slope.
 | `furrow` | m | from one furrow to the next, 0.3 at least |
 | `soil`, `wood` | color | the colors of the turned earth and of the plow |
 | `plant`, `spacing` | name, m | one of the biome's plants, which stands in squares of `spacing`, 0.2 at least |
+
+A land's `waymarks` are what a quest means by a mark on a trail, such as the two of "Marks in the Ash". A staff about
+2 m high leans in a pile of 16 of the land's stones, with a strip of cloth tied around its top (`BuildWaymark`,
+`client/scenery/waymarks.h`). The pile is solid within 0.5 m. A quest names a place beside it, where its player can
+stand.
+
+| Field | Unit | Meaning |
+|---|---|---|
+| `x`, `z` | m | the middle of the pile |
+| `facing` | degrees | the side that the cloth hangs on, clockwise from north |
+| `wood`, `cloth` | color | the colors of the staff and of the strip |
 
 A land's `landmarks` stand on skerries or out in the sea, where nobody gets to on foot, since the
 servers leave them out of their walking. A test walks each island from its middle and checks that
