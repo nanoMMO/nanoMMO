@@ -63,7 +63,8 @@ class Paths {
   explicit Paths(const WorldGround& ground);
 
   /// Corners of the path without `from`, up to the closest square if `to` is
-  /// out of reach. Empty if `to` is blocked.
+  /// out of reach. Either can be in a gap too narrow for a square. Empty if
+  /// the ground by `to` is blocked.
   std::vector<Place> Find(Place from, Place to, Swims swims = Swims::kNo,
                           std::span<const Shunned> shunned = {});
 
@@ -141,8 +142,13 @@ class Paths {
                                 const std::vector<Link>& links,
                                 std::span<const Shunned> shunned) const;
   /// `at` on the ground and the ways in of the sites that lead to it.
-  std::vector<End> EndsOf(const WorldGround& ground, Position at, bool leaving,
-                          Swims swims);
+  std::vector<End> EndsOf(const WorldGround& ground, Position at, bool leaving);
+  /// Whether a path over the ground can end at `at`.
+  bool EndsAt(const WorldGround& ground, Position at) const;
+  /// Whether a straight walk starts or ends in a gap, which Clear() can't see
+  /// into.
+  bool StraightByAGap(const WorldGround& ground, Position from, Position to,
+                      std::span<const Shunned> shunned) const;
   /// Clear() over water too.
   bool ClearAfloat(Place from, Place to) const;
   /// String pulling. Drops the squares between two that see each other, within
@@ -152,6 +158,9 @@ class Paths {
   /// Steps from a gap too narrow for a square to the middle of an open square.
   /// Empty if none is near.
   std::vector<Place> OutOf(Place from) const;
+  /// Moves a goal in such a gap out to the open square, with the steps back as
+  /// its way.
+  void LeadInto(End& goal) const;
   Place Point(int point) const;
   bool Burns(int square) const { return lava_[square / across_]; }
 

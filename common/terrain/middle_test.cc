@@ -30,6 +30,15 @@ Position Moved(Position at) {
   return at;
 }
 
+float LengthOf(Position from, const std::vector<Position>& way) {
+  float length = 0.0f;
+  for (const Position& next : way) {
+    length += DistanceBetween(from, next);
+    from = next;
+  }
+  return length;
+}
+
 /// A land of the game around (0, 0) and the same one around kMiddle.
 class MiddleTest : public ::testing::TestWithParam<int> {
  protected:
@@ -242,12 +251,19 @@ TEST_P(MiddleTest, HasTheSamePaths) {
     const std::vector<Position> route = home.Route(home_, from, to);
     const std::vector<Position> other =
         moved.Route(moved_, Moved(from), Moved(to));
-    ASSERT_EQ(other.size(), route.size()) << x << ", " << z;
-    for (std::size_t k = 0; k < route.size(); ++k) {
-      ASSERT_NEAR(other[k].x.metres(), Moved(route[k]).x.metres(), 0.002f);
-      ASSERT_NEAR(other[k].z.metres(), Moved(route[k]).z.metres(), 0.002f);
+    ASSERT_EQ(other.empty(), route.empty()) << x << ", " << z;
+    if (route.empty()) {
+      return;
     }
-    routes += route.empty() ? 0 : 1;
+    // A line over the corner of a square can keep one more turn on it.
+    constexpr float kTurn = 0.05f;
+    ASSERT_NEAR(LengthOf(Moved(from), other), LengthOf(from, route), kTurn)
+        << x << ", " << z;
+    ASSERT_NEAR(other.back().x.metres(), Moved(route.back()).x.metres(),
+                0.002f);
+    ASSERT_NEAR(other.back().z.metres(), Moved(route.back()).z.metres(),
+                0.002f);
+    ++routes;
   });
   EXPECT_GT(routes, 3);
 }
