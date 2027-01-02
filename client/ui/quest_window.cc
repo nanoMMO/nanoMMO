@@ -80,6 +80,18 @@ void DrawPrizes(const Content& content, const quests::Quest& quest) {
   }
 }
 
+/// Names of the lands in which the giver takes the quest back.
+std::vector<std::string> LandsOfGiver(const Content& content,
+                                      const quests::Quest& quest) {
+  std::vector<std::string> lands;
+  for (const npcs::Spawn& spawn : content.npcs.spawns) {
+    if (spawn.kind() == quest.giver() && TakesPlaceIn(quest, spawn.land())) {
+      lands.push_back(spawn.land());
+    }
+  }
+  return lands;
+}
+
 void DrawGoal(const Content& content, const quests::Quest& quest,
               std::optional<uint32_t> saved) {
   const uint32_t wanted = std::max(GoalOf(quest), 1u);
@@ -195,9 +207,7 @@ std::optional<protocol::Input> QuestWindow::Build(
         ask->mutable_take()->set_npc(*npc_);
         ask->mutable_take()->set_quest(id);
       }
-    } else if (!Finished(quest, on->second)) {
-      ImGui::TextDisabled("%s", ProgressText(quest, on->second).c_str());
-    } else if (answer(N_("Turn it in"))) {
+    } else if (Finished(quest, on->second) && answer(N_("Turn it in"))) {
       ask.emplace();
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
@@ -282,10 +292,13 @@ std::string GoalText(const Content& content, const quests::Quest& quest) {
 }
 
 std::string ProgressText(const quests::Quest& quest, uint32_t saved) {
-  return absl::Substitute(quest.has_kill()       ? Tr("$0 of $1 killed")
-                          : quest.meet().empty() ? Tr("$0 of $1 visited")
-                                                 : Tr("$0 of $1 met"),
-                          ReachedOf(quest, saved), GoalOf(quest));
+  return absl::Substitute(
+      quest.meet().empty() ? Tr("$0 of $1 visited") : Tr("$0 of $1 met"),
+      ReachedOf(quest, saved), GoalOf(quest));
+}
+
+std::string GoBackText(const Content& content, const quests::Quest& quest) {
+  return absl::Substitute(Tr("Go back to the $0"), GiverOf(content, quest));
 }
 
 std::vector<TrackerLine> TrackerLines(const Content& content,
@@ -306,37 +319,26 @@ std::vector<TrackerLine> TrackerLines(const Content& content,
     on.resize(1);
   }
   std::vector<TrackerLine> lines;
+  // Names the first one for a player in none of them.
+  const auto in_one_of = [&](const std::vector<std::string>& lands) {
+    if (!lands.empty() && !std::ranges::contains(lands, Lands()[land].name)) {
+      lines.push_back(
+          {Kind::kLeft,
+           absl::Substitute(Tr("In the $0"), Tr("land", lands[0].c_str()))});
+    }
+  };
   for (const auto& [quest, saved] : on) {
     lines.push_back({Kind::kTitle, NameOf(*quest)});
-    if (quest->has_kill()) {
-      const std::string wanted = Monsters(content, quest->kill());
-      if (Finished(*quest, saved)) {
-        // Translators: How many they've killed, of so many of a kind of
-        // monster, such as 3 Skeletons.
-        lines.push_back({Kind::kDone,
-                         absl::Substitute(Tr("$0 / $1, done"), saved, wanted)});
-      } else {
-        lines.push_back({Kind::kLeft, absl::StrCat(saved, " / ", wanted)});
-        const std::vector<std::string> lands =
-            LandsOf(content.monsters, quest->kill().monster());
-        if (!lands.empty() &&
-            !std::ranges::contains(lands, Lands()[land].name)) {
-          lines.push_back(
-              {Kind::kLeft, absl::Substitute(Tr("In the $0"),
-                                             Tr("land", lands[0].c_str()))});
-        }
-      }
+    if (Finished(*quest, saved)) {
+      lines.push_back({Kind::kDone, GoBackText(content, *quest)});
+      in_one_of(LandsOfGiver(content, *quest));
+    } else if (quest->has_kill()) {
+      lines.push_back(
+          {Kind::kLeft,
+           absl::StrCat(saved, " / ", Monsters(content, quest->kill()))});
+      in_one_of(LandsOf(content.monsters, quest->kill().monster()));
     } else if (!TakesPlaceIn(*quest, Lands()[land].name)) {
-      lines.push_back(
-          {Kind::kLeft, absl::Substitute(Tr("In the $0"),
-                                         Tr("land", quest->land().c_str()))});
-    } else if (Finished(*quest, saved)) {
-      const auto giver = content.npcs.kinds.find(quest->giver());
-      lines.push_back(
-          {Kind::kDone, absl::Substitute(Tr("Go back to the $0"),
-                                         giver != content.npcs.kinds.end()
-                                             ? NameOf(giver->second)
-                                             : Tr("someone"))});
+      in_one_of({quest->land()});
     } else {
       for (const int meet : Waiting(*quest, saved)) {
         lines.push_back(

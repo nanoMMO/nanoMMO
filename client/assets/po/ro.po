@@ -136,7 +136,7 @@ msgstr "Offline"
 msgid "something"
 msgstr "ceva"
 
-#: client/i18n/names.cc client/ui/quest_page.cc client/ui/quest_window.cc
+#: client/i18n/names.cc
 msgid "someone"
 msgstr "cineva"
 
@@ -2386,14 +2386,6 @@ msgstr[1] "$0 monștri"
 msgstr[2] "$0 de monștri"
 
 #: client/ui/quest_page.cc
-msgid "Take it back to $0"
-msgstr "De predat la $0"
-
-#: client/ui/quest_page.cc client/ui/quest_window.cc
-msgid "Go back to the $0"
-msgstr "Înapoi la $0"
-
-#: client/ui/quest_page.cc
 msgid "None yet."
 msgstr "Niciuna încă."
 
@@ -2473,10 +2465,6 @@ msgstr[1] "De întâlnit: $0 oameni"
 msgstr[2] "De întâlnit: $0 de oameni"
 
 #: client/ui/quest_window.cc
-msgid "$0 of $1 killed"
-msgstr "Uciși: $0 din $1"
-
-#: client/ui/quest_window.cc
 msgid "$0 of $1 visited"
 msgstr "$0 din $1 vizitate"
 
@@ -2484,10 +2472,9 @@ msgstr "$0 din $1 vizitate"
 msgid "$0 of $1 met"
 msgstr "$0 din $1 întâlniți"
 
-#. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
-msgid "$0 / $1, done"
-msgstr "$0 / $1, gata"
+msgid "Go back to the $0"
+msgstr "Înapoi la $0"
 
 # The lands' names are titles already, with their articles.
 #: client/ui/quest_window.cc
@@ -8093,6 +8080,15 @@ msgstr "Puternic"
 msgctxt "build"
 msgid "Heavy"
 msgstr "Masiv"
+
+#~ msgid "Take it back to $0"
+#~ msgstr "De predat la $0"
+
+#~ msgid "$0 of $1 killed"
+#~ msgstr "Uciși: $0 din $1"
+
+#~ msgid "$0 / $1, done"
+#~ msgstr "$0 / $1, gata"
 
 #~ msgid "$0 + $1 = $2 ms"
 #~ msgstr "$0 + $1 = $2 ms"

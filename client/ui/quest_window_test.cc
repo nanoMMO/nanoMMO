@@ -230,6 +230,18 @@ TEST(QuestTracker, NamesTheLandOfMonstersThatLiveInAnother) {
   EXPECT_EQ(Lines(yours, "Ashlands").size(), 2u);
 }
 
+TEST(QuestTracker, SendsPlayersBackToTheGiverOnceTheKillsAreDone) {
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kWebs] = 3;
+  EXPECT_EQ(Lines(yours), (std::vector<nanommo::TrackerLine>{
+                              {Kind::kTitle, "Webs by the Road"},
+                              {Kind::kDone, "Go back to the Guard"}}));
+  EXPECT_EQ(Lines(yours, "Ashlands"), (std::vector<nanommo::TrackerLine>{
+                                          {Kind::kTitle, "Webs by the Road"},
+                                          {Kind::kDone, "Go back to the Guard"},
+                                          {Kind::kLeft, "In the Meadows"}}));
+}
+
 TEST(QuestTracker, SendsPlayersToWhereAnNpcHasMoved) {
   nanommo::Content content = GamesContent();
   for (nanommo::npcs::Spawn& spawn : content.npcs.spawns) {
@@ -270,8 +282,11 @@ TEST(QuestTracker, ListsThePlacesLeftToVisit) {
 
   (*yours.mutable_on())[kWebs] = 0b11;
   EXPECT_TRUE(nanommo::PlacesToVisit(content, yours, ashlands).empty());
-  EXPECT_EQ(nanommo::TrackerLines(content, yours, ashlands, false).back().text,
-            "Go back to the Guard");
+  EXPECT_EQ(
+      nanommo::TrackerLines(content, yours, ashlands, false),
+      (std::vector<nanommo::TrackerLine>{{Kind::kTitle, "Webs by the Road"},
+                                         {Kind::kDone, "Go back to the Guard"},
+                                         {Kind::kLeft, "In the Meadows"}}));
 }
 
 TEST(QuestWindow, TakesTheFirstQuestWithTheKeyAndThenCloses) {

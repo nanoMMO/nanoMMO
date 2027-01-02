@@ -133,7 +133,7 @@ msgstr "ออฟไลน์"
 msgid "something"
 msgstr ""
 
-#: client/i18n/names.cc client/ui/quest_page.cc client/ui/quest_window.cc
+#: client/i18n/names.cc
 msgid "someone"
 msgstr ""
 
@@ -2357,14 +2357,6 @@ msgid_plural "$0 monsters"
 msgstr[0] ""
 
 #: client/ui/quest_page.cc
-msgid "Take it back to $0"
-msgstr ""
-
-#: client/ui/quest_page.cc client/ui/quest_window.cc
-msgid "Go back to the $0"
-msgstr ""
-
-#: client/ui/quest_page.cc
 msgid "None yet."
 msgstr ""
 
@@ -2436,10 +2428,6 @@ msgid_plural "Meet $0 people"
 msgstr[0] ""
 
 #: client/ui/quest_window.cc
-msgid "$0 of $1 killed"
-msgstr ""
-
-#: client/ui/quest_window.cc
 msgid "$0 of $1 visited"
 msgstr ""
 
@@ -2447,9 +2435,8 @@ msgstr ""
 msgid "$0 of $1 met"
 msgstr ""
 
-#. How many they've killed, of so many of a kind of monster, such as 3 Skeletons.
 #: client/ui/quest_window.cc
-msgid "$0 / $1, done"
+msgid "Go back to the $0"
 msgstr ""
 
 #: client/ui/quest_window.cc

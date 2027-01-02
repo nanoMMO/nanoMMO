@@ -169,6 +169,8 @@ where the monster doesn't live, the tracker names the one where it does.
 
 ![The Map of the Meadows with the haunts of the spiders around Kindlewick](screens/map-haunts.webp)
 
+With the kills done, the tracker says who to go back to, and in which land from another one.
+
 - `HomesIn` (`server/world/monsters.h`) gives the homes of all monsters in a land. They follow from the content and the
   seed of the terrain, which the client has as well, and need no message from the server. It takes about a millisecond
   on an Apple M4 Pro.

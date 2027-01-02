@@ -28,12 +28,6 @@ namespace nanommo {
 
 namespace {
 
-const char* GiverOf(const Content& content, const quests::Quest& quest) {
-  const auto giver = content.npcs.kinds.find(quest.giver());
-  return giver != content.npcs.kinds.end() ? NameOf(giver->second)
-                                           : Tr("someone");
-}
-
 looks::Scene::Land PictureOf(int land) {
   return Lands()[land].dungeon              ? looks::Scene::Land::kVault
          : Lands()[land].battle             ? looks::Scene::Land::kColonnade
@@ -85,17 +79,11 @@ std::string Hunted(const Content& content, const quests::Kill& kill) {
                                 kill.count());
 }
 
-std::string GoBack(const Content& content, const quests::Quest& quest) {
-  return absl::Substitute(
-      quest.has_kill() ? Tr("Take it back to $0") : Tr("Go back to the $0"),
-      GiverOf(content, quest));
-}
-
 /// The next step of a quest in progress, for its row in the list.
 std::string NextStep(const Content& content, const quests::Quest& quest,
                      uint32_t saved) {
   if (Finished(quest, saved)) {
-    return GoBack(content, quest);
+    return GoBackText(content, quest);
   }
   return quest.has_kill()
              ? absl::StrCat(saved, " / ", Hunted(content, quest.kill()))
@@ -321,7 +309,7 @@ std::optional<protocol::Input> QuestLog::BuildPicked(
   } else {
     if (Finished(quest, kills->second)) {
       y += looks::Say(draw, fonts.bold, Ui(22.0f), {left, y}, looks::kOchre,
-                      GoBack(content_, quest)) +
+                      GoBackText(content_, quest)) +
            Ui(18.0f);
     }
     ImGui::SetCursorScreenPos({left, y});
