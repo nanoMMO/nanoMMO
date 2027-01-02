@@ -45,6 +45,9 @@ constexpr float kCopingWide = 0.6f;
 constexpr float kCopingOver = 0.03f;
 // Beside the stairs.
 constexpr float kCheek = 0.4f;
+constexpr float kStep = 0.2f;
+// Half the gap between two stones of a coping or of the stairs.
+constexpr float kJoint = 0.012f;
 
 // A place or a way in a fort, as TurnedBox measures it.
 struct Spot {
@@ -326,6 +329,48 @@ class FortMason {
     return skin;
   }
 
+  // Where the stones of a row meet, from -half to half.
+  static std::vector<float> Joints(float half, float stone, uint32_t seed) {
+    const int count =
+        std::max(1, static_cast<int>(std::lround(2.0f * half / stone)));
+    std::vector<float> joints = {-half};
+    joints.reserve(count + 1);
+    for (int k = 1; k < count; ++k) {
+      const float uneven = 0.5f * (Dice(seed, k, 1) - 0.5f);
+      joints.push_back(-half + 2.0f * half * (static_cast<float>(k) + uneven) /
+                                   static_cast<float>(count));
+    }
+    joints.push_back(half);
+    return joints;
+  }
+
+  // Flat stones in a row on a darker bed, which shows between them.
+  void AddCoping(Works& works, Spot middle, float half_aside, float half_along,
+                 float low, float high) {
+    constexpr float kStone = 1.2f;
+    constexpr float kBed = 0.03f;
+    Skin bed = quarry_.plain;
+    bed.tint = Shade(bed.tint, 0.45f);
+    Block(works, middle, half_aside - kBed, half_along - kBed, low, high - kBed,
+          bed);
+    const bool aside = half_aside > half_along;
+    const uint32_t seed = Seed();
+    const std::vector<float> joints =
+        Joints(aside ? half_aside : half_along, kStone, seed);
+    for (std::size_t k = 0; k + 1 < joints.size(); ++k) {
+      const float off = (joints[k] + joints[k + 1]) / 2.0f;
+      const float half = (joints[k + 1] - joints[k]) / 2.0f - kJoint;
+      const int nth = static_cast<int>(k);
+      Skin skin = quarry_.plain;
+      skin.tint = quarry_.stones.Tone(seed, nth);
+      Block(works,
+            {middle.aside + (aside ? off : 0.0f),
+             middle.along + (aside ? 0.0f : off)},
+            aside ? half : half_aside, aside ? half_along : half, low,
+            high + 0.014f * Dice(seed, nth, 2), skin);
+    }
+  }
+
   // Merlons with a cap each on a line, which `way` runs along.
   void AddMerlons(Works& works, Spot middle, Spot way, float half, float deep,
                   float low, float tall) {
@@ -370,8 +415,8 @@ class FortMason {
   void AddWalk(Works& works, float middle, float half) {
     constexpr float kMerlonDeep = 0.3f;
     const float top = TopOf(fort_);
-    Block(works, {middle, fort_.front()}, half, fort_.thick / 2.0f + kLip,
-          top - kCoping, top, quarry_.plain);
+    AddCoping(works, {middle, fort_.front()}, half, fort_.thick / 2.0f + kLip,
+              top - kCoping, top);
     for (const float side : {-1.0f, 1.0f}) {
       AddMerlons(
           works,
@@ -556,8 +601,9 @@ class FortMason {
       Block(works, on(off, by), aside ? half_long : half_deep,
             aside ? half_deep : half_long, low, high, quarry_.plain);
     };
-    slab(0.0f, (kLip - kSide) / 2.0f, half, (kSide + kLip) / 2.0f,
-         top - kCoping, top);
+    const float half_deep = (kSide + kLip) / 2.0f;
+    AddCoping(works, on(0.0f, (kLip - kSide) / 2.0f), aside ? half : half_deep,
+              aside ? half_deep : half, top - kCoping, top);
     AddMerlons(works, on(0.0f, -0.35f), way, half, 0.35f, top, kParapet);
     int nth = 0;
     for (const float off : Piers(half)) {
@@ -610,9 +656,9 @@ class FortMason {
       const float middle = side * (inside + half);
       Face(works, {middle, fort_.edge()}, {.along = 1.0f}, half, -kDeep,
            fort_.rise - kCoping);
-      Block(works, {middle, fort_.edge() + (kLip - kCopingWide) / 2.0f}, half,
-            (kLip + kCopingWide) / 2.0f, fort_.rise - kCoping,
-            fort_.rise + kCopingOver, quarry_.plain);
+      AddCoping(works, {middle, fort_.edge() + (kLip - kCopingWide) / 2.0f},
+                half, (kLip + kCopingWide) / 2.0f, fort_.rise - kCoping,
+                fort_.rise + kCopingOver);
       // A fire on a post, on each side of the stairs.
       const auto [aside, along] = fort_.Post(side);
       const float top = fort_.rise + Fort::kPostTall;
@@ -622,9 +668,9 @@ class FortMason {
             top + 0.16f, quarry_.plain);
       AddBrazier(works, At({aside, along}, top + 0.16f));
     }
-    Block(works, {0.0f, fort_.edge() - kCopingWide / 2.0f}, inside,
-          kCopingWide / 2.0f, fort_.rise - kCoping, fort_.rise + kCopingOver,
-          quarry_.plain);
+    AddCoping(works, {0.0f, fort_.edge() - kCopingWide / 2.0f}, inside,
+              kCopingWide / 2.0f, fort_.rise - kCoping,
+              fort_.rise + kCopingOver);
   }
   void AddBrazier(Works& works, Vector3 foot) {
     constexpr float kBowl = 0.46f;
@@ -645,35 +691,71 @@ class FortMason {
 
   // Steps of single stones, which cross the slope that players walk on halfway.
   void AddStairs(Works& works) {
-    constexpr float kStep = 0.2f;
     constexpr float kStone = 1.7f;
-    const int steps = static_cast<int>(std::lround(fort_.rise / kStep));
-    const float deep = fort_.run / static_cast<float>(steps);
     const float half = fort_.stairs / 2.0f;
-    const int stones = static_cast<int>(std::lround(fort_.stairs / kStone));
-    for (int k = 0; k < steps; ++k) {
-      const float high = fort_.rise * (static_cast<float>(k) + 0.5f) /
-                         static_cast<float>(steps);
-      const float along = fort_.foot() - deep * (static_cast<float>(k) + 0.5f);
+    for (int k = 0; k < Steps(); ++k) {
+      const float along = AlongStep(k);
+      const float high = HighAtStep(k);
       const uint32_t seed = Seed();
-      float from = -half;
-      for (int stone = 0; stone < stones; ++stone) {
-        const float share = (static_cast<float>(stone) + 1.0f +
-                             0.5f * (Dice(seed, stone, 1) - 0.5f)) /
-                            static_cast<float>(stones);
-        const float to =
-            stone + 1 == stones ? half : -half + fort_.stairs * share;
+      const std::vector<float> joints = Joints(half, kStone, seed);
+      for (std::size_t stone = 0; stone + 1 < joints.size(); ++stone) {
+        const int nth = static_cast<int>(stone);
+        const float from = joints[stone];
+        const float to = joints[stone + 1];
         Skin skin = quarry_.plain;
-        skin.tint = Shade(quarry_.stones.Tone(seed, stone), 1.06f);
+        skin.tint = Shade(quarry_.stones.Tone(seed, nth), 1.06f);
         // Over the step below, whose edge it hides.
         Block(works, {(from + to) / 2.0f, along - 0.04f},
-              (to - from) / 2.0f - 0.012f, deep / 2.0f + 0.04f, -kDeep,
-              high + 0.016f * (Dice(seed, stone, 2) - 0.5f), skin);
-        from = to;
+              (to - from) / 2.0f - kJoint, Tread() / 2.0f + 0.04f, -kDeep,
+              high + 0.016f * (Dice(seed, nth, 2) - 0.5f), skin);
       }
-      for (const float side : {-1.0f, 1.0f}) {
-        Block(works, {side * (half + kCheek / 2.0f), along}, kCheek / 2.0f,
-              deep / 2.0f, -kDeep, high + kStep, quarry_.plain);
+    }
+    for (const float side : {-1.0f, 1.0f}) {
+      AddCheek(works, side * (half + kCheek / 2.0f));
+    }
+  }
+
+  int Steps() const {
+    return static_cast<int>(std::lround(fort_.rise / kStep));
+  }
+  float Tread() const { return fort_.run / static_cast<float>(Steps()); }
+  float AlongStep(int k) const {
+    return fort_.foot() - Tread() * (static_cast<float>(k) + 0.5f);
+  }
+  float HighAtStep(int k) const {
+    return fort_.rise * (static_cast<float>(k) + 0.5f) /
+           static_cast<float>(Steps());
+  }
+
+  // The wall beside the stairs, with a stone for each step on courses that are
+  // two steps high.
+  //
+  //             _[ ]
+  //           _[ | |
+  //         _[ |_|_|
+  //       _[ |___|__
+  void AddCheek(Works& works, float aside) {
+    constexpr float kStone = 0.9f;
+    for (int k = 0; k < Steps(); ++k) {
+      const float high = HighAtStep(k) + kStep;
+      const float tall = k % 2 == 0 ? kStep : 2.0f * kStep;
+      Block(works, {aside, AlongStep(k)}, kCheek / 2.0f,
+            Tread() / 2.0f - kJoint / 2.0f, high - tall, high, Hewn());
+      if (k % 2 != 0) {
+        continue;
+      }
+      const float foot = AlongStep(k) + Tread() / 2.0f;
+      const float half = (foot - fort_.edge()) / 2.0f;
+      const uint32_t seed = Seed();
+      const std::vector<float> joints = Joints(half, kStone, seed);
+      for (std::size_t stone = 0; stone + 1 < joints.size(); ++stone) {
+        const float from = joints[stone];
+        const float to = joints[stone + 1];
+        Skin skin = quarry_.plain;
+        skin.tint = quarry_.stones.Tone(seed, static_cast<int>(stone));
+        Block(works, {aside, fort_.edge() + half + (from + to) / 2.0f},
+              kCheek / 2.0f, (to - from) / 2.0f - kJoint / 2.0f,
+              k == 0 ? -kDeep : high - 3.0f * kStep, high - kStep, skin);
       }
     }
   }

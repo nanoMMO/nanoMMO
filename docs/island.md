@@ -556,6 +556,8 @@ over its back. The three bases of Campus Martius are forts of one size.
   `FortFlags` hangs its flags.
 - The steps cross the slope that players walk on halfway, 0.2 m high each. The cobbles are as high as the floor, and
   `UnderColumns` draws the ground 0.12 m lower under them.
+- `AddCoping` lays the tops of the walls and the edge of the platform in flat stones about 1.2 m long, on a darker bed
+  that shows between them. `AddCheek` builds the sides of the stairs from courses two steps high.
 - `CheckCanyons` refuses a fort whose gate or stairs are narrower than 3 m, whose lintel is lower than 3 m, whose
   stairs are steeper than 0.6 m a meter, or whose yard is shorter than 8 m from the wall to the stairs.
 
