@@ -67,6 +67,45 @@ TEST(TalkView, LooksPastThePlayerWhoStandsInFront) {
   EXPECT_TRUE(ShowsBoth(camera.camera(), {}, them, place));
 }
 
+TEST(TalkView, ShowsBothWhereTheWalkOfThePlayerEnds) {
+  const nanommo::Terrain terrain;
+  const WorldGround ground(terrain);
+  const TalkPlace place{.ground = ground};
+  constexpr float kOpens = 3.0f;
+  constexpr float kEnds = 2.0f;
+  constexpr float kFrame = 1.0f / 60.0f;
+  constexpr float kStride = 5.0f * kFrame;
+  const Vector3 them{};
+  const Vector3 end = Beside(them, 0.0f, kEnds);
+  for (int k = 0; k < 24; ++k) {
+    FollowCamera camera;
+    camera.Face(static_cast<float>(k) * 15.0f * DEG2RAD);
+    Settle(camera, Beside(them, 0.0f, kOpens), ground);
+    const std::optional<TalkTurn> turn =
+        TurnToShowBoth(camera, end, them, place);
+    camera.TurnBy(turn ? turn->radians : 0.0f);
+    for (float away = kOpens; away > kEnds; away -= kStride) {
+      camera.Update(Beside(them, 0.0f, away), 0.0f, 0.0f, 0.0f, ground, {},
+                    kFrame);
+    }
+    Settle(camera, end, ground, {}, 1.5f);
+    EXPECT_TRUE(ShowsBoth(camera.camera(), end, them, place)) << k;
+  }
+}
+
+TEST(TalkView, TurnsAtOnceForAPlayerWithLessMotion) {
+  const nanommo::Terrain terrain;
+  const WorldGround ground(terrain);
+  FollowCamera camera;
+  Settle(camera, {}, ground);
+  const float yaw = camera.yaw();
+  camera = Turned(camera, {}, 1.0f, {.ground = ground});
+  EXPECT_NEAR(camera.yaw(), yaw + 1.0f, 1e-4f);
+  const Vector3 from = camera.camera().position;
+  Settle(camera, {}, ground, {}, 0.5f);
+  EXPECT_LT(Vector3Distance(camera.camera().position, from), 0.05f);
+}
+
 TEST(TalkView, ShowsTheFaceOfWhoStandsBetweenTheCameraAndThePlayer) {
   const nanommo::Terrain terrain;
   const WorldGround ground(terrain);

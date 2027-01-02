@@ -77,13 +77,12 @@ void BeginMeeting(const Company& company, uint32_t npc, const std::string& name,
     ImGui::SetNextWindowPos({display.x / 2.0f, display.y * 0.85f},
                             ImGuiCond_Appearing, {0.5f, 1.0f});
   } else {
-    float you = display.x / 2.0f;
+    // The camera follows the player, who can still be on the way to the NPC.
+    const float you = display.x / 2.0f;
     float them = you;
     for (const Figure& figure : company.figures) {
-      if (figure.you || (figure.npc && figure.id == npc)) {
-        (figure.you ? you : them) =
-            Across(company.camera, figure.position, display)
-                .value_or(display.x / 2.0f);
+      if (figure.npc && figure.id == npc) {
+        them = Across(company.camera, figure.position, display).value_or(you);
       }
     }
     ImGui::SetNextWindowPos(

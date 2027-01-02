@@ -99,6 +99,17 @@ bool ShowsBoth(const Camera3D& camera, Vector3 you, Vector3 them,
          !FromBehind(camera, you, them) && !Walled(camera, face, place);
 }
 
+FollowCamera Turned(FollowCamera camera, Vector3 you, float radians,
+                    const TalkPlace& place) {
+  // Seconds after which the camera has settled.
+  constexpr float kSettles = 3.0f;
+  for (const float by : {radians, 0.0f}) {
+    camera.Update(you, by, 0.0f, 0.0f, place.ground, place.bulks, kSettles,
+                  place.inside);
+  }
+  return camera;
+}
+
 std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,
                                        Vector3 them, const TalkPlace& place) {
   constexpr int kTurns = 18;
@@ -109,8 +120,6 @@ std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,
   constexpr float kRoomy = 5.0f;
   // And that furniture before one of them is worth.
   constexpr float kCovered = 40.0f * DEG2RAD;
-  // Seconds after which the camera has settled.
-  constexpr float kSettles = 3.0f;
   std::optional<TalkTurn> best;
   float least = std::numeric_limits<float>::max();
   for (int k = 0; k <= 2 * kTurns; ++k) {
@@ -120,11 +129,7 @@ std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,
     if (std::abs(turn) >= least) {
       break;
     }
-    FollowCamera turned = camera;
-    for (const float by : {turn, 0.0f}) {
-      turned.Update(you, by, 0.0f, 0.0f, place.ground, place.bulks, kSettles,
-                    place.inside);
-    }
+    const FollowCamera turned = Turned(camera, you, turn, place);
     if (!ShowsBoth(turned.camera(), you, them, place)) {
       continue;
     }
