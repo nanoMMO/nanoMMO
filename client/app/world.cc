@@ -767,7 +767,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
   }
   if (input_.ClickedGround()) {
     const std::optional<Vector3> water =
-        rod ? PickWater(terrain, ray) : std::nullopt;
+        rod ? PickWater(*ground_, ray) : std::nullopt;
     if (water) {
       protocol::Input fish = sent_;
       if (std::ranges::any_of(world.players(),
@@ -790,11 +790,12 @@ void App::Click(Link& connection, const Terrain& terrain) {
       fetching_ = now_.pointed_drop->id;
       if (std::hypot(rest.x - now_.here.x, rest.z - now_.here.z) >
           kPromptReach) {
-        WalkTo(connection, terrain, terrain.Under(rest.x, rest.y, rest.z));
+        WalkTo(connection,
+               ground_->At(rest.x, rest.z).Under(rest.x, rest.y, rest.z));
       }
     } else if (knot != nullptr) {
       if (const Gate* gate = GateBetween(land_, knot->to)) {
-        GoThrough(connection, terrain, *gate);
+        GoThrough(connection, *gate);
       }
     } else if (now_.pointing == Pointing::kTerminal) {
       Touch(now_.terminal);
@@ -802,8 +803,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
       const Vector3& at = now_.pointed_node->at;
       gathering_ = now_.pointed_node->node;
       if (std::hypot(at.x - now_.here.x, at.z - now_.here.z) > kPromptReach) {
-        WalkTo(connection, terrain,
-               ground_->At(at.x, at.z).Under(at.x, at.y, at.z));
+        WalkTo(connection, ground_->At(at.x, at.z).Under(at.x, at.y, at.z));
       }
     } else if (monster != nullptr) {
       target_ = monster->monster ? monster->id : 0;
@@ -815,17 +815,26 @@ void App::Click(Link& connection, const Terrain& terrain) {
     }
   }
   if (open && person == nullptr && input_.WalkHere()) {
-    if (const std::optional<Vector3> ground = PickGround(terrain, ray)) {
-      const Position to = terrain.Under(ground->x, ground->y, ground->z);
-      const Vector3 wet = PickWater(terrain, ray).value_or(*ground);
-      if (terrain.Walkable(to)) {
-        WalkTo(connection, terrain, to);
-      } else if (!rod && !terrain.shape().liquid.lava() &&
-                 terrain.Swimmable(wet.x, wet.z)) {
-        // With a rod, the click has cast the line.
-        WalkTo(connection, terrain, {.x = wet.x, .z = wet.z});
-      }
-    }
+    WalkAlong(connection, ray, rod);
+  }
+}
+
+void App::WalkAlong(Link& connection, const Ray& ray, bool rod) {
+  const std::optional<Vector3> at = PickGround(*ground_, ray);
+  if (!at) {
+    return;
+  }
+  const Terrain& land = ground_->At(at->x, at->z);
+  const Position to = land.Under(at->x, at->y, at->z);
+  if (land.Walkable(to)) {
+    WalkTo(connection, to);
+    return;
+  }
+  const Vector3 wet = PickWater(*ground_, ray).value_or(*at);
+  const Terrain& sea = ground_->At(wet.x, wet.z);
+  // With a rod, the click has cast the line.
+  if (!rod && !sea.shape().liquid.lava() && sea.Swimmable(wet.x, wet.z)) {
+    WalkTo(connection, {.x = wet.x, .z = wet.z});
   }
 }
 
@@ -943,7 +952,7 @@ void App::WalkToAnimal(Link& connection, const Figure& animal) {
   const float away = std::max(std::hypot(dx, dz), 0.01f);
   const Vector3 beside{at.x + dx / away * kPetInReach, at.y,
                        at.z + dz / away * kPetInReach};
-  WalkTo(connection, ground_->At(beside.x, beside.z),
+  WalkTo(connection,
          ground_->At(beside.x, beside.z).Under(beside.x, beside.y, beside.z));
   petting_ = animal.id;
   petting_for_ = 0.0f;
@@ -997,7 +1006,7 @@ void App::Harvest(Link& connection, uint32_t node) {
   connection.Send(harvest);
 }
 
-void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
+void App::WalkTo(Link& connection, Position to) {
   if (cinema_.playing()) {
     return;
   }
@@ -1005,7 +1014,7 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   protocol::Input walk = sent_;
   *walk.mutable_walk_to() = ToProtocol(to);
   connection.Send(walk);
-  const float height = terrain.Height(to);
+  const float height = ground_->At(to).Height(to);
   destination_ =
       Vector3{to.x.metres(),
               to.storey == 0 ? std::max(height, Terrain::kSeaLevel) : height,
@@ -1015,11 +1024,10 @@ void App::WalkTo(Link& connection, const Terrain& terrain, Position to) {
   threshold_.Cancel();
 }
 
-void App::GoThrough(Link& connection, const Terrain& terrain,
-                    const Gate& gate) {
+void App::GoThrough(Link& connection, const Gate& gate) {
   if (!Opens(gate, flags_)) {
     if (threshold_.Offered() != gate.to) {
-      WalkTo(connection, terrain, PositionOf(gate.place));
+      WalkTo(connection, PositionOf(gate.place));
       return;
     }
     // The server says why it doesn't.
@@ -1032,7 +1040,7 @@ void App::GoThrough(Link& connection, const Terrain& terrain,
   threshold_.Ask(gate);
   // A walk to another place would leave the gate's reach.
   if (walking || !threshold_.taken()) {
-    WalkTo(connection, terrain, PositionOf(gate.place));
+    WalkTo(connection, PositionOf(gate.place));
     threshold_.Ask(gate);
   }
 }

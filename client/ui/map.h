@@ -20,6 +20,7 @@
 #include "client/ui/looks/chart.h"
 #include "client/ui/looks/grounds.h"
 #include "common/content/world.pb.h"
+#include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
@@ -70,6 +71,10 @@ struct MapSpot {
 
 /// The land that a place in the world is in. Unset past the edges of all tiles.
 std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles);
+
+/// As Terrain::Standing() in the land that the place is in, but on the deck of
+/// a bridge for a place on storey 0 that the map covers with one.
+std::optional<Position> StandingOnMap(const WorldGround& ground, Position at);
 
 class LandMap {
  public:

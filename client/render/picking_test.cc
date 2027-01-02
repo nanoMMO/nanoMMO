@@ -1,5 +1,7 @@
 #include "client/render/picking.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -8,6 +10,10 @@
 #include <raymath.h>
 #include "gtest/gtest.h"
 
+#include "common/content/continent.h"
+#include "common/content/world.h"
+#include "common/terrain/ground.h"
+#include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
 
 namespace {
@@ -145,6 +151,32 @@ TEST(Picking, FindsTheGroundUnderTheMouse) {
   const Ray up{.position = {0.0f, 10.0f, 0.0f},
                .direction = {0.0f, 1.0f, 0.0f}};
   EXPECT_FALSE(nanommo::PickGround(board, up));
+}
+
+TEST(Picking, FindsTheGroundOfTheNextLandOverASeam) {
+  const nanommo::world::World world = *nanommo::ReadWorld(NANOMMO_CONTENT);
+  const std::vector<nanommo::Terrain> tiles =
+      nanommo::JoinedTerrainsOf(world, 1);
+  const nanommo::WorldGround ground(tiles);
+  for (std::size_t k = 0; k + 1 < tiles.size(); ++k) {
+    const float seam = tiles[k + 1].corner().z;
+    const std::vector<nanommo::Place>& road =
+        tiles[k].shape().join.roads.back().through;
+    const nanommo::Place over = *std::ranges::min_element(
+        road, {}, [seam](nanommo::Place at) { return std::abs(at.z - seam); });
+    for (const float side : {-1.0f, 1.0f}) {
+      constexpr float kUp = 14.0f;
+      constexpr float kPast = 15.0f;
+      const Ray ray{.position = {over.x, kUp, seam + side * (kPast - kUp)},
+                    .direction = Vector3Normalize({0.0f, -1.0f, side})};
+      const Vector3 at =
+          nanommo::PickGround(ground, ray).value_or(Vector3Zero());
+      const nanommo::Terrain& land = ground.At(at.x, at.z);
+      EXPECT_EQ(&land, &tiles[side < 0.0f ? k : k + 1]);
+      EXPECT_NEAR(at.y, land.Height(at.x, at.z), 0.05f);
+      EXPECT_TRUE(land.Walkable(land.Under(at.x, at.y, at.z))) << at.z;
+    }
+  }
 }
 
 TEST(Picking, PicksAPlayerInTheGuildAtWarWithYoursAsAMonster) {

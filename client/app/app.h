@@ -253,11 +253,13 @@ class App {
   void WalkToAnimal(Link& connection, const Figure& animal);
   void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
-  void WalkTo(Link& connection, const Terrain& terrain, Position to);
+  void WalkTo(Link& connection, Position to);
+  /// To the ground or the water that a click meets.
+  void WalkAlong(Link& connection, const Ray& ray, bool rod);
   bool InReach(const Figure& target) const;
   bool Attacking() const;
   // Goes through a gate, after a walk to it from out of reach.
-  void GoThrough(Link& connection, const Terrain& terrain, const Gate& gate);
+  void GoThrough(Link& connection, const Gate& gate);
   void LetGo();
   void Show(Link& connection, const Terrain& terrain);
 
@@ -270,7 +272,7 @@ class App {
   void DrawOverWorld(Link& connection, const Terrain& terrain);
   /// Gates, standing glass, devices of a dungeon, drops, the closer one of an
   /// NPC and a seat, and plants and crystals share the F key, in this order.
-  void OfferKey(Link& connection, const Terrain& terrain);
+  void OfferKey(Link& connection);
   /// The closest one that is free, for the F key. Null in a fight, in the water
   /// and for one who sits.
   const Seat* SeatBeside(const protocol::World& world) const;
@@ -293,7 +295,7 @@ class App {
   void DrawMinimapAndQuests(Link& connection);
   void Announce(const protocol::Quests& quests, const protocol::Guild& guild,
                 const Box& place);
-  void DrawUnderMenu(Link& connection, const Terrain& terrain);
+  void DrawUnderMenu(Link& connection);
   void ShareMark();
   void Learn(const protocol::World& world);
   void FollowParty(const protocol::Party& party);

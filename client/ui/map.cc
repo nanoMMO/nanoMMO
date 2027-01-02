@@ -23,7 +23,9 @@
 #include "client/ui/looks/chart.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/hand.h"
+#include "client/ui/looks/town_print.h"
 #include "client/ui/theme.h"
+#include "common/terrain/bridges.h"
 
 namespace nanommo {
 
@@ -68,6 +70,23 @@ std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles) {
     }
   }
   return std::nullopt;
+}
+
+std::optional<Position> StandingOnMap(const WorldGround& ground, Position at) {
+  const Terrain& terrain = ground.At(at);
+  if (at.storey != 0) {
+    return terrain.Standing(at);
+  }
+  for (const Bridge& bridge : terrain.bridges()) {
+    const auto [along, across] = bridge.Along(at.x.metres(), at.z.metres());
+    if (along < 0.0f || along > bridge.length() ||
+        std::abs(across) > looks::kBridgeHalf) {
+      continue;
+    }
+    const auto [x, z] = bridge.At(along, 0.0f);
+    return terrain.Standing({.x = x, .z = z, .storey = Bridge::kStorey});
+  }
+  return terrain.Standing(at);
 }
 
 LandMap::~LandMap() { Clear(); }

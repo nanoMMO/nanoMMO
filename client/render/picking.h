@@ -9,7 +9,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
-#include "common/terrain/terrain.h"
+#include "common/terrain/ground.h"
 
 namespace nanommo {
 
@@ -52,11 +52,11 @@ const Figure* PickAnyone(const std::vector<Figure>& figures, const Ray& ray);
 
 bool Picked(const Figure& figure, uint32_t target, uint32_t target_player);
 
-/// Up to the maximum view distance.
-std::optional<Vector3> PickGround(const Terrain& terrain, const Ray& ray);
+/// Up to the maximum view distance, over the seams of joined lands too.
+std::optional<Vector3> PickGround(const WorldGround& ground, const Ray& ray);
 
 /// nullopt if the ray hits land above sea level.
-std::optional<Vector3> PickWater(const Terrain& terrain, const Ray& ray);
+std::optional<Vector3> PickWater(const WorldGround& ground, const Ray& ray);
 
 }  // namespace nanommo
 
