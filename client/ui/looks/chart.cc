@@ -262,15 +262,20 @@ void Dot(ImDrawList* draw, ImVec2 at, float radius, ImU32 color, ImU32 rim) {
 
 ImU32 Solid(Color color) { return IM_COL32(color.r, color.g, color.b, 255); }
 
-void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead) {
-  const float r = Ui(11.0f);
+// The ground that a mark stands out from, and its rim.
+void Roundel(ImDrawList* draw, ImVec2 at, float radius, ImU32 rim) {
+  draw->AddCircleFilled(at, radius + Ui(1.5f), kSheet);
+  draw->AddCircle(at, radius, rim, 0, Ui(1.8f));
+}
+
+void DrawYou(ImDrawList* draw, ImVec2 at, ImVec2 ahead, float r) {
   const auto point = [&](float along, float across) {
     return ImVec2{at.x + (ahead.x * along - ahead.y * across) * r,
                   at.y + (ahead.y * along + ahead.x * across) * r};
   };
   const Path arrow = Clockwise({point(1.0f, 0.0f), point(-0.7f, 0.6f),
                                 point(-0.3f, 0.0f), point(-0.7f, -0.6f)});
-  Stroke(draw, arrow, Even(Ui(5.0f)), kSheet, true);
+  Stroke(draw, arrow, Even(Ui(7.0f)), kSheet, true);
   Fill(draw, arrow, kRed);
   Stroke(draw, arrow, Even(Ui(1.6f)), kInk, true);
 }
@@ -336,15 +341,19 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
     }
   }
   for (const Figure& figure : figures) {
-    if (figure.npc && figure.mark == kToMeet) {
+    if (figure.npc && figure.mark != 0) {
       const ImVec2 at = view.on(figure.position.x, figure.position.z);
-      name(figure.name, {at.x, at.y + Ui(10.0f)}, Ui(21.0f));
+      name(figure.name, {at.x, at.y + Ui(14.0f)}, Ui(21.0f));
     }
   }
 }
 
-// From the rim of the map to the middle of a mark that waits there.
+// From the rim of the map to the middle of a mark that waits there, and the
+// radius of a quest's mark on the minimap.
 constexpr float kRim = 9.0f;
+
+// Radius of a quest's mark on the full map, where a click within it counts.
+constexpr float kBadge = 12.0f;
 
 bool OnLevel(const Figure& figure, std::optional<float> level) {
   return !level || std::abs(figure.position.y - *level) < 3.0f;
@@ -521,21 +530,23 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                kInk, kSheet, Ui(2.5f), comrade.name);
     }
   }
+  const float badge = Ui(marks.all ? kBadge : kRim);
   for (const Figure& figure : figures) {
     if (!figure.npc || figure.mark == 0) {
       continue;
     }
     const ImVec2 at = kept(view.on(figure.position.x, figure.position.z));
     if (figure.mark == kToMeet) {
-      DrawIconOn(draw, "chat", at, Ui(17.0f), kRed);
+      DrawIconOn(draw, "chat", at, 1.8f * badge, kOchre);
       continue;
     }
     const std::string mark(1, figure.mark);
-    ImFont* font = GetFonts().title;
-    const float tall = Ui(24.0f);
+    ImFont* font = GetFonts().bold;
+    const float tall = 2.0f * badge;
     const ImVec2 extent = Extent(font, tall, mark);
-    WriteCut(draw, font, tall, {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f},
-             kRed, kSheet, Ui(3.0f), mark);
+    Roundel(draw, at, badge, kOchre);
+    Write(draw, font, tall, {at.x - extent.x / 2.0f, at.y - extent.y / 2.0f},
+          kOchre, mark);
   }
   if (target != nullptr) {
     DrawIconOn(draw, "skull",
@@ -558,7 +569,8 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     }
   }
   for (const Place& place : marks.quests) {
-    DrawIconOn(draw, "map", kept(view.on(place.x, place.z)), Ui(17.0f), kRed);
+    DrawIconOn(draw, "map", kept(view.on(place.x, place.z)), 1.8f * badge,
+               kOchre);
   }
   if (marks.pin) {
     const ImVec2 at = kept(view.on(marks.pin->x, marks.pin->z));
@@ -569,9 +581,13 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
              kSheet, Ui(2.4f), ICON_FA_MAP_PIN);
   }
   if (you != nullptr) {
+    const ImVec2 at = view.on(you->position.x, you->position.z);
+    if (marks.all) {
+      Roundel(draw, at, Ui(18.0f), kRed);
+    }
     // Yaw 0 faces +z, which is south.
-    DrawYou(draw, view.on(you->position.x, you->position.z),
-            view.way(std::sin(you->yaw), std::cos(you->yaw)));
+    DrawYou(draw, at, view.way(std::sin(you->yaw), std::cos(you->yaw)),
+            Ui(marks.all ? 13.0f : 11.0f));
   }
 }
 
@@ -589,7 +605,7 @@ const Figure* NpcOnChart(const ChartView& view,
     ImVec2 at = view.on(figure.position.x, figure.position.z);
     at = marked ? OnRim(view, at, Ui(kRim)) : at;
     const float away = std::hypot(at.x - point.x, at.y - point.y);
-    if (away < std::min(Ui(marked ? 11.0f : 7.0f), least)) {
+    if (away < std::min(Ui(marked ? kBadge : 7.0f), least)) {
       closest = &figure;
       least = away;
     }
