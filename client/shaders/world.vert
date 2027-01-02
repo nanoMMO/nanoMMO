@@ -12,8 +12,6 @@ in vec4 vertexTangent;
 uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
-// How far along its swing the wind is, in radians, and its strength.
-uniform vec2 swing;
 out vec3 normal;
 out vec4 color;
 out float depth;
@@ -32,6 +30,7 @@ out vec2 grain;
 #endif
 
 #include "round.glsl"
+#include "sway.glsl"
 
 void main() {
   normal = mat3(matNormal) * vertexNormal;
@@ -50,8 +49,7 @@ void main() {
   still = shares ? vec2(0.0) : vertexTangent.xy;
   vec3 at = vertexPosition;
   if (!shares) {
-    float turn = swing.x + dot(at.xz, vec2(0.31, 0.47));
-    at.xz += vertexTangent.zw * swing.y * (sin(turn) + 0.4 * sin(2.3 * turn));
+    at = Swayed(at, vertexTangent.zw);
   }
   world = (matModel * vec4(at, 1.0)).xyz;
   gl_Position = mvp * vec4(at, 1.0);

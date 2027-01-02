@@ -22,6 +22,10 @@ constexpr unsigned char kStarlit = 249;
 constexpr unsigned char kNeedles = 252;
 constexpr unsigned char kBark = 253;
 
+// Face::grain of needles with two corners on the hem of a tier.
+constexpr std::array<Vector2, 3> kHem = {
+    Vector2{1.0f, 0.0f}, Vector2{1.0f, 0.0f}, Vector2{0.0f, 0.0f}};
+
 // In meters, past which a taller fir's trunk is thicker too.
 constexpr float kFirstFir = 6.5f;
 
@@ -220,8 +224,8 @@ Dressing AddFir(std::vector<Face>& faces, const world::Fir& fir,
       const Vector3& from = edge[k];
       const Vector3& to = edge[(k + 1) % edge.size()];
       AddFacing(faces, from, to, top, inside,
-                Shade(needles, tint * (k % 2 == 0 ? 1.06f : 0.92f)));
-      AddFacing(faces, from, to, under, top, Shade(needles, 0.62f));
+                Shade(needles, tint * (k % 2 == 0 ? 1.06f : 0.92f)), kHem);
+      AddFacing(faces, from, to, under, top, Shade(needles, 0.62f), kHem);
     }
     dressing.tiers.push_back(
         {.middle = top,

@@ -47,7 +47,7 @@ namespace nanommo {
 namespace {
 
 // Meters aside for each meter under the hook, in a wind of 3.4 m/s.
-// world.vert scales them by the wind.
+// sway.glsl scales them by the wind.
 constexpr float kSignSwing = 0.18f;
 constexpr float kLampSwing = 0.2f;
 

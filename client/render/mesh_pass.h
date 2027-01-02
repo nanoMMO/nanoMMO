@@ -42,6 +42,9 @@ class MeshPass {
             std::span<const Run> runs);
   /// In white, without a texture.
   void Draw(const Mesh& mesh, const Shader& shader);
+  /// In white.
+  void Draw(const Mesh& mesh, const Shader& shader, const Texture2D& texture,
+            std::span<const Run> runs);
 
   const Work& work() const { return work_; }
 
@@ -60,6 +63,8 @@ class MeshPass {
   void Unbind() const;
   /// Binds the vertices.
   void Take(const Mesh& mesh);
+  void DrawRuns(const Mesh& mesh, const Surface& surface,
+                std::span<const Run> runs);
   void DrawRun(const Mesh& mesh, Run run);
 
   Matrix at_;

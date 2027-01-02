@@ -4,8 +4,8 @@ namespace nanommo {
 
 void RendererPrograms::Reload() {
   for (Program* program :
-       {&surface, &bark, &parting, &instanced, &instanced_depth, &submerged,
-        &instanced_cells, &cells}) {
+       {&surface, &bark, &parting, &land_depth, &instanced, &instanced_depth,
+        &submerged, &instanced_cells, &cells}) {
     program->Reload();
   }
 }

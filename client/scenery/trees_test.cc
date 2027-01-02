@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 #include <raymath.h>
 
+#include "client/scenery/bark.h"
 #include "client/scenery/firs.h"
 #include "client/scenery/leafage.h"
 #include "client/scenery/shapes.h"
@@ -79,7 +80,7 @@ TEST(Trees, WearBarkThatRunsAlongTheirLimbs) {
     const float metres = 12.0f;
     for (const nanommo::Face& face : nanommo::GrowTree(seed, metres).faces) {
       if (face.color.a != kBark) {
-        EXPECT_EQ(face.grain[0].x, 0.0f);
+        EXPECT_LE(face.grain[0].x, 1.0f);
         continue;
       }
       const std::array<Vector3, 3> at = {face.a, face.b, face.c};
@@ -188,6 +189,30 @@ TEST(Trees, HaveATierForEachRoundOfAFirsBoughs) {
                 0.001f);
     EXPECT_NEAR(off.y, -tier.belly, 0.001f);
     EXPECT_LE(std::hypot(off.x, off.z), tier.reach.x + 0.001f);
+  }
+}
+
+TEST(Trees, MarkTheHemOfAFirAndKeepItsNeedlesOutOfTheBark) {
+  nanommo::world::Fir fir;
+  fir.set_height(9.0f);
+  fir.set_radius(2.5f);
+  fir.set_tiers(1);
+  fir.set_boughs(9);
+  std::vector<nanommo::Face> faces;
+  nanommo::AddFir(faces, fir, nanommo::FrameAt({0.0f, 0.0f, 0.0f}, 0.0f), 0.0f,
+                  0.5f, 11);
+
+  for (const nanommo::Face& face : nanommo::TakeBark(faces)) {
+    EXPECT_EQ(face.color.a, kBark);
+  }
+
+  ASSERT_FALSE(faces.empty());
+  for (const nanommo::Face& face : faces) {
+    EXPECT_NE(face.color.a, kBark);
+    const std::array<Vector3, 3> at = {face.a, face.b, face.c};
+    for (std::size_t k = 0; k < 3; ++k) {
+      EXPECT_EQ(face.grain[k].x, std::hypot(at[k].x, at[k].z) > 1.0f ? 1 : 0);
+    }
   }
 }
 

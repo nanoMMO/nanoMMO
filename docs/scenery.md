@@ -239,6 +239,31 @@ On an M4 Pro at 1920 by 1080, beside another program on the same graphics card, 
 The CPU spends about 0.1 ms of a frame on them. The table compares the leaves alone, with everything else of High in
 all columns.
 
+### Light through the leaves
+
+![A path through a forest of the Meadows, with spots of sun on the earth and the grass](screens/dapples.webp)
+
+A lump of a crown is closed, and its shadow would be a dark polygon. `land_depth.frag`, which draws the lands into
+the [shadow map](shaders.md#post-processing), leaves gaps in the lumps, and the sun or the moon draws spots through them
+on the ground and on whoever walks there.
+
+- `LeafGaps` (`client/render/leaf_gaps.h`) draws two layers of value noise, in cells of 51 and 22 cm, into a
+  picture of 512 by 512 texels that repeats after 20.48 m. A gap is where the picture is over a limit, which takes
+  a sixth of the middle of a crown.
+- The picture is read at the place where the ray of light through a leaf crosses a height of 15 m over the sea
+  (`crosses`). All leaves on one ray share that place, which puts the gaps of the lumps of a crown, and of crowns
+  one behind the other, in line with the light. Most crowns are about that high, which
+  lets the spots move over the ground together with the shadow of their crown as the sun goes round.
+- Toward the rim the limit falls until the gaps take nine tenths, which leaves a few scattered leaves there in place
+  of a straight edge. A lump has its rim where it turns edge-on to the light, and along its widest ring, where a
+  low sun sees its outline. `Triangles::Hem` marks the corners of that ring and of the hem of a fir's tier in two
+  spare bits of their normals.
+- The gaps drift by up to 6 cm in the [wind](#wind), once back and forth in 6 s.
+
+The gaps cost a read of the picture for each texel of leaves in the map. `nanommo_client_bench` on an M4 Pro at 1920
+by 1080 shows no difference from closed lumps. The median of three runs on High is 8.8 ms both in the Meadows and in
+Candlemere, and with closed lumps it's 9.0 and 8.8 ms.
+
 ## Rock on the hills
 
 Rock takes over from turf 12 m over the sea, or from the biome's `rock_from`, and on slopes of more

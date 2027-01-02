@@ -247,14 +247,15 @@ class Smoothing {
   std::vector<float> angles_;
 };
 
-// Signed, with 10 bits each for x, y and z.
+// Signed, with 10 bits each for x, y and z, and a w of 1 in the last two.
 uint32_t InTens(const float* normal) {
   const auto ten = [](float v) {
     return static_cast<uint32_t>(static_cast<int32_t>(
                std::floor(std::clamp(v, -1.0f, 1.0f) * 511.0f + 0.5f))) &
            0x3FFU;
   };
-  return ten(normal[0]) | ten(normal[1]) << 10U | ten(normal[2]) << 20U;
+  return ten(normal[0]) | ten(normal[1]) << 10U | ten(normal[2]) << 20U |
+         1U << 30U;
 }
 
 // A buffer for one of the attributes of a mesh that's on the GPU already.
@@ -372,6 +373,14 @@ void Triangles::Cover(const std::array<Color, 3>& turf) {
 
 void Triangles::Grain(const std::array<Vector2, 3>& grain) {
   grains_.Add({3 * (size() - 1), grain});
+}
+
+void Triangles::Hem(const std::array<bool, 3>& corners) {
+  for (int k = 0; k < 3; ++k) {
+    if (corners.at(k)) {
+      hems_.Add(3 * (size() - 1) + k);
+    }
+  }
 }
 
 BoundingBox Triangles::Box(int first, int count) const {
@@ -512,6 +521,7 @@ Mesh Triangles::UploadStill() const {
   for (std::size_t i = 0; i < corners; ++i) {
     tens[i] = InTens(normals + 3 * i);
   }
+  hems_.Each([&tens](int corner) { tens[corner] &= 0x3FFFFFFFU; });
   AddBuffer(&mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL, tens, 4, kTens,
             true);
   if (extras != nullptr) {

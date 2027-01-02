@@ -13,6 +13,7 @@
 namespace nanommo {
 
 class GlowMap;
+class LeafGaps;
 class ShadowMap;
 class Sky;
 
@@ -56,6 +57,7 @@ struct DrawWork {
 struct SharedShading {
   const RendererPrograms* programs = nullptr;
   const ShadowMap* shadows = nullptr;
+  const LeafGaps* leaf_gaps = nullptr;
   const GlowMap* glow = nullptr;
   const Sky* sky = nullptr;
 };
