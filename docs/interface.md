@@ -311,7 +311,8 @@ events have windows over the world as well.
   `client/render/talk_view.h`). It tries a turn in steps of 10° and takes the shortest, or one up to 8° longer for each
   meter more between the camera and the player, up to 5 m. A stall, a lamp post or a sign before one of the two is
   worth 40° more (`LandScene::FurnitureNear`). Of 2,112 views beside the people of Kindlewick 54% take a turn, of 31° on
-  average. It takes 0.7 s and ends as soon as the player turns the camera. The window opens beside the
+  average. After a walk it's the turn for the place where the walk ends, since the talk opens a meter before that.
+  It takes 0.7 s and ends as soon as the player turns the camera. The window opens beside the
   places that both have after it, and to their left where it would cover the quests under the minimap (`BesideBoth`,
   `client/ui/meeting.h`).
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar

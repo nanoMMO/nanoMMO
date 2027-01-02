@@ -469,23 +469,27 @@ void App::ShowBoth(const Figure& npc) {
   if (you == figures.end()) {
     return;
   }
+  // A talk opens before the walk to the NPC ends, which changes the view.
+  const bool walks_up =
+      destination_ &&
+      Vector3Distance(*destination_, npc.position) <= kTalkReach;
+  const Vector3 stands = walks_up ? *destination_ : you->position;
   // Meters.
   constexpr float kAround = 20.0f;
   const std::vector<BoundingBox> furniture =
-      renderer_.FurnitureNear(you->position, kAround);
-  talk_turn_ =
-      TurnToShowBoth(camera_, you->position, npc.position,
-                     {.ground = *ground_,
-                      .bulks = renderer_.bulks(),
-                      .furniture = furniture,
-                      .inside = renderer_.inside(),
-                      .aspect = static_cast<float>(GetScreenWidth()) /
-                                static_cast<float>(GetScreenHeight())});
+      renderer_.FurnitureNear(stands, kAround);
+  const TalkPlace place = {.ground = *ground_,
+                           .bulks = renderer_.bulks(),
+                           .furniture = furniture,
+                           .inside = renderer_.inside(),
+                           .aspect = static_cast<float>(GetScreenWidth()) /
+                                     static_cast<float>(GetScreenHeight())};
+  talk_turn_ = TurnToShowBoth(camera_, stands, npc.position, place);
   if (!talk_turn_) {
     return;
   }
   if (LessMotion()) {
-    camera_ = talk_turn_->settled;
+    camera_ = Turned(camera_, you->position, talk_turn_->radians, place);
   } else {
     camera_.TurnBy(talk_turn_->radians);
   }
