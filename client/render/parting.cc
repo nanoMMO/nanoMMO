@@ -40,8 +40,10 @@ constexpr float kBoughs = 4.0f;
 constexpr float kAmongLeaves = 9.0f;
 
 // Meters at the player from the middle of the body. A trunk that hides the body
-// up to kCovers on both sides fades, until its edge is kClears away.
+// up to kCovers on both sides fades, until its edge is kClears away. At rest it
+// fades from the middle on, where it hides half of the body.
 constexpr float kCovers = 0.2f;
+constexpr float kCoversAtRest = 0.0f;
 constexpr float kClears = 0.3f;
 
 // Meters a second, below which the camera and the player count as at rest.
@@ -209,7 +211,9 @@ bool TrunkFades::AtRest(const Camera3D& camera, float seconds) const {
 
 void TrunkFades::Update(const Camera3D& camera, std::span<const Trunk> trunks,
                         float seconds) {
-  const float waits = AtRest(camera, seconds) ? kWaitsAtRest : kWaits;
+  const bool rests = AtRest(camera, seconds);
+  const float waits = rests ? kWaitsAtRest : kWaits;
+  const float covers = rests ? kCoversAtRest : kCovers;
   last_ = camera;
   // Those that fade already come first, then the most central ones.
   std::vector<std::tuple<bool, float, int>> covering;
@@ -219,7 +223,7 @@ void TrunkFades::Update(const Camera3D& camera, std::span<const Trunk> trunks,
     const bool solid =
         before == covering_.end() || before->second.faded <= 0.0f;
     const float off = OffSight(camera, trunks[k]);
-    if (off < (solid ? -kCovers : kClears)) {
+    if (off < (solid ? -covers : kClears)) {
       covering.emplace_back(solid, off, trunk);
     }
   }

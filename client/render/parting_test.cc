@@ -273,6 +273,29 @@ TEST(TrunkFades, KeepsAFadedTrunkAtTheLimitFaded) {
   EXPECT_TRUE(fades.fading().empty());
 }
 
+TEST(TrunkFades, FadesATrunkOverHalfOfThePlayerAtRestAlone) {
+  constexpr float kStep = 0.02f;
+  for (const float speed : {0.0f, 6.0f}) {
+    TrunkFades fades;
+    for (int step = 0; step < 100; ++step) {
+      const float ran = speed * kStep * static_cast<float>(step);
+      Camera3D camera = Following(10.0f);
+      camera.position.x += ran;
+      camera.target.x += ran;
+      fades.Update(camera, TrunkAt(ran + 0.45f, 4.0f), kStep);
+    }
+    EXPECT_FLOAT_EQ(fades.Left(0), speed > 0.0f ? 1.0f : TrunkFades::kLeft);
+  }
+}
+
+TEST(TrunkFades, KeepsATrunkSolidBesideAPlayerAtRest) {
+  TrunkFades fades;
+  for (int step = 0; step < 100; ++step) {
+    fades.Update(Following(10.0f), TrunkAt(0.52f, 4.0f), 0.02f);
+  }
+  EXPECT_FLOAT_EQ(fades.Left(0), 1.0f);
+}
+
 TEST(TrunkFades, FadesTheMostCentralOfMany) {
   const Camera3D camera = Following(20.0f);
   std::vector<Trunk> trunks;
