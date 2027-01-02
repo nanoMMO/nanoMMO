@@ -292,6 +292,7 @@ events have windows over the world as well.
   takes the key.
 - A click on an NPC talks to them within 4 m. From farther away, up to 30 m, the player walks over first and the talk
   opens 3 m before them (`App::Greet`). A click on their mark on the map does the same from anywhere in the land.
+  The walk turns after an NPC on a [round](npcs.md#rounds) each time they get 1 m ahead (`App::ReachForNpc`).
   Movement keys end the walk, and in a fight a click beside the target lets go of it instead.
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
   (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
