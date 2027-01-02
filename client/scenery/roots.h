@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/render/triangles.h"
+#include "client/scenery/atmosphere.h"
 #include "client/scenery/bark.h"
 #include "common/terrain/terrain.h"
 
@@ -95,9 +96,10 @@ class Bed {
 void Blend(Triangles& triangles, int first, Vector3 middle, const Butt& butt,
            const Bed& bed, const Soil& soil);
 
-/// The same for a rock that wide, on ground with that share of litter.
+/// The same for a rock that wide, on ground with that share of litter. Stains
+/// its foot and gives its moss a color.
 void BlendRock(Triangles& triangles, int first, float metres, float litter,
-               const Soil& soil);
+               const Stones& stones, const Soil& soil);
 
 }  // namespace nanommo
 

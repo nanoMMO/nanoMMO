@@ -296,6 +296,32 @@ A frame at 1920 by 1080 with rock over half of it takes 0.7 ms longer on an Appl
 flat color. `CragBlockAt` looks in four cells, where blocks with a height would take eight, which makes up for the
 ledges.
 
+## Boulders
+
+A boulder is a ball with bumps that four to seven planes have cut (`ShapeOfRock` in `common/terrain/rock_shape.h`).
+The servers build the same one, since players jump onto it. The client paints it with `BoulderAt` in `crag.glsl`, beside
+the rock of the hills.
+
+![Four boulders of the Meadows, the Ashlands and Candlemere, with moss or ash on top, cracks and worn patches](screens/boulders.webp)
+
+| Part | Where it comes from |
+|---|---|
+| The stone | `color` in the land's `stones`, up to 5% warmer or colder from one rock to the next and from 16% darker to 14% lighter on the plane of a cut |
+| The top | Moss, or ash in the Ashlands, in the color `top`. It lies where the stone faces up, in tongues that two noises cut, and `top_share` sets how much of it there is |
+| The foot | The color `foot` up to a quarter of the rock's width over the ground, and the ground that climbs it ([below](#where-wood-and-stone-meet-the-ground)) |
+| Cracks | The line along which a noise is 0. A second noise opens it up to 2 cm to each side and ends it |
+| Worn patches | 10% lighter and 10% darker than the stone, wider than they're high |
+
+- The mesh has the stone's color and the share of moss at its corners, as an alpha of 121 to 184, and the color of the
+  moss in the place of the ground's. The shader decides where the moss ends, since a border between two triangles
+  would be a saw's edge.
+- A boulder is lit by its [rounded normals](art-styles.md#rounded-normals), and takes a line round its outline alone.
+- Rocks that stand in the sea or at a bridge have no ground to take a color from, and stay bare.
+- `FromAfar` mixes the color of the top into that of the stone for the far land, whose mesh has one color a corner.
+
+Four boulders each in the Meadows and in Candlemere, 5 m from the camera at 1920 by 1080, take 0.1 ms of a frame longer
+on an Apple M4 Pro than with one color a triangle.
+
 ## Where wood and stone meet the ground
 
 A trunk set on a plain ends in a straight line, and on a slope one side of it hangs in the air. The

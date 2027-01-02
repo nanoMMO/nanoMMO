@@ -475,7 +475,7 @@ SkyLand::SkyLand(ProgramPool& programs, const SkyIslands& sky, const Look& look,
       const int first = triangles.size();
       AddFaces(triangles, GrowRock(rock.seed, rock.size, stones),
                RockTransform(rock, ground), WHITE);
-      BlendRock(triangles, first, rock.size, 0.0f, soil);
+      BlendRock(triangles, first, rock.size, 0.0f, stones, soil);
     }
     const Mesh mesh = triangles.Upload();
     Island island{.model = LoadModelFromMesh(mesh),

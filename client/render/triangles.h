@@ -121,7 +121,9 @@ class Triangles {
   /// Color of the triangle's first corner.
   Color ColorOf(int triangle) const;
 
-  /// Blends a triangle of one color into the ground.
+  void Paint(int triangle, const std::array<Color, 3>& colors);
+
+  /// Blends a triangle into the ground.
   void Bury(int triangle, const std::array<Ground, 3>& grounds);
 
   /// Bounds of `count` triangles from `first`.

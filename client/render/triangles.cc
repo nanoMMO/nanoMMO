@@ -363,6 +363,10 @@ Color Triangles::ColorOf(int triangle) const {
   return faces_[triangle].colors[0];
 }
 
+void Triangles::Paint(int triangle, const std::array<Color, 3>& colors) {
+  faces_[triangle].colors = colors;
+}
+
 void Triangles::Bury(int triangle, const std::array<Ground, 3>& grounds) {
   grounds_.Add({3 * triangle, grounds});
 }

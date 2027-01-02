@@ -108,11 +108,24 @@ TEST(Rocks, AreBlackInTheAshlandsAndMossyInTheMeadows) {
     for (const nanommo::Face& face :
          nanommo::GrowRock(seed, 2.5f, StonesIn(0))) {
       meadows += Brightness(face.color);
-      mossy += face.color.g > face.color.r + 10 ? 1 : 0;
+      const Color far = nanommo::FromAfar(face, StonesIn(0));
+      EXPECT_EQ(far.a, 255);
+      mossy += far.g > far.r + 10 ? 1 : 0;
     }
   }
   EXPECT_LT(ashlands, meadows / (20.0f * 320.0f));
   EXPECT_GT(mossy, 100);
+}
+
+TEST(Rocks, KeepTheirShareOfMossInTheAlpha) {
+  const auto alpha = [](float share) {
+    nanommo::Stones stones = StonesIn(0);
+    stones.top_share = share;
+    return nanommo::GrowRock(3, 2.5f, stones).front().color.a;
+  };
+  EXPECT_EQ(alpha(0.0f), 121);
+  EXPECT_EQ(alpha(1.0f), 184);
+  EXPECT_EQ(alpha(2.0f), 184);
 }
 
 TEST(Rocks, SitOnTheGround) {
