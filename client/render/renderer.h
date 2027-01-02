@@ -66,6 +66,7 @@
 #include "client/scenery/fireworks.h"
 #include "client/scenery/flames.h"
 #include "client/scenery/knots.h"
+#include "client/scenery/parted_towers.h"
 #include "client/scenery/skies.h"
 #include "client/scenery/sky.h"
 #include "client/scenery/tower_magic.h"
@@ -394,8 +395,11 @@ class Renderer {
   void DrawFigure(const Figure& figure) const;
   void AddFigure(const Figure& figure, Instances& into,
                  Instances* cells = nullptr) const;
+  void AddTower(const Figure& tower, Instances& into) const;
+  void AddLooseStones(const Figure& tower, Instances& into) const;
   /// Fills bodies_drawn_ and cubes_drawn_ for the passes of a frame.
   void Gather() const;
+  void GatherFigure(const Figure& figure) const;
   Characters::ItemFaces FacesOf(uint32_t item) const;
   /// The steps of Animate().
   void AnimateFigures(float seconds);
@@ -419,6 +423,7 @@ class Renderer {
   const rig::Rig& RigOf(const monsters::Body& body) const;
   /// Of the content, or else of the land, which may be null.
   Color TowerRock(const LandScene* land) const;
+  Color TowerRock(const Figure& tower) const;
   /// Teaches limbs_ what comes off it.
   std::unique_ptr<Characters> MonsterLooks(uint32_t id);
   /// Null for a rig without the legs it needs.
@@ -444,6 +449,7 @@ class Renderer {
   void ShadeFrame(const RenderFrame& frame) const;
   /// Those in another light than the frame, such as the torches of a room.
   void LightFigures(const Atmosphere& atmosphere) const;
+  static void LightAs(const Program& program, const Atmosphere& atmosphere);
   void CastLights(const RenderFrame& frame) const;
   void ShadeByClouds(const RenderFrame& frame,
                      std::span<const Program* const> programs) const;
@@ -477,6 +483,9 @@ class Renderer {
   void DrawOpaque(const RenderFrame& frame) const;
   void DrawProps(const RenderFrame& frame) const;
   void DrawFigures(const RenderFrame& frame) const;
+  /// In `light`, which is that of the figures, over a land seen in `seen`.
+  void DrawPartedTowers(const LandScene* land, const Atmosphere& seen,
+                        const Atmosphere& light) const;
   void DrawDrops(const RenderFrame& frame) const;
   void DrawScrolls(const RenderFrame& frame) const;
 
@@ -525,6 +534,7 @@ class Renderer {
   /// Filled by Gather(), which is const as Draw() is.
   mutable BodyBatch bodies_drawn_;
   mutable CubeBatch cubes_drawn_;
+  mutable PartedTowers parted_towers_;
   mutable Instances alone_;
 
   RendererPrograms programs_;

@@ -289,7 +289,8 @@ int Knots::Draw(std::span<const Knot> knots, const Camera3D& camera,
       continue;
     }
     const float gulp = GulpOf(knot);
-    const float left = Fits(knot, camera, follows ? 1.0f - gulp : 0.0f);
+    const float left =
+        Fits(knot, camera, follows && knot.gives_way ? 1.0f - gulp : 0.0f);
     if (left <= 0.0f) {
       continue;
     }

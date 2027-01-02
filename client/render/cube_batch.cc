@@ -79,28 +79,32 @@ int CubeBatch::Draw(
   plain_.Draw(shader, [&](int group) { return counts(*added_[group]); });
   for (const Cube* cube : textured_) {
     if (counts(*cube)) {
-      DrawAlone(*cube, seconds_);
+      DrawAlone(*surface_, *cube, seconds_);
     }
   }
   return drawn;
 }
 
-void CubeBatch::DrawAlone(const Cube& cube, float seconds) const {
+void CubeBatch::DrawAlone(const Uniforms& surface, const Cube& cube,
+                          float seconds) const {
   const Model& model = ModelOf(cube);
   Material& material = model.materials[0];
   material.maps[MATERIAL_MAP_DIFFUSE].color = cube.color;
   Texture2D& diffuse = material.maps[MATERIAL_MAP_DIFFUSE].texture;
   const Texture2D plain = diffuse;
+  const Shader usual = material.shader;
+  material.shader = surface.shader();
   if (cube.texture.id != 0) {
     diffuse = cube.texture;
   }
-  surface_->Set("tile", cube.tile);
-  surface_->Set("stone", cube.stone);
-  surface_->Set("emission", cube.glow);
+  surface.Set("tile", cube.tile);
+  surface.Set("stone", cube.stone);
+  surface.Set("emission", cube.glow);
   DrawMesh(model.meshes[0], material, PlaceOf(cube, seconds));
   for (const char* name : {"tile", "stone", "emission"}) {
-    surface_->Set(name, 0.0f);
+    surface.Set(name, 0.0f);
   }
+  material.shader = usual;
   diffuse = plain;
 }
 

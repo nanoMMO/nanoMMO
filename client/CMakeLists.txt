@@ -228,6 +228,7 @@ add_library(nanommo_client_core
   scenery/low_clouds.cc
   scenery/meadow.cc
   scenery/palisade.cc
+  scenery/parted_towers.cc
   scenery/paving.cc
   scenery/plants.cc
   scenery/roads.cc
@@ -845,6 +846,7 @@ add_executable(nanommo_client_tests
   scenery/lilies_test.cc
   scenery/meadow_test.cc
   scenery/middle_test.cc
+  scenery/parted_towers_test.cc
   scenery/paving_test.cc
   scenery/roads_test.cc
   scenery/rocks_test.cc

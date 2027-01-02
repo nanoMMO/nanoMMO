@@ -110,6 +110,8 @@ void TowerMagic::Throw(const Figure& figure, Vector3 aim, Tower& tower,
     return;
   }
   Knot ball = In(figure.color);
+  // It flies at the player.
+  ball.gives_way = false;
   ball.anger = 1.0f;
   ball.hot = 1.0f;
   ball.phase = 2.0f * tower.phase + 5.0f;

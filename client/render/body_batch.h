@@ -38,6 +38,9 @@ class BodyBatch {
   /// that is gone.
   void Add(const Figure& figure, Kind kind, const Pose& pose);
 
+  /// For the shadow pass alone, of what the caller draws another way.
+  void AddShadow(const Figure& figure, Kind kind, const Pose& pose);
+
   void Send();
 
   /// Returns the number of figures that `shown` let through, without pets.

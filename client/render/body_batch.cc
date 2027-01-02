@@ -61,6 +61,11 @@ void BodyBatch::Add(const Figure& figure, Kind kind, const Pose& pose) {
   cells_.set_lowered(0.0f);
 }
 
+void BodyBatch::AddShadow(const Figure& figure, Kind kind, const Pose& pose) {
+  Begin({.figure = &figure, .kind = kind, .seen = false});
+  pose(figure, bodies_, cells_);
+}
+
 void BodyBatch::Send() {
   bodies_.Send();
   cells_.Send();
