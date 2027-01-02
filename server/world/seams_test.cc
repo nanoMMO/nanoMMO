@@ -394,7 +394,7 @@ TEST_P(SeamsTest, KeepThePeopleOfEachLandWhereTheyAre) {
   for (const Terrain& tile : ground().tiles()) {
     const int land = tile.shape().join.land;
     const std::size_t before = world_->monsters().size();
-    SpawnMonsters(*world_, land, Files()->monsters);
+    SpawnMonsters(*world_, land, *Files());
     SpawnNpcs(*world_, land, Files()->npcs);
     LightFires(*world_, land, Files()->world);
     SetBlights(*world_, land, *Files());
@@ -403,7 +403,7 @@ TEST_P(SeamsTest, KeepThePeopleOfEachLandWhereTheyAre) {
         GetParam(),
         Terrain(GetParam() + Lands()[land].seed, ShapeOf(Files()->world, land)),
         Files());
-    SpawnMonsters(alone, land, Files()->monsters);
+    SpawnMonsters(alone, land, *Files());
     SpawnNpcs(alone, land, Files()->npcs);
     EXPECT_NEAR(static_cast<float>(world_->monsters().size() - before),
                 static_cast<float>(alone.monsters().size()),

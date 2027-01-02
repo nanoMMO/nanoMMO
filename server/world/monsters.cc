@@ -186,7 +186,8 @@ Monster MonsterOf(const monsters::Kind& kind, Coordinate x, Coordinate z,
 }
 
 std::vector<Home> HomesIn(const Terrain& terrain, int land,
-                          const MonsterTable& table) {
+                          const Content& content) {
+  const MonsterTable& table = content.monsters;
   std::vector<Home> found;
   std::vector<Place> homes;
   for (const monsters::Spawn& spawn : table.spawns) {
@@ -197,6 +198,13 @@ std::vector<Home> HomesIn(const Terrain& terrain, int land,
       }
       found.push_back({.kind = spawn.kind(),
                        .at = {.x = at.x, .z = at.z, .storey = spawn.storey()}});
+    }
+  }
+  for (const auto& [id, quest] : content.quests) {
+    for (const quests::Visit& visit : quest.visit()) {
+      if (LandNamed(visit.land()) == land) {
+        homes.push_back(terrain.InWorld({.x = visit.x(), .z = visit.z()}));
+      }
     }
   }
   // Interleave the kinds over one list, since Camps() doesn't know them.
@@ -228,9 +236,11 @@ std::vector<Home> HomesIn(const Terrain& terrain, int land,
   return found;
 }
 
-void SpawnMonsters(World& world, int land, const MonsterTable& table) {
-  for (const auto& [kind, at] : HomesIn(world.ground().Of(land), land, table)) {
-    world.Spawn(MonsterOf(table.kinds.at(kind), at.x, at.z, at.storey));
+void SpawnMonsters(World& world, int land, const Content& content) {
+  for (const auto& [kind, at] :
+       HomesIn(world.ground().Of(land), land, content)) {
+    world.Spawn(
+        MonsterOf(content.monsters.kinds.at(kind), at.x, at.z, at.storey));
   }
 }
 

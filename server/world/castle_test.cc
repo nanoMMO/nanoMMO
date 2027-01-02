@@ -380,7 +380,7 @@ TEST(CastleWorld, HasItsPeopleAndMonstersWhereAPlayerCanWalkToThem) {
   World castle(1, Candlemere(), std::make_shared<const Content>(content),
                CandlemerePaths());
   SpawnNpcs(castle, land, content.npcs);
-  SpawnMonsters(castle, land, content.monsters);
+  SpawnMonsters(castle, land, content);
   std::set<int> storeys;
   const auto reached = [&](const auto& unit) {
     const Position at = At(unit);

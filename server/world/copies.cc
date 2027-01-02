@@ -480,7 +480,7 @@ uint32_t Copies::For(int land, uint32_t id, std::span<const uint32_t> party) {
   }
   copy.world.wars().Set(wars_);
   for (const int here : lands) {
-    SpawnMonsters(copy.world, here, content_->monsters);
+    SpawnMonsters(copy.world, here, *content_);
     SpawnNpcs(copy.world, here, content_->npcs);
     LightFires(copy.world, here, content_->world);
   }

@@ -427,7 +427,7 @@ TEST(SkyMonsters, WanderOnTheirIslands) {
   const nanommo::Terrain meadows(1 + nanommo::Lands()[land].seed,
                                  nanommo::ShapeOf(content->world, land));
   nanommo::World world(1, meadows, content);
-  nanommo::SpawnMonsters(world, land, content->monsters);
+  nanommo::SpawnMonsters(world, land, *content);
   EXPECT_GE(world.monsters().size(), 10u);
   std::map<uint32_t, int> homes;
   for (const auto& [id, monster] : world.monsters()) {
@@ -457,7 +457,7 @@ TEST(SkyMonsters, GoHomeWhenTheirAttackerJumpsOffTheIsland) {
   const nanommo::Terrain meadows(1 + nanommo::Lands()[land].seed,
                                  nanommo::ShapeOf(content->world, land));
   nanommo::World world(1, meadows, content);
-  nanommo::SpawnMonsters(world, land, content->monsters);
+  nanommo::SpawnMonsters(world, land, *content);
   uint32_t id = 0;
   float to_edge = 1000.0f;
   float x = 0.0f;
