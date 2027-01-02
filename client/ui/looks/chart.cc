@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -325,17 +326,43 @@ ImRect NameBox(const std::string& text, ImVec2 at, float size) {
           at.y + extent.y};
 }
 
-// Where the name of an NPC hangs whose mark is at a point of the screen.
-ImVec2 UnderMark(ImVec2 mark) { return {mark.x, mark.y + Ui(14.0f)}; }
+bool OnLevel(const Figure& figure, std::optional<float> level) {
+  return !level || std::abs(figure.position.y - *level) < 3.0f;
+}
+
+// What an NPC without a quest does for players, as an icon, or empty.
+std::string_view SignOf(const Figure& figure) {
+  if (!figure.sells.empty()) {
+    return "coin";
+  }
+  return figure.teaches.empty() ? "" : "skills";
+}
+
+bool IsDot(const Figure& npc) { return npc.mark == 0 && SignOf(npc).empty(); }
+
+// Whether the map is large enough for the names of the gates in a town or at a
+// crossing and of NPCs without a quest.
+bool IsClose(const ChartView& view) {
+  constexpr float kPointsPerMeter = 5.0f;
+  const ImVec2 middle = view.on(0.0f, 0.0f);
+  const ImVec2 aside = view.on(1.0f, 0.0f);
+  return std::hypot(aside.x - middle.x, aside.y - middle.y) >
+         Ui(kPointsPerMeter);
+}
+
+// Where the name of an NPC hangs on the full map, or nullopt without one.
+std::optional<ImVec2> NameAt(const ChartView& view, const Figure& npc,
+                             std::optional<float> level) {
+  const ImVec2 at = view.on(npc.position.x, npc.position.z);
+  if (npc.mark == 0 &&
+      (!Answers(npc) || npc.animal || !OnLevel(npc, level) || !IsClose(view))) {
+    return std::nullopt;
+  }
+  return ImVec2{at.x, at.y + Ui(IsDot(npc) ? 6.0f : 14.0f)};
+}
 
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const std::vector<Figure>& figures, const ChartMarks& marks) {
-  // Points per meter. Below this scale the gates in a town or at a crossing
-  // have no names.
-  constexpr float kClose = 5.0f;
-  const ImVec2 middle = view.on(0.0f, 0.0f);
-  const ImVec2 aside = view.on(1.0f, 0.0f);
-  const float scale = std::hypot(aside.x - middle.x, aside.y - middle.y);
   std::vector<ImRect> taken;
   const auto name = [&](const std::string& text, ImVec2 at, float size) {
     const ImRect box = NameBox(text, at, size);
@@ -375,18 +402,31 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
         !gate.pillars ||
         std::hypot(gate.place.x - site->middle.x,
                    gate.place.z - site->middle.z) < site->town_radius;
-    if (!grouped || scale > Ui(kClose)) {
+    if (!grouped || IsClose(view)) {
       const ImVec2 at = view.on(gate.place.x, gate.place.z);
       name(std::string(LandName(Lands()[gate.to].name)),
            {at.x, at.y + Ui(11.0f)}, Ui(24.0f));
     }
   }
+  const auto name_npcs = [&](bool marked) {
+    for (const Figure& figure : figures) {
+      if (!figure.npc || (figure.mark != 0) != marked) {
+        continue;
+      }
+      if (const auto at = NameAt(view, figure, marks.level)) {
+        name(figure.name, *at, Ui(kNpcName));
+      }
+    }
+  };
+  name_npcs(/*marked=*/true);
   for (const Figure& figure : figures) {
-    if (figure.npc && figure.mark != 0) {
+    if (figure.npc) {
       const ImVec2 at = view.on(figure.position.x, figure.position.z);
-      name(figure.name, UnderMark(at), Ui(kNpcName));
+      const float half = Ui(IsDot(figure) ? 4.0f : 10.0f);
+      taken.emplace_back(at.x - half, at.y - half, at.x + half, at.y + half);
     }
   }
+  name_npcs(/*marked=*/false);
 }
 
 // From the rim of the map to the middle of a mark that waits there, and the
@@ -401,10 +441,6 @@ constexpr float kBadge = 12.0f;
 constexpr float kMarkReach = 18.0f;
 constexpr float kDotReach = 10.0f;
 constexpr float kFingerReach = 24.0f;
-
-bool OnLevel(const Figure& figure, std::optional<float> level) {
-  return !level || std::abs(figure.position.y - *level) < 3.0f;
-}
 
 }  // namespace
 
@@ -557,7 +593,13 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     if (figure.you) {
       you = &figure;
     } else if (figure.npc) {
-      if (figure.mark == 0 && in(at) && OnLevel(figure, marks.level)) {
+      if (figure.mark != 0 || !in(at) || !OnLevel(figure, marks.level)) {
+        continue;
+      }
+      if (const std::string_view sign = SignOf(figure);
+          !sign.empty() && !marks.far) {
+        DrawIconOn(draw, sign, at, Ui(marks.all ? 20.0f : 16.0f));
+      } else {
         Dot(draw, at, Ui(2.2f), kSheet, kInk);
       }
     } else if (figure.monster) {
@@ -678,10 +720,11 @@ const Figure* NpcOnChart(const ChartView& view,
     const ImVec2 stands = view.on(figure.position.x, figure.position.z);
     const ImVec2 at = marked ? OnRim(view, stands, Ui(kRim)) : stands;
     const float away = std::hypot(at.x - point.x, at.y - point.y);
-    const float reach = std::max(marked ? kMarkReach : kDotReach, finger);
+    const float reach =
+        std::max(IsDot(figure) ? kDotReach : kMarkReach, finger);
+    const std::optional<ImVec2> name = NameAt(view, figure, level);
     const bool named =
-        marked &&
-        NameBox(figure.name, UnderMark(stands), Ui(kNpcName)).Contains(point);
+        name && NameBox(figure.name, *name, Ui(kNpcName)).Contains(point);
     if (away < least && (away < Ui(reach) || named)) {
       closest = &figure;
       least = away;

@@ -248,6 +248,29 @@ TEST_F(MapPage, AsksForThePersonWhoseMarkIsClicked) {
   EXPECT_EQ(map_->TakeNpc(), 0u);
 }
 
+TEST_F(MapPage, TakesAClickOnTheNameOfATraderOnceTheMapIsClose) {
+  constexpr ImVec2 kMiddle{770.0f, 400.0f};
+  constexpr ImVec2 kName{kMiddle.x + 14.0f, kMiddle.y + 22.0f};
+  Frame(kMiddle);
+  const std::optional<Place> ground = Click(kMiddle);
+  ASSERT_TRUE(ground);
+  nanommo::Figure merchant;
+  merchant.id = 9;
+  merchant.npc = true;
+  merchant.name = "Merchant";
+  merchant.position = {ground->x, 0.0f, ground->z};
+  merchant.sells.emplace_back();
+  figures_.push_back(merchant);
+  EXPECT_FALSE(Click({kMiddle.x + 15.0f, kMiddle.y}));
+  EXPECT_EQ(map_->TakeNpc(), 9u);
+  EXPECT_TRUE(Click(kName));
+  EXPECT_EQ(map_->TakeNpc(), 0u);
+
+  Frame(kMiddle, false, 20.0f);
+  EXPECT_FALSE(Click(kName));
+  EXPECT_EQ(map_->TakeNpc(), 9u);
+}
+
 TEST_F(MapPage, WalksBesideAHouseThatIsClicked) {
   const nanommo::WorldGround ground(terrains_);
   const nanommo::Terrain& meadows = ground.Of(nanommo::LandNamed("Meadows"));
