@@ -6,6 +6,7 @@
 #include <raylib.h>
 
 #include "client/render/camera.h"
+#include "client/render/live_mesh.h"
 #include "client/render/triangles.h"
 #include "client/scenery/campfires.h"
 #include "client/scenery/carpentry.h"
@@ -81,37 +82,29 @@ std::vector<Vector3> TreeLights(const std::vector<Placed>& placed);
 class Movers {
  public:
   Movers(std::vector<Mover> movers, Shader shader);
-  ~Movers();
-
-  Movers(const Movers&) = delete;
-  Movers& operator=(const Movers&) = delete;
 
   /// The wind is in m/s, east and south, and the day from midnight, 0, to 1.
   void Update(float seconds, Vector2 wind, float day);
 
-  void Draw() const;
-  void Draw(const Shader& shader) const;
+  void Draw() const { mesh_.Draw(); }
+  void Draw(const Shader& shader) const { mesh_.Draw(shader); }
 
-  int triangles() const { return shown_ / 3; }
+  int triangles() const { return mesh_.triangles(); }
 
   /// Round each of them, at each turn and in each wind.
   const std::vector<BoundingBox>& boxes() const { return boxes_; }
 
  private:
-  void Add(const std::vector<Face>& faces);
+  std::vector<Face> Faces(float day) const;
 
   std::vector<Mover> movers_;
   std::vector<BoundingBox> boxes_;
+  /// How far each has turned, in radians.
   std::vector<float> turned_;
   float clock_ = 0.0f;
   Vector2 way_{0.6f, 0.8f};
   float strength_ = 0.0f;
-  Model model_{};
-  int most_ = 0;
-  std::vector<float> positions_;
-  std::vector<float> normals_;
-  std::vector<unsigned char> colors_;
-  int shown_ = 0;
+  LiveMesh mesh_;
 };
 
 }  // namespace nanommo

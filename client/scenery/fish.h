@@ -7,6 +7,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/render/live_mesh.h"
 #include "common/content/world.pb.h"
 #include "common/terrain/terrain.h"
 
@@ -17,18 +18,14 @@ class Fish {
  public:
   /// Up to the biome's count, 12 m apart and in water 0.3 to 0.8 m deep.
   Fish(const Terrain& terrain, const world::Shoals& shoals, Shader shader);
-  ~Fish();
-
-  Fish(const Fish&) = delete;
-  Fish& operator=(const Fish&) = delete;
 
   /// Startles shoals near players. Up to 160 fish show, within 45 m of the eye.
   void Update(float seconds, const Terrain& terrain, Vector3 eye,
               const std::vector<Figure>& figures);
 
-  void Draw() const;
+  void Draw() const { mesh_.Draw(); }
 
-  int triangles() const { return shown_ / 3; }
+  int triangles() const { return mesh_.triangles(); }
 
  private:
   struct Swimmer {
@@ -63,11 +60,7 @@ class Fish {
 
   std::vector<Shoal> shoals_;
   float clock_ = 0.0f;
-  Model model_{};
-  std::vector<float> positions_;
-  std::vector<float> normals_;
-  std::vector<unsigned char> colors_;
-  int shown_ = 0;
+  LiveMesh mesh_;
 };
 
 }  // namespace nanommo

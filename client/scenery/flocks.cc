@@ -32,7 +32,7 @@ constexpr float kOverGround = 0.4f;
 constexpr float kAir = 9.0f;
 constexpr float kSteer = 9.0f;
 
-constexpr int kMostCorners = 9000;
+constexpr int kMostTriangles = 3000;
 
 // It shows from this many spans away.
 constexpr float kSeenSpans = 150.0f;
@@ -99,7 +99,7 @@ std::vector<Vector2> Homes(const Terrain& terrain, const Survey& survey,
 Flocks::Flocks(const Terrain& terrain, const Survey& survey,
                std::span<const Planted> planted, const world::Biome& biome,
                Shader shader)
-    : biome_(biome), shader_(shader) {
+    : biome_(biome), mesh_(kMostTriangles, shader) {
   for (int k = 0; k < biome.flyers_size(); ++k) {
     const world::Flyers& kind = biome.flyers(k);
     const uint32_t seed = Hash(terrain.seed() + 6007u, k, 1);
@@ -153,17 +153,9 @@ Flocks::Flocks(const Terrain& terrain, const Survey& survey,
   }
 }
 
-Flocks::~Flocks() {
-  if (model_.meshCount > 0) {
-    UnloadModel(model_);
-  }
-}
-
 void Flocks::Update(float seconds, const Terrain& terrain, Vector3 eye,
                     float dark, const std::vector<Figure>& figures) {
-  positions_.clear();
-  normals_.clear();
-  colors_.clear();
+  mesh_.Clear();
   for (Flock& flock : flocks_) {
     const world::Flyers& kind = biome_.flyers(flock.kind);
     const float away = Vector2Distance(flock.home, Flat(eye));
@@ -195,7 +187,6 @@ void Flocks::Update(float seconds, const Terrain& terrain, Vector3 eye,
       }
     }
   }
-  shown_ = static_cast<int>(positions_.size() / 3);
 }
 
 void Flocks::Fly(Flock& flock, float seconds, const Terrain& terrain,
@@ -290,19 +281,12 @@ void Flocks::Fly(Flock& flock, float seconds, const Terrain& terrain,
 }
 
 void Flocks::Add(Vector3 a, Vector3 b, Vector3 c, Color color) {
-  if (positions_.size() / 3 + 3 > kMostCorners) {
-    return;
-  }
   Vector3 normal = FaceNormal(a, b, c);
   // It's drawn from both sides, and lit from above.
   if (normal.y < 0.0f) {
     normal = Vector3Negate(normal);
   }
-  for (const Vector3& corner : {a, b, c}) {
-    positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-    normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
-    colors_.insert(colors_.end(), {color.r, color.g, color.b, 255});
-  }
+  mesh_.Add(a, b, c, normal, color);
 }
 
 void Flocks::Add(const Flyer& flyer, const world::Flyers& kind, float scale) {
@@ -390,32 +374,9 @@ void Flocks::Add(const Flyer& flyer, const world::Flyers& kind, float scale) {
 }
 
 void Flocks::Draw() {
-  if (model_.meshCount == 0) {
-    Mesh mesh{};
-    mesh.vertexCount = kMostCorners;
-    mesh.triangleCount = mesh.vertexCount / 3;
-    mesh.vertices =
-        static_cast<float*>(MemAlloc(mesh.vertexCount * 3 * sizeof(float)));
-    mesh.normals =
-        static_cast<float*>(MemAlloc(mesh.vertexCount * 3 * sizeof(float)));
-    mesh.colors = static_cast<unsigned char*>(MemAlloc(mesh.vertexCount * 4));
-    UploadMesh(&mesh, true);
-    model_ = LoadModelFromMesh(mesh);
-    model_.materials[0].shader = shader_;
-  }
-  Mesh shown = model_.meshes[0];
-  UpdateMeshBuffer(shown, RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION,
-                   positions_.data(),
-                   static_cast<int>(positions_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(shown, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL,
-                   normals_.data(),
-                   static_cast<int>(normals_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(shown, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
-                   colors_.data(), static_cast<int>(colors_.size()), 0);
-  shown.vertexCount = shown_;
-  shown.triangleCount = shown_ / 3;
+  mesh_.Upload();
   rlDisableBackfaceCulling();
-  DrawMesh(shown, model_.materials[0], MatrixIdentity());
+  mesh_.Draw();
   rlEnableBackfaceCulling();
 }
 

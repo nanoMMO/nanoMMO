@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/render/live_mesh.h"
 #include "client/scenery/survey.h"
 #include "client/scenery/undergrowth.h"
 #include "common/content/world.pb.h"
@@ -50,10 +51,6 @@ class Flocks {
   Flocks(const Terrain& terrain, const Survey& survey,
          std::span<const Planted> planted, const world::Biome& biome,
          Shader shader);
-  ~Flocks();
-
-  Flocks(const Flocks&) = delete;
-  Flocks& operator=(const Flocks&) = delete;
 
   /// The dark goes from 0 by day to 1 at night.
   void Update(float seconds, const Terrain& terrain, Vector3 eye, float dark,
@@ -63,7 +60,7 @@ class Flocks {
   void Draw();
 
   const std::vector<Flock>& flocks() const { return flocks_; }
-  int triangles() const { return shown_ / 3; }
+  int triangles() const { return mesh_.triangles(); }
 
  private:
   void Fly(Flock& flock, float seconds, const Terrain& terrain,
@@ -73,13 +70,7 @@ class Flocks {
 
   world::Biome biome_;
   std::vector<Flock> flocks_;
-  Shader shader_;
-  /// Made as it first draws, since moving them takes no window.
-  Model model_{};
-  std::vector<float> positions_;
-  std::vector<float> normals_;
-  std::vector<unsigned char> colors_;
-  int shown_ = 0;
+  LiveMesh mesh_;
 };
 
 }  // namespace nanommo

@@ -10,7 +10,6 @@
 #include <vector>
 
 #include <raymath.h>
-#include <rlgl.h>
 
 #include "client/render/triangles.h"
 #include "client/scenery/sea.h"
@@ -62,6 +61,14 @@ float Depth(const Terrain& terrain, Vector2 at) {
 bool Floats(const Terrain& terrain, Vector2 at) {
   const float depth = Depth(terrain, at);
   return depth >= kShallowest && depth <= kDeepest;
+}
+
+int FacesOf(const std::vector<Lily>& lilies) {
+  int faces = 0;
+  for (const Lily& lily : lilies) {
+    faces += kPadFaces + (lily.bloom ? kBloomFaces : 0);
+  }
+  return faces;
 }
 
 }  // namespace
@@ -129,59 +136,26 @@ std::vector<Lily> PlaceLilies(const Terrain& terrain, const world::Lake& lake) {
 
 Lilies::Lilies(const Terrain& terrain, const world::Lake& lake,
                const Look& look, Shader shader)
-    : sea_{.own = look.sea} {
-  int faces = 0;
-  for (const Lily& lily : PlaceLilies(terrain, lake)) {
-    pads_.push_back({.lily = lily, .at = lily.home, .phase = 7.0f * lily.yaw});
-    faces += kPadFaces + (lily.bloom ? kBloomFaces : 0);
-  }
-  if (faces == 0) {
-    return;
-  }
-  Mesh mesh{};
-  mesh.vertexCount = 3 * faces;
-  mesh.triangleCount = faces;
-  mesh.vertices =
-      static_cast<float*>(MemAlloc(mesh.vertexCount * 3 * sizeof(float)));
-  mesh.normals =
-      static_cast<float*>(MemAlloc(mesh.vertexCount * 3 * sizeof(float)));
-  mesh.colors = static_cast<unsigned char*>(MemAlloc(mesh.vertexCount * 4));
-  UploadMesh(&mesh, true);
-  model_ = LoadModelFromMesh(mesh);
-  model_.materials[0].shader = shader;
-}
+    : Lilies(PlaceLilies(terrain, lake), look, shader) {}
 
-Lilies::~Lilies() {
-  if (!pads_.empty()) {
-    UnloadModel(model_);
+Lilies::Lilies(const std::vector<Lily>& lilies, const Look& look, Shader shader)
+    : sea_{.own = look.sea}, mesh_(FacesOf(lilies), shader) {
+  for (const Lily& lily : lilies) {
+    pads_.push_back({.lily = lily, .at = lily.home, .phase = 7.0f * lily.yaw});
   }
 }
 
 void Lilies::Update(float seconds, float now, const Terrain& terrain,
                     Vector3 eye, const std::vector<Figure>& figures,
                     std::span<const Ripple> ripples) {
-  positions_.clear();
-  normals_.clear();
-  colors_.clear();
+  mesh_.Clear();
   for (Pad& pad : pads_) {
     if (Vector2Distance(pad.at, {eye.x, eye.z}) < kSeen) {
       Move(pad, seconds, now, figures, ripples);
       Add(pad, now, terrain);
     }
   }
-  shown_ = static_cast<int>(positions_.size() / 3);
-  if (shown_ == 0) {
-    return;
-  }
-  const Mesh& mesh = model_.meshes[0];
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_POSITION,
-                   positions_.data(),
-                   static_cast<int>(positions_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_NORMAL,
-                   normals_.data(),
-                   static_cast<int>(normals_.size() * sizeof(float)), 0);
-  UpdateMeshBuffer(mesh, RL_DEFAULT_SHADER_ATTRIB_LOCATION_COLOR,
-                   colors_.data(), static_cast<int>(colors_.size()), 0);
+  mesh_.Upload();
 }
 
 void Lilies::Move(Pad& pad, float seconds, float now,
@@ -237,13 +211,7 @@ void Lilies::Add(const Pad& pad, float now, const Terrain& terrain) {
                    at.y + turned.y};
   };
   const auto face = [&](Vector3 a, Vector3 b, Vector3 c, Color color) {
-    const std::array<Vector3, 3> corners = {place(a), place(b), place(c)};
-    const Vector3 normal = FaceNormal(corners[0], corners[1], corners[2]);
-    for (const Vector3& corner : corners) {
-      positions_.insert(positions_.end(), {corner.x, corner.y, corner.z});
-      normals_.insert(normals_.end(), {normal.x, normal.y, normal.z});
-      colors_.insert(colors_.end(), {color.r, color.g, color.b, 255});
-    }
+    mesh_.Add(place(a), place(b), place(c), color);
   };
   // Round from one side of its notch to the other.
   constexpr float kNotch = 0.5f;
@@ -304,13 +272,6 @@ void Lilies::Add(const Pad& pad, float now, const Terrain& terrain) {
     face(Vector3Add(heart, {0.0f, 0.62f * size, 0.0f}), corner(i + 1),
          corner(i), kHeart);
   }
-}
-
-void Lilies::Draw() const {
-  Mesh shown = model_.meshes[0];
-  shown.vertexCount = shown_;
-  shown.triangleCount = shown_ / 3;
-  DrawMesh(shown, model_.materials[0], MatrixIdentity());
 }
 
 }  // namespace nanommo

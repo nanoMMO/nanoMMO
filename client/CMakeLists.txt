@@ -791,6 +791,7 @@ add_executable(nanommo_client_tests
   render/instances_test.cc
   render/land_scene_test.cc
   render/leaf_gaps_test.cc
+  render/live_mesh_test.cc
   render/login_scene_test.cc
   render/mesh_pass_test.cc
   render/next_target_test.cc

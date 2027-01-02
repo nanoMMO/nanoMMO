@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include "client/figures/animator.h"
+#include "client/render/live_mesh.h"
 #include "client/scenery/atmosphere.h"
 #include "client/scenery/sea.h"
 #include "client/scenery/wake.h"
@@ -34,10 +35,6 @@ class Lilies {
  public:
   Lilies(const Terrain& terrain, const world::Lake& lake, const Look& look,
          Shader shader);
-  ~Lilies();
-
-  Lilies(const Lilies&) = delete;
-  Lilies& operator=(const Lilies&) = delete;
 
   /// Whoever wades pushes them aside, and ripples rock them. now is on the
   /// sea's clock.
@@ -45,11 +42,13 @@ class Lilies {
               const std::vector<Figure>& figures,
               std::span<const Ripple> ripples);
 
-  void Draw() const;
+  void Draw() const { mesh_.Draw(); }
 
-  int triangles() const { return shown_ / 3; }
+  int triangles() const { return mesh_.triangles(); }
 
  private:
+  Lilies(const std::vector<Lily>& lilies, const Look& look, Shader shader);
+
   struct Pad {
     Lily lily;
     Vector2 at{};
@@ -67,11 +66,7 @@ class Lilies {
 
   std::vector<Pad> pads_;
   SeaMix sea_;
-  Model model_{};
-  std::vector<float> positions_;
-  std::vector<float> normals_;
-  std::vector<unsigned char> colors_;
-  int shown_ = 0;
+  LiveMesh mesh_;
 };
 
 }  // namespace nanommo
