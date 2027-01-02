@@ -1,10 +1,11 @@
-// Bare rock on the hills of a land, in blocks some 3 m across. A block leans
-// a different way, which puts it in the light or in the shade as a whole.
+// Bare rock on the hills of a land. On level ground it is cracked into blocks
+// some 3 m across. On a slope its beds stick out as ledges, one over another.
 //
-//   ~~~~\_,~~~~~\__,~~    turf with a ragged edge, whose shade is on the rock
-//     \~~~/ \~    /       and which grows along the cracks of level rock
-//   __/  \    \__/  \_    blocks, lighter along the edges toward the sun
-//     \   \___/  \__/     bare cracks on a steep side
+//    \~~~/ \~    /      level, with turf along the cracks
+//   __/ \___/ \_/_
+//                  \____~~~    the top of a ledge, with turf at its back
+//                  |  |  \     its face, with the cracks between two blocks
+//                  |__|___\____~~~
 //
 // The mesh has the color of the rock at its corners with the share of rock in
 // the alpha, and the color of the turf in the second texture coordinates.
@@ -27,6 +28,96 @@ vec3 CragDice(vec3 cell) {
   return fract((p.xxy + p.yxx) * p.zyx);
 }
 
+// A block seen from above, whose sides go straight down through all beds.
+struct CragBlock {
+  vec3 dice;
+  // Meters to its side.
+  float side;
+};
+
+CragBlock CragBlockAt(vec3 at, float rough) {
+  // In meters. The middles keep to the inner half of their cells, which leaves
+  // four cells to look in.
+  const vec2 kSize = vec2(3.4, 2.6);
+  // Bends the sides, and makes some blocks much larger than others.
+  vec2 bent = at.xz + 2.6 * (vec2(StyleNoise(at * 0.37 + 3.0),
+                                  StyleNoise(at * 0.37 + 23.0)) - 0.5) +
+              0.2 * rough;
+  vec2 where = bent / kSize;
+  vec2 home = floor(where - 0.5);
+  float nearest = 99.0;
+  float second = 99.0;
+  vec2 to = vec2(0.0);
+  vec2 beside = vec2(0.0);
+  CragBlock block = CragBlock(vec3(0.0), 0.0);
+  for (int k = 0; k < 4; ++k) {
+    vec2 cell = home + vec2(k & 1, k >> 1);
+    vec3 dice = CragDice(vec3(cell, 7.0));
+    vec2 way = (cell + 0.25 + 0.5 * dice.xy - where) * kSize;
+    float far = dot(way, way);
+    if (far < nearest) {
+      second = nearest;
+      beside = to;
+      nearest = far;
+      to = way;
+      block.dice = dice;
+    } else if (far < second) {
+      second = far;
+      beside = way;
+    }
+  }
+  block.side = 0.5 * (second - nearest) / max(length(beside - to), 1e-3);
+  return block;
+}
+
+// The ledge that a place on a slope belongs to.
+struct CragLedge {
+  vec3 dice;
+  // 0 on its face and 1 on its top.
+  float top;
+  // Meters along the slope from its edge, and to the foot of the next one.
+  float edge;
+  float foot;
+};
+
+// `steep` is the sine of the slope.
+CragLedge CragLedgeAt(vec3 at, CragBlock block, float rough, float steep,
+                      float pixel_size) {
+  const float kBed = 1.3;
+  // The beds dip a little, and a block has slipped up or down along its sides.
+  float bed = (at.y + dot(at.xz, vec2(0.09, -0.05)) +
+               1.5 * StyleNoise(at * 0.17 + 31.0) + 0.1 * rough +
+               0.8 * block.dice.z) / kBed;
+  // Thin ones and thick ones.
+  bed += 0.38 * sin(1.9 * bed);
+  CragLedge ledge;
+  ledge.dice = CragDice(vec3(floor(bed), 100.0 * block.dice.xy));
+  bed = fract(bed);
+  // A face takes up more of a steep slope.
+  float face = clamp((steep - 0.12) / 0.8, 0.03, 0.75) *
+               (0.8 + 0.4 * ledge.dice.x);
+  float meters = kBed / max(steep, 0.1);
+  ledge.edge = (bed - face) * meters;
+  ledge.foot = (1.0 - bed) * meters;
+  ledge.top = smoothstep(-pixel_size, pixel_size, ledge.edge);
+  return ledge;
+}
+
+// How light a face is by the way it is turned. Lit as a shape, one away from
+// the sun would be black beside its top.
+float CragFace(vec3 facing, vec3 toward, vec3 dice, float steep) {
+  vec3 lean = vec3(1.1, 0.0, 1.1) * (dice - 0.5);
+  vec3 front = normalize(vec3(facing.x, 0.0, facing.z) +
+                         steep * (lean + vec3(0.0, 0.5, 0.0)) + 1e-4);
+  return (0.5 + 0.42 * smoothstep(-0.5, 0.9, dot(front, toward))) *
+         (0.86 + 0.28 * dice.x);
+}
+
+// From 1 on a line to 0 past `wide` meters beside it.
+float CragLine(float away, float wide, float pixel_size) {
+  return 1.0 - smoothstep(wide, wide + 0.015 + pixel_size, away);
+}
+
 // `share` is from 0 to 1, `toward` is the way to the sun, and `pixel_size` is
 // in meters.
 Crag CragAt(vec3 at, vec3 facing, vec3 toward, float share, float pixel_size) {
@@ -37,65 +128,39 @@ Crag CragAt(vec3 at, vec3 facing, vec3 toward, float share, float pixel_size) {
                mix(0.5, 1.15, level) * (StyleNoise(at * 0.24 + 5.0) - 0.54) +
                0.32 * (StyleNoise(at * 1.1) - 0.5);
   float soft = clamp(0.5 * pixel_size, 0.012, 0.2);
-  if (past < -0.1) {
+  if (past < -0.25) {
     return crag;
   }
-  // In meters, the size of a block. Their middles keep to the inner half of
-  // their cells, which leaves eight cells to look in.
-  const vec3 kBlock = vec3(3.4, 1.7, 2.6);
-  // Bends the edges, and makes some blocks much larger than others.
-  vec3 bent = at + vec3(2.6, 0.0, 2.6) *
-                       (vec3(StyleNoise(at * 0.37 + 3.0), 0.5,
-                             StyleNoise(at * 0.37 + 23.0)) - 0.5);
+  float close = 1.0 - smoothstep(0.08, 0.4, pixel_size);
   float rough = StyleNoise(at * 3.7 + 9.0) - 0.5;
-  bent.xz += 0.22 * rough;
-  vec3 where = bent / kBlock;
-  vec3 home = floor(where - 0.5);
-  float nearest = 99.0;
-  float second = 99.0;
-  vec3 to = vec3(0.0);
-  vec3 beside = vec3(0.0);
-  vec3 lean = vec3(0.0);
-  for (int k = 0; k < 8; ++k) {
-    vec3 cell = home + vec3(k & 1, (k >> 1) & 1, k >> 2);
-    vec3 dice = CragDice(cell);
-    vec3 way = (cell + 0.25 + 0.5 * dice - where) * kBlock;
-    float far = dot(way, way);
-    if (far < nearest) {
-      second = nearest;
-      beside = to;
-      nearest = far;
-      to = way;
-      lean = dice - 0.5;
-    } else if (far < second) {
-      second = far;
-      beside = way;
-    }
-  }
-  float tint = lean.x + 0.5;
-  vec3 between = beside - to;
-  float apart = max(length(between), 1e-3);
-  // Meters to the edge of the block.
-  float edge = 0.5 * (second - nearest) / apart;
-  // Turf grows along the cracks, less so away from its edge.
-  past += 0.16 * rough - 0.72 * level * exp(-edge / 0.13);
+  float steep = sqrt(max(1.0 - facing.y * facing.y, 0.0));
+  float ledges = smoothstep(0.16, 0.36, steep);
+  CragBlock block = CragBlockAt(at, rough);
+  CragLedge ledge = CragLedgeAt(at, block, rough, steep, pixel_size);
+
+  // Turf grows along the cracks of level rock and at the back of a ledge.
+  float cracks = -0.72 * exp(-block.side / 0.13);
+  float backs = mix(0.14, -0.1 - 0.5 * exp(-ledge.foot / 0.5), ledge.top);
+  past += 0.16 * rough + mix(cracks, backs * mix(0.4, 1.0, close), ledges);
   crag.shows = smoothstep(-soft, soft, past);
 
-  float close = 1.0 - smoothstep(0.05, 0.3, pixel_size);
-  float open = 0.012 + 0.05 * max(rough + 0.1, 0.0);
-  float crack = (1.0 - smoothstep(open, open + 0.015 + pixel_size, edge)) *
-                close;
-  float rim = (1.0 - smoothstep(0.09, 0.1 + pixel_size, edge + 0.08 * rough)) *
-              close;
-  // Little on level ground, where a single block in the shade is like a hole.
-  lean *= mix(0.35, 1.0, close) * (1.0 - 0.65 * level);
-  crag.facing = normalize(facing + lean);
-  crag.tone = 0.86 + 0.26 * tint;
+  float leans = mix(0.35, 0.25 * (1.0 - ledge.top), ledges);
+  crag.facing = normalize(facing + leans * (ledge.dice - 0.5));
+  float face = CragFace(facing, toward, ledge.dice, steep);
+  crag.tone = mix(0.86 + 0.26 * ledge.dice.x,
+                  mix(face, 1.0 + 0.1 * ledge.dice.x, ledge.top), ledges);
   // Weathered patches.
   float worn = StyleNoise(at * vec3(1.1, 2.3, 1.1) + 41.0) + 0.6 * rough;
   crag.tone *= 1.0 - 0.065 * close * smoothstep(0.55, 0.565, worn);
-  crag.tone *= 1.0 + 0.2 * rim * dot(between, toward) / apart;
-  crag.tone *= 1.0 - 0.5 * crack;
+  // An edge catches the light, and a foot is in the dark.
+  crag.tone *= 1.0 + 0.16 * ledges * close *
+                         CragLine(abs(ledge.edge), 0.05, pixel_size);
+  crag.tone *= 1.0 - 0.45 * ledges * close *
+                         CragLine(ledge.foot + 0.05 * rough, 0.05, pixel_size);
+  // Between two blocks, but for the tops of ledges.
+  float open = 0.012 + 0.05 * max(rough + 0.1, 0.0);
+  crag.tone *= 1.0 - 0.5 * (1.0 - ledges * ledge.top) * close *
+                         CragLine(block.side, open, pixel_size);
   // The shade of the turf's lip.
   crag.tone *= mix(0.74, 1.0, smoothstep(0.04, 0.04 + soft, past));
   return crag;
