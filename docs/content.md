@@ -11,7 +11,7 @@ name its schema for editors and tools that check text protos and complete their 
 | `monsters.txtpb` | `monsters.proto` | kinds of monsters, fixed homes, camps, the bodies they are drawn with, and the rigs of multiple creatures, from a cat to a centipede on eighteen legs | [Monsters](monsters.md) |
 | `npcs.txtpb` | `npcs.proto` | kinds of NPC, where each NPC stands | [NPCs](npcs.md) |
 | `items.txtpb` | `items.proto` | items, the kit (`starting`), `retired` ids | [Items](items.md) |
-| `skills.txtpb` | `skills.proto` | skills, `starting`, `attack`, the poses of `fishing`, the arts of a `new_level` and of `quest_done` | [Skills](skills.md) |
+| `skills.txtpb` | `skills.proto` | skills, `starting`, `attack`, `push_chance`, the poses of `fishing`, the arts of a `new_level` and of `quest_done` | [Skills](skills.md) |
 | `emotes.txtpb` | `skills.proto` | emotes, their commands, sentences and moves | [Emotes](chat.md#emotes) |
 | `quests.txtpb` | `quests.proto` | quests | [Quests](quests.md#the-quests-file) |
 | `cinematics.txtpb` | `cinematics.proto` | the scenes that quests start in place of the game, made of the shots of `film.proto` | [Cinematics](cinematics.md) |

@@ -133,6 +133,11 @@ over 0.2 s (`kPushTime`), fast at first and slowing, as far as the sea or trees 
 monster stops acting, though a swing it started goes on, and a push during another starts again from
 where the monster is. In a flurry of blows, the last one alone has a push.
 
+A push of 0.5 m or more (`kKnockback`) is a knockback and a matter of chance. The server rolls it once for
+each hit and monster, and 20% of them (`push_chance` in `data/skills.txtpb`) move the monster, unless the
+skill has a chance of its own. The others deal the same damage and leave the monster where it stands, which
+lets an area skill knock one back and leave the one beside it. Shorter pushes and throws are certain.
+
 Pushes move a monster by 1.5 m in all (`kMostPushed`), however many players push it, and the push that
 goes past that is cut short. The monster then stands firm, and blows deal their damage while it goes on
 acting. The full 1.5 m come back 2 s after the last push ends (`kSteady`). Without the limit, fifteen
@@ -351,7 +356,8 @@ The file also lists `starting`, the skills all players know from their first log
 the swing that starts in the first slot of the hotbar, and `fishing`, whose `cast`, `wait`, `bite` and `reel` name the skills a player
 fishing takes the poses of ([Fishing](crafting.md#fishing)). Those four are poses alone, which the
 world starts as fishing goes on, and the hotbar leaves them out. `new_level` and `quest_done` have the
-arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the ids its
+arts of the [celebrations](figures.md#celebrations), and `push_chance` is the chance of a
+[knockback](#pushes-and-throws) for all skills without their own. A kind of NPC teaches the ids its
 `teaches` lists ([Learning skills](#learning-skills)).
 
 ### The effect
@@ -365,6 +371,7 @@ arts of the [celebrations](figures.md#celebrations). A kind of NPC teaches the i
 | `hops` | Each blow lands on one monster in reach, the target first and then the others in turn ([Spots](#spots)) |
 | `weapon`, `pace` | A swing of the weapon held, with its reach, damage and timing in place of the skill's, and `pace`, the share of the weapon's swing it takes in time and damage, which makes a chain of quick swings hurt as much a second as one slow one |
 | `push` | How far each target is knocked away from the player, in metres |
+| `push_chance` | The chance that a push of 0.5 m or more moves the target, from 0 to 1, in place of that of the file |
 | `blows` | Several landings, each with its `at_ms`, `push` and `lift` (a throw up, in metres), which share the damage |
 | `strides` | Where the skill takes the player, `ahead` metres by `at_ms` with an `ease`, and they stay where the last one leaves them |
 | `burn`, `burn_ms`, `chill_ms` | Fire, which hurts the monsters hit by `burn` a second for `burn_ms`, and frost, which slows them to half speed for `chill_ms`, bosses aside |
@@ -410,6 +417,7 @@ The servers and the client refuse a file whose skills break these rules (`common
 | `hit_ms` is at most `cast_ms` | A skill lands before it's over |
 | `blows`, `strides` and the move's keys go forward in time and end within `cast_ms` | A swing's are checked against the weapon's time instead |
 | A variant is as long as the `move`, and a `repeat` plays entries there are | The blow of a variant lands with that of the move |
+| A `push_chance` is from 0 to 1 | It is a share of the hits |
 | A `blast` goes with neither `all` nor `weapon` | It has a target to be around, and a reach apart from the weapon's |
 | The `spots` go forward in time within `cast_ms`, and the last alone is `home` | The player ends in their place |
 | `hops` goes with a target and damage alone, and has a spot for each blow and one for the way home | Each blow lands from a separate spot |

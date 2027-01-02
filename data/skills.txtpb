@@ -3,6 +3,7 @@
 
 starting: 1
 attack: 5
+push_chance: 0.2
 fishing { cast: 17 wait: 18 bite: 19 reel: 20 }
 
 # Light runs together at the player's feet and goes up in a pillar. A wave of gold

@@ -4,6 +4,7 @@
 #include <map>
 #include <numbers>
 #include <optional>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -338,8 +339,10 @@ void World::LandOnMonsters(const Impact& impact) {
       if (!monster.boss()) {
         // The target stands in the middle of its blast, and goes back.
         const bool aimed = id == impact.aimed;
-        Push(aimed ? At(impact.player) : impact.middle, monster,
-             impact.blow.push());
+        if (KnocksBack(impact)) {
+          Push(aimed ? At(impact.player) : impact.middle, monster,
+               impact.blow.push());
+        }
         Throw(monster, impact.blow.lift());
         monster.chilled = std::max<std::chrono::nanoseconds>(
             monster.chilled, std::chrono::milliseconds(effect.chill_ms()));
@@ -412,6 +415,16 @@ void World::Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time) {
     Hurt(monster.burnt_by, player->second, id, monster,
          {.damage = monster.burn});
   }
+}
+
+bool World::KnocksBack(const Impact& impact) {
+  if (impact.blow.push() < kKnockback) {
+    return true;
+  }
+  const float chance = impact.effect.has_push_chance()
+                           ? impact.effect.push_chance()
+                           : scene_.content().skills.push_chance;
+  return chance >= 1.0f || std::bernoulli_distribution(chance)(scene_.rng());
 }
 
 void World::Push(Position from, Monster& monster, float metres) {

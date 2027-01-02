@@ -386,6 +386,8 @@ class World {
   void Stride(Player& player, const skills::Effect& effect,
               std::chrono::nanoseconds before);
   void Burn(uint32_t id, Monster& monster, std::chrono::nanoseconds time);
+  /// Rolled for each hit and monster.
+  bool KnocksBack(const Impact& impact);
   void Push(Position from, Monster& monster, float metres);
   /// Returns true while the push lasts.
   bool Slide(Monster& monster, std::chrono::nanoseconds time);

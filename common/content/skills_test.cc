@@ -149,6 +149,22 @@ TEST(Skills, RefusesABlastThatHitsAllAroundThePlayer) {
             "the Bomb has a blast, which goes with a target alone");
 }
 
+TEST(Skills, ReadsTheChanceToPushAndRefusesOneOutOfBounds) {
+  EXPECT_FLOAT_EQ(nanommo::ParseSkills("")->push_chance, 1.0f);
+  EXPECT_FLOAT_EQ(nanommo::ParseSkills("push_chance: 0")->push_chance, 0.0f);
+  EXPECT_FLOAT_EQ(nanommo::ParseSkills("push_chance: 0.2")->push_chance, 0.2f);
+  for (const std::string_view chance : {"-0.1", "1.1", "nan"}) {
+    for (const std::string& wrong :
+         {absl::StrCat("push_chance: ", chance),
+          absl::StrCat("skills { id: 1 level: 1 effect { push_chance: ", chance,
+                       " } }"),
+          absl::StrCat("parts { id: 1 effect { push_chance: ", chance,
+                       " } }")}) {
+      EXPECT_FALSE(nanommo::ParseSkills(wrong).ok()) << wrong;
+    }
+  }
+}
+
 TEST(Skills, RefusesArtThatIsOverAtOnce) {
   auto with = [](std::string_view art) {
     return nanommo::ParseSkills(absl::StrCat(
