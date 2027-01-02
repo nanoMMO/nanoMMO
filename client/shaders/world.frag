@@ -579,8 +579,10 @@ void main() {
 #endif
 #endif
   bool slope = false;
+  bool soil = false;
   vec3 worn = vec3(1.0);
 #ifdef CRAGS
+  soil = ragged <= 0.0 && abs(color.a - kSoil) < 0.002;
   slope = ragged <= 0.0 && color.a > kBareFrom - 0.002 &&
           color.a < kBareTo + 0.002;
   if (slope) {
@@ -780,10 +782,13 @@ void main() {
                             smoothstep(0.0, 0.5, 1.5 * color.a + worn - 0.58));
     return;
   }
+  // Ground is lit as if it were round, and lines along its triangles would
+  // show what it's made of.
+  float mark = sheer || soil || slope ? kOutlineMark : StyledMark(kind);
   pixel = vec4(shown,
-               colDiffuse.a * StyledMark(sheer ? kLeaves : kind) *
+               colDiffuse.a * mark *
                    (wood || bark || leaves || lamp || bulb || star || creeper ||
-                            sheer || glass || slope
+                            sheer || glass || slope || soil
                         ? 1.0
                         : color.a));
   if (underwater > 0.0) {
