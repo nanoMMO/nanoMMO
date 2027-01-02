@@ -221,6 +221,9 @@ events, delivered once each, which the client floats over their unit as combat t
 - `client/ui/combat_text.h` draws your hits beside the monster or the player you struck, other damage
   over the player in red, health given back in green and a new level in gold. Hits by other players on a
   monster are small and white. An event kind from a newer server is ignored.
+- The numbers over you have three places side by side, 104 points apart. A number takes the middle one, or one beside it
+  while the last number there has risen for less than 0.8 s (`CombatText::FreePlace`). The blows of one monster stay in
+  the middle, and those of three can be read at the same time.
 - The numbers are upright digits in one flat color with an ink outline and a soft shadow. The number of your hit
   lands beside the target at 1.5 times its size, settles within 0.13 s, rises by 62 points and is gone at
   1.1 s (`PoseOf`). Hits take turns at three places. A hit that takes the place of an earlier one on the same

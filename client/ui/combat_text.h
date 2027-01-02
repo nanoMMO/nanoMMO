@@ -68,6 +68,10 @@ class CombatText {
   static constexpr float kYours = 1.1f;
   /// How long your critical hits pop before they rise.
   static constexpr float kPops = 0.22f;
+  /// Until a number over you has risen by its height.
+  static constexpr float kClears = 0.8f;
+  /// Places of the numbers over you.
+  static constexpr uint32_t kOverYou = 3;
 
   void Add(const protocol::Event& event, uint32_t you);
 
@@ -82,6 +86,9 @@ class CombatText {
   void AddYourHit(Popup popup, const protocol::Event& event);
   /// Popup::turn of a hit by another player, counted for each unit.
   uint32_t TurnAt(const Popup& next) const;
+  /// Popup::turn of a number over you, which is the first place whose last
+  /// number has risen out of the way.
+  uint32_t FreePlace(const Popup& next) const;
   /// Popup::heavy of a hit, which goes into the average.
   float Weigh(float damage);
 
