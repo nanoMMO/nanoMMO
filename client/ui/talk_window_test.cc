@@ -19,6 +19,15 @@ struct Heard {
   std::vector<nanommo::protocol::Input> reports;
 };
 
+std::vector<nanommo::Figure> Pair() {
+  std::vector<nanommo::Figure> figures(2);
+  figures[0].id = 1;
+  figures[0].you = true;
+  figures[1].id = 9;
+  figures[1].npc = true;
+  return figures;
+}
+
 Heard ClickThrough(nanommo::TalkWindow& window) {
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
@@ -26,11 +35,7 @@ Heard ClickThrough(nanommo::TalkWindow& window) {
   io.IniFilename = nullptr;
   io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
   nanommo::LoadFonts(nanommo::FontFolder());
-  std::vector<nanommo::Figure> figures(2);
-  figures[0].id = 1;
-  figures[0].you = true;
-  figures[1].id = 9;
-  figures[1].npc = true;
+  const std::vector<nanommo::Figure> figures = Pair();
 
   Heard heard;
   const auto frame = [&](ImVec2 mouse, bool down) {
@@ -47,8 +52,8 @@ Heard ClickThrough(nanommo::TalkWindow& window) {
   frame({5.0f, 5.0f}, false);
   frame({5.0f, 5.0f}, false);
   for (int round = 0; round < 3 && window.open(); ++round) {
-    for (float y = 200.0f; y < 720.0f && window.open(); y += 6.0f) {
-      const ImVec2 at{760.0f, y};
+    for (int y = 200; y < 720 && window.open(); y += 6) {
+      const ImVec2 at{760.0f, static_cast<float>(y)};
       frame(at, false);
       frame(at, true);
       frame(at, false);
@@ -56,6 +61,35 @@ Heard ClickThrough(nanommo::TalkWindow& window) {
   }
   ImGui::DestroyContext();
   return heard;
+}
+
+struct Answered {
+  int presses = 0;
+  std::vector<nanommo::protocol::Input> reports;
+};
+
+Answered AnswerThrough(nanommo::TalkWindow& window) {
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.DeltaTime = 1.0f / 60.0f;
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  const std::vector<nanommo::Figure> figures = Pair();
+  Answered answered;
+  for (int frame = 0; frame < 60 && window.open(); ++frame) {
+    const bool answers = frame % 3 == 2;
+    answered.presses += answers ? 1 : 0;
+    ImGui::NewFrame();
+    if (const std::optional<nanommo::protocol::Input> report =
+            window.Build({.figures = figures, .answers = answers})) {
+      answered.reports.push_back(*report);
+    }
+    ImGui::Render();
+  }
+  ImGui::DestroyContext();
+  return answered;
 }
 
 bool Covers(nanommo::TalkWindow& window, ImVec2 display, ImVec2 at) {
@@ -66,11 +100,7 @@ bool Covers(nanommo::TalkWindow& window, ImVec2 display, ImVec2 at) {
   io.IniFilename = nullptr;
   io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
   nanommo::LoadFonts(nanommo::FontFolder());
-  std::vector<nanommo::Figure> figures(2);
-  figures[0].id = 1;
-  figures[0].you = true;
-  figures[1].id = 9;
-  figures[1].npc = true;
+  const std::vector<nanommo::Figure> figures = Pair();
   for (int frame = 0; frame < 4; ++frame) {
     io.AddMousePosEvent(at.x, at.y);
     ImGui::NewFrame();
@@ -120,6 +150,19 @@ TEST(TalkWindow, ReportsAnNpcOnceAllPagesAreRead) {
   ASSERT_EQ(heard.reports.size(), 1u);
   EXPECT_EQ(heard.reports[0].hear().npc(), 9u);
   EXPECT_EQ(heard.reports[0].hear().quest(), kFirst);
+}
+
+TEST(TalkWindow, TurnsAPageWithEachPressOfTheKeyAndThenCloses) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  nanommo::TalkWindow window(content);
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kFirst] = 0b0001;
+  ASSERT_TRUE(window.Hear(Guard(), yours));
+  const Answered answered = AnswerThrough(window);
+  EXPECT_FALSE(window.open());
+  EXPECT_EQ(answered.presses, 2);
+  ASSERT_EQ(answered.reports.size(), 1u);
+  EXPECT_EQ(answered.reports[0].hear().npc(), 9u);
 }
 
 TEST(TalkWindow, LeavesThePlayerAndTheNpcInView) {

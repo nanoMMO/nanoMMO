@@ -189,7 +189,7 @@ Controller. Up to four are read as one, since a player may use two devices at a 
 | Right stick | Turns the camera, and zooms with LT held | The same, except in the menu |
 | A | Jumps, and rises in water or on wings | Presses the control with the focus |
 | B | Dashes, and dives | Closes the window |
-| X | Talks, picks up, harvests, sits down, goes through a gate | The same |
+| X | Talks, turns the pages of a talk, picks up, harvests, sits down, goes through a gate | The same |
 | Y | Gets on the mount, or off it | The same |
 | LB | Picks the nearest monster, and the next one | Turns to the page before, in the menu |
 | RB | Slot 2 | Turns to the next page, in the menu |
@@ -243,7 +243,7 @@ read slowly. Somebody who is blind still can't find the way, since the game has 
 | What an NPC says, the text of a quest, and an error of the login | It appears |
 | The target with its level, and its health | R or a click picks it, and at 75, 50, 25 and 10% |
 | Your health | At 50, 25 and 10% |
-| The key that does something here, as "F, Talk to Storyteller" | You come into reach |
+| The key that does something here, as "F, Talk to Storyteller" or "F, Go on" | You come into reach, or a talk opens |
 | Places, levels, finished quests, what you pick up and what the server refuses | They happen |
 
 Ctrl stops the line, as it does in the usual screen readers.

@@ -8,8 +8,14 @@
 #include <vector>
 
 #include <raymath.h>
+#include "absl/strings/str_cat.h"
 
+#include "client/i18n/translations.h"
+#include "client/platform/key_table.h"
+#include "client/ui/key_names.h"
+#include "client/ui/looks/fight.h"
 #include "client/ui/theme.h"
+#include "client/ui/told.h"
 
 namespace nanommo {
 
@@ -84,6 +90,18 @@ void BeginMeeting(const Company& company, uint32_t npc, const std::string& name,
   }
   BeginPanel(name.c_str(), open,
              ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+}
+
+bool AnswerButton(const Company& company, const char* label) {
+  const bool clicked = GameButton(label, 0.0f, true);
+  if (!company.touch) {
+    const std::string key = KeyName(Action::kUse);
+    const ImVec2 corner = ImGui::GetItemRectMin();
+    looks::DrawKeyCap(ImGui::GetWindowDrawList(),
+                      {corner.x - Ui(4.0f), corner.y - Ui(6.0f)}, key, 533);
+    TellHint(absl::StrCat(key, ", ", Tr(label)));
+  }
+  return clicked || company.answers;
 }
 
 }  // namespace nanommo

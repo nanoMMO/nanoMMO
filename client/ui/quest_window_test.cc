@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <imgui.h>
 #include "gtest/gtest.h"
 
+#include "client/ui/theme.h"
 #include "common/content/content.h"
 #include "common/terrain/lands.h"
 
@@ -42,6 +45,29 @@ nanommo::Figure Giver(uint32_t id, std::vector<uint32_t> quests) {
   npc.npc = true;
   npc.quests = std::move(quests);
   return npc;
+}
+
+std::vector<nanommo::protocol::Input> Press(
+    nanommo::QuestWindow& window, const nanommo::protocol::Quests& yours) {
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.DisplaySize = {1280.0f, 720.0f};
+  io.DeltaTime = 1.0f / 60.0f;
+  io.IniFilename = nullptr;
+  io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  nanommo::LoadFonts(nanommo::FontFolder());
+  const std::vector<nanommo::Figure> figures = {Giver(9, {})};
+  std::vector<nanommo::protocol::Input> asked;
+  for (const bool answers : {false, true, false}) {
+    ImGui::NewFrame();
+    if (const std::optional<nanommo::protocol::Input> ask =
+            window.Build({.figures = figures, .answers = answers}, yours)) {
+      asked.push_back(*ask);
+    }
+    ImGui::Render();
+  }
+  ImGui::DestroyContext();
+  return asked;
 }
 
 }  // namespace
@@ -234,4 +260,30 @@ TEST(QuestTracker, ListsThePlacesLeftToVisit) {
   EXPECT_TRUE(nanommo::PlacesToVisit(content, yours, ashlands).empty());
   EXPECT_EQ(nanommo::TrackerLines(content, yours, ashlands, false).back().text,
             "Go back to the Guard");
+}
+
+TEST(QuestWindow, TakesTheFirstQuestWithTheKeyAndThenCloses) {
+  const nanommo::Content content = GamesContent();
+  nanommo::QuestWindow window(content);
+  window.Open(9, 1, "Guard", {kWebs}, false);
+  nanommo::protocol::Quests yours;
+  const std::vector<nanommo::protocol::Input> taken = Press(window, yours);
+  ASSERT_EQ(taken.size(), 1u);
+  EXPECT_EQ(taken[0].take().quest(), kWebs);
+  EXPECT_TRUE(window.open());
+
+  (*yours.mutable_on())[kWebs] = 0;
+  EXPECT_TRUE(Press(window, yours).empty());
+  EXPECT_FALSE(window.open());
+}
+
+TEST(QuestWindow, AsksForTheWaresWithTheKeyWithoutAQuestToAnswer) {
+  const nanommo::Content content = GamesContent();
+  nanommo::QuestWindow window(content);
+  window.Open(9, 1, "Guard", {kWebs}, true);
+  nanommo::protocol::Quests yours;
+  (*yours.mutable_on())[kWebs] = 0;
+  EXPECT_TRUE(Press(window, yours).empty());
+  EXPECT_FALSE(window.open());
+  EXPECT_EQ(window.TakeMore(), 9u);
 }

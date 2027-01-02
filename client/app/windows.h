@@ -63,6 +63,8 @@ struct Windows {
 
   /// NPC whose window is open, or 0.
   uint32_t TalksTo() const;
+  /// Whether Action::kUse belongs to an open window.
+  bool Answers() const { return talk.open() || quest.open(); }
 
   /// Renders the 3D previews to textures. Call before BeginDrawing().
   void Render(const Renderer& renderer, const Content& content);

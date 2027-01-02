@@ -146,6 +146,12 @@ std::optional<protocol::Input> QuestWindow::Build(
   const auto done = std::ranges::find_if(quests, [&](uint32_t id) {
     return std::ranges::contains(yours.done(), id);
   });
+  // The first button takes the key.
+  bool keyed = false;
+  const auto answer = [&](const char* label) {
+    return std::exchange(keyed, true) ? GameButton(label, 0.0f, true)
+                                      : AnswerButton(company, label);
+  };
   bool button = false;
   for (const uint32_t id : std::ranges::subrange(quests.begin(), done)) {
     const quests::Quest& quest = content_.quests.at(id);
@@ -159,14 +165,14 @@ std::optional<protocol::Input> QuestWindow::Build(
         on == yours.on().end() ? std::nullopt : std::optional(on->second));
     ImGui::Spacing();
     if (on == yours.on().end()) {
-      if (GameButton("Take the quest", 0.0f, true)) {
+      if (answer(N_("Take the quest"))) {
         ask.emplace();
         ask->mutable_take()->set_npc(*npc_);
         ask->mutable_take()->set_quest(id);
       }
     } else if (!Finished(quest, on->second)) {
       ImGui::TextDisabled("%s", ProgressText(quest, on->second).c_str());
-    } else if (GameButton("Turn it in", 0.0f, true)) {
+    } else if (answer(N_("Turn it in"))) {
       ask.emplace();
       ask->mutable_turn_in()->set_npc(*npc_);
       ask->mutable_turn_in()->set_quest(id);
@@ -178,10 +184,13 @@ std::optional<protocol::Input> QuestWindow::Build(
     if (button) {
       ImGui::SameLine();
     }
-    if (GameButton("What else?")) {
+    if (keyed ? GameButton("What else?") : answer("What else?")) {
       more_ = npc_;
       open = false;
     }
+  }
+  if (!keyed && company.answers) {
+    open = false;
   }
   if (done != quests.end()) {
     ImGui::Spacing();

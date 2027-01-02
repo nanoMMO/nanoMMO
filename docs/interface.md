@@ -296,6 +296,9 @@ events have windows over the world as well.
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
   (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
   of an NPC is open, and as long as drops are in reach.
+- In a talk and in the window of a quest giver, F presses the main button, which has the key on its corner
+  (`AnswerButton`, `client/ui/meeting.h`). It turns the pages, takes a quest or turns it in, and then closes
+  the window. Gates, seats and drops get the key back once it is closed.
 - Your health is over the hotbar, with its number large at the left, and your experience is a bar along the foot
   of the screen with a mark for each tenth of the level. The target is at the top middle, and a boss has a carved
   skull beside its bar, with marks where its phases change. The party's rows have the names, with a bar of
