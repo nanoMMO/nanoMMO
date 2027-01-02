@@ -11,6 +11,7 @@
 #include <numbers>
 #include <random>
 #include <set>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -404,7 +405,7 @@ TEST(Monsters, TheHomesOfACampLieApart) {
   for (const int land : {0, 1}) {
     const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
                                    nanommo::ShapeOf(content.world, land));
-    auto homes = nanommo::HomesIn(terrain, land, content.monsters);
+    auto homes = nanommo::HomesIn(terrain, land, content);
     std::erase_if(homes, [&](const nanommo::Home& home) {
       return !in_camps.contains(home.kind) || home.at.storey != 0 ||
              terrain.FromMiddle(home.at.x.metres(), home.at.z.metres()) < 10.0f;
@@ -422,6 +423,38 @@ TEST(Monsters, TheHomesOfACampLieApart) {
   }
 }
 
+TEST(Monsters, LeavePlayersAloneWhereQuestsSendThem) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  int places = 0;
+  for (const uint32_t seed : {1u, 2u, 3u}) {
+    for (const int land : {0, 1}) {
+      const nanommo::Terrain terrain(seed + nanommo::Lands()[land].seed,
+                                     nanommo::ShapeOf(content.world, land));
+      const std::vector<nanommo::Home> homes =
+          nanommo::HomesIn(terrain, land, content);
+      for (const auto& [id, quest] : content.quests) {
+        for (const nanommo::quests::Visit& visit : quest.visit()) {
+          if (nanommo::LandNamed(visit.land()) != land) {
+            continue;
+          }
+          ++places;
+          for (const nanommo::Home& home : homes) {
+            const auto& kind = content.monsters.kinds.at(home.kind);
+            if (home.at.storey != 0 || kind.peaceful()) {
+              continue;
+            }
+            EXPECT_GT(std::hypot(home.at.x.metres() - visit.x(),
+                                 home.at.z.metres() - visit.z()),
+                      kind.fight().sight() + kind.fight().wander())
+                << kind.name() << " at " << visit.where() << ", seed " << seed;
+          }
+        }
+      }
+    }
+  }
+  EXPECT_GT(places, 30);
+}
+
 // In the shipped lands, on the seeds that the worlds of compose.yaml run.
 TEST(Monsters, CampsKeepOffTheGatesOfTheTowns) {
   const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
@@ -436,7 +469,7 @@ TEST(Monsters, CampsKeepOffTheGatesOfTheTowns) {
       ++towns;
       nanommo::World land(seed, terrain,
                           std::make_shared<const nanommo::Content>(content));
-      nanommo::SpawnMonsters(land, index, content.monsters);
+      nanommo::SpawnMonsters(land, index, content);
       ASSERT_GT(land.monsters().size(), 100u);
       std::mt19937 random(seed);
       for (const auto& [id, spawned] : land.monsters()) {
@@ -477,7 +510,7 @@ TEST(Monsters, CampsOfDifferentKindsStandApart) {
   nanommo::World meadows(
       1, nanommo::Terrain(1, nanommo::PlainShape(content.world)),
       std::make_shared<const nanommo::Content>(content));
-  nanommo::SpawnMonsters(meadows, 0, content.monsters);
+  nanommo::SpawnMonsters(meadows, 0, content);
 
   int stacked = 0;
   for (const auto& [a, first] : meadows.monsters()) {

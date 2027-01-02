@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "common/content/content.h"
 #include "common/content/monsters.h"
 #include "common/terrain/ground.h"
 #include "common/terrain/paths.h"
@@ -29,13 +30,14 @@ struct Home {
 /// The homes in a land, by the index into Lands(). They follow from the content
 /// and the terrain's seed, which the client has too.
 std::vector<Home> HomesIn(const Terrain& terrain, int land,
-                          const MonsterTable& table);
+                          const Content& content);
 
 /// `land` is an index into Lands().
-void SpawnMonsters(World& world, int land, const MonsterTable& table);
+void SpawnMonsters(World& world, int land, const Content& content);
 
-/// Meters between the centers of two camps, and from one to a fixed home, at
-/// least.
+/// Meters between the centers of two camps, and from one to a fixed home or to
+/// a place that a quest sends players to, at least. Past the sight and the
+/// wander of the homes in it.
 constexpr float kCampSpacing = 19.0f;
 
 /// Meters from a home in a camp to a gate of the town, at least. Past the

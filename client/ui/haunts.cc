@@ -81,7 +81,7 @@ const std::vector<looks::Haunt>& Haunts::In(const Terrain& terrain, int land,
     return haunts_;
   }
   if (!wanted.empty() && known_ != here) {
-    homes_ = HomesIn(terrain, land, content_.monsters);
+    homes_ = HomesIn(terrain, land, content_);
     known_ = here;
   }
   haunts_.clear();

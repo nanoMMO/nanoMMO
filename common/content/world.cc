@@ -47,6 +47,10 @@ constexpr float kPalisadeOut = 0.7f;
 // Of a landmark's size, the radius without trees round the middle.
 constexpr float kLandmarkReach = 0.5f;
 
+// The pile of stones at the foot of a waymark, and the height of the staff.
+constexpr float kWaymarkRadius = 0.5f;
+constexpr float kWaymarkTop = 2.1f;
+
 // The course of the wall alone.
 Town WallOf(const world::Town& town) {
   Town wall{.radius = town.radius(), .bulge = town.bulge()};
@@ -101,6 +105,15 @@ std::vector<Footprint> StandingOn(const world::Land& land) {
   }
   std::ranges::transform(land.plowed_fields(), std::back_inserter(buildings),
                          PlowOf);
+  for (const world::Waymark& waymark : land.waymarks()) {
+    buildings.push_back({.x = waymark.x(),
+                         .z = waymark.z(),
+                         .half_x = kWaymarkRadius,
+                         .round = true,
+                         .clear = true,
+                         .top = kWaymarkTop,
+                         .carries = false});
+  }
   return buildings;
 }
 
@@ -493,6 +506,7 @@ world::Land LandAt(world::Land land, Place middle) {
   }
   move_all(*land.mutable_landmarks());
   move_all(*land.mutable_plowed_fields());
+  move_all(*land.mutable_waymarks());
   if (land.has_crossing()) {
     move(*land.mutable_crossing());
     move_all(*land.mutable_crossing()->mutable_signposts());

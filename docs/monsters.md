@@ -52,7 +52,8 @@ wardens, guardians and towers from the [campus file](factions.md#the-campus-file
 `Camps` places the camps from the land seed between the beach and the rock, at least 30 m from the middle
 (`kCampsFromTheMiddle`), by throwing darts. A place in the sea is thrown again, as is one within 19 m
 (`kCampSpacing`) of a fixed spawn or a camp already placed, which spreads the camps evenly where uniform
-random places bunch up and leave gaps. The kinds of a land share these places, dealt out in turn by how
+random places bunch up and leave gaps. The same distance from the [places that quests name](quests.md#places-to-visit)
+lets a player look around there without a fight. The kinds of a land share these places, dealt out in turn by how
 many camps each asks for, which keeps one kind to a camp.
 
 In a land with a town, a place is also thrown again when one of the homes there would be within 30 m of a gate
@@ -350,8 +351,8 @@ Bone Storm first.
 ### The Brood Mother
 
 The Meadows have a boss too, the Brood Mother, a spider 3.2 times the Spider's size, about 8 m
-across and tinted dark red. It stands at -26, 86, 90 m from the middle on open, nearly level ground
-(checked on world seed 1), well away from the town's wall and the lake. It fights by the
+across and tinted dark red. It stands at -1, 112, between the south road and the river on open, nearly level ground
+(checked on world seeds 1 and 2), 16 m from the edge of the road, which is more than it sees. It fights by the
 rules above, with a leash of 20 m and two minutes before it rises again, while a brood of Spiders
 comes to help.
 

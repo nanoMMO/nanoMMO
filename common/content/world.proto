@@ -1006,6 +1006,17 @@ message Terminal {
   Cover cover = 7;
 }
 
+// A staff in a pile of stones with a strip of cloth around it, about 2 m high,
+// which somebody left beside a trail. Solid.
+message Waymark {
+  float x = 1;
+  float z = 2;
+  // Degrees clockwise from north, of the side that the cloth hangs on.
+  float facing = 3;
+  uint32 wood = 4;
+  uint32 cloth = 5;
+}
+
 // Fraction of the full health lost per second.
 message Burn {
   float afloat = 1;
@@ -1248,6 +1259,7 @@ message Land {
   repeated Road roads = 40;
   repeated Landmark landmarks = 41;
   repeated PlowedField plowed_fields = 67;
+  repeated Waymark waymarks = 68;
   Crossing crossing = 42;
   repeated Terminal terminals = 43;
   repeated SkyIsland sky_islands = 44;

@@ -98,7 +98,7 @@ TEST(HouseWorld, StandsTheTownsfolkAndTheMonstersOfTheFilesOutdoors) {
   World land(1, Meadows(), std::make_shared<const Content>(Files()),
              MeadowPaths());
   SpawnNpcs(land, index, Files().npcs);
-  SpawnMonsters(land, index, Files().monsters);
+  SpawnMonsters(land, index, Files());
   EXPECT_EQ(land.townsfolk().all().size(),
             std::ranges::count(Files().npcs.spawns, index,
                                [](const npcs::Spawn& spawn) {
@@ -122,7 +122,7 @@ TEST(HouseWorld, KeepsMonstersThatWanderAwayFromTheDoors) {
   const int index = LandNamed("Meadows");
   World land(1, Meadows(), std::make_shared<const Content>(Files()),
              MeadowPaths());
-  SpawnMonsters(land, index, Files().monsters);
+  SpawnMonsters(land, index, Files());
   for (const auto& [id, monster] : land.monsters()) {
     for (const HouseRoom& room : Meadows().rooms()) {
       EXPECT_GT(std::hypot(monster.home_x.metres() - room.x,

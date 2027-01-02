@@ -57,7 +57,7 @@ class MiddleTest : public ::testing::TestWithParam<const char*> {
   }
 
   static void People(World& world) {
-    SpawnMonsters(world, Land(), Files().monsters);
+    SpawnMonsters(world, Land(), Files());
     SpawnNpcs(world, Land(), Files().npcs);
     LightFires(world, Land(), Files().world);
     SetBlights(world, Land(), Files());

@@ -46,7 +46,7 @@ TEST(Haunts, CoverTheHomesOfWhatAQuestWantsKilled) {
   (*yours.mutable_on())[kWebs] = 1;
   const std::vector<looks::Haunt> spiders = haunts.In(meadows, 0, yours);
   int homes = 0;
-  for (const Home& home : HomesIn(meadows, 0, content.monsters)) {
+  for (const Home& home : HomesIn(meadows, 0, content)) {
     if (home.kind != kSpider) {
       continue;
     }

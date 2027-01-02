@@ -115,7 +115,7 @@ std::unique_ptr<World> LocalConnection::Made() const {
 void LocalConnection::Spawn() {
   for (int land = 0; land < std::ssize(Lands()); ++land) {
     if (land == land_ || (joined_ && Lands()[land].joined)) {
-      SpawnMonsters(*world_, land, content_->monsters);
+      SpawnMonsters(*world_, land, *content_);
       SpawnNpcs(*world_, land, content_->npcs);
       LightFires(*world_, land, content_->world);
       SetBlights(*world_, land, *content_);

@@ -1256,8 +1256,8 @@ spawns { kind: 2 land: "Ashlands" x: 3.5 z: -2.5 }
 spawns { kind: 2 land: "Ashlands" x: 3 z: 3.5 }
 # Open ground east of the southern trail, with room for a crowd.
 spawns { kind: 4 land: "Ashlands" x: 17 z: 57 }
-# Open ground, clear of the town and the lake.
-spawns { kind: 9 land: "Meadows" x: -26 z: 86 }
+# Open ground between the south road and the river, out of the way of the quests.
+spawns { kind: 9 land: "Meadows" x: -1 z: 112 }
 # Armory of the castle's east range, and the corridors above.
 spawns { kind: 26 land: "Candlemere" x: 32.6 z: -160 }
 spawns { kind: 26 land: "Candlemere" x: 24.2 z: -150 storey: 1 }
