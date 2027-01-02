@@ -2,6 +2,7 @@
 #define NANOMMO_CLIENT_UI_MEETING_H_
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,8 @@ struct Company {
   /// Action::kUse went down in this frame, and is for the one who talks.
   bool answers = false;
   bool touch = false;
+  /// Where the minimap and the quests under it begin, in pixels from the left.
+  std::optional<float> tracker;
 };
 
 /// Whether the player went too far from the NPC to go on talking.
@@ -26,8 +29,9 @@ bool WalkedAway(const Company& company, uint32_t npc);
 
 /// Left edge of a window `width` wide that covers neither of two people, whose
 /// places across the screen are `you` and `them`. To the right of both if
-/// there's room, else on the side with more of it. All in pixels.
-float BesideBoth(float screen, float you, float them, float width);
+/// there's room up to `free`, else to their left, else where it covers the
+/// least. All in pixels.
+float BesideBoth(float screen, float free, float you, float them, float width);
 
 /// BeginPanel() for the window of an NPC. It opens beside the player and the
 /// NPC, or under them on a screen that is taller than wide.
