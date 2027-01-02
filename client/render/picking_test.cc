@@ -241,6 +241,39 @@ TEST(Picking, LeavesPeacefulMonstersToThePointer) {
   EXPECT_EQ(nanommo::PickAnyone(figures, ahead), figures.data());
 }
 
+TEST(Picking, FindsTheNearestFoeOnYourStorey) {
+  nanommo::Figure you;
+  you.you = true;
+  you.id = 1;
+  std::vector<nanommo::Figure> figures(4);
+  for (std::size_t i = 0; i < figures.size(); ++i) {
+    figures[i].id = static_cast<uint32_t>(i + 2);
+    figures[i].monster = true;
+    figures[i].position = {0.0f, 0.0f, 2.0f + 2.0f * static_cast<float>(i)};
+  }
+  figures[0].storey = 1;
+  figures[1].to = nanommo::protocol::MOTION_DEAD;
+  figures.push_back(you);
+
+  EXPECT_EQ(nanommo::NearestFoe(figures, you, {}, 10.0f), &figures[2]);
+  EXPECT_EQ(nanommo::NearestFoe(figures, you, {}, 5.0f), nullptr);
+  figures[3].girth = 4.0f;
+  EXPECT_EQ(nanommo::NearestFoe(figures, you, {}, 5.0f), &figures[3]);
+}
+
+TEST(Picking, FindsNoFoeInAPlayerAtPeace) {
+  nanommo::Figure you;
+  you.you = true;
+  you.id = 1;
+  std::vector<nanommo::Figure> figures(1);
+  figures[0].id = 7;
+  figures[0].position = {0.0f, 0.0f, 2.0f};
+
+  EXPECT_EQ(nanommo::NearestFoe(figures, you, {}, 10.0f), nullptr);
+  EXPECT_EQ(nanommo::NearestFoe(figures, you, {.opponent = 7}, 10.0f),
+            &figures[0]);
+}
+
 TEST(Picking, PicksARivalInCampusMartiusAsAMonster) {
   std::vector<nanommo::Figure> figures(3);
   figures[0].id = 7;

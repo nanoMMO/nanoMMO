@@ -664,6 +664,7 @@ void App::UpdateWorld(Link& connection, const Terrain& terrain) {
   bubbles_.Update(window_.step());
   MarkQuestGivers(figures, content_, connection.quests());
   DropTargets(connection, figures);
+  GoOnAttacking(connection, figures);
   if (ShowCinematic(world.sky(), terrain,
                     args_.view ? step_ : window_.step())) {
     return;
@@ -808,8 +809,7 @@ void App::Click(Link& connection, const Terrain& terrain) {
         WalkTo(connection, ground_->At(at.x, at.z).Under(at.x, at.y, at.z));
       }
     } else if (monster != nullptr) {
-      target_ = monster->monster ? monster->id : 0;
-      target_player_ = monster->monster ? 0 : monster->id;
+      Aim(*monster);
       // One swing for a click, and more while the button is down.
       attack_due_ = click_attacks_ = InReach(*monster);
     } else if (npc != nullptr) {
@@ -853,7 +853,7 @@ void App::PickNext(const Link& connection) {
                         GetTime());
   if (next != nullptr) {
     LetGo();
-    (next->monster ? target_ : target_player_) = next->id;
+    Aim(*next);
   }
 }
 
@@ -865,22 +865,50 @@ bool App::Attacking() const {
           input_.AttackDiscHeld());
 }
 
+float App::Reach(const Figure& you) const {
+  const auto weapon = content_.items.by_id.find(you.weapon);
+  if (weapon != content_.items.by_id.end() && weapon->second.has_weapon()) {
+    return weapon->second.weapon().reach();
+  }
+  const auto attack = content_.skills.by_id.find(content_.skills.attack);
+  return attack != content_.skills.by_id.end() ? attack->second.effect().reach()
+                                               : 0.0f;
+}
+
 bool App::InReach(const Figure& target) const {
   const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);
-  if (you == renderer_.figures().end()) {
-    return false;
-  }
-  const auto weapon = content_.items.by_id.find(you->weapon);
-  const auto attack = content_.skills.by_id.find(content_.skills.attack);
-  const float reach =
-      weapon != content_.items.by_id.end() && weapon->second.has_weapon()
-          ? weapon->second.weapon().reach()
-      : attack != content_.skills.by_id.end() ? attack->second.effect().reach()
-                                              : 0.0f;
-  return you->storey == target.storey &&
+  return you != renderer_.figures().end() && you->storey == target.storey &&
          std::hypot(target.position.x - you->position.x,
                     target.position.z - you->position.z) <=
-             reach + target.girth;
+             Reach(*you) + target.girth;
+}
+
+void App::Aim(const Figure& target) {
+  target_ = target.monster ? target.id : 0;
+  target_player_ = target.monster ? 0 : target.id;
+}
+
+const Figure* App::FoeAtHand(const Link& connection) const {
+  constexpr float kFindsFoe = 10.0f;
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (target_ != 0 || target_player_ != 0 || you == figures.end()) {
+    return nullptr;
+  }
+  return NearestFoe(figures, *you, Enemies(connection), kFindsFoe);
+}
+
+void App::GoOnAttacking(const Link& connection,
+                        std::span<const Figure> figures) {
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (target_ != 0 || target_player_ != 0 || you == figures.end() ||
+      !Attacking()) {
+    return;
+  }
+  if (const Figure* foe =
+          NearestFoe(figures, *you, Enemies(connection), Reach(*you))) {
+    Aim(*foe);
+  }
 }
 
 void App::Touch(int terminal) {

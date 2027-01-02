@@ -101,6 +101,14 @@ std::string FactsOf(const skills::Skill& skill) {
       rests);
 }
 
+bool HasTarget(const std::vector<Figure>& figures, uint32_t target,
+               uint32_t target_player) {
+  return std::ranges::any_of(figures, [&](const Figure& figure) {
+    return Picked(figure, target, target_player) &&
+           figure.to != protocol::MOTION_DEAD;
+  });
+}
+
 }  // namespace
 
 std::vector<std::string> SkillLines(const skills::Skill& skill) {
@@ -329,9 +337,7 @@ std::vector<HotbarSlot> Hotbar::Slots(const std::vector<Figure>& figures,
   if (you == figures.end() || you->level == 0) {
     return {};
   }
-  const bool picked = std::ranges::any_of(figures, [&](const Figure& f) {
-    return Picked(f, target, target_player) && f.to != protocol::MOTION_DEAD;
-  });
+  const bool picked = HasTarget(figures, target, target_player);
   std::vector<HotbarSlot> slots;
   slots.reserve(slots_.size());
   for (const uint32_t id : slots_) {
@@ -520,16 +526,14 @@ std::optional<uint32_t> Hotbar::BuildArcs(const Fingers& fingers,
       });
   // Behind the windows, which also take touches first.
   ImDrawList* draw = ImGui::GetBackgroundDrawList();
+  std::optional<uint32_t> used;
   if (attack_ != 0) {
-    DrawDisc(draw, controls.attack,
-             SlotOf(attack_, world,
-                    std::ranges::any_of(figures,
-                                        [&](const Figure& f) {
-                                          return Picked(f, target,
-                                                        target_player) &&
-                                                 f.to != protocol::MOTION_DEAD;
-                                        })),
-             fingers.Held(kAttackButton));
+    const HotbarSlot attack =
+        SlotOf(attack_, world, HasTarget(figures, target, target_player));
+    DrawDisc(draw, controls.attack, attack, fingers.Held(kAttackButton));
+    if (fingers.Pressed(kAttackButton) && !attack.no_target) {
+      used = attack_;
+    }
   }
   const std::size_t room = controls.skills.size();
   const std::size_t pages = (shown.size() + room - 1) / room;
@@ -537,7 +541,6 @@ std::optional<uint32_t> Hotbar::BuildArcs(const Fingers& fingers,
     page_ = (page_ + 1) % pages;
   }
   page_ = std::min(page_, pages > 0 ? pages - 1 : 0);
-  std::optional<uint32_t> used;
   for (std::size_t place = 0; place < room; ++place) {
     const std::size_t slot = page_ * room + place;
     if (slot >= shown.size()) {

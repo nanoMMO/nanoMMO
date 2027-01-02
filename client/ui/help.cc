@@ -87,7 +87,8 @@ std::vector<std::string> HelpLines(HelpPage page) {
             "in the frame at the top, which a tap lets go of."));
         add(
             Tr("The big button in the bottom right swings what you hold at the "
-               "monster you picked. Too far away, you run up to it first."));
+               "monster you picked, or at the nearest. Too far away, you run "
+               "up to it first."));
         add(
             Tr("The buttons round it use your skills, a page at a time, which "
                "the last one turns. Trainers teach you more of them."));
@@ -102,8 +103,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
                    "and in the frame at the top."),
                 {Action::kNextTarget});
       add_keyed(N_("Strike, on $0 until you move it, swings what you hold at "
-                   "the monster you picked. Too far away, you run up to it "
-                   "first. A click on a monster in reach swings too."),
+                   "the monster you picked, or at the nearest. Too far away, "
+                   "you run up to it first. A click on a monster in reach "
+                   "swings too."),
                 {Action::kSlot1});
       add(
           Tr("The keys on the hotbar use its skills, and with Shift, those on "

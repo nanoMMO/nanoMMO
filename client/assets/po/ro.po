@@ -1110,8 +1110,8 @@ msgid "Tap a monster to pick it. Its name and health show over it, and in the fr
 msgstr "Un monstru se alege atingându-l. Numele și viața lui apar deasupra lui și în chenarul de sus, iar o atingere pe chenar renunță la el."
 
 #: client/ui/help.cc
-msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
-msgstr "Butonul mare din dreapta jos lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el."
+msgid "The big button in the bottom right swings what you hold at the monster you picked, or at the nearest. Too far away, you run up to it first."
+msgstr "Butonul mare din dreapta jos lovește cu ce e în mână monstrul ales sau pe cel mai apropiat. Dacă e prea departe, personajul aleargă întâi până la el."
 
 #: client/ui/help.cc
 msgid "The buttons round it use your skills, a page at a time, which the last one turns. Trainers teach you more of them."
@@ -1130,8 +1130,8 @@ msgid "Click a monster to pick it, or press $0 for the nearest and again for the
 msgstr "Un monstru se alege cu un clic, sau cu $0 cel mai apropiat, iar încă o apăsare trece la următorul. Numele și viața lui apar deasupra lui și în chenarul de sus."
 
 #: client/ui/help.cc
-msgid "Strike, on $0 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
-msgstr "Lovitură, pe tasta $0 până la o mutare pe altă tastă, lovește monstrul ales cu ce e în mână. Dacă e prea departe, personajul aleargă întâi până la el. Un clic pe un monstru aflat în rază lovește și el."
+msgid "Strike, on $0 until you move it, swings what you hold at the monster you picked, or at the nearest. Too far away, you run up to it first. A click on a monster in reach swings too."
+msgstr "Lovitură, pe tasta $0 până la o mutare pe altă tastă, lovește cu ce e în mână monstrul ales sau pe cel mai apropiat. Dacă e prea departe, personajul aleargă întâi până la el. Un clic pe un monstru aflat în rază lovește și el."
 
 #: client/ui/help.cc
 msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
