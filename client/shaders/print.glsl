@@ -128,6 +128,17 @@ float PrintGrain(vec2 at) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// The palest of the sky, along the horizon.
+vec3 PrintHorizon() {
+  return mix(styleInks[kPaper], styleInks[kSky], 0.2);
+}
+
+// The haze that far water goes into. The moonlit sky is printed much paler
+// than `fog`, and the haze is a tone deeper than that sky, as it is by day.
+vec3 PrintHaze(vec3 fog) {
+  return mix(fog, 0.86 * PrintHorizon(), stylePrint.w * (1.0 - styleSoft));
+}
+
 // The sky wiped by hand from a deep ink at the top of the picture to pale at
 // the horizon, with a band of the accent along it while the sun is low and a
 // wide moon by night. `sky` is that of the game and `own` what it has without
@@ -144,7 +155,7 @@ vec3 PrintSky(vec3 sky, vec3 own, vec3 look, float clear) {
                     smoothstep(0.3, 1.05, rise + 0.05 * grain) *
                         smoothstep(0.0, 0.12, up));
   vec3 paper = styleInks[kPaper];
-  vec3 printed = mix(mix(paper, styleInks[kSky], 0.2), styleInks[kSky],
+  vec3 printed = mix(PrintHorizon(), styleInks[kSky],
                      wiped * (0.7 + 0.3 * wiped));
   float low = (1.0 - smoothstep(0.05, 0.4, styleSun.y)) * (1.0 - stylePrint.w);
   printed = mix(printed, styleInks[kAccent],

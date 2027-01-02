@@ -252,7 +252,9 @@ would show the strokes as loose spots. `PrintSky` wipes the sky from a deep ink 
 to pale at the horizon, with the grain of the block in it, a band of the accent while the sun is low and a wide
 moon by night. `StyledAir` turns the fog's color to the paper's, and the far land lies in four steps with mist
 at the foot of what's far. `PrintWater` lays the water in bands of the sky's ink with ripples cut across it,
-which are fixed to the water. The line is in the key ink and changes in width along the way, and the frame takes
+which are fixed to the water. By moonlight far water fades into the printed horizon at 86% of the brightness
+(`PrintHaze`), since the fog of the night is darker than that sky. Far land keeps the dark fog and stands as a
+silhouette. The line is in the key ink and changes in width along the way, and the frame takes
 a trace of paper, which is fixed to the screen as the paper is.
 
 A land without inks is drawn in flat color with the lines, the cuts, the paper and the clouds of the sky. The
