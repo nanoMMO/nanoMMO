@@ -22,6 +22,9 @@ void DrawItem(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
 void DrawItemTile(ImDrawList* draw, ImVec2 min, ImVec2 max, uint32_t item,
                   uint32_t count = 1);
 
+/// An arrow in the upper right corner, on gear better than what is worn.
+void DrawBetter(ImDrawList* draw, ImVec2 min, ImVec2 max);
+
 /// Faint preview of an item for an empty equipment slot.
 void DrawWanting(ImDrawList* draw, ImVec2 min, ImVec2 max, items::Slot slot);
 

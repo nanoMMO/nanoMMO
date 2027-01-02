@@ -339,6 +339,7 @@ add_library(nanommo_client_core
   ui/formulas.cc
   ui/friends_page.cc
   ui/game_menu.cc
+  ui/gear_change.cc
   ui/gilded.cc
   ui/graphics_rows.cc
   ui/gui.cc
@@ -915,6 +916,7 @@ add_executable(nanommo_client_tests
   ui/formulas_test.cc
   ui/friends_page_test.cc
   ui/game_menu_test.cc
+  ui/gear_change_test.cc
   ui/graphics_rows_test.cc
   ui/gui_renderer_test.cc
   ui/guild_window_test.cc

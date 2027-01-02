@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -23,12 +24,15 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/ui/control.h"
+#include "client/ui/gear_change.h"
 #include "client/ui/icon.h"
 #include "client/ui/item_previews.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
 #include "client/ui/looks/grounds.h"
+#include "client/ui/looks/hand.h"
 #include "client/ui/looks/pages.h"
+#include "client/ui/looks/palette.h"
 #include "client/ui/pop_menu.h"
 #include "client/ui/safe_area.h"
 #include "client/ui/theme.h"
@@ -44,6 +48,7 @@ namespace {
 constexpr char kPayload[] = "ITEM";
 constexpr float kBagSlot = 52.0f;
 constexpr float kFoot = 52.0f;
+constexpr float kFootText = 16.0f;
 
 // First column top to bottom, then the second.
 constexpr std::size_t kWornRows = 5;
@@ -110,17 +115,42 @@ std::string Added(const items::Modifier& modifier) {
                       percent ? "% " : " ", StatName(modifier.stat()));
 }
 
+/// Whether the lines of an item say the same as its changes, as they do for one
+/// that goes into an empty slot.
+bool AlreadySaid(std::span<const GearChange> changes,
+                 const std::vector<std::string>& lines) {
+  return lines.size() == changes.size() + 1 &&
+         std::ranges::all_of(changes, [&lines](const GearChange& change) {
+           return std::ranges::contains(lines, change.words);
+         });
+}
+
+ImU32 ColorOf(const GearChange& change) {
+  return change.better ? looks::kHealed : looks::kVermilion;
+}
+
 void ItemTooltip(uint32_t item, std::vector<std::string> lines,
-                 const char* last = nullptr) {
+                 const char* last = nullptr,
+                 std::span<const GearChange> changes = {}) {
   const std::optional<Texture2D> preview = ItemPreviews::Of(item);
+  if (AlreadySaid(changes, lines)) {
+    changes = {};
+  }
   if (last != nullptr) {
     lines.emplace_back(last);
   }
   const std::string title = lines.front();
   lines.erase(lines.begin());
+  std::vector<TintedLine> below;
+  if (!changes.empty()) {
+    below.push_back({.words = Tr("Once worn"), .color = looks::kDust});
+  }
+  for (const GearChange& change : changes) {
+    below.push_back({.words = change.words, .color = ColorOf(change)});
+  }
   CentredTooltip(title, lines,
                  preview ? static_cast<ImTextureID>(preview->id) : 0,
-                 Ui(kHoverPreview));
+                 Ui(kHoverPreview), below);
 }
 
 protocol::ItemAction MoveTo(const protocol::Place& from,
@@ -132,13 +162,21 @@ protocol::ItemAction MoveTo(const protocol::Place& from,
   return action;
 }
 
-protocol::Place WornPlace(const ItemTable& items, const items::Item& item,
-                          const protocol::Inventory& bag) {
-  const bool second = item.has_weapon() && !item.equip().two_handed() &&
-                      TwoHanded(items, bag) == nullptr &&
-                      bag.worn().contains(items::SLOT_MAIN_HAND) &&
-                      !bag.worn().contains(items::SLOT_OFF_HAND);
-  return Worn(second ? items::SLOT_OFF_HAND : item.equip().slot());
+/// The first three changes at the right of the foot. Returns the width that
+/// they take from the other lines.
+float DrawChanges(ImDrawList* draw, ImVec2 top_right,
+                  std::span<const GearChange> changes) {
+  constexpr std::size_t kRoom = 3;
+  ImFont* font = GetFonts().text;
+  const float size = Ui(kFootText);
+  float wide = 0.0f;
+  for (const GearChange& change :
+       changes.first(std::min(changes.size(), kRoom))) {
+    wide = std::max(wide, looks::Extent(font, size, change.words).x);
+    looks::SayRight(draw, font, size, top_right, ColorOf(change), change.words);
+    top_right.y += looks::Extent(font, size, change.words).y + Ui(2.0f);
+  }
+  return wide > 0.0f ? wide + Ui(14.0f) : 0.0f;
 }
 
 bool Fits(const ItemTable& items, const protocol::Inventory& bag,
@@ -168,14 +206,6 @@ const char* StatName(items::Stat stat) {
   }
 }
 
-const items::Item* TwoHanded(const ItemTable& items,
-                             const protocol::Inventory& bag) {
-  const items::Stack* held = StackAt(bag, Worn(items::SLOT_MAIN_HAND));
-  const items::Item* item =
-      held != nullptr ? Find(items, held->item()) : nullptr;
-  return item != nullptr && item->equip().two_handed() ? item : nullptr;
-}
-
 std::vector<std::string> ItemLines(const ItemTable& items,
                                    const items::Stack& stack) {
   const items::Item* item = Find(items, stack.item());
@@ -193,7 +223,9 @@ std::vector<std::string> ItemLines(const ItemTable& items,
     lines.push_back(Added(modifier));
   }
   for (const items::Modifier& roll : stack.rolls()) {
-    lines.push_back(absl::Substitute(Tr("$0, rolled"), Added(roll)));
+    if (roll.amount() != 0) {
+      lines.push_back(absl::Substitute(Tr("$0, rolled"), Added(roll)));
+    }
   }
   if (item->equip().two_handed()) {
     lines.emplace_back(Tr("Takes both hands"));
@@ -328,8 +360,8 @@ std::optional<protocol::ItemAction> ItemMenu(const ItemTable& items,
 std::optional<protocol::ItemAction> ItemSlot(
     const ItemTable& items, const protocol::Inventory& bag,
     const protocol::Place& place, float size, bool locked,
-    std::optional<items::Stack>* linked,
-    std::optional<protocol::Place>* front) {
+    std::optional<items::Stack>* linked, std::optional<protocol::Place>* front,
+    std::span<const GearChange> changes) {
   const items::Stack* stack = StackAt(bag, place);
   std::optional<protocol::ItemAction> action;
   ImGui::PushID(place.has_bag() ? static_cast<int>(place.bag())
@@ -397,6 +429,9 @@ std::optional<protocol::ItemAction> ItemSlot(
                     : locked ? 0.45f
                              : 1.0f,
                     source ? 1 : stack->count());
+    if (AllBetter(changes) && !source && !locked) {
+      looks::DrawBetter(draw, min, max);
+    }
     if (source) {
       const ImVec2 mouse = ImGui::GetMousePos();
       const ImVec2 corner{mouse.x - held->grab.x, mouse.y - held->grab.y};
@@ -426,7 +461,7 @@ std::optional<protocol::ItemAction> ItemSlot(
       Tooltip(NameOf(place.worn()));
     } else if (stack != nullptr) {
       ItemTooltip(stack->item(), ItemLines(items, *stack),
-                  locked ? Tr("Offered in the trade") : nullptr);
+                  locked ? Tr("Offered in the trade") : nullptr, changes);
     }
   }
 
@@ -445,7 +480,7 @@ std::optional<protocol::ItemAction> ItemSlot(
 }
 
 bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
-               uint32_t edge) {
+               uint32_t edge, std::span<const GearChange> changes) {
   const bool clicked = Control("##stack", {size, size});
   if (stack == nullptr) {
     TellAbout(Tr("Empty"));
@@ -458,8 +493,11 @@ bool StackSlot(const ItemTable& items, const items::Stack* stack, float size,
     return false;
   }
   looks::DrawItem(draw, min, max, stack->item(), 1.0f, stack->count());
+  if (AllBetter(changes)) {
+    looks::DrawBetter(draw, min, max);
+  }
   if (ImGui::IsItemHovered()) {
-    ItemTooltip(stack->item(), ItemLines(items, *stack));
+    ItemTooltip(stack->item(), ItemLines(items, *stack), nullptr, changes);
   }
   return clicked;
 }
@@ -475,7 +513,8 @@ std::optional<protocol::Place> AcceptItem() {
 }
 
 std::optional<protocol::ItemAction> BagWindow::Build(
-    const protocol::Inventory& bag, const protocol::TradeSide& offered) {
+    const protocol::Inventory& bag, int level,
+    const protocol::TradeSide& offered) {
   std::optional<protocol::ItemAction> action;
   if (const std::optional<Dragged> held = Held();
       held && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
@@ -512,21 +551,29 @@ std::optional<protocol::ItemAction> BagWindow::Build(
       if (index % kColumns != 0) {
         ImGui::SameLine();
       }
-      if (std::optional<protocol::ItemAction> done =
-              ItemSlot(items_, bag, InBag(index), slot,
-                       offered.bag().contains(index), &link_, &front_)) {
+      if (std::optional<protocol::ItemAction> done = ItemSlot(
+              items_, bag, InBag(index), slot, offered.bag().contains(index),
+              &link_, &front_, ChangesAt(bag, level, InBag(index)))) {
         action = std::move(done);
       }
     }
     ImGui::PopStyleVar();
     ImGui::EndGroup();
-    BuildFront(bag, offered);
+    BuildFront(bag, level, offered);
   }
   EndPanel();
   return action;
 }
 
-void BagWindow::BuildFront(const protocol::Inventory& bag,
+std::vector<GearChange> BagWindow::ChangesAt(
+    const protocol::Inventory& bag, int level,
+    const protocol::Place& place) const {
+  const items::Stack* stack = place.has_bag() ? StackAt(bag, place) : nullptr;
+  return stack != nullptr ? ChangesWith(content_, level, bag, *stack)
+                          : std::vector<GearChange>();
+}
+
+void BagWindow::BuildFront(const protocol::Inventory& bag, int level,
                            const protocol::TradeSide& offered) {
   if (!front_ || StackAt(bag, *front_) == nullptr) {
     front_.reset();
@@ -561,9 +608,13 @@ void BagWindow::BuildFront(const protocol::Inventory& bag,
   float y = at.y;
   y += looks::Say(draw, GetFonts().title, Ui(29.0f), {left, y}, looks::kChalk,
                   lines.front(), room);
+  const std::vector<GearChange> changes = ChangesAt(bag, level, *front_);
+  const float beside = AlreadySaid(changes, ItemLines(items_, *stack))
+                           ? 0.0f
+                           : DrawChanges(draw, {max.x, y}, changes);
   for (std::size_t i = 1; i < lines.size() && y < max.y - Ui(18.0f); ++i) {
-    y += looks::Say(draw, GetFonts().text, Ui(16.0f), {left, y}, looks::kAsh,
-                    lines[i], room) +
+    y += looks::Say(draw, GetFonts().text, Ui(kFootText), {left, y},
+                    looks::kAsh, lines[i], room - beside) +
          Ui(2.0f);
   }
 }

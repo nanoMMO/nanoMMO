@@ -35,7 +35,7 @@ constexpr uint32_t kRod = 17;
 
 class Drag {
  public:
-  Drag() : items_(Items()), window_(items_) {
+  Drag() : content_(*nanommo::ReadContent(NANOMMO_CONTENT)), window_(content_) {
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = {1920.0f, 1080.0f};
     io.IniFilename = nullptr;
@@ -55,7 +55,7 @@ class Drag {
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
     ImGui::NewFrame();
     if (std::optional<nanommo::protocol::ItemAction> asked =
-            window_.Build(bag_)) {
+            window_.Build(bag_, 1)) {
       asked_ = std::move(asked);
     }
     ImGui::SetNextWindowPos({100.0f, 100.0f});
@@ -116,7 +116,7 @@ class Drag {
 
  private:
   ImGuiContext* context_ = ImGui::CreateContext();
-  nanommo::ItemTable items_;
+  nanommo::Content content_;
   nanommo::BagWindow window_;
   nanommo::protocol::Inventory bag_;
   std::optional<nanommo::protocol::ItemAction> asked_;
@@ -131,6 +131,9 @@ TEST(BagWindow, SaysWhatAnItemIsAndWhatItAdds) {
   nanommo::items::Modifier* roll = blade.add_rolls();
   roll->set_stat(nanommo::items::STAT_DAMAGE);
   roll->set_amount(3);
+  nanommo::items::Modifier* empty = blade.add_rolls();
+  empty->set_stat(nanommo::items::STAT_HEALTH);
+  empty->set_amount(0);
   EXPECT_EQ(
       nanommo::ItemLines(Items(), blade),
       (std::vector<std::string>{"Ash Blade", "20 damage every 2 s, 1.8 m reach",

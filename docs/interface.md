@@ -253,6 +253,13 @@ events have windows over the world as well.
   on (`Shelf`, `client/ui/shelf.h`). [The Merchant](npcs.md#the-merchant) has a tab per kind of item, and the shelf
   takes the size of the longest one in all of them, which keeps the window in place. A row says what the item
   does, or the damage, the reach and the rest of the skill. A price the player can't afford is red.
+- An item that can be worn says what it would change. The foot of the bag has the first three changes of the picked
+  item, and the tooltips of the bag, the Character page and the Merchant have all of them under "Once worn".
+  `ChangesWith` (`client/ui/gear_change.h`) takes `WorthOf` of the gear with the item on and subtracts `WorthOf` of the
+  gear as it is. It follows the server in where an item goes, which puts a second weapon into a free off hand and takes
+  both hands for a two-handed one. Gains are green and losses red, and a green arrow in the corner of a slot marks an
+  item that makes something better and nothing worse. An item for an empty slot leaves the changes out where its lines
+  already say the same. A bag of 36 such items takes about 15 µs a frame on an M4 Pro.
 - A row of the Merchant begins with what the player has of the item, "In use" for a worn one and the count of those in
   the bag. Once a purchase has arrived in the bag, the row says "Bought" in place of the price for 1.6 s, the count goes
   up, and the [sound of loot](sound.md#sound-effects) plays (`MerchantWindow::Receive`). Online that is a round trip after the click.

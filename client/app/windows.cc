@@ -33,7 +33,7 @@ namespace {}  // namespace
 
 Windows::Windows(const Content& content)
     : character(content),
-      bag(content.items),
+      bag(content),
       item_previews(content.items),
       guild(content.guilds),
       trade(content.items),
@@ -41,7 +41,7 @@ Windows::Windows(const Content& content)
       chat(!TouchScreen()),
       talk(content),
       trainer(content.skills),
-      merchant(content.items),
+      merchant(content),
       herald(content.factions, content.campus),
       quest(content),
       quest_log(content),
@@ -223,7 +223,7 @@ Menu::Choice Windows::Build(
   }
   trading = !connection.trade().partner().empty();
   std::optional<protocol::ItemAction> item =
-      bag.Build(shown, connection.trade().yours());
+      bag.Build(shown, YourLevel(company), connection.trade().yours());
   if (std::optional<items::Stack> linked = bag.TakeLink()) {
     chat.Link(*std::move(linked), content.items);
   }

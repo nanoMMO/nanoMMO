@@ -38,6 +38,11 @@ std::optional<float> Across(const Camera3D& camera, Vector3 feet,
 
 }  // namespace
 
+int YourLevel(const Company& company) {
+  const auto you = std::ranges::find_if(company.figures, &Figure::you);
+  return you != company.figures.end() ? static_cast<int>(you->level) : 1;
+}
+
 bool WalkedAway(const Company& company, uint32_t npc) {
   const std::vector<Figure>& figures = company.figures;
   const auto you = std::ranges::find_if(figures, &Figure::you);

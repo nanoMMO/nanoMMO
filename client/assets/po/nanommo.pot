@@ -318,26 +318,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: client/ui/bag_window.cc
-msgid "damage"
+msgid "Once worn"
 msgstr ""
 
 #: client/ui/bag_window.cc
+msgid "damage"
+msgstr ""
+
+#: client/ui/bag_window.cc client/ui/gear_change.cc
 msgid "health"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/character_screen.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "armor"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/character_screen.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "chance of a critical hit"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/character_screen.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "accuracy"
 msgstr ""
 
-#: client/ui/bag_window.cc client/ui/character_screen.cc
+#: client/ui/bag_window.cc client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "dodge"
 msgstr ""
 
@@ -507,11 +511,11 @@ msgstr ""
 msgid "damage a swing"
 msgstr ""
 
-#: client/ui/character_screen.cc
+#: client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "damage a second"
 msgstr ""
 
-#: client/ui/character_screen.cc
+#: client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "meters of reach"
 msgstr ""
 
@@ -519,7 +523,7 @@ msgstr ""
 msgid "health from gear"
 msgstr ""
 
-#: client/ui/character_screen.cc
+#: client/ui/character_screen.cc client/ui/gear_change.cc
 msgid "meters a second, riding"
 msgstr ""
 
