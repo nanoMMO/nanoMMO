@@ -35,7 +35,8 @@ fight ([Peaceful kinds](#peaceful-kinds)).
 ## Where they live
 
 The server spawns the fixed `spawns` of the monsters file and its `camps`, which place up to three
-monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places that aren't walkable).
+monsters apiece (`kCampLayout` in `server/world/monsters.cc`, skipping places that aren't walkable or that are
+guarded, such as a crossing).
 
 | Land | Fixed spawns | Camps |
 |---|---|---|
@@ -60,7 +61,27 @@ the creatures in camps, 26 m from its home and a reach of 1.8 m, which leaves a 
 gate out of reach of them all, while their wandering ends 12 m from home or sooner.
 
 The counts in the table are what a kind asks for, and a land holds as many camps as it has room for. The
-Meadows place 120 of their 167 on world seed 1 and 118 on seed 2, while the Ashlands place all 156 on both.
+Meadows place 115 of their 167 on world seed 1 and 117 on seed 2, while the Ashlands place all 156 on both.
+
+### How many come at once
+
+A monster goes for a player within its sight who is also within its leash of its home. The three homes of a camp lie 5 m
+around its middle and 8.7 m apart, past the leash of all kinds in camps except the Wild Horse, which doesn't attack
+first. A player who walks into a camp gets one or two monsters, and the third when they wander to its home.
+
+That matters for the quests, since their [marks on the map](quests.md#monsters-to-kill) lead into the middle of a camp.
+The table has simulated players who walk there in the starting gear, look around for 1.5 s, hold Strike until three of
+the kind are dead and drink a Health Potion below 45 health. Each row is one try per camp on world seed 1, and two for
+the Spiders. The levels are about those of players who get the quests.
+
+| Kind | Level of the player | Dies with the homes 1.5 m around the middle | Dies at 5 m |
+|---|---|---|---|
+| Spider | 1 | 29% | 0% |
+| Wildcat | 2 | 100% | 12% |
+| Grove Stag | 3 | 31% | 5% |
+| Tusked Boar | 3 | 92% | 25% |
+| Ash Skeleton | 3 | 100% | 26% |
+| Magma Beetle | 5 | 100% | 14% |
 
 In [Candlemere](castles.md), Living Armor stands in the armory and the corridors of the east range, and
 Sleepless Scholars in the cellar, a study and the top of the great tower. Both have the skeleton's body in

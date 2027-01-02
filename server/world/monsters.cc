@@ -25,10 +25,12 @@ constexpr int kTriesEach = 50;
 constexpr float kLowestCamp = 1.0f;
 constexpr float kHighestCamp = 10.0f;
 
+// Meters from the middle of a camp to its homes, which lie 8.7 m apart. That is
+// past the leash of most kinds, and one or two of them come for a player.
 constexpr std::array<std::pair<float, float>, 3> kCampLayout = {{
-    {-1.5f, 0.0f},
-    {1.5f, 0.5f},
-    {0.0f, -1.5f},
+    {0.0f, -5.0f},
+    {-4.33f, 2.5f},
+    {4.33f, 2.5f},
 }};
 
 // Repath interval while chasing around obstacles.
@@ -216,7 +218,8 @@ std::vector<Home> HomesIn(const Terrain& terrain, int land,
   for (std::size_t i = 0; i < places.size(); ++i) {
     const auto& [camp_x, camp_z] = places[i];
     for (const auto& [x, z] : kCampLayout) {
-      if (terrain.Walkable(camp_x + x, camp_z + z)) {
+      if (terrain.Walkable(camp_x + x, camp_z + z) &&
+          !terrain.Guarded(camp_x + x, camp_z + z)) {
         found.push_back(
             {.kind = deal[i].second, .at = {.x = camp_x + x, .z = camp_z + z}});
       }
