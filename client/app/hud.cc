@@ -214,6 +214,12 @@ void App::DrawUnderMenu(Link& connection) {
                  .destination = destination_,
                  .heading = Heading(renderer_.camera()),
                  .standards = now_.standards});
+  if (const Figure* npc = NpcIn(renderer_.figures(), land_map.TakeNpc())) {
+    Greet(connection, *npc);
+  }
+  if (windows_.game_menu.tab() == MenuTab::kMap) {
+    ReachForNpc(connection);
+  }
   if (const std::optional<Place> place = land_map.TakeWalk()) {
     Position at = PositionOf(*place);
     const auto you = std::ranges::find_if(renderer_.figures(), &Figure::you);

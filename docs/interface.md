@@ -291,8 +291,8 @@ events have windows over the world as well.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
   takes the key.
 - A click on an NPC talks to them within 4 m. From farther away, up to 30 m, the player walks over first and the talk
-  opens 3 m before them (`App::Greet`). Movement keys end the walk, and in a fight a click beside the target lets go of
-  it instead.
+  opens 3 m before them (`App::Greet`). A click on their mark on the map does the same from anywhere in the land.
+  Movement keys end the walk, and in a fight a click beside the target lets go of it instead.
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
   (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
   of an NPC is open, and as long as drops are in reach.
@@ -521,4 +521,7 @@ the place of nobody else at that distance.
   way (`HudParts::minimap` in `client/ui/layout.h`).
 - A double click on the minimap opens the Map tab, and a click on the map walks you there, into a
   [joined land](worlds.md#joined-lands) too (see [Walking by yourself](worlds.md#walking-by-yourself)). On a bridge
-  the walk ends on the deck, for as wide as the map draws it (`StandingOnMap`).
+  the walk ends on the deck, for as wide as the map draws it, and on a house or a statue beside it, up to 8 m
+  away (`StandingOnMap`).
+- The mouse over the mark or the dot of an NPC shows their name (`NpcOnChart`, `client/ui/looks/chart.h`). A click
+  walks there, and the map makes room for the talk once the player is beside them.

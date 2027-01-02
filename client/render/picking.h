@@ -17,6 +17,12 @@ namespace nanommo {
 /// The server takes kTalkReach.
 inline constexpr float kGreetReach = 3.0f;
 
+/// Whether an NPC has something to say, to teach or to sell, or can be petted.
+bool Answers(const Figure& figure);
+
+/// The NPC with an id, or nullptr.
+const Figure* NpcIn(const std::vector<Figure>& figures, uint32_t id);
+
 /// The closest hit within `reach` meters of `you`, or nullptr.
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you, float reach);

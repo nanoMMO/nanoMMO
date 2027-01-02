@@ -2,6 +2,7 @@
 #define NANOMMO_COMMON_TERRAIN_GROUND_H_
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -57,6 +58,10 @@ class WorldGround {
 
   /// The closest place inside the outer edges.
   Position Inside(Coordinate x, Coordinate z) const;
+
+  /// The place, or the closest one to it on its storey that can be walked on,
+  /// to half a meter. Unset without one within `reach` meters.
+  std::optional<Position> WalkableBy(Position at, float reach) const;
 
   /// Highest level of a flyer, which goes from one land's to the next by
   /// BlendAt(). At the seam to a land without one, it's 0.

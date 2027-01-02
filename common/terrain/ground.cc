@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -93,6 +94,35 @@ Position WorldGround::Inside(Coordinate x, Coordinate z) const {
                           Coordinate(middle_x + reach_x())),
           .z = std::clamp(z, Coordinate(middle_z - reach_z()),
                           Coordinate(middle_z + reach_z()))};
+}
+
+std::optional<Position> WorldGround::WalkableBy(Position at,
+                                                float reach) const {
+  if (At(at).Walkable(at)) {
+    return at;
+  }
+  // Meters between the places it tries.
+  constexpr float kStep = 0.5f;
+  const int steps = static_cast<int>(reach / kStep);
+  std::optional<Position> closest;
+  float least = reach;
+  for (int down = -steps; down <= steps; ++down) {
+    for (int right = -steps; right <= steps; ++right) {
+      const float x = static_cast<float>(right) * kStep;
+      const float z = static_cast<float>(down) * kStep;
+      const float away = std::hypot(x, z);
+      if (away > least || (closest && away == least)) {
+        continue;
+      }
+      const Position to{
+          .x = at.x.metres() + x, .z = at.z.metres() + z, .storey = at.storey};
+      if (At(to).Walkable(to)) {
+        closest = to;
+        least = away;
+      }
+    }
+  }
+  return closest;
 }
 
 float WorldGround::CeilingAt(float x, float z) const {

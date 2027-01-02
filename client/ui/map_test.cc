@@ -212,6 +212,50 @@ TEST_F(MapPage, WalksToEachOfTheJoinedLandsFromAnother) {
   }
 }
 
+TEST_F(MapPage, AsksForThePersonWhoseMarkIsClicked) {
+  constexpr ImVec2 kMiddle{770.0f, 400.0f};
+  Frame(kMiddle);
+  const std::optional<Place> ground = Click(kMiddle);
+  ASSERT_TRUE(ground);
+  EXPECT_EQ(map_->TakeNpc(), 0u);
+
+  nanommo::Figure guard;
+  guard.id = 9;
+  guard.npc = true;
+  guard.name = "Guard";
+  guard.position = {ground->x, 0.0f, ground->z};
+  figures_.push_back(guard);
+  EXPECT_TRUE(Click(kMiddle));
+  EXPECT_EQ(map_->TakeNpc(), 0u);
+
+  figures_.back().talks = true;
+  EXPECT_FALSE(Click(kMiddle));
+  EXPECT_EQ(map_->TakeNpc(), 9u);
+  EXPECT_TRUE(Click({kMiddle.x + 9.0f, kMiddle.y}));
+
+  figures_.back().mark = '!';
+  EXPECT_FALSE(Click({kMiddle.x + 9.0f, kMiddle.y}));
+  EXPECT_EQ(map_->TakeNpc(), 9u);
+
+  figures_.back().mark = 0;
+  figures_.back().animal = true;
+  EXPECT_TRUE(Click(kMiddle));
+  EXPECT_EQ(map_->TakeNpc(), 0u);
+}
+
+TEST_F(MapPage, WalksBesideAHouseThatIsClicked) {
+  const nanommo::WorldGround ground(terrains_);
+  const nanommo::Terrain& meadows = ground.Of(nanommo::LandNamed("Meadows"));
+  ASSERT_FALSE(meadows.footprints().empty());
+  for (const nanommo::Footprint& house : meadows.footprints()) {
+    const nanommo::Position at{.x = house.x, .z = house.z};
+    const std::optional<nanommo::Position> to =
+        nanommo::StandingOnMap(ground, at);
+    ASSERT_TRUE(to) << house.x << ", " << house.z;
+    EXPECT_TRUE(meadows.Walkable(*to));
+  }
+}
+
 TEST_F(MapPage, OpensOnAllRoomsOfADungeonUnderTheGround) {
   nanommo::JoinLands(false);
   const int land = nanommo::LandNamed("Crypt");

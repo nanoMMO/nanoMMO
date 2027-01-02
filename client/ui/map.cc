@@ -86,7 +86,12 @@ std::optional<Position> StandingOnMap(const WorldGround& ground, Position at) {
     const auto [x, z] = bridge.At(along, 0.0f);
     return terrain.Standing({.x = x, .z = z, .storey = Bridge::kStorey});
   }
-  return terrain.Standing(at);
+  if (const std::optional<Position> to = terrain.Standing(at)) {
+    return to;
+  }
+  // A house is 8 m wide.
+  constexpr float kBeside = 8.0f;
+  return ground.WalkableBy(at, kBeside);
 }
 
 LandMap::~LandMap() { Clear(); }
@@ -435,6 +440,25 @@ void LandMap::Steer(const PageFrame& frame, const std::vector<Figure>& figures,
   pointed_ = hovered && !TouchScreen() ? SpotOnSheets(under) : std::nullopt;
 }
 
+void LandMap::PointAtNpc(const looks::ChartView& chart,
+                         const std::vector<Figure>& figures) {
+  const Figure* npc =
+      walk_ || pointed_
+          ? looks::NpcOnChart(chart, figures, level_, ImGui::GetMousePos())
+          : nullptr;
+  if (npc == nullptr || ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+    return;
+  }
+  if (walk_) {
+    walk_.reset();
+    npc_ = npc->id;
+  }
+  if (!TouchScreen()) {
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    Tooltip(npc->name);
+  }
+}
+
 LandMap::Written LandMap::WritePage(const MenuPage& page,
                                     const std::vector<Figure>& figures) {
   ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -504,6 +528,7 @@ void LandMap::BuildPage(const MenuPage& page,
       .max = max,
       .fade = {Ui(page.small ? 16.0f : 40.0f), 0.0f, 0.0f, 0.0f}};
   const MapView view = ViewOn(frame);
+  looks::ChartView chart = ChartOf(view, min, max);
   {
     // Goes on under the text, which the lines keep clear of.
     const looks::Chalked chalked(draw, true, fade);
@@ -519,7 +544,6 @@ void LandMap::BuildPage(const MenuPage& page,
   {
     const looks::Chalked chalked(draw, false, fade);
     draw->PushClipRect(min, max, true);
-    looks::ChartView chart = ChartOf(view, min, max);
     chart.fade = fade;
     looks::DrawChartMarks(
         draw, chart, figures,
@@ -527,6 +551,7 @@ void LandMap::BuildPage(const MenuPage& page,
     draw->PopClipRect();
   }
   draw->ChannelsMerge();
+  PointAtNpc(chart, figures);
 }
 
 }  // namespace nanommo
