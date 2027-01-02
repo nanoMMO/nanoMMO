@@ -177,7 +177,9 @@ class LandScene {
   /// All that this land has alone, for the wireframe and the style.
   std::vector<const Program*> Programs() const;
   /// Whether something of it dissolves in this frame.
-  bool parts() const { return !parting_.empty() || !gone_.empty(); }
+  bool parts() const {
+    return !parting_.empty() || !gone_.empty() || movers_part_;
+  }
 
   // The steps of Renderer::Animate().
 
@@ -421,6 +423,8 @@ class LandScene {
   std::vector<Cuttable> cuttable_;
   int cuttable_room_ = -1;
   std::map<const Model*, std::vector<Chunk::Stand>> parting_;
+  /// Whether a flag, a sail or a hand of a clock is in the way.
+  bool movers_part_ = false;
   /// Triangles that cut_ or gives_ leaves out of a frame.
   std::map<const Model*, std::vector<Run>> gone_;
   /// Of those, the rocks that are partly left, by how many of kShares.

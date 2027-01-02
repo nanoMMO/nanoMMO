@@ -94,10 +94,14 @@ class Movers {
 
   int triangles() const { return shown_ / 3; }
 
+  /// Round each of them, at each turn and in each wind.
+  const std::vector<BoundingBox>& boxes() const { return boxes_; }
+
  private:
   void Add(const std::vector<Face>& faces);
 
   std::vector<Mover> movers_;
+  std::vector<BoundingBox> boxes_;
   std::vector<float> turned_;
   float clock_ = 0.0f;
   Vector2 way_{0.6f, 0.8f};

@@ -536,7 +536,8 @@ A camera that follows the player from 4 to 40 m passes through the crowns of the
 
 `GivesAs` (`client/scenery/buildings.cc`) sorts the buildings of a town into these columns, and a test compares it with
 the boxes of `BulksOf`. The moving cloth of the flags is a separate mesh (`Movers`), which `LandScene::DrawMovers`
-draws by the rule of the street furniture.
+draws by the rule of the street furniture while one of its `boxes` is in the way, and with the shader of the land
+otherwise. `Renderer::SharedPrograms` gives the light of a frame to `parting.frag` in the frames that draw with it.
 
 `TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
 counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
