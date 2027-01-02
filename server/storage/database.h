@@ -52,11 +52,13 @@ class Database {
   static constexpr std::size_t kMostReads = 64;
 
   /// AlreadyExists for a duplicate key, Aborted for lock waits and deadlocks,
-  /// Unavailable for lost connections and timeouts.
+  /// Unavailable for lost connections and timeouts. A statement that MySQL
+  /// rolled back to end a deadlock runs again first.
   absl::StatusOr<Result> Run(std::string_view sql,
                              const std::vector<std::string>& values = {});
 
-  /// Rolls back on error. Doesn't retry after a lost connection.
+  /// Rolls back on error. Doesn't retry after a lost connection. `statements`
+  /// runs again after a deadlock, which has undone all of them.
   absl::Status Transaction(const std::function<absl::Status()>& statements);
 
  private:
@@ -72,6 +74,8 @@ class Database {
   absl::StatusOr<Result> RunOnce(std::string_view sql,
                                  const std::vector<std::string>& values,
                                  std::chrono::steady_clock::time_point start);
+  absl::Status TransactionOnce(const std::function<absl::Status()>& statements,
+                               std::chrono::steady_clock::time_point start);
   absl::Status Ready() const;
   /// True if the call failed by timeout and not by a lost connection.
   bool TimedOut(std::chrono::steady_clock::time_point start) const;

@@ -1,7 +1,10 @@
 #include "server/storage/database.h"
 
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
+#include <latch>
 #include <memory>
 #include <string>
 #include <thread>
@@ -51,6 +54,63 @@ TEST(Database, RunsATransactionWholeOrNotAtAll) {
   EXPECT_EQ(accounts(), 1u);
   EXPECT_TRUE(
       database->Run("DELETE FROM accounts WHERE username = ?", {name}).ok());
+}
+
+TEST(Database, RunsTheLoserOfADeadlockAgain) {
+  const std::array<std::unique_ptr<nanommo::Database>, 2> databases = {
+      nanommo::testing::TestDatabase(), nanommo::testing::TestDatabase()};
+  if (!databases[0]) {
+    GTEST_SKIP() << "set NANOMMO_MYSQL_HOST to test against MySQL";
+  }
+  const std::string name = nanommo::testing::TestName();
+  const std::array<std::string, 2> accounts = {name + "_0", name + "_1"};
+  for (const std::string& account : accounts) {
+    ASSERT_TRUE(databases[0]
+                    ->Run("INSERT INTO accounts (username, password_hash) "
+                          "VALUES (?, '')",
+                          {account})
+                    .ok());
+  }
+  const auto add = [&](std::size_t to, std::size_t on) {
+    return databases[on]
+        ->Run(
+            "UPDATE accounts SET password_hash = CONCAT(password_hash, ?) "
+            "WHERE username = ?",
+            {absl::StrCat(on), accounts[to]})
+        .status();
+  };
+  std::latch both_hold_one(2);
+  std::array<int, 2> tries{};
+  std::array<absl::Status, 2> done;
+  const auto add_to_both = [&](std::size_t k) {
+    done[k] = databases[k]->Transaction([&] {
+      const absl::Status one = add(k, k);
+      if (!one.ok()) {
+        return one;
+      }
+      if (++tries[k] == 1) {
+        both_hold_one.arrive_and_wait();
+      }
+      return add(1 - k, k);
+    });
+  };
+  std::thread other(add_to_both, 1);
+  add_to_both(0);
+  other.join();
+
+  EXPECT_TRUE(done[0].ok()) << done[0];
+  EXPECT_TRUE(done[1].ok()) << done[1];
+  EXPECT_GE(tries[0] + tries[1], 3);
+  const absl::StatusOr<nanommo::Result> written = databases[0]->Run(
+      "SELECT LENGTH(password_hash) FROM accounts WHERE username IN (?, ?)",
+      {accounts[0], accounts[1]});
+  ASSERT_TRUE(written.ok()) << written.status();
+  EXPECT_EQ(written->rows,
+            (std::vector<std::vector<std::string>>{{"2"}, {"2"}}));
+  EXPECT_TRUE(databases[0]
+                  ->Run("DELETE FROM accounts WHERE username IN (?, ?)",
+                        {accounts[0], accounts[1]})
+                  .ok());
 }
 
 TEST(Database, ReadsValuesOfAllLengths) {

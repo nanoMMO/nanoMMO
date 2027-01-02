@@ -205,6 +205,11 @@ MySQL alone, with each change a transaction.
 - The world server reads a player's guild on join and keeps its players' guilds.
 - Lock waits are capped at two seconds, against MySQL's default fifty, since the logins to a world wait
   behind them. The statement then fails as `Aborted` and the player is told to try again.
+- MySQL ends a [deadlock](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks.html) by rolling one of the two
+  back at once, and `Database` runs that statement or transaction again for up to half a second (`kRetriesFor`,
+  `server/storage/database.cc`). Two new accounts that create a character at the same moment are the common case, since
+  both lock the gap behind the last account in the index of `players`. Without the second try, one in four failed when
+  200 pairs of accounts did so over two connections.
 
 ```bash
 docker compose exec mysql mysql -unanommo -pnanommo nanommo -e 'SELECT * FROM guilds'
