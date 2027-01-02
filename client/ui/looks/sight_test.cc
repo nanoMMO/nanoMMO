@@ -60,6 +60,27 @@ TEST(Sight, HidesAHeadBehindAHouse) {
   FAIL() << "the town has no houses";
 }
 
+TEST(Sight, ShowsAHeadBehindAFountainAndNoneBehindATower) {
+  int fountains = 0;
+  int towers = 0;
+  for (const nanommo::Footprint& building : Land().footprints()) {
+    if (!building.round || building.half_x < 1.5f) {
+      continue;
+    }
+    const bool tower = building.top > 10.0f;
+    if (!tower && !(building.carries && building.half_x > 3.0f)) {
+      continue;
+    }
+    ++(tower ? towers : fountains);
+    const float reach = building.half_x + 1.0f;
+    const Sight sight(Land(), Over(building.x, building.z + reach, kHead));
+    EXPECT_EQ(sight.Hides(Over(building.x, building.z - reach, kHead)), tower)
+        << building.x << ", " << building.z;
+  }
+  EXPECT_GT(fountains, 0);
+  EXPECT_GT(towers, 0);
+}
+
 TEST(Sight, LooksIntoTheHouseThatThePlayerIsIn) {
   ASSERT_FALSE(Land().rooms().empty());
   const nanommo::HouseRoom& room = Land().rooms().front();

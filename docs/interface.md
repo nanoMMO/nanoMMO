@@ -311,7 +311,8 @@ events have windows over the world as well.
 - Names go to those the player asked for in the settings, then the party, then up to six enemies within
   22 m, then up to six others within 11 m, where there's room between the names and the HUD
   (`looks::Settle`). A hurt monster has a meter, and the target a crystal. Heads behind the ground, a
-  building or a tree lose theirs, which `Sight` tests against the land's shapes.
+  house, a tower or a tree lose theirs, which `Sight` tests against the land's shapes. Stalls, wells, fountains and
+  rocks lower than 6 m leave them shown.
 
   | Over the head of | Name | Besides |
   |---|---|---|
