@@ -38,11 +38,15 @@ float StyleLuma(vec3 color) {
 
 // From 0 in the open to 1 in a room.
 float styleIndoors = 0.0;
+// How cold the shade of a room is, from 0 in the reach of its torches or by day
+// to 1 in a corner at night.
+float styleCold = 0.0;
 
 // The light in the shade, which is violet from the sky outdoors. A room is in
 // the shade as a whole, and would be violet all over.
 vec3 StyleShade() {
-  vec3 room = StyleLuma(styleShade) * vec3(1.06, 1.0, 0.9);
+  vec3 room = StyleLuma(styleShade) *
+              mix(vec3(1.06, 1.0, 0.9), vec3(0.78, 1.06, 1.4), styleCold);
   return mix(styleShade, mix(room, styleShade, 0.08), styleIndoors);
 }
 

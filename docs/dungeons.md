@@ -66,7 +66,11 @@ A stage has up to 32 devices, one per bit of `Dungeon.lit`.
 - `Mechanisms` (`client/scenery/castle/mechanisms.h`) draws what moves, which is the gates on their way up in 3.2 s,
   the fire of the lit braziers with their light, and the swing of a bell. The rest of the castle is one mesh.
 - A buried castle is drawn without the land, the sea, the sky and the weather. Its rooms get their light from
-  torches, candles and braziers, which `Bake` keeps per corner of the mesh.
+  torches, candles and braziers, which `Bake` keeps per corner of the mesh. `Firelight` turns it into
+  [pools of warm light](castles.md) with blue stone between them.
+
+  ![The nave of the king in the Crypt, with braziers at its door, torches along its walls and the king at the far end of a purple carpet](screens/crypt-nave.webp)
+
 - `AddWornFloor` (`client/scenery/castle/worn_floor.h`) lays the rooms with flags in slightly bent rows, by the code
   that lays the streets of a town. Gravel and a few plants of the biome take the places where flags are gone
   (`FlagsGone`), most of them along the walls.

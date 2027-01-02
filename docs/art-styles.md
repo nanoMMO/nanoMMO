@@ -259,8 +259,9 @@ Meadows have inks by day, at dusk and by night, and the other lands wait for the
 
 The shader of a castle hands `FlatSurface` the stones as `masonry.glsl` lays and lights them. The shade
 of a land is slate by day and violet toward the evening, since its light comes from the sky. A room is in the shade as a whole, and `StyleShade` in
-`style.glsl` gives it a warm gray of the same brightness in its place, by the share of the sky that reaches a wall
-or a floor (`styleIndoors`). The torches and the windows then set how light that gray is, with the
+`style.glsl` gives it a gray of the same brightness in its place, by the share of the sky that reaches a wall
+or a floor (`styleIndoors`). That gray is warm by day and near a torch, and blue in a dark corner at night
+(`styleCold`). The torches and the windows then set how light it is, with the
 [shadows of the furniture](castles.md) (`InRoom`).
 
 The outline of a crown far away is the outline of its polygons, since `world.frag` is drawn without `discard` and a
