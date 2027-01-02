@@ -143,9 +143,10 @@ The `grounds` of `data/corruption.txtpb` hold these numbers per group of lands. 
 - `World::Sicken` takes the health. The first loss comes `hurts_ms` after the player steps on it,
   which leaves a second for walking across an edge, and a player on the floor of a building is out of
   its reach.
-- Paths go round a patch where they can. `Paths::Route` takes circles to shun, in which a step costs
-  eight times as much (`kShunned`), as the paths of a land are shared by its copies while the patches
-  are not. A player who walks with the keys goes where they like.
+- Paths go round a patch where they can, and round a town's campfires, which burn who walks into them
+  (`World::WayTo`). `Paths::Route` takes circles to shun, in which a step costs eight times as much (`kShunned`), as
+  the paths of a land are shared by its copies while the patches are not. A player who walks with the keys goes where
+  they like.
 - `World.blights` lists the patches of the land once a second, with the place and the radius in
   centimeters and `grown` in percent. A client drops a patch that it hasn't heard of for three seconds.
 - The bots step out of a patch before they do anything else (`StepOut`, `tools/bot/wander.h`).

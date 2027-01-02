@@ -154,7 +154,13 @@ void World::WalkTo(uint32_t id, Position to) {
 
 std::vector<Position> World::WayTo(const Player& player, Position to,
                                    Paths::Swims swims) {
+  // Meters beside the reach of a fire, for a walker who cuts a corner.
+  constexpr float kBeside = 0.4f;
   std::vector<Shunned> shunned;
+  shunned.reserve(fires_.size());
+  for (const Position& fire : fires_) {
+    shunned.push_back({.middle = PlaceOf(fire), .reach = kFireReach + kBeside});
+  }
   for (const Blights& blights : blights_) {
     std::ranges::move(blights.Around(), std::back_inserter(shunned));
   }
