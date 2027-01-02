@@ -546,12 +546,17 @@ the boxes of `BulksOf`. The moving cloth of the flags is a separate mesh (`Mover
 draws by the rule of the street furniture while one of its `boxes` is in the way, and with the shader of the land
 otherwise. `Renderer::SharedPrograms` gives the light of a frame to `parting.frag` in the frames that draw with it.
 
-`TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. A trunk
-counts when it hides the body up to 20 cm on both sides of its middle, which leaves out a trunk thinner than that.
-It stays solid for half a second, long enough for a player to run past it or to turn the view past it, and then
-fades within a quarter of a second. While the camera and the player move at less than 1.5 m/s, as in most fights,
-the wait is a tenth of a second. It comes back in the same time once its edge is 30 cm away from the middle of the body. At most two trunks
-fade at once, those nearest to the middle.
+`TrunkFades::Update` looks once per frame for trunks on the line from the camera to the chest of the player. At most two
+fade at once, those nearest to the middle of the body, and the rule depends on whether the player stands. A player in a
+fight stays behind a trunk, while one who runs is past most of them before they would have faded.
+
+| The camera and the player | A trunk counts when it hides | And starts to fade after |
+|---|---|---|
+| Move at less than 1.5 m/s, as in most fights | The middle of the body, which is about half of it | 0.1 s |
+| Move faster | 20 cm on both sides of the middle, which leaves out a thinner trunk | 0.5 s |
+
+The fade takes a quarter of a second. The trunk comes back in the same time once its edge is 30 cm away from the middle
+of the body.
 
 `LandScene::DrawFaded` blends such a trunk over the finished land, figures and water. `DepthLayer`
 (`client/render/depth_layer.h`) first takes the depth of the faded trunks alone, and `parting.frag` then draws the
