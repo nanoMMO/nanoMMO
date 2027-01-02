@@ -165,6 +165,24 @@ class FollowCamera {
   /// ```
   float Indoors(Vector3 target, const Storeys& storeys) const;
 
+  struct Perch {
+    /// Radians.
+    float pitch = 0.0f;
+    /// Meters.
+    float distance = 0.0f;
+  };
+  /// Lowest pitch from the set one up that looks over the ground behind the
+  /// player. Comes in closer where the steepest pitch doesn't.
+  ///
+  /// ```
+  ///                     * raised
+  ///                 /  ___________
+  ///             /    /     * set pitch, over the ground but out of sight
+  ///         /      /
+  ///     o  _______/
+  /// ```
+  Perch OverHills(Vector3 target, const WorldGround& ground) const;
+
   /// Keeps the camera on its side of the water.
   Vector3 Submerge(Vector3 position, Vector3 target, const WorldGround& ground,
                    float seconds);

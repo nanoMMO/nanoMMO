@@ -252,11 +252,13 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   if (terrain.storeys() != nullptr) {
     pitch = std::max(pitch, Indoors(target, *terrain.storeys()));
   }
+  const Perch hills = OverHills(target, ground);
+  pitch = std::max(pitch, hills.pitch);
   raised_.Update(pitch - pitch_, pitch - pitch_ > raised_.goal, kTilts,
                  seconds);
   pitch = std::min(pitch_ + raised_.at, kHighest);
   const Vector3 way = back(pitch);
-  const float ahead = clear(pitch);
+  const float ahead = std::min(clear(pitch), hills.distance);
   const float beside =
       std::min(clear(pitch, -kWhisker), clear(pitch, kWhisker));
   const float shut =
@@ -325,6 +327,40 @@ void FollowCamera::Update(Vector3 player, float turn, float tilt, float zoom,
   }
   camera_.position = Submerge(position, target, ground, seconds);
   camera_.target = looks_at;
+}
+
+FollowCamera::Perch FollowCamera::OverHills(Vector3 target,
+                                            const WorldGround& ground) const {
+  constexpr float kStride = 0.6f;
+  Perch perch = {.pitch = pitch_, .distance = kFarthest};
+  const Terrain& terrain = ground.At(target.x, target.z);
+  // The camera goes through the rock round the canyons, and the cellars of a
+  // castle have all of its crag over them.
+  if (!terrain.shape().canyons.empty() ||
+      terrain.Height(target.x, target.z) > target.y) {
+    return perch;
+  }
+  const Vector3 back{std::sin(yaw_), 0.0f, std::cos(yaw_)};
+  const float steepest = std::tan(std::max(pitch_, kClimbs));
+  // Meters up per meter back.
+  float slope = std::tan(pitch_);
+  // Of the line of sight, per meter back.
+  const auto length = [](float up) { return std::sqrt(1.0f + up * up); };
+  for (int k = 1; static_cast<float>(k) * kStride * length(slope) < distance_;
+       ++k) {
+    const float away = static_cast<float>(k) * kStride;
+    const Vector3 at = Vector3Add(target, Vector3Scale(back, away));
+    const float over = ground.At(at.x, at.z).Height(at.x, at.z) +
+                       std::min(kAboveGround, 0.3f * away) - target.y;
+    slope = std::max(slope, over / away);
+    if (slope > steepest) {
+      slope = steepest;
+      perch.distance = std::max(away * length(steepest), kNearest);
+      break;
+    }
+  }
+  perch.pitch = std::atan(slope);
+  return perch;
 }
 
 float FollowCamera::Indoors(Vector3 target, const Storeys& storeys) const {
