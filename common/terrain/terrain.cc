@@ -513,6 +513,16 @@ bool InAnOpening(const IslandShape& shape, float x, float z) {
   });
 }
 
+// The way out of a gate of the town wall. The gates are on the land's x and z
+// axes.
+bool BeforeAGate(const Town& town, float x, float z) {
+  constexpr float kBeside = 2.5f;
+  constexpr float kOut = 12.0f;
+  return town.way_in > 0.0f &&
+         std::min(std::abs(x), std::abs(z)) < town.way_in / 2.0f + kBeside &&
+         std::max(std::abs(x), std::abs(z)) < town.radius + kOut;
+}
+
 // A place next to a footprint.
 struct Past {
   /// Within the clearance.
@@ -1126,7 +1136,8 @@ void Terrain::Plant() {
           std::sqrt(x * x + z * z) - shape_.town.Beyond({.x = x, .z = z}) <
               shape_.clearing ||
           InFallsWay(shape_, x, z) || Built(seed_, shape_, x, z) ||
-          InAnOpening(shape_, x, z) || InABasin(x, z)) {
+          InAnOpening(shape_, x, z) || BeforeAGate(shape_.town, x, z) ||
+          InABasin(x, z)) {
         continue;
       }
       const bool has_wood = wood_reach_ > 0.0f && among.grove == nullptr;
