@@ -20,8 +20,9 @@ struct TalkPlace {
   float aspect = 16.0f / 9.0f;
 };
 
-/// Whether both are in the picture, with no wall before `them` and neither in
-/// front of the other. Places of their feet.
+/// Whether both are in the picture, neither in front of the other, and `them`
+/// with no wall before them and from the side or the front. They face the
+/// player. Places of their feet.
 bool ShowsBoth(const Camera3D& camera, Vector3 you, Vector3 them,
                const TalkPlace& place);
 
@@ -34,7 +35,7 @@ struct TalkTurn {
 /// How the camera has to turn round the player to show both, or nullopt if it
 /// does already or can't. Takes the shortest turn, or one up to 8 degrees
 /// longer for each meter more between the camera and the player. Settles the
-/// camera in up to 36 directions, which takes up to 2 ms in a town.
+/// camera in up to 36 directions, which takes up to 4 ms in a town.
 ///
 /// ```
 ///      ####|  * now          them o

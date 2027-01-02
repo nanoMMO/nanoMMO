@@ -67,6 +67,16 @@ bool Apart(const Camera3D& camera, Vector3 you, Vector3 them) {
   return across * across + up * up > 1.0f;
 }
 
+// Whether the camera looks at the back of their head. They face the player.
+bool FromBehind(const Camera3D& camera, Vector3 you, Vector3 them) {
+  // Cosine of the angle from straight behind them. A profile is 0.
+  constexpr float kBehind = 0.34f;
+  const Vector2 away{them.x - you.x, them.z - you.z};
+  const Vector2 back{camera.position.x - them.x, camera.position.z - them.z};
+  return Vector2DotProduct(Vector2Normalize(away), Vector2Normalize(back)) >
+         kBehind;
+}
+
 }  // namespace
 
 bool ShowsBoth(const Camera3D& camera, Vector3 you, Vector3 them,
@@ -74,7 +84,7 @@ bool ShowsBoth(const Camera3D& camera, Vector3 you, Vector3 them,
   const Vector3 face = Above(them, kFace);
   return InPicture(camera, Above(you, kBreast), place.aspect) &&
          InPicture(camera, face, place.aspect) && Apart(camera, you, them) &&
-         !Walled(camera, face, place);
+         !FromBehind(camera, you, them) && !Walled(camera, face, place);
 }
 
 std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,

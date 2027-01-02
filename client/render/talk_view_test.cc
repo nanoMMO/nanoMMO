@@ -67,6 +67,19 @@ TEST(TalkView, LooksPastThePlayerWhoStandsInFront) {
   EXPECT_TRUE(ShowsBoth(camera.camera(), {}, them, place));
 }
 
+TEST(TalkView, ShowsTheFaceOfWhoStandsBetweenTheCameraAndThePlayer) {
+  const nanommo::Terrain terrain;
+  const WorldGround ground(terrain);
+  FollowCamera camera;
+  Settle(camera, {}, ground);
+  const Vector3 them = Beside({}, camera.yaw() + 0.6f, 2.0f);
+  const std::optional<TalkTurn> turn =
+      TurnToShowBoth(camera, {}, them, {.ground = ground});
+  ASSERT_TRUE(turn);
+  const Vector3 from = Vector3Subtract(turn->settled.camera().position, them);
+  EXPECT_LT(Vector3Angle({from.x, 0.0f, from.z}, Vector3Negate(them)), 1.95f);
+}
+
 TEST(TalkView, LeavesTheCameraToAPlayerWhoTurnsIt) {
   const nanommo::Terrain terrain;
   FollowCamera camera;

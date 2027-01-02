@@ -54,15 +54,17 @@ bool WalkedAway(const Company& company, uint32_t npc) {
                     you->position.z - them->position.z) > kLeave;
 }
 
-float BesideBoth(float screen, float you, float them, float width) {
+float BesideBoth(float screen, float free, float you, float them, float width) {
   // From the middle of a body.
   const float gap = Ui(80.0f);
   const float margin = Ui(12.0f);
   const float left = std::min(you, them) - gap;
   const float right = std::max(you, them) + gap;
-  const float at = right + width <= screen - margin || screen - right > left
-                       ? right
-                       : left - width;
+  const bool fits_left = left - width >= margin;
+  const float at =
+      right + width <= free - margin || (!fits_left && screen - right > left)
+          ? right
+          : left - width;
   return std::max(margin, std::min(at, screen - margin - width));
 }
 
@@ -85,7 +87,9 @@ void BeginMeeting(const Company& company, uint32_t npc, const std::string& name,
       }
     }
     ImGui::SetNextWindowPos(
-        {BesideBoth(display.x, you, them, wide), display.y * 0.46f},
+        {BesideBoth(display.x, company.tracker.value_or(display.x), you, them,
+                    wide),
+         display.y * 0.46f},
         ImGuiCond_Appearing, {0.0f, 0.5f});
   }
   BeginPanel(name.c_str(), open,

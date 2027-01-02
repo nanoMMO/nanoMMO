@@ -424,16 +424,19 @@ void App::Draw() {
     Link& connection = *session_.connection();
     DrawHud(connection, *terrain_);
     bool reset_hotbar = false;
-    const Menu::Choice choice =
-        windows_.Build(connection, sent_,
-                       {.figures = renderer_.figures(),
-                        .camera = camera_.left_to_turn() != 0.0f && talk_turn_
-                                      ? talk_turn_->settled.camera()
-                                      : renderer_.camera(),
-                        .answers = now_.answers,
-                        .touch = now_.layout.touch},
-                       content_, now_.layout, now_.item_action, settings_,
-                       &reset_hotbar, hotbar_, input_);
+    const Menu::Choice choice = windows_.Build(
+        connection, sent_,
+        {.figures = renderer_.figures(),
+         .camera = camera_.left_to_turn() != 0.0f && talk_turn_
+                       ? talk_turn_->settled.camera()
+                       : renderer_.camera(),
+         .answers = now_.answers,
+         .touch = now_.layout.touch,
+         .tracker = now_.layout.touch
+                        ? std::nullopt
+                        : std::optional<float>(now_.layout.minimap.min.x)},
+        content_, now_.layout, now_.item_action, settings_, &reset_hotbar,
+        hotbar_, input_);
     input_.GiveKeysToMenu(windows_.game_menu.open());
     switch (choice) {
       case Menu::Choice::kLogOut:
