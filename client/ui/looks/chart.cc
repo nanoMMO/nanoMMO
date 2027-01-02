@@ -315,6 +315,19 @@ const ChartSite* SiteOf(const ChartMarks& marks, int land) {
   return site != marks.sites.end() ? &*site : nullptr;
 }
 
+// Height of an NPC's name on the full map.
+constexpr float kNpcName = 21.0f;
+
+// Centered on x, with its top at y.
+ImRect NameBox(const std::string& text, ImVec2 at, float size) {
+  const ImVec2 extent = Extent(GetFonts().title, size, text);
+  return {at.x - extent.x / 2.0f, at.y, at.x + extent.x / 2.0f,
+          at.y + extent.y};
+}
+
+// Where the name of an NPC hangs whose mark is at a point of the screen.
+ImVec2 UnderMark(ImVec2 mark) { return {mark.x, mark.y + Ui(14.0f)}; }
+
 void DrawNames(ImDrawList* draw, const ChartView& view,
                const std::vector<Figure>& figures, const ChartMarks& marks) {
   // Points per meter. Below this scale the gates in a town or at a crossing
@@ -325,17 +338,15 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
   const float scale = std::hypot(aside.x - middle.x, aside.y - middle.y);
   std::vector<ImRect> taken;
   const auto name = [&](const std::string& text, ImVec2 at, float size) {
-    ImFont* font = GetFonts().title;
-    const ImVec2 extent = Extent(font, size, text);
-    const ImRect box(at.x - extent.x / 2.0f, at.y, at.x + extent.x / 2.0f,
-                     at.y + extent.y);
+    const ImRect box = NameBox(text, at, size);
     if (!ImRect(view.min, view.max).Contains(box) ||
         std::ranges::any_of(
             taken, [&](const ImRect& other) { return other.Overlaps(box); })) {
       return;
     }
     taken.push_back(box);
-    WriteCut(draw, font, size, box.Min, kInk, kSheet, Ui(4.0f), text);
+    WriteCut(draw, GetFonts().title, size, box.Min, kInk, kSheet, Ui(4.0f),
+             text);
   };
   if (marks.far) {
     for (const ChartSite& site : marks.sites) {
@@ -373,7 +384,7 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
   for (const Figure& figure : figures) {
     if (figure.npc && figure.mark != 0) {
       const ImVec2 at = view.on(figure.position.x, figure.position.z);
-      name(figure.name, {at.x, at.y + Ui(14.0f)}, Ui(21.0f));
+      name(figure.name, UnderMark(at), Ui(kNpcName));
     }
   }
 }
@@ -382,8 +393,14 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
 // radius of a quest's mark on the minimap.
 constexpr float kRim = 9.0f;
 
-// Radius of a quest's mark on the full map, where a click within it counts.
+// Radius of a quest's mark on the full map.
 constexpr float kBadge = 12.0f;
+
+// Around the middle of a mark and of a dot, how far off a click counts. The
+// corners of a speech bubble are 15 from its middle.
+constexpr float kMarkReach = 18.0f;
+constexpr float kDotReach = 10.0f;
+constexpr float kFingerReach = 24.0f;
 
 bool OnLevel(const Figure& figure, std::optional<float> level) {
   return !level || std::abs(figure.position.y - *level) < 3.0f;
@@ -649,6 +666,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
 const Figure* NpcOnChart(const ChartView& view,
                          const std::vector<Figure>& figures,
                          std::optional<float> level, ImVec2 point) {
+  const float finger = TouchScreen() ? kFingerReach : 0.0f;
   const Figure* closest = nullptr;
   float least = std::numeric_limits<float>::max();
   for (const Figure& figure : figures) {
@@ -657,10 +675,14 @@ const Figure* NpcOnChart(const ChartView& view,
         (!marked && !OnLevel(figure, level))) {
       continue;
     }
-    ImVec2 at = view.on(figure.position.x, figure.position.z);
-    at = marked ? OnRim(view, at, Ui(kRim)) : at;
+    const ImVec2 stands = view.on(figure.position.x, figure.position.z);
+    const ImVec2 at = marked ? OnRim(view, stands, Ui(kRim)) : stands;
     const float away = std::hypot(at.x - point.x, at.y - point.y);
-    if (away < std::min(Ui(marked ? kBadge : 7.0f), least)) {
+    const float reach = std::max(marked ? kMarkReach : kDotReach, finger);
+    const bool named =
+        marked &&
+        NameBox(figure.name, UnderMark(stands), Ui(kNpcName)).Contains(point);
+    if (away < least && (away < Ui(reach) || named)) {
       closest = &figure;
       least = away;
     }

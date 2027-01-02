@@ -140,8 +140,9 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks);
 
-/// The NPC to talk to whose mark or dot is at a point of the screen, or
-/// nullptr. Leaves out the dots that `level` leaves out as in ChartMarks.
+/// The NPC to talk to whose mark, name or dot is at a point of the screen, or
+/// nullptr. Takes points beside them too, more so for a finger. Leaves out the
+/// dots that `level` leaves out as in ChartMarks.
 const Figure* NpcOnChart(const ChartView& view,
                          const std::vector<Figure>& figures,
                          std::optional<float> level, ImVec2 point);

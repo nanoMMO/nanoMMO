@@ -536,4 +536,6 @@ disc under it (`Roundel` in `client/ui/looks/chart.cc`).
   the walk ends on the deck, for as wide as the map draws it, and on a house or a statue beside it, up to 8 m
   away (`StandingOnMap`).
 - The mouse over the mark or the dot of an NPC shows their name (`NpcOnChart`, `client/ui/looks/chart.h`). A click
-  walks there, and the map makes room for the talk once the player is beside them.
+  walks there, and the map makes room for the talk once the player is beside them. The name under a mark takes the
+  click too. A click counts up to 18 points from the middle of a mark and 10 from a dot, a tap on a touch screen up
+  to 24, and the closest of two NPCs gets it.
