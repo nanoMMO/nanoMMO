@@ -3083,6 +3083,19 @@ TEST(World, AFireWalkedIntoBurnsForAWhileAfter) {
   EXPECT_EQ(alice.health, left);
 }
 
+TEST(World, AWalkToAPlaceGoesRoundAFire) {
+  nanommo::World world(1, nanommo::Terrain());
+  world.AddFire({});
+  world.Join(1, {.name = "alice", .x = -4.5f, .health = 50});
+  world.WalkTo(1, {.x = 4.5f});
+  for (int second = 0; second < 8; ++second) {
+    RunOneSecond(world);
+  }
+  const nanommo::Player& alice = world.players().at(1);
+  EXPECT_NEAR(alice.x.metres(), 4.5f, 0.1f);
+  EXPECT_EQ(alice.health, 50);
+}
+
 TEST(World, AFireLeavesTheInvincibleAlone) {
   nanommo::World world;
   world.AddFire({});
