@@ -214,8 +214,11 @@ mesh.
   rain it goes with the fog, and none is left once the fog hides half of a thing.
 - The frame's alpha says what a pixel is. Grass and undergrowth write 0.25 and take no lines, for
   which they're drawn without blending. A crown and its leaves write 0.96, down to 0.66 for leaves past
-  45 m, which weakens their lines. The water writes at most 0.9 blended over its bed. Both take lines
-  where one thing ends before another and none at their folds.
+  45 m, which weakens their lines. The ground writes 0.96 too, and the water at most 0.9 blended over its bed. They take
+  lines where one thing ends before another and none at their folds.
+- The ground is a grid of 2 m cells that is lit as if it were round. Lines at its folds would show the triangles on bare
+  sand, which is why a triangle of the ground has an alpha of its kind, 185 for soil (`kSoil`) and 186 to 246 for rock
+  ([Rock on the hills](scenery.md#rock-on-the-hills)).
 - What's see-through, such as the weather, the fires, the skills' strokes and the shadows under
   feet, is drawn with the alpha's writes off (`rlColorMask`), which keeps the marks under it.
 - The lines come after the frame is whole. A line of something behind a skill's dust or smoke

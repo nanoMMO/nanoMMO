@@ -104,12 +104,13 @@ vec3 StyledLog(vec3 shown, Bark bark) {
 #endif
 
 // The alpha of the frame is a mask for the lines of finish.glsl. Grass takes
-// none, crowns and creepers one round their outline, and the water none at its
-// folds.
+// none, and crowns, creepers and the land one round their outline. Water takes
+// none at its folds.
 const float kGrassMark = 0.25;
+const float kOutlineMark = 0.96;
 
 float StyledMark(float kind) {
-  return kind == kLeaves || kind == kCreeper ? 0.96 : 1.0;
+  return kind == kLeaves || kind == kCreeper ? kOutlineMark : 1.0;
 }
 
 float StyledWaterMark(float hidden) {

@@ -98,13 +98,13 @@ Color Trodden(Color ground, Color earth, float inside) {
   return ColorLerp(ground, dust, 0.85f * share);
 }
 
-// As kBareFrom and kBareTo of crag.glsl.
+// As kSoil, kBareFrom and kBareTo of crag.glsl.
+constexpr unsigned char kSoil = 185;
 unsigned char BareAlpha(float bare) {
   return static_cast<unsigned char>(186 + std::lround(60.0f * bare));
 }
 
-// A triangle of the ground, whose rock and turf crag.glsl parts. One without
-// rock keeps its colors.
+// A triangle of the ground, whose rock and turf crag.glsl parts.
 void AddLayers(Triangles& triangles, const std::array<Vector3, 3>& at,
                const std::array<Vector3, 3>& normals,
                std::array<Color, 3> colors,
@@ -113,6 +113,9 @@ void AddLayers(Triangles& triangles, const std::array<Vector3, 3>& at,
   // color up to the edge of the turf.
   const Slope& barest = *std::ranges::max_element(slopes, {}, &Slope::bare);
   if (barest.bare <= 0.0f) {
+    for (Color& color : colors) {
+      color.a = kSoil;
+    }
     triangles.Add(at, normals, colors);
     return;
   }

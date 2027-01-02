@@ -10,6 +10,8 @@
 // The mesh has the color of the rock at its corners with the share of rock in
 // the alpha, and the color of the turf in the second texture coordinates.
 
+// A triangle without rock has this alpha at its corners.
+const float kSoil = 185.0 / 255.0;
 const float kBareFrom = 186.0 / 255.0;
 const float kBareTo = 246.0 / 255.0;
 
