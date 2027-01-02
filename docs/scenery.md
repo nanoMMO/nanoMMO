@@ -267,27 +267,34 @@ Candlemere, and with closed lumps it's 9.0 and 8.8 ms.
 ## Rock on the hills
 
 Rock takes over from turf 12 m over the sea, or from the biome's `rock_from`, and on slopes of more
-than 37° at all heights. `crag.glsl` draws it in blocks and parts it from the turf by a ragged edge.
+than 37° at all heights. `crag.glsl` cuts level rock into blocks and a slope into ledges, and parts both from the
+turf by a ragged edge.
 
-![A hill of the Meadows, with moss in the cracks of its rock](screens/crags.webp)
+![A hillside of the Meadows at night, whose rock lies in ledges with turf on them](screens/crags.webp)
 
 | Step | Where | What it does |
 |---|---|---|
 | Paint | `GroundPaint`, `client/scenery/ground_paint.h` | Gives a corner of the land two colors, the turf's and the rock's, and the share of rock (`Slope`) |
 | Mesh | `AddGround`, `client/scenery/ground.cc` | Puts the rock into the color of the corner, the share into its alpha (186 for turf to 246 for rock) and the turf into the second color of the [rounded normals](art-styles.md#rounded-normals) |
 | Edge | `CragAt`, `client/shaders/crag.glsl` | Adds noise to the share, which ends the turf in tongues some meters long |
-| Blocks | The same | Cuts the rock into cells of 3.4 by 1.7 by 2.6 m around random points, which lean at random and take the sun's light as a whole |
+| Blocks | `CragBlockAt` | Cuts the rock into cells of 3.4 by 2.6 m around random points, seen from above, whose sides go down through all beds |
+| Ledges | `CragLedgeAt` | Cuts the blocks by height into beds of 0.8 to 2.3 m, which dip by 6° and slip by up to 1 m from one block to the next |
+| Light | `CragFace`, `CragAt` | Darkens the face of a ledge by the way it is turned, puts a light line on its edge and a dark one at its foot |
 
-- The cells are cut from the space around the hill, not from its surface, which keeps them in place
-  on a slope of any direction and without a seam where it turns.
-- On level rock the turf grows along the cracks, up to 25 cm wide near a patch of turf and narrower
-  away from it. A steep side has dark cracks of 1 to 5 cm.
+- A ledge is paint on a smooth slope, which players walk up as before. Its face takes up 5% of a slope of 9° and
+  about 60% of one of 37°, as the steps of real rock do, and the rest is its top.
+- Blocks and beds are cut from the space around the hill and not from its surface, which keeps them in place on a
+  slope of any direction and without a seam where it turns.
+- On level rock the turf grows along the cracks, up to 25 cm wide near a patch of turf and narrower away from it. On
+  a slope it grows at the back of the ledges, and the dark cracks of 1 to 5 cm between two blocks are on the faces.
+- Ledges come in between slopes of 9° and 21°. The floor of [Campus Martius](island.md) is level, and has blocks.
 - Triangles without rock keep one color a corner and skip the shader's part for it.
 - Blades of grass, dust and stones off the ground go by the mix of both colors (`GroundPaint::At`), as they
   did before.
 
 A frame at 1920 by 1080 with rock over half of it takes 0.7 ms longer on an Apple M4 Pro than with the
-flat color.
+flat color. `CragBlockAt` looks in four cells, where blocks with a height would take eight, which makes up for the
+ledges.
 
 ## Where wood and stone meet the ground
 
