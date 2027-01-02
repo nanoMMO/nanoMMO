@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +20,7 @@
 #include "client/i18n/names.h"
 #include "client/i18n/translations.h"
 #include "client/platform/device.h"
+#include "client/render/picking.h"
 #include "client/render/program.h"
 #include "client/ui/looks/carve.h"
 #include "client/ui/looks/dark.h"
@@ -340,6 +343,13 @@ void DrawNames(ImDrawList* draw, const ChartView& view,
   }
 }
 
+// From the rim of the map to the middle of a mark that waits there.
+constexpr float kRim = 9.0f;
+
+bool OnLevel(const Figure& figure, std::optional<float> level) {
+  return !level || std::abs(figure.position.y - *level) < 3.0f;
+}
+
 }  // namespace
 
 LandPrint CutLand(const Terrain& land, const world::Land& entry, bool lava) {
@@ -451,7 +461,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     return at.x > view.min.x && at.x < view.max.x && at.y > view.min.y &&
            at.y < view.max.y;
   };
-  const auto kept = [&](ImVec2 at) { return OnRim(view, at, Ui(9.0f)); };
+  const auto kept = [&](ImVec2 at) { return OnRim(view, at, Ui(kRim)); };
   for (const Gate& gate : Gates()) {
     if (SiteOf(marks, gate.land) != nullptr) {
       if (const ImVec2 at = view.on(gate.place.x, gate.place.z); in(at)) {
@@ -462,9 +472,6 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
   if (marks.all) {
     DrawNames(draw, view, figures, marks);
   }
-  const auto beside = [&](const Figure& figure) {
-    return !marks.level || std::abs(figure.position.y - *marks.level) < 3.0f;
-  };
   if (marks.standards != nullptr) {
     for (const Banner& standard : *marks.standards) {
       if (const ImVec2 at = view.on(standard.x, standard.z); in(at)) {
@@ -479,7 +486,7 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     if (figure.you) {
       you = &figure;
     } else if (figure.npc) {
-      if (figure.mark == 0 && in(at) && beside(figure)) {
+      if (figure.mark == 0 && in(at) && OnLevel(figure, marks.level)) {
         Dot(draw, at, Ui(2.2f), kSheet, kInk);
       }
     } else if (figure.monster) {
@@ -566,6 +573,28 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
     DrawYou(draw, view.on(you->position.x, you->position.z),
             view.way(std::sin(you->yaw), std::cos(you->yaw)));
   }
+}
+
+const Figure* NpcOnChart(const ChartView& view,
+                         const std::vector<Figure>& figures,
+                         std::optional<float> level, ImVec2 point) {
+  const Figure* closest = nullptr;
+  float least = std::numeric_limits<float>::max();
+  for (const Figure& figure : figures) {
+    const bool marked = figure.mark != 0;
+    if (!Answers(figure) || figure.animal ||
+        (!marked && !OnLevel(figure, level))) {
+      continue;
+    }
+    ImVec2 at = view.on(figure.position.x, figure.position.z);
+    at = marked ? OnRim(view, at, Ui(kRim)) : at;
+    const float away = std::hypot(at.x - point.x, at.y - point.y);
+    if (away < std::min(Ui(marked ? 11.0f : 7.0f), least)) {
+      closest = &figure;
+      least = away;
+    }
+  }
+  return closest;
 }
 
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing,

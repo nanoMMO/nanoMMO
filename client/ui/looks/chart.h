@@ -128,6 +128,12 @@ void DrawChartMarks(ImDrawList* draw, const ChartView& view,
                     const std::vector<Figure>& figures,
                     const ChartMarks& marks);
 
+/// The NPC to talk to whose mark or dot is at a point of the screen, or
+/// nullptr. Leaves out the dots that `level` leaves out as in ChartMarks.
+const Figure* NpcOnChart(const ChartView& view,
+                         const std::vector<Figure>& figures,
+                         std::optional<float> level, ImVec2 point);
+
 /// bearing in radians, clockwise from up. `over` is how far past the edge of
 /// the map its middle is, in pixels.
 void DrawNorth(ImDrawList* draw, ImVec2 min, ImVec2 max, float bearing,

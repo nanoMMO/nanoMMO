@@ -56,6 +56,25 @@ class JoinedGroundTest : public ::testing::TestWithParam<uint32_t> {
   WorldGround ground_{std::span<const Terrain>(Tiles())};
 };
 
+TEST(WorldGround, FindsTheClosestPlaceBesideWhatIsInTheWay) {
+  const Terrain& meadows = Meadows();
+  const WorldGround ground = meadows;
+  int blocked = 0;
+  for (const Tree& tree : meadows.trees()) {
+    const Position at{.x = tree.x, .z = tree.z};
+    if (meadows.Walkable(at)) {
+      continue;
+    }
+    ++blocked;
+    EXPECT_FALSE(ground.WalkableBy(at, 0.0f));
+    const std::optional<Position> beside = ground.WalkableBy(at, 8.0f);
+    ASSERT_TRUE(beside) << tree.x << ", " << tree.z;
+    EXPECT_TRUE(meadows.Walkable(*beside));
+    EXPECT_LE(DistanceBetween(at, *beside), 8.0f);
+  }
+  EXPECT_GT(blocked, 0);
+}
+
 TEST(WorldGround, AnswersWithTheTerrainOfALandOnItsOwn) {
   const WorldGround ground = Meadows();
   EXPECT_FALSE(ground.joined());

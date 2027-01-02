@@ -18,6 +18,7 @@
 #include "client/platform/device.h"
 #include "client/platform/input.h"
 #include "client/platform/key_table.h"
+#include "client/render/picking.h"
 #include "client/ui/chat_commands.h"
 #include "client/ui/events_window.h"
 #include "client/ui/game_menu.h"
@@ -28,16 +29,7 @@
 
 namespace nanommo {
 
-namespace {
-
-const Figure* NpcIn(const std::vector<Figure>& figures,
-                    std::optional<uint32_t> id) {
-  const auto npc = std::ranges::find_if(
-      figures, [id](const Figure& f) { return f.npc && f.id == id; });
-  return npc != figures.end() ? &*npc : nullptr;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 Windows::Windows(const Content& content)
     : character(content),
@@ -331,7 +323,7 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
     ask.MergeFrom(*asked);
     connection.Send(ask);
   }
-  if (const Figure* npc = NpcIn(company.figures, talk.TakeMore())) {
+  if (const Figure* npc = NpcIn(company.figures, talk.TakeMore().value_or(0))) {
     OpenUsual(*npc);
   }
   if (const std::optional<protocol::Learn> learn =
@@ -358,7 +350,8 @@ void Windows::BuildMeetings(Link& connection, const protocol::Input& sent,
     ask.MergeFrom(*taken);
     connection.Send(ask);
   }
-  if (const Figure* npc = NpcIn(company.figures, quest.TakeMore())) {
+  if (const Figure* npc =
+          NpcIn(company.figures, quest.TakeMore().value_or(0))) {
     OpenTrade(*npc);
   }
 }

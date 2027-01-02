@@ -73,7 +73,8 @@ struct MapSpot {
 std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles);
 
 /// As Terrain::Standing() in the land that the place is in, but on the deck of
-/// a bridge for a place on storey 0 that the map covers with one.
+/// a bridge for a place on storey 0 that the map covers with one, and beside
+/// what stands there, up to 8 m away.
 std::optional<Position> StandingOnMap(const WorldGround& ground, Position at);
 
 class LandMap {
@@ -132,6 +133,8 @@ class LandMap {
   void BuildPage(const MenuPage& page, const std::vector<Figure>& figures,
                  float wheel);
   std::optional<Place> TakeWalk() { return std::exchange(walk_, std::nullopt); }
+  /// The NPC whose mark was clicked in place of the ground, or 0.
+  uint32_t TakeNpc() { return std::exchange(npc_, 0); }
 
   /// Under the pointer on the full map. Unset on a touch screen, off the map
   /// and past the edges of the lands.
@@ -183,6 +186,9 @@ class LandMap {
   /// Takes the drags, the wheel and the clicks on the map.
   void Steer(const PageFrame& frame, const std::vector<Figure>& figures,
              float wheel);
+  /// Names the NPC under the pointer, whom a click on their mark asks for.
+  void PointAtNpc(const looks::ChartView& chart,
+                  const std::vector<Figure>& figures);
   Written WritePage(const MenuPage& page, const std::vector<Figure>& figures);
   /// Writes the coordinates under the pointer beside those of the player.
   /// Returns the bottom right corner of all the text.
@@ -225,6 +231,7 @@ class LandMap {
   std::vector<Place> quests_;
   Marked marked_;
   std::optional<Place> walk_;
+  uint32_t npc_ = 0;
   std::optional<MapSpot> pointed_;
   bool dragged_ = false;
 };

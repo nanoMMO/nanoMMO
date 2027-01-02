@@ -968,6 +968,7 @@ void App::Greet(Link& connection, const Figure& npc) {
     petting_for_ = 0.0f;
   } else if (std::hypot(npc.position.x - now_.here.x,
                         npc.position.z - now_.here.z) <= kTalkReach) {
+    windows_.game_menu.Close();
     windows_.Open(npc, connection.quests());
   } else {
     WalkBeside(connection, npc, kBeside);
@@ -981,18 +982,19 @@ void App::WalkBeside(Link& connection, const Figure& npc, float away) {
   const float dz = now_.here.z - at.z;
   const float share = away / std::max(std::hypot(dx, dz), 0.01f);
   const Vector3 beside{at.x + dx * share, at.y, at.z + dz * share};
-  WalkTo(connection,
-         ground_->At(beside.x, beside.z).Under(beside.x, beside.y, beside.z));
+  const Position to =
+      ground_->At(beside.x, beside.z).Under(beside.x, beside.y, beside.z);
+  // A house can stand between them.
+  constexpr float kAround = 1.5f;
+  WalkTo(connection, ground_->WalkableBy(to, kAround).value_or(to));
 }
 
 void App::ReachForNpc(Link& connection) {
   if (greeting_ == 0) {
     return;
   }
-  const std::vector<Figure>& figures = renderer_.figures();
-  const auto npc = std::ranges::find_if(
-      figures, [this](const Figure& f) { return f.npc && f.id == greeting_; });
-  if (now_.dead || npc == figures.end()) {
+  const Figure* npc = NpcIn(renderer_.figures(), greeting_);
+  if (now_.dead || npc == nullptr) {
     greeting_ = 0;
     return;
   }

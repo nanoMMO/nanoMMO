@@ -52,6 +52,8 @@ const Figure* Pick(const std::vector<Figure>& figures, const Ray& ray,
   return picked;
 }
 
+}  // namespace
+
 bool Answers(const Figure& figure) {
   return figure.npc &&
          (figure.talks || figure.animal || !figure.teaches.empty() ||
@@ -59,7 +61,11 @@ bool Answers(const Figure& figure) {
           !figure.meets.empty() || figure.faction != 0);
 }
 
-}  // namespace
+const Figure* NpcIn(const std::vector<Figure>& figures, uint32_t id) {
+  const auto npc = std::ranges::find_if(
+      figures, [id](const Figure& f) { return f.npc && f.id == id; });
+  return npc != figures.end() ? &*npc : nullptr;
+}
 
 const Figure* PickNpc(const std::vector<Figure>& figures, const Ray& ray,
                       Vector3 you, float reach) {
