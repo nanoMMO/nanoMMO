@@ -45,7 +45,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, std::size_t size) {
                      input.ConsumeIntegralInRange(0, 8)));
   };
   nanommo::World world(1, *island, content, paths);
-  nanommo::SpawnMonsters(world, 0, content->monsters);
+  nanommo::SpawnMonsters(world, 0, *content);
   nanommo::SpawnNpcs(world, 0, content->npcs);
   while (input.remaining_bytes() > 0) {
     const uint32_t id = input.ConsumeIntegralInRange<uint32_t>(1, 3);

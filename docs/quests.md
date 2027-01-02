@@ -159,6 +159,9 @@ that the world has for them. A visit needs no request from the client. Places co
 player reaches them, on foot, on a mount or in the air, and the progress is a mask with a bit per
 place, as for people.
 
+Camps of monsters keep 19 m from these places (`HomesIn`, `server/world/monsters.h`), past the sight and the wander of
+the monsters in them. A fixed home near one fails the test `Monsters.LeavePlayersAloneWhereQuestsSendThem`.
+
 A folded map marks the places left in the player's land on the minimap, on the map and on the compass
 (`PlacesToVisit`, `client/ui/quest_window.h`). The tracker names a place in another land with that land.
 

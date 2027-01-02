@@ -280,7 +280,7 @@ TEST(Corruption, PatchesKeepTheirDistances) {
                                    nanommo::ShapeOf(content.world, land));
     nanommo::World world(1, terrain,
                          std::make_shared<const nanommo::Content>(content));
-    nanommo::SpawnMonsters(world, land, content.monsters);
+    nanommo::SpawnMonsters(world, land, content);
     nanommo::SpawnNpcs(world, land, content.npcs);
     nanommo::SetBlights(world, land, content);
     nanommo::Blights blights = world.blights().front();
