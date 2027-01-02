@@ -158,6 +158,8 @@ class LandScene {
   std::vector<Ray> spouts() const;
   const std::vector<Vector3>& campfires() const { return campfires_; }
   const std::vector<Bulk>& bulks() const { return bulks_; }
+  /// Boxes of the stalls, lamp posts, signs and the like within `reach` meters.
+  std::vector<BoundingBox> FurnitureNear(Vector3 at, float reach) const;
   /// Boulders and logs of the campfires.
   const std::vector<Cube>& stones() const { return stones_; }
   /// Index of the player's house, or -1.

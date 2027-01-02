@@ -55,6 +55,18 @@ bool Walled(const Camera3D& camera, Vector3 at, const TalkPlace& place) {
              true) < 1.0f;
 }
 
+// Whether furniture is in front of them. They can stand in the box of a stall,
+// which then covers them from all sides alike.
+bool Covered(const Camera3D& camera, Vector3 at, const TalkPlace& place) {
+  const Vector3 off = Vector3Subtract(camera.position, at);
+  const Ray ray = {at, Vector3Normalize(off)};
+  return std::ranges::any_of(place.furniture, [&](const BoundingBox& box) {
+    const RayCollision hit = GetRayCollisionBox(ray, box);
+    return !CheckCollisionBoxes(box, {at, at}) && hit.hit &&
+           hit.distance < Vector3Length(off);
+  });
+}
+
 bool Apart(const Camera3D& camera, Vector3 you, Vector3 them) {
   // Meters in the plane of the picture, for a body across and up.
   constexpr float kAcross = 0.6f;
@@ -95,6 +107,8 @@ std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,
   // up to kRoomy meters.
   constexpr float kPerMeter = 8.0f * DEG2RAD;
   constexpr float kRoomy = 5.0f;
+  // And that furniture before one of them is worth.
+  constexpr float kCovered = 40.0f * DEG2RAD;
   // Seconds after which the camera has settled.
   constexpr float kSettles = 3.0f;
   std::optional<TalkTurn> best;
@@ -114,19 +128,21 @@ std::optional<TalkTurn> TurnToShowBoth(const FollowCamera& camera, Vector3 you,
     if (!ShowsBoth(turned.camera(), you, them, place)) {
       continue;
     }
-    if (k == 0) {
-      return std::nullopt;
+    float cost = std::abs(turn);
+    if (k > 0) {
+      const float away =
+          Vector3Distance(turned.camera().position, Above(you, kBreast));
+      cost += kPerMeter * std::max(kRoomy - away, 0.0f);
     }
-    const float away =
-        Vector3Distance(turned.camera().position, Above(you, kBreast));
-    const float cost =
-        std::abs(turn) + kPerMeter * std::max(kRoomy - away, 0.0f);
+    for (const Vector3& at : {Above(you, kBreast), Above(them, kFace)}) {
+      cost += Covered(turned.camera(), at, place) ? kCovered : 0.0f;
+    }
     if (cost < least) {
       least = cost;
       best = TalkTurn{.radians = turn, .settled = turned};
     }
   }
-  return best;
+  return best && best->radians != 0.0f ? best : std::nullopt;
 }
 
 }  // namespace nanommo

@@ -712,6 +712,31 @@ void LandScene::Part(const RenderFrame& frame) {
   }
 }
 
+std::vector<BoundingBox> LandScene::FurnitureNear(Vector3 at,
+                                                  float reach) const {
+  std::vector<BoundingBox> near;
+  const auto add = [&](std::span<const Chunk::Stand> stands) {
+    for (const Chunk::Stand& stand : stands) {
+      if ((stand.what == Parting::Of::kFurniture ||
+           stand.what == Parting::Of::kSigns) &&
+          CheckCollisionBoxSphere(stand.box, at, reach)) {
+        near.push_back(stand.box);
+      }
+    }
+  };
+  for (const Chunk& chunk : chunks_) {
+    add(chunk.stands);
+    add(chunk.trims);
+    for (const Chunk::Patch& patch : chunk.fine) {
+      add(patch.stands);
+    }
+    for (const Chunk::Sign& sign : chunk.signs) {
+      add({&sign.stand, 1});
+    }
+  }
+  return near;
+}
+
 void LandScene::CutRock(const Camera3D& camera) {
   // Meters from the camera.
   constexpr float kNear = 18.0f;

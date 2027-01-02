@@ -527,6 +527,13 @@ const std::vector<Bulk>& Renderer::bulks() const {
   return here != nullptr ? here->bulks() : kNone;
 }
 
+std::vector<BoundingBox> Renderer::FurnitureNear(Vector3 at,
+                                                 float reach) const {
+  const LandScene* here = Here();
+  return here != nullptr ? here->FurnitureNear(at, reach)
+                         : std::vector<BoundingBox>{};
+}
+
 int Renderer::inside() const {
   const LandScene* here = Here();
   return here != nullptr ? here->inside() : -1;

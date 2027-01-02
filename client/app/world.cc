@@ -469,10 +469,15 @@ void App::ShowBoth(const Figure& npc) {
   if (you == figures.end()) {
     return;
   }
+  // Meters.
+  constexpr float kAround = 20.0f;
+  const std::vector<BoundingBox> furniture =
+      renderer_.FurnitureNear(you->position, kAround);
   talk_turn_ =
       TurnToShowBoth(camera_, you->position, npc.position,
                      {.ground = *ground_,
                       .bulks = renderer_.bulks(),
+                      .furniture = furniture,
                       .inside = renderer_.inside(),
                       .aspect = static_cast<float>(GetScreenWidth()) /
                                 static_cast<float>(GetScreenHeight())});
