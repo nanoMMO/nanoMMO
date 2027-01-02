@@ -261,6 +261,28 @@ TEST(Terrain, GrowsNoTreeInTheClearing) {
   }
 }
 
+TEST(Terrain, GrowsNoTreeBeforeAGateOfTheTown) {
+  nanommo::IslandShape open = nanommo::PlainShape(World());
+  open.trees.share = 2.0f;
+  open.clearing = 20.0f;
+  nanommo::IslandShape walled = open;
+  walled.town.radius = 20.0f;
+  walled.town.way_in = 6.0f;
+  const auto before_a_gate = [](const nanommo::Tree& tree) {
+    return std::min(std::abs(tree.x), std::abs(tree.z)) < 5.5f &&
+           std::max(std::abs(tree.x), std::abs(tree.z)) < 32.0f;
+  };
+  int grown = 0;
+  for (const uint32_t seed : {1, 2, 3}) {
+    const nanommo::Terrain without(seed, open);
+    const nanommo::Terrain with(seed, walled);
+    grown += std::ranges::count_if(without.trees(), before_a_gate);
+    EXPECT_TRUE(std::ranges::none_of(with.trees(), before_a_gate));
+    EXPECT_GT(with.trees().size(), without.trees().size() / 2);
+  }
+  EXPECT_GT(grown, 0);
+}
+
 TEST(Terrain, StandsOnTheTrianglesBetweenTheCorners) {
   const nanommo::Terrain island = Plain(1);
   const float x = 3 * nanommo::Terrain::kCell - island.half_size();
