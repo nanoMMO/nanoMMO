@@ -21,6 +21,7 @@
 #include "common/terrain/bridges.h"
 #include "common/terrain/ground.h"
 #include "common/terrain/lands.h"
+#include "common/terrain/paths.h"
 #include "common/terrain/place.h"
 #include "common/terrain/terrain.h"
 
@@ -210,6 +211,87 @@ TEST_F(MapPage, WalksToEachOfTheJoinedLandsFromAnother) {
     }
     EXPECT_GT(found, 0) << land.middle().z;
   }
+}
+
+TEST_F(MapPage, SwimsToTheDeepWaterOfEachJoinedLandInAFewClicks) {
+  const nanommo::WorldGround ground(terrains_);
+  nanommo::Paths paths(ground);
+  const nanommo::Position from =
+      nanommo::PositionOf(ground.Of(nanommo::LandNamed("Meadows")).middle());
+  int seas = 0;
+  for (const nanommo::Terrain& land : ground.tiles()) {
+    if (land.shape().liquid.lava()) {
+      continue;
+    }
+    SCOPED_TRACE(land.middle().z);
+    int swum = 0;
+    for (float aside = -248.0f; aside <= 248.0f; aside += 62.0f) {
+      for (float ahead = -248.0f; ahead <= 248.0f; ahead += 62.0f) {
+        const nanommo::Position at{.x = land.middle().x + aside,
+                                   .z = land.middle().z + ahead};
+        if (!land.Swimmable(at.x.metres(), at.z.metres())) {
+          continue;
+        }
+        SCOPED_TRACE(testing::Message() << aside << ", " << ahead);
+        const std::optional<nanommo::Position> to =
+            nanommo::StandingOnMap(ground, at);
+        ASSERT_TRUE(to);
+        EXPECT_FALSE(land.OnSkyIsland(*to));
+        if (to->storey != 0) {
+          continue;
+        }
+        // A search ends as near as it got after Paths::kMostSearched squares.
+        nanommo::Position here = from;
+        for (int click = 0; click < 3 && here != *to; ++click) {
+          const std::vector<nanommo::Position> way =
+              paths.Route(ground, here, *to, nanommo::Paths::Swims::kYes);
+          ASSERT_FALSE(way.empty());
+          here = way.back();
+        }
+        EXPECT_NEAR(here.x.metres(), to->x.metres(), 1.0f);
+        EXPECT_NEAR(here.z.metres(), to->z.metres(), 1.0f);
+        ++swum;
+      }
+    }
+    EXPECT_GT(swum, 0);
+    ++seas;
+  }
+  EXPECT_EQ(seas, 2);
+}
+
+TEST_F(MapPage, StaysOutOfTheCurrentAtTheEdgeOfTheSea) {
+  const nanommo::WorldGround ground(terrains_);
+  const nanommo::Terrain& meadows = ground.Of(nanommo::LandNamed("Meadows"));
+  const nanommo::Position at{.x = 250.0f, .z = meadows.middle().z};
+  ASSERT_TRUE(meadows.Swimmable(at.x.metres(), at.z.metres()));
+  const std::optional<nanommo::Position> to =
+      nanommo::StandingOnMap(ground, at);
+  ASSERT_TRUE(to);
+  EXPECT_LT(to->x.metres(),
+            ground.reach_x() - meadows.shape().liquid.current_from);
+  EXPECT_GT(to->x.metres(), 200.0f);
+  EXPECT_EQ(to->z, at.z);
+}
+
+TEST_F(MapPage, StaysOutOfLava) {
+  const nanommo::WorldGround ground(terrains_);
+  const nanommo::Terrain& ashlands = ground.Of(nanommo::LandNamed("Ashlands"));
+  int lava = 0;
+  for (float aside = -240.0f; aside <= 240.0f; aside += 8.0f) {
+    for (float ahead = -240.0f; ahead <= 240.0f; ahead += 8.0f) {
+      const nanommo::Position at{.x = ashlands.middle().x + aside,
+                                 .z = ashlands.middle().z + ahead};
+      if (!ashlands.Swimmable(at.x.metres(), at.z.metres())) {
+        continue;
+      }
+      ++lava;
+      const std::optional<nanommo::Position> to =
+          nanommo::StandingOnMap(ground, at);
+      EXPECT_TRUE(!to || ground.At(*to).Walkable(*to))
+          << aside << ", " << ahead;
+    }
+  }
+  EXPECT_GT(lava, 0);
 }
 
 TEST_F(MapPage, AsksForThePersonWhoseMarkIsClicked) {

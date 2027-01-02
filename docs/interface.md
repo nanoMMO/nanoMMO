@@ -555,7 +555,9 @@ disc, which lies under the marks of the people who stand there (`Roundel` in `cl
 - A double click on the minimap opens the Map tab, and a click on the map walks you there, into a
   [joined land](worlds.md#joined-lands) too (see [Walking by yourself](worlds.md#walking-by-yourself)). On a bridge
   the walk ends on the deck, for as wide as the map draws it, and on a house or a statue beside it, up to 8 m
-  away (`StandingOnMap`).
+  away (`StandingOnMap`). A click on deep water [swims](movement.md#swimming) there,
+  or to where the [current](movement.md#the-current-at-sea) starts for one farther out. Lava and the islands in the sky
+  aren't walked to.
 - An NPC is a dot on both maps, with a coin in place of the dot for one who sells and a book for one who teaches skills
   (`SignOf`, `client/ui/looks/chart.cc`). A mark of a quest takes the place of both. The Map has the names of NPCs with a
   quest, and from 5 points a meter those of the others. A name is under the mark, or over it where another name or mark

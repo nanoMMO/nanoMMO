@@ -26,6 +26,7 @@
 #include "client/ui/looks/town_print.h"
 #include "client/ui/theme.h"
 #include "common/terrain/bridges.h"
+#include "common/terrain/paths.h"
 
 namespace nanommo {
 
@@ -72,6 +73,34 @@ std::optional<MapSpot> SpotAt(Place place, std::span<const MapTile> tiles) {
   return std::nullopt;
 }
 
+namespace {
+
+// A house is 8 m wide.
+constexpr float kBeside = 8.0f;
+
+// The place in deep water, or the closest one short of the current at the outer
+// edges, where no path goes.
+std::optional<Position> AfloatOnMap(const WorldGround& ground, Position at) {
+  const float x = at.x.metres();
+  const float z = at.z.metres();
+  const Terrain& terrain = ground.At(at);
+  const SwimRules& liquid = terrain.shape().liquid;
+  if (liquid.lava() || !terrain.Swimmable(x, z)) {
+    return std::nullopt;
+  }
+  const Place middle = ground.middle();
+  const float off = liquid.current_from + Paths::kSquare;
+  const float reach_x = ground.reach_x() - off;
+  const float reach_z = ground.reach_z() - off;
+  const Position to{.x = std::clamp(x, middle.x - reach_x, middle.x + reach_x),
+                    .z = std::clamp(z, middle.z - reach_z, middle.z + reach_z)};
+  return ground.At(to).Swimmable(to.x.metres(), to.z.metres())
+             ? std::optional(to)
+             : ground.WalkableBy(to, kBeside);
+}
+
+}  // namespace
+
 std::optional<Position> StandingOnMap(const WorldGround& ground, Position at) {
   const Terrain& terrain = ground.At(at);
   if (at.storey != 0) {
@@ -86,11 +115,14 @@ std::optional<Position> StandingOnMap(const WorldGround& ground, Position at) {
     const auto [x, z] = bridge.At(along, 0.0f);
     return terrain.Standing({.x = x, .z = z, .storey = Bridge::kStorey});
   }
-  if (const std::optional<Position> to = terrain.Standing(at)) {
+  // The map leaves out the islands in the sky, which no path leads to.
+  if (const std::optional<Position> to = terrain.Standing(at);
+      to && !terrain.OnSkyIsland(*to)) {
     return to;
   }
-  // A house is 8 m wide.
-  constexpr float kBeside = 8.0f;
+  if (const std::optional<Position> to = AfloatOnMap(ground, at)) {
+    return to;
+  }
   return ground.WalkableBy(at, kBeside);
 }
 
