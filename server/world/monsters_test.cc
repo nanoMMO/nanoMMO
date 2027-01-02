@@ -10,6 +10,7 @@
 #include <memory>
 #include <numbers>
 #include <random>
+#include <set>
 
 #include "gtest/gtest.h"
 
@@ -391,6 +392,33 @@ TEST(Monsters, CampsKeepAwayFromFixedHomes) {
   for (const auto& camp : camps) {
     EXPECT_GE(std::hypot(camp.first - x, camp.second - z),
               nanommo::kCampSpacing);
+  }
+}
+
+TEST(Monsters, TheHomesOfACampLieApart) {
+  const nanommo::Content content = *nanommo::ReadContent(NANOMMO_CONTENT);
+  std::set<uint32_t> in_camps;
+  for (const nanommo::monsters::Camps& camps : content.monsters.camps) {
+    in_camps.insert(camps.kind());
+  }
+  for (const int land : {0, 1}) {
+    const nanommo::Terrain terrain(1 + nanommo::Lands()[land].seed,
+                                   nanommo::ShapeOf(content.world, land));
+    auto homes = nanommo::HomesIn(terrain, land, content.monsters);
+    std::erase_if(homes, [&](const nanommo::Home& home) {
+      return !in_camps.contains(home.kind) || home.at.storey != 0 ||
+             terrain.FromMiddle(home.at.x.metres(), home.at.z.metres()) < 10.0f;
+    });
+    ASSERT_GT(homes.size(), 200u);
+    for (std::size_t i = 0; i < homes.size(); ++i) {
+      EXPECT_FALSE(
+          terrain.Guarded(homes[i].at.x.metres(), homes[i].at.z.metres()));
+      for (std::size_t j = i + 1; j < homes.size(); ++j) {
+        EXPECT_GT(std::hypot(homes[i].at.x - homes[j].at.x,
+                             homes[i].at.z - homes[j].at.z),
+                  8.5f);
+      }
+    }
   }
 }
 

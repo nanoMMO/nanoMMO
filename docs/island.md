@@ -666,7 +666,7 @@ It runs right after the heights and before the bridges, the trees and the rocks,
 | Bed | 0.3 m under the banks, at the corners of the grid that lie 2 m or more inside them, which a pool of 3 m may be without |
 
 A fall over water, on the clearing, in the town or within 16 m of a road over a neck, a bridge, a landmark or a
-building gets none. Trees and rocks keep 1.5 m off the water, and the camps of monsters 5 m (`kHomeFromAPool`). The
+building gets none. Trees and rocks keep 1.5 m off the water, and the middle of a camp of monsters 8.5 m (`kHomeFromAPool`). The
 server and the clients dig the same basins, since the terrain is a part of both, and a test checks that the land
 further away stays as it was.
 

@@ -48,8 +48,8 @@ constexpr float kHomeFromTheWall = 15.0f;
 /// about as many camps in a land as it has without its necks.
 constexpr float kHomeFromARoad = 30.0f;
 /// Meters from the middle of a camp to the water under a fall, at least. Its
-/// homes lie up to 1.6 m around the middle.
-constexpr float kHomeFromAPool = 5.0f;
+/// homes lie 5 m around the middle.
+constexpr float kHomeFromAPool = 8.5f;
 
 /// Deterministic from the terrain's seed and the fixed `homes` in the land. May
 /// return fewer than count.
