@@ -541,7 +541,8 @@ Hostility App::Enemies(const Link& connection) const {
 
 void App::DropTargets(Link& connection, std::span<const Figure> figures) {
   if (std::ranges::none_of(figures, [this](const Figure& f) {
-        return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD;
+        return f.monster && f.id == target_ && f.to != protocol::MOTION_DEAD &&
+               InSight(f, now_.here);
       })) {
     target_ = 0;
   }
@@ -549,7 +550,7 @@ void App::DropTargets(Link& connection, std::span<const Figure> figures) {
   if (target_player_ != enemies.opponent &&
       std::ranges::none_of(figures, [&](const Figure& f) {
         return f.id == target_player_ && Enemy(f, enemies) &&
-               f.to != protocol::MOTION_DEAD;
+               f.to != protocol::MOTION_DEAD && InSight(f, now_.here);
       })) {
     target_player_ = 0;
   }
@@ -711,10 +712,10 @@ void App::Click(Link& connection, const Terrain& terrain) {
   const Ray drawn = GetScreenToWorldRay(*pointer, renderer_.camera());
   const Figure* npc =
       PickNpc(renderer_.figures(), drawn, now_.here, kTalkReach);
-  const Figure* monster =
-      npc == nullptr
-          ? PickMonster(renderer_.figures(), drawn, Enemies(connection))
-          : nullptr;
+  const Figure* monster = npc == nullptr
+                              ? PickMonster(renderer_.figures(), drawn,
+                                            now_.here, Enemies(connection))
+                              : nullptr;
   if (npc == nullptr && monster == nullptr) {
     now_.pointed_drop = lying_drops_.Pick(ray, now_.here, kPointed);
   }

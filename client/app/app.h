@@ -217,7 +217,7 @@ class App {
   /// The other players that this one may attack.
   Hostility Enemies(const Link& connection) const;
 
-  /// Forgets targets that died, left or are no longer enemies.
+  /// Forgets targets that died, are out of sight or are no longer enemies.
   void DropTargets(Link& connection, std::span<const Figure> figures);
   void ShowBlights(const protocol::World& world);
   void UpdateDrops(Link& connection, const Terrain& terrain);

@@ -59,9 +59,14 @@ bool Attackable(const Figure& figure, const Hostility& hostility);
 const Figure* NearestFoe(std::span<const Figure> figures, const Figure& you,
                          const Hostility& hostility, float reach);
 
-/// Includes enemy players.
+/// Whether `you` can have a figure as the target, which is within the 50 m up
+/// to which units show their names.
+bool InSight(const Figure& figure, Vector3 you);
+
+/// The closest hit on one of those that Attackable() takes, InSight() of `you`,
+/// or nullptr.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
-                          const Hostility& hostility = {});
+                          Vector3 you, const Hostility& hostility = {});
 
 /// Includes dead figures, excludes the player.
 const Figure* PickAnyone(const std::vector<Figure>& figures, const Ray& ray);
