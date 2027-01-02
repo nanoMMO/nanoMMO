@@ -11,6 +11,8 @@
 
 #include "client/figures/animator.h"
 #include "client/platform/window.h"
+#include "client/ui/looks/hand.h"
+#include "client/ui/looks/woodblock.h"
 #include "common/content/world.h"
 #include "common/terrain/lands.h"
 #include "common/terrain/terrain.h"
@@ -88,6 +90,32 @@ TEST(Chart, WashesTheWaterAndLeavesTheGroundClear) {
   EXPECT_GT(dry, 10);
   UnloadImage(wash);
   Unload(print);
+  ImGui::DestroyContext(context);
+}
+
+TEST(Woodblock, SmoothsTheEdgesOfAShape) {
+  const absl::StatusOr<std::unique_ptr<nanommo::Window>> window =
+      nanommo::Window::Create("test", 64, 64,
+                              nanommo::Window::Visibility::kHidden);
+  ASSERT_TRUE(window.ok());
+  ImGuiContext* context = ImGui::CreateContext();
+  nanommo::looks::Woodblock block({}, 16.0f, 4.0f, true);
+  nanommo::looks::Fill(
+      block.list(),
+      {block.At(0.0f, -12.0f), block.At(9.0f, 12.0f), block.At(-9.0f, 12.0f)},
+      IM_COL32(0, 0, 0, 255));
+  const RenderTexture2D sheet = block.Finish();
+  const Image image = LoadImageFromTexture(sheet.texture);
+  int between = 0;
+  for (int y = 0; y < image.height; ++y) {
+    for (int x = 0; x < image.width; ++x) {
+      const int shade = GetImageColor(image, x, y).r;
+      between += shade > 20 && shade < 210 ? 1 : 0;
+    }
+  }
+  EXPECT_GT(between, 100);
+  UnloadImage(image);
+  UnloadRenderTexture(sheet);
   ImGui::DestroyContext(context);
 }
 
