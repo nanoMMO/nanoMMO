@@ -698,7 +698,8 @@ void main() {
     added = mix(added, edge.rgb * min(light, 1.0) * hidden,
                 0.55 * above * strokes);
   }
-  vec3 water = Wired(mix(added / hidden, fogColor, fog), shallow.rgb, corner,
+  vec3 hazy = Printed() ? PrintHaze(fogColor) : fogColor;
+  vec3 water = Wired(mix(added / hidden, hazy, fog), shallow.rgb, corner,
                      Behind(world.xz), fog);
   // Alone, the wires of the bed show through the water's.
   pixel = vec4(water,
