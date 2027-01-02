@@ -92,7 +92,9 @@ constexpr std::array<Tip, 8> kDeath = {{
     {N_("The armor you wear comes off the blows monsters land.")},
     {N_("Second Wind heals you in a fight, and a trainer can teach it to "
         "you.")},
-    {N_("Potions heal you in the middle of a fight. Keep a few in your bag.")},
+    {N_("$0 drinks a potion in the middle of a fight. Keep a few in your bag."),
+     true,
+     {Action::kDrink}},
     {N_("Whatever was in your bag is still there when you come back.")},
 }};
 

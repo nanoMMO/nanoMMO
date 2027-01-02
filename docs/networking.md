@@ -486,6 +486,7 @@ a server makes per client.
 | `GroundItem` | `age`, 10 | Tenths of a second since it fell, from which the client counts on |
 | `GroundItem` | `monster`, 11 | The monster it hops out of, in its first second |
 | `ItemAction` | `pick_up`, 5, and `pick_up_all`, 6 | A drop by its id, or all in reach |
+| `ItemAction` | `drink`, 7 | A healing potion from the bag, which the [server picks](items.md#potions) |
 
 - A client has the drops of the 5×5 cells around the player's cell, as it has the units of those cells
   (`Near`). `DropNews` (`server/net/drop_news.h`) makes the message for a client from the changes of the

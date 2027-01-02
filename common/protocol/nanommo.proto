@@ -61,6 +61,8 @@ message ItemAction {
     uint32 pick_up = 5;
     // All in reach that the player may take.
     bool pick_up_all = 6;
+    // A healing potion from the bag, which the server picks.
+    bool drink = 7;
   }
 }
 

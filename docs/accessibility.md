@@ -196,6 +196,7 @@ Controller. Up to four are read as one, since a player may use two devices at a 
 | RT | Slot 1, and strikes for as long as it is held | The same |
 | D-pad | Slots 3 to 6, from the top and clockwise | Goes to a control, and moves a slider or a choice |
 | LT with RT, RB, up or right | Slots 7 to 10 | |
+| LT with down | Drinks a healing potion | |
 | L3, R3 | Runs, opens the bag | The same |
 | Back, Start | Opens the map, opens the menu | The same, and Start closes the window |
 

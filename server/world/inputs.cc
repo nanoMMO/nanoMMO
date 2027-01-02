@@ -139,6 +139,8 @@ absl::Status DoItem(World& land, uint32_t id,
                               action.move().count());
     case protocol::ItemAction::kUse:
       return land.bags().Use(id, action.use());
+    case protocol::ItemAction::kDrink:
+      return land.bags().Drink(id);
     case protocol::ItemAction::kDestroy:
       return land.bags().Destroy(id, action.destroy());
     case protocol::ItemAction::kDrop:

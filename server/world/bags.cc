@@ -224,6 +224,32 @@ absl::Status Bags::Use(uint32_t id, uint32_t slot) {
   return player.inventory.TakeOne(place);
 }
 
+absl::Status Bags::Drink(uint32_t id) {
+  const auto found = scene_.players().find(id);
+  if (found == scene_.players().end()) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("There's nobody to use it."));
+  }
+  const Player& player = found->second;
+  const auto potion = [&](auto ready) {
+    return PotionFor(scene_.content().items, player.inventory.items(),
+                     MaxHealthOf(player) - player.health, ready);
+  };
+  std::optional<uint32_t> slot = potion([&](uint32_t held, uint32_t item) {
+    return !trading_.Holds(id, InBag(held)) &&
+           !player.item_cooldowns.contains(item);
+  });
+  if (!slot) {
+    // Use() says why it's refused.
+    slot = potion([](uint32_t, uint32_t) { return true; });
+  }
+  if (!slot) {
+    return Refusal(absl::StatusCode::kNotFound,
+                   Msg("There's no healing potion in your bag."));
+  }
+  return Use(id, *slot);
+}
+
 absl::Status Bags::ReserveGuildFee(uint32_t id) {
   return scene_.players().at(id).inventory.ReserveGold(
       scene_.content().guilds.founding_gold());

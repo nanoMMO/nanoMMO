@@ -134,12 +134,11 @@ void Windows::Render(const Renderer& renderer, const Content& content) {
   item_previews.Render(renderer);
 }
 
-Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
-                            const Company& company, const Content& content,
-                            const Layout& layout,
-                            const std::optional<protocol::ItemAction>& pick_up,
-                            Settings& settings, bool* reset_hotbar,
-                            Hotbar& hotbar, const Input& input) {
+Menu::Choice Windows::Build(
+    Link& connection, const protocol::Input& sent, const Company& company,
+    const Content& content, const Layout& layout,
+    const std::optional<protocol::ItemAction>& item_action, Settings& settings,
+    bool* reset_hotbar, Hotbar& hotbar, const Input& input) {
   const protocol::World& world = connection.world();
   const std::vector<Figure>& figures = company.figures;
   const bool under = game_menu.open();
@@ -228,8 +227,8 @@ Menu::Choice Windows::Build(Link& connection, const protocol::Input& sent,
   if (std::optional<items::Stack> linked = bag.TakeLink()) {
     chat.Link(*std::move(linked), content.items);
   }
-  if (pick_up && !item) {
-    item = pick_up;
+  if (item_action && !item) {
+    item = item_action;
   }
   if (item) {
     protocol::Input ask = sent;

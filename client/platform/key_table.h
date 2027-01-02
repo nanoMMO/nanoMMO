@@ -21,6 +21,7 @@ enum class Action : uint8_t {
   kDash,
   kNextTarget,
   kUse,
+  kDrink,
   kSlot1,
   kSlot2,
   kSlot3,

@@ -37,6 +37,8 @@ struct SkillFace {
   float seconds = 0.0f;
   /// Dimmed, because the skill needs a target or is being dragged.
   bool waits = false;
+  /// Holds an item, which the caller draws.
+  bool holds_item = false;
   /// On the menu, whose wood is as dark as an empty slot over the world.
   bool on_wood = false;
 };

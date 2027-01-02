@@ -40,7 +40,6 @@ namespace nanommo {
 namespace {
 
 constexpr float kRowGap = 14.0f;
-constexpr float kPadding = 12.0f;
 
 looks::SkillFace FaceOf(const HotbarSlot& slot, std::string key) {
   looks::SkillFace face{.key = std::move(key)};

@@ -179,9 +179,10 @@ On a computer these keys play it, and Help (H) lists them in the game too.
 | V | Dash the way the movement keys lead, or straight ahead without them ([Dashing](movement.md#dashing)) |
 | V and Space, in deep water | Dive and rise ([Swimming](movement.md#swimming)) |
 | Space held, on a mount with wings | Takes off, then climbs, while V sinks and lands ([Flying](pets-and-mounts.md#flying)) |
-| 1 to 9 and 0, and with Shift | The skills on the hotbar's two rows, with Strike on 1, which swings what you hold at the monster picked, running up to it first |
+| 1 to 9 and 0, and with Shift | The skills on the hotbar's two rows, with Strike on 1, which swings what you hold at the monster picked or at the nearest, running up to it first |
 | A click on a monster | Picks it, to fight, and swings at it in reach |
 | R | Picks the nearest monster on the screen, and the next one with each press |
+| B, or a click on the potion beside the hotbar | Drinks a healing potion from the bag ([Potions](items.md#potions)) |
 | A double click on the ground | Walks there |
 | F | Picks up what your kills left on the ground near you |
 | A click on something on the ground | Picks it up, after a walk to it when it's far |

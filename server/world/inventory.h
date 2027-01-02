@@ -6,6 +6,7 @@
 #include <set>
 #include <utility>
 
+#include "absl/functional/function_ref.h"
 #include "absl/status/status.h"
 
 #include "common/content/items.h"
@@ -28,6 +29,13 @@ float RodReach(const ItemTable& table, const protocol::Inventory& carried);
 const items::Item* ToolIn(const ItemTable& table,
                           const protocol::Inventory& carried,
                           std::string_view kind);
+
+/// Bag slot of the potion that gives back `missing` health and wastes the
+/// least, or else of the strongest one. Leaves out those that aren't `ready`.
+/// nullopt without one.
+std::optional<uint32_t> PotionFor(
+    const ItemTable& table, const protocol::Inventory& carried, int missing,
+    absl::FunctionRef<bool(uint32_t slot, uint32_t item)> ready);
 
 /// Bag and worn items, as the message that is saved and sent. Items missing
 /// from the table are kept, but can't be worn, used or stacked.

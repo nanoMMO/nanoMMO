@@ -37,6 +37,7 @@
 #include "client/ui/nameplates.h"
 #include "client/ui/nerd_window.h"
 #include "client/ui/node_name.h"
+#include "client/ui/potion_slot.h"
 #include "client/ui/quest_window.h"
 #include "client/ui/theme.h"
 #include "common/content/dungeon.h"
@@ -613,6 +614,27 @@ void App::BuildHotbar(Link& connection) {
   }
 }
 
+void App::OfferPotion(const Link& connection) {
+  const std::vector<Figure>& figures = renderer_.figures();
+  const auto you = std::ranges::find_if(figures, &Figure::you);
+  if (you == figures.end()) {
+    return;
+  }
+  const std::optional<items::Stack> potion = PotionShown(
+      content_.items, connection.inventory(), you->max_health - you->health);
+  bool drinks = !input_.Typing() && KeyPressed(Action::kDrink);
+  if (!now_.layout.touch) {
+    drinks |= BuildPotionSlot(content_.items, potion, hotbar_.box());
+  } else if (potion) {
+    const bool held = input_.fingers().Held(kDrinkButton);
+    DrawPotionDisc(*potion, now_.layout.controls.drink, held);
+    drinks |= input_.fingers().Pressed(kDrinkButton);
+  }
+  if (drinks) {
+    now_.item_action.emplace().set_drink(true);
+  }
+}
+
 void App::DrawMinimapAndQuests(Link& connection) {
   const Layout& layout = now_.layout;
   LandMap& land_map = windows_.land_map;
@@ -677,6 +699,7 @@ void App::DrawHud(Link& connection, const Terrain& terrain) {
   Learn(world);
   if (!now_.dead) {
     BuildHotbar(connection);
+    OfferPotion(connection);
   }
   if (!layout.touch && !now_.dead &&
       DrawPlayerOverHotbar(

@@ -34,6 +34,7 @@ constexpr std::array<Usual, kActions> kUsual = {{
     {"dash", KEY_V},
     {"next_target", KEY_R},
     {"use", KEY_F},
+    {"drink", KEY_B},
     {"slot_1", KEY_ONE},
     {"slot_2", KEY_TWO},
     {"slot_3", KEY_THREE},

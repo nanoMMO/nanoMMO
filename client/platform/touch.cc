@@ -32,6 +32,7 @@ constexpr float kAttackRadius = 36.0f;
 constexpr float kSkillRadius = 26.0f;
 constexpr float kInnerArc = kAttackRadius + kSkillRadius + 8.0f;
 constexpr float kOuterArc = kInnerArc + 2.0f * kSkillRadius + 6.0f;
+constexpr float kDrinkArc = kOuterArc + 2.0f * kSkillRadius + 6.0f;
 // Degrees around the attack button, counterclockwise from up.
 // The first of the inner arc is the dash button and its last the jump button.
 // The last of the outer one is the page.
@@ -186,7 +187,7 @@ bool StickRunning(Vector2 base, Vector2 thumb, float pixels_per_point) {
 }
 
 std::vector<Circle> TouchControls::Buttons() const {
-  std::vector<Circle> buttons = {attack, page, jump, dash};
+  std::vector<Circle> buttons = {attack, page, jump, dash, drink};
   buttons.insert(buttons.end(), skills.begin(), skills.end());
   return buttons;
 }
@@ -217,6 +218,8 @@ TouchControls TouchControlsIn(Box screen, float pixels_per_point) {
   }
   controls.page = controls.skills.back();
   controls.skills.pop_back();
+  controls.drink = {.centre = OnArc(corner, on_screen(kDrinkArc), 45.0f),
+                    .radius = skill};
   const float width = screen.max.x - screen.min.x;
   const float height = screen.max.y - screen.min.y;
   controls.stick = {.min = {screen.min.x, screen.min.y + height * 0.25f},

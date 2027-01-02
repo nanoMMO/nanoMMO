@@ -92,6 +92,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
         add(
             Tr("The buttons round it use your skills, a page at a time, which "
                "the last one turns. Trainers teach you more of them."));
+        add(
+            Tr("The potion beyond them heals you. It's the one in your bag "
+               "that fits the health you've lost."));
         add(Tr(
             "A monster stands still and glows before its skill lands. Step out "
             "of its reach in time, or jump over a sweep along the ground."));
@@ -110,6 +113,9 @@ std::vector<std::string> HelpLines(HelpPage page) {
       add(
           Tr("The keys on the hotbar use its skills, and with Shift, those on "
              "its second row. Trainers teach you more of them."));
+      add_keyed(N_("$0 drinks a healing potion from your bag, the one that "
+                   "fits the health you've lost. It's beside the hotbar."),
+                {Action::kDrink});
       add(Tr(
           "A monster stands still and glows before its skill lands. Step out "
           "of its reach in time, or jump over a sweep along the ground."));

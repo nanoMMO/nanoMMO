@@ -43,6 +43,9 @@ class Bags {
   absl::Status PickUpAll(uint32_t id);
 
   absl::Status Use(uint32_t id, uint32_t slot);
+  /// Uses the healing potion that suits the missing health, out of those that
+  /// have cooled down.
+  absl::Status Drink(uint32_t id);
 
   absl::Status ReserveGuildFee(uint32_t id);
   void SettleGuildFee(uint32_t id, bool founded);

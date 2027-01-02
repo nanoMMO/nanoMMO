@@ -1118,6 +1118,10 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr "Butoanele din jurul lui folosesc abilitățile, câte o pagină, pe care o schimbă ultimul buton. De la antrenori se învață mai multe."
 
 #: client/ui/help.cc
+msgid "The potion beyond them heals you. It's the one in your bag that fits the health you've lost."
+msgstr "Poțiunea de dincolo de ele vindecă. E cea din rucsac care se potrivește cu viața pierdută."
+
+#: client/ui/help.cc
 msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
 msgstr "Înainte să lovească abilitatea lui, un monstru stă pe loc și strălucește. E de ieșit la timp din raza ei sau, dacă mătură pământul, de sărit peste ea."
 
@@ -1136,6 +1140,10 @@ msgstr "Lovitură, pe tasta $0 până la o mutare pe altă tastă, lovește cu c
 #: client/ui/help.cc
 msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
 msgstr "Tastele de pe bara de abilități folosesc abilitățile din ea, iar cu Shift, pe cele de pe al doilea rând. De la antrenori se învață mai multe."
+
+#: client/ui/help.cc
+msgid "$0 drinks a healing potion from your bag, the one that fits the health you've lost. It's beside the hotbar."
+msgstr "La $0, personajul bea o poțiune de viață din rucsac, cea care se potrivește cu viața pierdută. Locul ei e lângă bara de abilități."
 
 #: client/ui/help.cc
 msgid "When you die, wait for the count, then click Respawn."
@@ -1707,6 +1715,10 @@ msgstr "Alegerea celui mai apropiat monstru, apoi a următorului la fiecare apă
 #: client/ui/menu.cc
 msgid "Talk, pick up, harvest, sit down, and go through a gate"
 msgstr "Discuție, ridicat de jos, cules, așezat și trecere printr-o poartă"
+
+#: client/ui/menu.cc
+msgid "Drink a healing potion"
+msgstr "Poțiune de viață din rucsac"
 
 #: client/ui/menu.cc
 msgid "Hotbar, slot 1"
@@ -3061,8 +3073,8 @@ msgid "Second Wind heals you in a fight, and a trainer can teach it to you."
 msgstr "Suflu nou vindecă în timpul luptei și se învață de la un antrenor."
 
 #: client/ui/tips.cc
-msgid "Potions heal you in the middle of a fight. Keep a few in your bag."
-msgstr "Poțiunile vindecă și în mijlocul luptei. Câteva în rucsac prind bine."
+msgid "$0 drinks a potion in the middle of a fight. Keep a few in your bag."
+msgstr "La $0, personajul bea o poțiune în mijlocul luptei. Câteva în rucsac prind bine."
 
 #: client/ui/tips.cc
 msgid "Whatever was in your bag is still there when you come back."
@@ -3785,6 +3797,10 @@ msgstr "„$0” se poate folosi din nou peste $1 s."
 #: server/world/bags.cc
 msgid "You're at full health already."
 msgstr "Viața e deja plină."
+
+#: server/world/bags.cc
+msgid "There's no healing potion in your bag."
+msgstr "Nu e nicio poțiune de viață în rucsac."
 
 #: server/world/bags.cc server/world/world_masters.cc
 msgid "There's no such item."

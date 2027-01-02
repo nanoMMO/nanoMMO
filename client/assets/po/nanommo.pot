@@ -1103,6 +1103,10 @@ msgid "The buttons round it use your skills, a page at a time, which the last on
 msgstr ""
 
 #: client/ui/help.cc
+msgid "The potion beyond them heals you. It's the one in your bag that fits the health you've lost."
+msgstr ""
+
+#: client/ui/help.cc
 msgid "A monster stands still and glows before its skill lands. Step out of its reach in time, or jump over a sweep along the ground."
 msgstr ""
 
@@ -1120,6 +1124,10 @@ msgstr ""
 
 #: client/ui/help.cc
 msgid "The keys on the hotbar use its skills, and with Shift, those on its second row. Trainers teach you more of them."
+msgstr ""
+
+#: client/ui/help.cc
+msgid "$0 drinks a healing potion from your bag, the one that fits the health you've lost. It's beside the hotbar."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1686,6 +1694,10 @@ msgstr ""
 
 #: client/ui/menu.cc
 msgid "Talk, pick up, harvest, sit down, and go through a gate"
+msgstr ""
+
+#: client/ui/menu.cc
+msgid "Drink a healing potion"
 msgstr ""
 
 #: client/ui/menu.cc
@@ -3029,7 +3041,7 @@ msgid "Second Wind heals you in a fight, and a trainer can teach it to you."
 msgstr ""
 
 #: client/ui/tips.cc
-msgid "Potions heal you in the middle of a fight. Keep a few in your bag."
+msgid "$0 drinks a potion in the middle of a fight. Keep a few in your bag."
 msgstr ""
 
 #: client/ui/tips.cc
@@ -3732,6 +3744,10 @@ msgstr ""
 
 #: server/world/bags.cc
 msgid "You're at full health already."
+msgstr ""
+
+#: server/world/bags.cc
+msgid "There's no healing potion in your bag."
 msgstr ""
 
 #: server/world/bags.cc server/world/world_masters.cc
