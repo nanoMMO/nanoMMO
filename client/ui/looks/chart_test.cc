@@ -98,7 +98,8 @@ TEST(Woodblock, SmoothsTheEdgesOfAShape) {
       nanommo::Window::Create("test", 64, 64,
                               nanommo::Window::Visibility::kHidden);
   ASSERT_TRUE(window.ok());
-  ImGuiContext* context = ImGui::CreateContext();
+  const std::unique_ptr<ImGuiContext, decltype(&ImGui::DestroyContext)> context(
+      ImGui::CreateContext(), &ImGui::DestroyContext);
   nanommo::looks::Woodblock block({}, 16.0f, 4.0f, true);
   nanommo::looks::Fill(
       block.list(),
@@ -116,7 +117,6 @@ TEST(Woodblock, SmoothsTheEdgesOfAShape) {
   EXPECT_GT(between, 100);
   UnloadImage(image);
   UnloadRenderTexture(sheet);
-  ImGui::DestroyContext(context);
 }
 
 TEST(Chart, TellsAMonsterWithTheIdOfAPlayerApart) {
