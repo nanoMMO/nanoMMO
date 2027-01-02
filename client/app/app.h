@@ -267,8 +267,16 @@ class App {
   void EndWalk();
   /// To the ground or the water that a click meets.
   void WalkAlong(Link& connection, const Ray& ray, bool rod);
+  /// Of the weapon that the player holds, in meters.
+  float Reach(const Figure& you) const;
   bool InReach(const Figure& target) const;
   bool Attacking() const;
+  void Aim(const Figure& target);
+  /// The closest foe within a few meters, for an attack or a skill that is used
+  /// while none is picked. nullptr with a target.
+  const Figure* FoeAtHand(const Link& connection) const;
+  /// An attack held down goes on with the next foe in reach.
+  void GoOnAttacking(const Link& connection, std::span<const Figure> figures);
   // Goes through a gate, after a walk to it from out of reach.
   void GoThrough(Link& connection, const Gate& gate);
   void LetGo();

@@ -1095,7 +1095,7 @@ msgid "Tap a monster to pick it. Its name and health show over it, and in the fr
 msgstr ""
 
 #: client/ui/help.cc
-msgid "The big button in the bottom right swings what you hold at the monster you picked. Too far away, you run up to it first."
+msgid "The big button in the bottom right swings what you hold at the monster you picked, or at the nearest. Too far away, you run up to it first."
 msgstr ""
 
 #: client/ui/help.cc
@@ -1115,7 +1115,7 @@ msgid "Click a monster to pick it, or press $0 for the nearest and again for the
 msgstr ""
 
 #: client/ui/help.cc
-msgid "Strike, on $0 until you move it, swings what you hold at the monster you picked. Too far away, you run up to it first. A click on a monster in reach swings too."
+msgid "Strike, on $0 until you move it, swings what you hold at the monster you picked, or at the nearest. Too far away, you run up to it first. A click on a monster in reach swings too."
 msgstr ""
 
 #: client/ui/help.cc

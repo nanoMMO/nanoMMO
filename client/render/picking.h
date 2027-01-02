@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,11 @@ bool Enemy(const Figure& figure, const Hostility& hostility);
 
 /// A living monster or player that a hit of the player would hurt.
 bool Attackable(const Figure& figure, const Hostility& hostility);
+
+/// The closest of those that Attackable() takes, on the storey of `you` and
+/// within `reach` meters of them, up to the edge of a large one, or nullptr.
+const Figure* NearestFoe(std::span<const Figure> figures, const Figure& you,
+                         const Hostility& hostility, float reach);
 
 /// Includes enemy players.
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,

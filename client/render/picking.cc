@@ -121,6 +121,22 @@ bool Attackable(const Figure& figure, const Hostility& hostility) {
          figure.to != protocol::MOTION_DEAD;
 }
 
+const Figure* NearestFoe(std::span<const Figure> figures, const Figure& you,
+                         const Hostility& hostility, float reach) {
+  const Figure* nearest = nullptr;
+  for (const Figure& figure : figures) {
+    const float away = std::hypot(figure.position.x - you.position.x,
+                                  figure.position.z - you.position.z) -
+                       figure.girth;
+    if (away <= reach && figure.storey == you.storey &&
+        Attackable(figure, hostility)) {
+      nearest = &figure;
+      reach = away;
+    }
+  }
+  return nearest;
+}
+
 const Figure* PickMonster(const std::vector<Figure>& figures, const Ray& ray,
                           const Hostility& hostility) {
   return Pick(figures, ray, [&hostility](const Figure& figure) {

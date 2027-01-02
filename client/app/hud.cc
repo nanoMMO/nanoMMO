@@ -578,13 +578,23 @@ void App::BuildHotbar(Link& connection) {
   const Layout& layout = now_.layout;
   const protocol::World& world = connection.world();
   hotbar_.Hold(GripOf(content_.items, world.inventory().worn()));
+  const Figure* foe = FoeAtHand(connection);
+  const uint32_t target = foe != nullptr && foe->monster ? foe->id : target_;
+  const uint32_t target_player =
+      foe != nullptr && !foe->monster ? foe->id : target_player_;
   std::optional<uint32_t> skill;
   if (!layout.touch) {
-    skill = hotbar_.Build(input_, renderer_.figures(), world, target_,
-                          target_player_, layout.hotbar);
+    skill = hotbar_.Build(input_, renderer_.figures(), world, target,
+                          target_player, layout.hotbar);
   } else if (!swims_ && !prediction_.flies()) {
     skill = hotbar_.BuildArcs(input_.fingers(), renderer_.figures(), world,
-                              target_, target_player_, layout.controls);
+                              target, target_player, layout.controls);
+  }
+  const skills::Skill* used = skill ? hotbar_.Find(*skill) : nullptr;
+  if (foe != nullptr && used != nullptr && NeedsTarget(used->effect())) {
+    Aim(*foe);
+    sent_.set_target(target_);
+    sent_.set_target_player(target_player_);
   }
   if (skill == content_.skills.attack) {
     attack_due_ = true;

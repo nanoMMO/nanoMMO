@@ -42,8 +42,13 @@ runs them to 0.8 of the reach (`World::kCloseIn`), which keeps a monster that st
 reach of all skills is counted from the edge of a large monster ([Girth](monsters.md#girth)).
 The run goes straight while the line to the target is clear, and otherwise along the shortest way
 over the walkable squares round a tree, a rock or a wall, as a walk to a place does, found again
-each half second as the target moves (`World::kChaseAgain`). Movement keys cancel the run. Without a
-target it doesn't swing, and the hotbar shows Strike in red, as it does other skills at one foe.
+each half second as the target moves (`World::kChaseAgain`). Movement keys cancel the run.
+
+Without a target, Strike and the other skills at one foe pick the nearest monster, or player that you may attack,
+within 10 m and on the same storey (`App::FoeAtHand`). While there is none, the hotbar shows these skills in red and a
+press does nothing. A key held down goes on with the next foe in reach of the weapon after a kill
+(`App::GoOnAttacking`), and leaves those farther away alone.
+
 The effect of Strike is `weapon: true`, which takes reach, damage and timing from the weapon in the
 main hand, as the items file gives them.
 
