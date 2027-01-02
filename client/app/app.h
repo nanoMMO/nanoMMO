@@ -248,12 +248,20 @@ class App {
   void PickUp(bool all);
   /// The clicked plant or crystal, once it's in reach.
   void ReachForNode(Link& connection);
-  /// Opens the window of an NPC, or walks to an animal to pet it.
+  /// The one under the pointer who is out of talking reach and not hidden.
+  /// nullptr in a fight, where a click beside the target lets go of it.
+  const Figure* FarNpc(const Ray& ray, const Terrain& terrain) const;
+  /// Opens the window of an NPC, or walks to one out of reach first. Walks to
+  /// an animal to pet it.
   void Greet(Link& connection, const Figure& npc);
-  void WalkToAnimal(Link& connection, const Figure& animal);
+  /// To `away` meters from an NPC, on the side of the player.
+  void WalkBeside(Link& connection, const Figure& npc, float away);
+  void ReachForNpc(Link& connection);
   void ReachForAnimal(Link& connection);
   void Harvest(Link& connection, uint32_t node);
   void WalkTo(Link& connection, Position to);
+  /// Forgets where the player walks to and what for.
+  void EndWalk();
   /// To the ground or the water that a click meets.
   void WalkAlong(Link& connection, const Ray& ray, bool rod);
   bool InReach(const Figure& target) const;
@@ -439,6 +447,8 @@ class App {
   std::optional<Vector3> destination_;
   // A drop that the player walks to, to pick it up. 0 if none.
   uint32_t fetching_ = 0;
+  // NPC id that the player walks to, to talk to them. 0 if none.
+  uint32_t greeting_ = 0;
   // NPC id of an animal that the player walks to, to pet it. 0 if none.
   uint32_t petting_ = 0;
   // Seconds since it set off to it.

@@ -290,6 +290,9 @@ events have windows over the world as well.
   down to their item.
 - A click or a tap on a drop picks it up. F takes the drops in reach, unless a gate or a standing glass there
   takes the key.
+- A click on an NPC talks to them within 4 m. From farther away, up to 30 m, the player walks over first and the talk
+  opens 3 m before them (`App::Greet`). Movement keys end the walk, and in a fight a click beside the target lets go of
+  it instead.
 - F also talks to the nearest NPC within 3 m, or pets an animal, with the key and the name shown over the hotbar
   (`App::OfferKey`). A phone shows a button in place of the key. The prompt stays away in a fight, while a window
   of an NPC is open, and as long as drops are in reach.

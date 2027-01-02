@@ -59,9 +59,6 @@ constexpr float kNodeNamed = 12.0f;
 constexpr float kNodeFades = 3.0f;
 constexpr float kPromptFades = 0.5f;
 
-// Meters to an NPC for the F key. The server takes kTalkReach.
-constexpr float kGreetReach = 3.0f;
-
 std::string NameOf(const Seat& seat) {
   switch (seat.kind) {
     case Seat::Kind::kChair:
@@ -318,6 +315,7 @@ void App::OfferKey(Link& connection) {
   const bool pressed = !input_.Typing() && KeyPressed(Action::kUse);
   PickUp(pressed && !to && !near && device == 0);
   ReachForNode(connection);
+  ReachForNpc(connection);
   ReachForAnimal(connection);
   const Figure* npc = !to && !near && device == 0 ? NpcBeside() : nullptr;
   const Seat* seat = !to && !near && device == 0 && now_.reached.empty()
