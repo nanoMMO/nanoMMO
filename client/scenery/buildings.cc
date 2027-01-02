@@ -933,6 +933,12 @@ void AddHands(std::vector<Face>& faces, const Mover& mover, float day) {
           mover.cloth);
 }
 
+BoundingBox BoxOf(const Mover& mover) {
+  const float far = std::max({mover.length, mover.fly, mover.drop});
+  const Vector3 reach{far, far, far};
+  return {Vector3Subtract(mover.at, reach), Vector3Add(mover.at, reach)};
+}
+
 // turned is in radians.
 void AddSails(std::vector<Face>& faces, const Mover& mover, float turned) {
   const Vector3 up = {0.0f, 1.0f, 0.0f};
@@ -1198,8 +1204,10 @@ std::vector<Vector3> TreeLights(const std::vector<Placed>& placed) {
 
 Movers::Movers(std::vector<Mover> movers, Shader shader)
     : movers_(std::move(movers)), turned_(movers_.size(), 0.0f) {
+  boxes_.reserve(movers_.size());
   for (std::size_t k = 0; k < movers_.size(); ++k) {
     turned_[k] = movers_[k].phase;
+    boxes_.push_back(BoxOf(movers_[k]));
   }
   Update(0.0f, {}, 0.5f);
   most_ = shown_;

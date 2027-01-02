@@ -633,6 +633,7 @@ void LandScene::AnimateFlocks(float seconds, Vector3 eye, float dark,
 
 void LandScene::Part(const RenderFrame& frame) {
   parting_.clear();
+  movers_part_ = false;
   gives_.reset();
   gone_.clear();
   thin_.clear();
@@ -646,6 +647,10 @@ void LandScene::Part(const RenderFrame& frame) {
     }
   }
   gives_.emplace(frame.camera);
+  movers_part_ =
+      std::ranges::any_of(movers_->boxes(), [&](const BoundingBox& box) {
+        return gives_->Reaches(box, Parting::Of::kFurniture);
+      });
   const std::vector<int> fading = fades_.fading();
   const auto part = [&](const Model& model,
                         const std::vector<Chunk::Stand>& stands) {
@@ -1409,7 +1414,7 @@ void LandScene::DrawMovers(const RenderFrame& frame) const {
   if (movers_->triangles() == 0) {
     return;
   }
-  if (gives_) {
+  if (gives_ && movers_part_) {
     const Program& parting = frame.shading.programs->parting;
     gives_->Shade(parting, Parting::Of::kFurniture);
     parting.Set("trunkLeft", 1.0f);

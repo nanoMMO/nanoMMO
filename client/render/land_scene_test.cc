@@ -40,6 +40,7 @@ constexpr int kSide = 128;
 struct View {
   Vector3 from;
   Vector3 to;
+  bool follows = false;
 };
 
 class LandSceneTest : public testing::Test {
@@ -86,7 +87,8 @@ class LandSceneTest : public testing::Test {
                            .target = view.to,
                            .up = {0.0f, 1.0f, 0.0f},
                            .fovy = 50.0f,
-                           .projection = CAMERA_PERSPECTIVE});
+                           .projection = CAMERA_PERSPECTIVE},
+                          view.follows);
     renderer_->Animate(0.0f);
     target_.Render(*renderer_);
   }
@@ -259,6 +261,18 @@ TEST_F(LandSceneTest, IsDrawnInAllPassesAndGoneAfterwards) {
   EXPECT_EQ(Different(Picture(kOver), alone), 0);
   EXPECT_EQ(renderer_->knots().size(), knots);
   EXPECT_EQ(Objects(), objects);
+}
+
+TEST_F(LandSceneTest, KeepsTheColorsOfTheFlagsBehindThePlayer) {
+  constexpr View kYard{{101.0f, 7.0f, 58.3f}, {91.8f, 4.2f, 53.0f}};
+  constexpr View kPlayers{kYard.from, kYard.to, true};
+  renderer_->set_terrain(Land(kCampus), kCampus);
+
+  const std::vector<Color> yard = Picture(kYard);
+  ASSERT_GT(std::ranges::count_if(
+                yard, [](Color c) { return c.r > 90 && c.g > 70 && c.b < 60; }),
+            kSide);
+  EXPECT_LT(Different(Picture(kPlayers), yard), kSide / 4);
 }
 
 TEST_F(LandSceneTest, HasTheFiguresAndTheCameraInsideIt) {
