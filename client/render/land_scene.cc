@@ -669,11 +669,13 @@ void LandScene::Part(const RenderFrame& frame) {
       parting_[&model] = std::move(giving);
     }
   };
+  // Signs hang out of the box of their chunk.
   for (const Chunk& chunk : chunks_) {
-    // They hang out of the box of the chunk.
     for (const Chunk::Sign& sign : chunk.signs) {
       part(sign.model, {&sign.stand, 1});
     }
+  }
+  for (const Chunk& chunk : chunks_) {
     const bool fades = std::ranges::any_of(fading, [&](int trunk) {
       const Vector3& foot = trunks_[trunk].foot;
       return foot.x >= chunk.box.min.x && foot.x <= chunk.box.max.x &&
