@@ -293,7 +293,8 @@ LandScene::LandScene(const Terrain& terrain, int land, const Sources& sources,
                                              &world::Canyons::Court::has_fort);
       fort != own.canyons().courts().end()) {
     forts_ = std::make_unique<Castle>(programs, FortsOf(own.canyons()),
-                                      LookOf(*fort), own.canyons().floor());
+                                      LookOf(own.canyons(), *fort),
+                                      own.canyons().floor());
   }
   built("forts");
   sea_ = std::make_unique<Sea>(programs, terrain, water_);
