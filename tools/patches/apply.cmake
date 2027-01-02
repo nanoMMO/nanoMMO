@@ -1,4 +1,4 @@
-# Applies the patches of a library in its source folder, which is the working directory.
+# Applies the patches of a library in the source folder, which is the working directory.
 # cmake -DPATCH=<program> -P apply.cmake <patch>...
 #
 # CMake runs this again in an existing build folder once the list changes. Those that are in come off
