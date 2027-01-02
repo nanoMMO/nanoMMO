@@ -231,11 +231,16 @@ TEST_F(MapPage, AsksForThePersonWhoseMarkIsClicked) {
   figures_.back().talks = true;
   EXPECT_FALSE(Click(kMiddle));
   EXPECT_EQ(map_->TakeNpc(), 9u);
-  EXPECT_TRUE(Click({kMiddle.x + 9.0f, kMiddle.y}));
+  EXPECT_TRUE(Click({kMiddle.x + 11.0f, kMiddle.y}));
 
   figures_.back().mark = '!';
-  EXPECT_FALSE(Click({kMiddle.x + 9.0f, kMiddle.y}));
-  EXPECT_EQ(map_->TakeNpc(), 9u);
+  for (const ImVec2 off : {ImVec2{9.0f, 0.0f}, ImVec2{8.0f, -8.0f},
+                           ImVec2{12.0f, 18.0f}, ImVec2{0.0f, 22.0f}}) {
+    EXPECT_FALSE(Click({kMiddle.x + off.x, kMiddle.y + off.y})) << off.x;
+    EXPECT_EQ(map_->TakeNpc(), 9u) << off.x;
+  }
+  EXPECT_TRUE(Click({kMiddle.x, kMiddle.y - 20.0f}));
+  EXPECT_EQ(map_->TakeNpc(), 0u);
 
   figures_.back().mark = 0;
   figures_.back().animal = true;
